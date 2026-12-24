@@ -1,8 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { LIVE } from '../../src/client/game/engine/config.js';
 import { SQUARES } from '../../src/client/game/squares.js';
 import { createStatusLine } from '../../src/client/game/view.js';
-import { count, endFacts, lesson, nextNote, num, squareLabel, statusFor } from '../../src/client/game/text.js';
+import {
+  CALLERS, HOT, SPECIAL, choiceText, count, endFacts, endLine, goalText, lesson, nowStatus, num, passedText, squareLabel, statusFor,
+} from '../../src/client/game/text.js';
 
 const rb = (score, r) => ({
   mode: 'runbook', score, bestLength: 1,
@@ -18,7 +21,6 @@ test('numbers and number words', () => {
   assert.equal(count(1, 'step'), '1 step');
   assert.equal(count(0, 'step'), '0 steps');
   assert.equal(count(2, 'press', 'presses'), '2 presses');
-  assert.equal(nextNote(240), 'Next clean run: 240.');
   assert.deepEqual(endFacts(rb(0, {}))[1], ['Longest clean runbook', '1 step']);
 });
 
@@ -79,4 +81,50 @@ test('twelve squares, each with its own code, key, tone and picture', () => {
   for (const field of ['code', 'name', 'key', 'tone']) assert.equal(new Set(SQUARES.map((s) => s[field])).size, 12);
   assert.equal(SQUARES.map((s) => s.keyLabel).join(''), 'QWERASDFZXCV');
   assert.equal(new Set(SQUARES.map((s) => JSON.stringify(s.shapes))).size, 12);
+});
+
+test('the two cards of a choice', () => {
+  const { keep, next } = choiceText({ atRisk: 1380, nextPoints: 320, saves: 690 });
+  assert.deepEqual([keep.title, keep.note], ['1  KEEP 1,380', 'Close. The points are yours.']);
+  assert.deepEqual([next.title, next.note], ['2  TRY FOR 1,700', 'Miss? Backwards saves 690.']);
+  assert.match(keep.name, /keep 1,380 points\. Key 1\.$/);
+  assert.match(next.name, /try for 1,700 points\..* save 690\. Key 2\.$/);
+  const status = statusFor([{ type: 'choice_open', atRisk: 380, nextLength: 5, nextPoints: 320 }]);
+  assert.deepEqual(status, { text: 'Clean run. Keep 380, or try for 700.', rank: 1 });
+  assert.equal(nowStatus({ phase: 'choice', runbook: { atRisk: 380, nextPoints: 320 } }), status.text, 'the same after a pause');
+});
+
+test('special hours and the double finish: the rule wins over all other words', () => {
+  assert.deepEqual(Object.keys(SPECIAL).sort(), Object.keys(LIVE.special).sort());
+  assert.equal(HOT.mark, `x${LIVE.special.dns.hotFactor}`);
+  const hour = (more) => ({ type: 'hour_started', hour: 4, special: null, last: false, newKind: null, ...more });
+  const loss = { type: 'ticket_lapsed', square: 5, kind: 'incident', cost: 1, budget: 3 };
+  assert.equal(statusFor([loss, hour({ special: 'dns' })]).text, 'It is DNS. Tickets on DNS pay triple this hour.');
+  assert.match(SPECIAL.patch_night.text, new RegExp(`pays ${LIVE.special.patch_night.holdPoints} times`));
+  assert.equal(statusFor([hour({ hour: 8, last: true })]).text, 'Last hour. Double points.');
+  assert.equal(statusFor([{ type: 'change_started', change: 6, length: 5, last: true }]).text, 'Last change. Double points.');
+  assert.equal(statusFor([{ type: 'change_started', change: 5, length: 5, last: false }]).text, 'Change 5 of 6.');
+});
+
+test('a miss says the new level only when the level fell', () => {
+  const loss = { type: 'ticket_lapsed', square: 5, kind: 'incident', cost: 1, budget: 3 };
+  assert.equal(statusFor([loss], 3).text, 'Missed INCIDENT on DNS. Error budget: 3 of 5. Down to x3.');
+  assert.equal(statusFor([loss]).text, 'Missed INCIDENT on DNS. Error budget: 3 of 5.');
+});
+
+test('the line at the end names the last loss', () => {
+  const loss = { type: 'ticket_lapsed', square: 5 };
+  assert.equal(endLine('budget_spent', [loss]), 'DNS ran out. That was your last mark.');
+  assert.equal(endLine('budget_spent', [loss, { type: 'hold_pressed', square: 0 }]), 'Website was on HOLD. That was your last mark.');
+  assert.equal(endLine('shift_complete', [loss]), 'Shift complete. Handover signed.');
+});
+
+test('goals and callers', () => {
+  assert.equal(goalText({ next: { kind: 'grade', name: 'Shift lead', at: 30000 } }, 28760), '1,240 to Shift lead');
+  assert.equal(goalText({ next: { kind: 'best', name: 'Your best', at: 2001 } }, 761), '1,240 to a new best');
+  assert.equal(goalText({ next: null }, 99999), 'Top grade reached');
+  assert.equal(passedText({ kind: 'grade', name: 'Shift lead' }), 'Promoted: Shift lead.');
+  assert.equal(passedText({ kind: 'best', name: 'Your best' }), 'New best.');
+  assert.equal(new Set(CALLERS).size, 16);
+  for (const line of CALLERS) assert.ok(line.length <= 38, line);
 });

@@ -14,9 +14,9 @@ test('Runbook: watch, repeat, close, fail and save', async () => {
   assert.equal(steps.length, 3);
   for (const s of steps) { game.run(100); game.key(KEYS[s]); }
   game.run(1100);
-  assert.match(game.status(), /^Clean run\. Close the change to keep 30/);
-  assert.match(game.button('Close the change (1)').textContent, /Keep 30\.$/);
-  assert.match(game.button('Add a step (2)').textContent, /Next clean run: 80\.$/);
+  assert.equal(game.status(), 'Clean run. Keep 30, or try for 110.');
+  assert.match(game.button('1  KEEP 30').textContent, /The points are yours\.$/);
+  assert.match(game.button('2  TRY FOR 110').textContent, /Backwards saves 15\.$/);
   game.key('Digit1');
   game.run(50);
   assert.match(game.stats(), /Kept30/);
@@ -36,7 +36,7 @@ test('Runbook: a wrong press after an added step opens the back out', async () =
   await game.click('Start');
   for (const s of watch(game)) { game.run(100); game.key(KEYS[s]); }
   game.run(1100);
-  await game.click('Add a step');
+  await game.click('2  TRY FOR');
   game.run(16);
   assert.equal(game.document.activeElement, game.square(0), 'the focus leaves the choice button');
   const steps = watch(game);

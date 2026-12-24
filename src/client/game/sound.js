@@ -5,6 +5,19 @@ const MASTER = 0.15;
 const RISE = 0.005;
 const FALL = 0.06;
 
+// Half steps of a cheerful scale. The tone of a closed ticket climbs one place for each 5 tickets of the streak.
+const SCALE = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24];
+const higher = (/** @type {number} */ halfSteps) => 2 ** (halfSteps / 12);
+/** @param {number} streak @returns {Array<[number, number, OscillatorType, number, number]>} */
+const streakTone = (streak) => (streak > 0
+  ? [[440 * higher(SCALE[Math.min(SCALE.length - 1, Math.floor(streak / 5))]), 70, 'sine', 0, 0.5]]
+  : []);
+/** A longer clean run sounds higher: two half steps for each step above 3, at most 8 times. @param {number} length */
+const longer = (length) => 2 * Math.min(8, length - 3);
+
+/** A loss, and the end of the run. Their tones get a player of their own. @param {any} event */
+export const isAlarm = (event) => ['press_wrong', 'hold_pressed', 'ticket_lapsed', 'run_ended'].includes(event.type);
+
 /**
  * The tones for an engine event: [Hz, ms, wave, start in ms, gain].
  * @param {any} event
@@ -20,7 +33,7 @@ export function tonesFor(event) {
     case 'ticket_hit':
       return [[own, 80, 'triangle', 0, 1]];
     case 'run_clean':
-      return [[440, 90, 'sine', 0, 1], [660, 90, 'sine', 90, 1]];
+      return [[440, 90, 'sine', 0, 1], [660, 90, 'sine', 90, 1]].map(([hz, ...rest]) => [hz * higher(longer(event.length)), ...rest]);
     case 'change_closed':
       // An automatic close comes together with run_clean, which already sounds.
       return event.auto ? [] : [[440, 90, 'sine', 0, 1], [660, 90, 'sine', 90, 1]];
@@ -33,8 +46,10 @@ export function tonesFor(event) {
       if (event.kind === 'problem') {
         return [[523, 120, 'sine', 0, 1], [392, 120, 'sine', 120, 1], [262, 120, 'sine', 240, 1]];
       }
-      if (event.kind === 'major') return [[own, 70, 'triangle', 0, 1], [own, 70, 'triangle', 130, 1]];
-      return [[own, 80, 'triangle', 0, 1]];
+      return [
+        ...(event.kind === 'major' ? [[own, 70, 'triangle', 0, 1], [own, 70, 'triangle', 130, 1]] : [[own, 80, 'triangle', 0, 1]]),
+        ...streakTone(event.streak),
+      ];
     case 'ticket_opened':
       return event.kind === 'problem'
         ? [[262, 100, 'triangle', 0, 1], [262, 100, 'triangle', 160, 1]]

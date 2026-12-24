@@ -1,7 +1,7 @@
 // Draws the screens. It changes the page only where the model changed.
 import { SQUARES } from './squares.js';
 import {
-  END_HEADING, STATE_WORD, TEXT, endFacts, keepNote, lesson, liveStats, nextNote, num,
+  END_HEADING, STATE_WORD, TEXT, choiceText, endFacts, lesson, liveStats, num,
   runbookStats, runLabel, squareLabel,
 } from './text.js';
 
@@ -180,15 +180,16 @@ export function createView(root, on) {
   pausePanel.append(pauseTitle, countdown, pauseButtons);
   const bottom = el('div', 'of-bottom');
   const choice = el('div', 'of-choice');
-  const choiceButton = (which, label) => {
+  const choiceButton = (which) => {
     const node = button('', (event) => on.onChoice(which, event.timeStamp), 'of-button of-two-lines');
+    const title = el('b');
     const note = el('span');
-    node.append(el('b', '', label), note);
+    node.append(title, note);
     choice.append(node);
-    return { node, note };
+    return { node, title, note };
   };
-  const close = choiceButton('close', TEXT.closeChange);
-  const extend = choiceButton('extend', TEXT.addStep);
+  const close = choiceButton('close');
+  const extend = choiceButton('extend');
   const pause = button(TEXT.pause, () => on.onPause());
   const mute = button(TEXT.soundOn, () => on.onMute());
   const tools = el('div', 'of-tools');
@@ -323,8 +324,12 @@ export function createView(root, on) {
       close.node.disabled = !open;
       extend.node.disabled = !open;
       if (open) {
-        setText(close.note, keepNote(r.atRisk));
-        setText(extend.note, nextNote(r.nextPoints));
+        const words = choiceText(r);
+        for (const [part, { title, note, name }] of [[close, words.keep], [extend, words.next]]) {
+          setText(part.title, title);
+          setText(part.note, note);
+          part.node.setAttribute('aria-label', name);
+        }
       }
     },
 
