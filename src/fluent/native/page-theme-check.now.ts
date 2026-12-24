@@ -8154,10 +8154,10 @@ Record({
                                                                 },
                                                                 {
                                                                     "definition": {
-                                                                        "id": "2d56f06d55f46bbd4e79b5e624beb940",
+                                                                        "id": "4335ba6dca80378f7ba7a67cd6667bec",
                                                                         "type": "MACROPONENT"
                                                                     },
-                                                                    "elementId": "theme_rich_text_1",
+                                                                    "elementId": "theme_paragraph",
                                                                     "elementLabel": "Paragraph text",
                                                                     "eventMappings": [],
                                                                     "isHidden": {
@@ -8166,13 +8166,21 @@ Record({
                                                                     },
                                                                     "preset": null,
                                                                     "propertyValues": {
-                                                                        "html": {
+                                                                        "text": {
                                                                             "type": "TRANSLATION_LITERAL",
                                                                             "value": {
                                                                                 "code": null,
                                                                                 "comment": "",
-                                                                                "message": "<p>Paragraph text looks like this. The clock on the wall says 9:00. The first ticket comes in, and the board lights up.</p>"
+                                                                                "message": "Paragraph text looks like this. The clock on the wall says 9:00. The first ticket comes in, and the board lights up."
                                                                             }
+                                                                        },
+                                                                        "tag": {
+                                                                            "type": "JSON_LITERAL",
+                                                                            "value": "p"
+                                                                        },
+                                                                        "css": {
+                                                                            "type": "JSON_LITERAL",
+                                                                            "value": "p { margin: 0; color: rgb(var(--now-color_text--primary, 0, 0, 0)); font-size: 16px; line-height: 1.4; }"
                                                                         }
                                                                     },
                                                                     "slot": null,
@@ -9645,7 +9653,7 @@ Record({
                                                                             "styles": {}
                                                                         },
                                                                         {
-                                                                            "element_id": "theme_rich_text_1",
+                                                                            "element_id": "theme_paragraph",
                                                                             "styles": {}
                                                                         },
                                                                         {
@@ -14366,10 +14374,6 @@ Record({
         "comment": ""
     },
     {
-        "message": "<p>Paragraph text looks like this. The clock on the wall says 9:00. The first ticket comes in, and the board lights up.</p>",
-        "comment": ""
-    },
-    {
         "message": "A choice that is not valid",
         "comment": ""
     },
@@ -14747,6 +14751,10 @@ Record({
     },
     {
         "message": "Open the yes or no window",
+        "comment": ""
+    },
+    {
+        "message": "Paragraph text looks like this. The clock on the wall says 9:00. The first ticket comes in, and the board lights up.",
         "comment": ""
     },
     {

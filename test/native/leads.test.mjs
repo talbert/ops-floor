@@ -274,6 +274,18 @@ test('Theme check paints the picked color and counts its contrast', async () => 
     assert.equal(p.api.state.tried.color, '#FFFF00', 'only a color of six letters goes into the style');
 });
 
+test('no page for leads takes raw HTML, and Theme check still shows a paragraph', () => {
+    const rich = JSON.parse(readFileSync(new URL('../../src/native/parts.json', import.meta.url), 'utf8'))['Rich text'];
+    for (const page of of('sys_ux_macroponent')) {
+        for (const n of nodes(json(page.fields.composition))) {
+            assert.notEqual(n.definition.id, rich, `${page.fields.name}: ${n.elementId}`);
+            assert.ok(!('html' in (n.propertyValues ?? {})), `${page.fields.name}: ${n.elementId}`);
+        }
+    }
+    const shown = nodes(json(of('sys_ux_macroponent', theme)[0].fields.composition));
+    assert.match(shown.find((n) => n.elementId === 'theme_paragraph').propertyValues.text.value.message, /^Paragraph text/);
+});
+
 test('Theme check compares with the dark looks that the Lobby offers now', async () => {
     const { records } = await import('../../src/native/pages/page-lobby.mjs');
     const offered = JSON.stringify(of('sys_ux_macroponent', records)[0].fields);
