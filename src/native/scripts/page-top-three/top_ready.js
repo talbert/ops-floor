@@ -10,5 +10,5 @@ function handler({ api, event, helpers, imports }) {
     const isRelaxed = pace === 'relaxed';
     api.setState('is_queue', () => isQueue);
     api.setState('is_relaxed', () => isRelaxed);
-    api.setState('list_query', () => `mode=${isQueue ? 'live_queue' : 'runbook'}^pace=${isRelaxed ? 'relaxed' : 'standard'}`);
+    api.setState('list_query', () => `mode=${isQueue ? 'live_queue' : 'runbook'}^pace=${isRelaxed ? 'relaxed' : 'standard'}${api.state.season}`);
 }

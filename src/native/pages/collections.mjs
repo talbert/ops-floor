@@ -2,7 +2,7 @@
 // A third, small one holds the three best scores, because one page cannot stand under two parent pages.
 import { SCREEN, id, input, item, page, payload, prop, row, spare } from '../kit.mjs';
 import {
-    EMBEDDED, FRAME, MODES, READ, SCORES, SERVICES, column, equal, heading, line, lit, node, note, on, pair, panel, paragraph, picture, repeat, rows,
+    EMBEDDED, FRAME, MODES, READ, SCORES, SEASON, SERVICES, column, equal, heading, line, lit, node, note, on, pair, panel, paragraph, picture, repeat, rows,
     scriptsOf, send, setState, slotted, state, strong, when, words,
 } from '../player-parts.js';
 import { ACCESS, BEFORE, EXAMPLE, KEYS, KEY_HELP, NOT_TRUE, ONE_CHANGE, PACE, RULES, TICKETS, TRUE, WORDS } from '../rules-text.js';
@@ -136,15 +136,18 @@ const helpKeys = part('Ops Floor Help Keys', {
 const top = scriptsOf('page-top-three', { top_ready: own(45), top_rows: own(46) });
 const topThree = part('Ops Floor Top three', {
     key: 'top-three', of: EMBEDDED, tab: 'Top three', order: 100, optional: ['mode', 'pace', 'seen'], props: [input('mode'), input('pace'), input('seen'), SCREEN],
-    first: { list_query: 'mode=runbook^pace=standard', rows: [], is_empty: false, is_queue: false, is_relaxed: false }, scripts: top.rows,
+    first: { list_query: `mode=runbook^pace=standard${SEASON}`, season: SEASON, rows: [], is_empty: false, is_queue: false, is_relaxed: false }, scripts: top.rows,
     resources: [rows('high_scores', SCORES, state('list_query'), 'player,score', { orderBy: 'score', limit: 3, targets: { [READ]: [top.run('top_rows')] } })],
     events: { MACROPONENT_READY: [top.run('top_ready')], MACROPONENT_PROPERTY_CHANGED: [top.run('top_ready')] },
     body: [
         heading('top_heading', 'Top three', '2'),
         line('top_what', [note('top_mode', when(state('is_queue'), words(MODES.live_queue), words(MODES.runbook))), note('top_pace', when(state('is_relaxed'), words('Relaxed'), words('Standard')))]),
-        repeat('top_rows_area', state('rows'), [line('top_row', [strong('top_place', item('place')), paragraph('top_player', item('player')), strong('top_score', item('score'))], { css: { gap: '12px' } })],
+        repeat('top_rows_area', state('rows'), [line('top_row', [strong('top_place', item('place')),
+            // The name stands beside it in words, so the picture needs no tooltip.
+            node('top_face', 'Avatar', { userName: item('player'), size: lit('sm'), presence: lit(null), interaction: lit('none'), hideTooltip: lit(true) }),
+            paragraph('top_player', item('player')), strong('top_score', item('score'))], { css: { gap: '12px' } })],
             { layout: { 'flex-direction': 'column', gap: '4px' } }),
-        paragraph('top_empty', 'No scores yet. The first shift takes first place.', undefined, { isHidden: not(state('is_empty')) }),
+        paragraph('top_empty', 'New season. Be the first.', undefined, { isHidden: not(state('is_empty')) }),
     ],
 });
 

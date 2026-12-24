@@ -9,7 +9,8 @@ import { records as collections } from '../../src/native/pages/collections.mjs';
 import { ABOUT, records as guide } from '../../src/native/pages/page-guide.mjs';
 import { records as lobby } from '../../src/native/pages/page-lobby.mjs';
 import { records as scores } from '../../src/native/pages/page-scores.mjs';
-import { JOB, NEEDS } from '../../src/native/rules-text.js';
+import { SEASON } from '../../src/native/player-parts.js';
+import { ACCESS, JOB, NEEDS, RULES } from '../../src/native/rules-text.js';
 import { SCOPE, importsFor, rows as includeRows, strangeNames } from './page.mjs';
 
 const RECORDS = [...lobby, ...scores, ...guide, ...collections];
@@ -20,7 +21,8 @@ const PARTS = JSON.parse(readFileSync(new URL('../../probes/scripts/parts.json',
 const EVENTS = new Map(Object.values(PARTS).map((p) => [p.id, p.events]));
 /** Events of parts that the probe pages did not use, read from the component rows of the platform. */
 const MORE_EVENTS = ['sn_uxf_page.CANVAS_MODAL#CLOSED', 'sn_canvas_chrome.NOW_CONFIRM_MODAL#POSITIVE_BUTTON_CLICKED', 'sn_audio_player.SN_AUDIO_PLAYER#PLAYED',
-    'sn_input.NOW_INPUT#VALUE_SET', 'now_vis_extensions.NOW_VIS_WRAPPER#CLICKED', 'sn_par_saved_data.SN_PAR_SAVED_DATA_VISUALIZATION#ITEM_CLICKED'];
+    'sn_input.NOW_INPUT#VALUE_SET', 'sn_input.NOW_INPUT#INPUT', 'sn_input.NOW_INPUT#ENTER_KEYDOWN', 'now_vis_extensions.NOW_VIS_WRAPPER#CLICKED', 'sn_par_saved_data.SN_PAR_SAVED_DATA_VISUALIZATION#ITEM_CLICKED'];
+const SEARCH_VIEW = '97a574ea53c0130084acddeeff7b12a6';
 const PLATFORM = /^sn_(uxf|uxf_page|canvas_core)\./;
 
 const nodesOf = (list) => list.flatMap((n) => [n, ...nodesOf(n.overrides?.composition ?? [])]);
@@ -221,29 +223,50 @@ test('texts are plain, and the scripts use only what the page runtime gives them
 // ---- the Lobby ----
 
 for (const name of ['Ops Floor Lobby', 'Ops Floor Lobby lead']) {
-    test(`${name}: a mode and a pace lead to the floor, and the three best scores follow the choice`, () => {
+    test(`${name}: one press on Play leads to the floor, and the three best scores follow the choice`, () => {
         const page = open(name);
         page.tick();
         assert.equal(page.seen.titles.at(-1), 'Play');
         assert.deepEqual(page.seen.loads.at(-1), { viewportElementId: 'top_area', route: 'top-three', fields: {}, params: { mode: 'runbook', pace: 'standard' } });
         assert.equal(page.read('runbook_card', 'selected'), true);
-        page.fire('go_button');
-        assert.deepEqual(page.seen.shell.at(-1), { route: 'shift', fields: { mode: 'runbook' }, params: { pace: 'standard' } });
+        assert.deepEqual(['play_runbook', 'play_live_queue'].map((id) => page.read(id, 'label')), ['Play Runbook', 'Play Live Queue']);
+        /** A press says when it was, and the floor starts only for a new press. */
+        const press = (elementId) => {
+            const before = Date.now();
+            page.fire(elementId);
+            const { go, ...params } = page.seen.shell.at(-1).params;
+            assert.match(go, /^\d{13}$/);
+            assert.ok(Number(go) >= before && Number(go) <= Date.now());
+            return [page.seen.shell.at(-1).route, page.seen.shell.at(-1).fields.mode, params];
+        };
+        assert.deepEqual(press('play_runbook'), ['shift', 'runbook', { pace: 'standard' }]);
+        page.fire('pace_choice', { value: 'relaxed' });
+        assert.equal(page.read('pace_choice', 'value'), 'relaxed');
+        assert.deepEqual(page.seen.loads.at(-1).params, { mode: 'runbook', pace: 'relaxed' });
+        assert.deepEqual(press('play_live_queue'), ['shift', 'live_queue', { pace: 'relaxed' }], 'the card needs no press before');
         page.fire('live_queue_card', { value: true });
-        page.fire('pace_choice', { value: 'relaxed', item: { id: 'relaxed' } });
-        assert.equal(page.read('mode_choice', 'value'), 'live_queue');
         assert.equal(page.read('runbook_card', 'selected'), false);
-        assert.equal(page.read('chosen', 'label'), 'Live Queue, Relaxed');
         assert.deepEqual(page.seen.loads.at(-1).params, { mode: 'live_queue', pace: 'relaxed' });
-        page.fire('go_button');
-        assert.deepEqual(page.seen.shell.at(-1), { route: 'shift', fields: { mode: 'live_queue' }, params: { pace: 'relaxed' } });
         const before = page.seen.loads.length;
-        page.fire('mode_choice', { value: 'chess' });
+        page.fire('pace_choice', { value: 'warp' });
         page.fire('live_queue_card', { value: false }); // a second press on the same card
-        assert.equal(page.state.mode, 'live_queue');
+        assert.deepEqual([page.state.mode, page.state.pace], ['live_queue', 'relaxed']);
         assert.equal(page.seen.loads.length, before);
+        const { nodes } = page;
+        for (const gone of ['mode_choice', 'chosen', 'go_button']) assert.ok(!nodes.some((n) => n.elementId === gone), gone);
     });
 }
+
+test('Lobby: each card tells the own best and its grade, for the pace of the choice', () => {
+    const page = open('Ops Floor Lobby');
+    const lines = () => ['runbook_card', 'live_queue_card'].map((id) => page.read(id, 'tagline').label);
+    const first = lines();
+    assert.ok(first.every(Boolean));
+    page.answer('my_numbers', { output: { result: { shifts: 7, modes: { runbook: { standard: { shifts: 6, best: 2391 }, relaxed: { shifts: 1, best: 90 } } } } } });
+    assert.deepEqual(lines(), ['Your best 2,391. Shift lead.', first[1]]);
+    page.fire('pace_choice', { value: 'relaxed' });
+    assert.deepEqual(lines(), ['Your best 90. Trainee.', first[1]]);
+});
 
 test('Lobby: a new player gets the welcome, and a known one gets a number', () => {
     const page = open('Ops Floor Lobby');
@@ -261,30 +284,33 @@ test('Lobby: settings are read, checked and saved', () => {
     const page = open('Ops Floor Lobby');
     const NAME = 'x_906694_opsfloor.settings';
     page.answer('preferences', { result: { preferences: [{ name: NAME, value: '{"muted":true,"lit":"pink","more":1}' }] } });
-    assert.deepEqual(page.state.settings, { muted: true, say_steps: false, skip_notice: false, lit: 'ink' });
+    assert.deepEqual(page.state.settings, { muted: true, say_steps: false, skip_notice: false, lit: 'column', knows_runbook: false, knows_live_queue: false });
     assert.equal(page.read('sound_toggle', 'checked'), false);
+    page.answer('preferences', { result: { preferences: [{ name: NAME, value: '{"muted":true,"lit":"ink","knows_live_queue":true}' }] } });
+    assert.deepEqual([page.state.settings.lit, page.state.settings.knows_live_queue], ['column', true], 'an old record says ink, also for a player who never chose');
     for (const value of ['not json', '', 'null', '3']) page.answer('preferences', { result: { preferences: [{ name: NAME, value }] } });
     assert.equal(page.state.settings.muted, true);
     page.fire('sound_toggle', { value: true });
     page.fire('steps_toggle', { value: true });
     page.fire('notice_box', { name: 'skip_notice', value: true });
     page.fire('lit_color', { footerAction: 'cancel', selectedColor: { id: 'blue' } });
-    assert.equal(page.state.settings.lit, 'ink');
+    assert.equal(page.state.settings.lit, 'column');
     page.fire('lit_color', { footerAction: { actionId: 'apply' }, selectedColor: { id: 'blue', hex: '#003F6A' } });
     const [, saved] = page.seen.calls.at(-1);
     assert.equal(saved.name, NAME);
-    assert.deepEqual(JSON.parse(saved.value), { muted: false, say_steps: true, skip_notice: true, lit: 'blue' });
+    assert.deepEqual(JSON.parse(saved.value), { muted: false, say_steps: true, skip_notice: true, lit: 'blue', knows_runbook: false, knows_live_queue: true });
     assert.deepEqual(page.read('lit_color', 'initialColor'), { type: 'id', value: 'blue' });
 });
 
 test('Lobby: the looks of the Color selector are the looks of the board', () => {
     const view = readFileSync(new URL('../../src/native/includes/floor-view.js', import.meta.url), 'utf8');
-    const [, names] = /const LIT = \{([\s\S]*?)\};/.exec(view);
+    const [, names] = /const LIT = \{([\s\S]*?)\n    \};/.exec(view);
     const page = open('Ops Floor Lobby');
     const colors = page.read('lit_color', 'colorGroups')[0].subGroups[0].colors;
+    assert.deepEqual(colors.map((c) => c.id), ['column', 'plain', 'blue', 'green']);
     for (const { id, hex } of colors) {
         assert.match(names, new RegExp(`\\b${id}:`));
-        if (id !== 'ink') assert.ok(names.includes([1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)).join(', ')), `${id} has another color on the board`);
+        assert.ok(names.includes([1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)).join(', ')), `${id} has another color on the board`);
     }
 });
 
@@ -400,37 +426,37 @@ test('Lobby: the three variants stand on one route, in the right order', () => {
 
 // ---- High scores ----
 
-const SCORE = (sys_id, more = {}) => rowOf(sys_id, { player: ['u1', 'Player One'], mode: ['runbook', 'Runbook'], pace: ['standard', 'Standard'], score: 1491, sys_created_on: ['x', '2026-01-05 09:00:00'], ...more });
+const SCORE = (sys_id, more = {}) => rowOf(sys_id, { player: ['u1', 'Player One'], mode: ['runbook', 'Runbook'], pace: ['standard', 'Standard'], score: 1491, engine_version: 2, sys_created_on: ['x', '2026-01-05 09:00:00'], ...more });
 
 test('High scores: every filter goes into one query, and a pill takes it away', () => {
     const page = open('Ops Floor High scores');
-    assert.equal(page.state.list_query, 'mode=runbook^pace=standard');
+    assert.equal(page.state.list_query, `mode=runbook^pace=standard${SEASON}`);
     page.fire('mode_filter', { value: ['live_queue'] });
     page.fire('pace_filter', { value: ['relaxed'], items: [] });
-    assert.equal(page.state.list_query, 'mode=live_queue^pace=relaxed');
+    assert.equal(page.state.list_query, `mode=live_queue^pace=relaxed${SEASON}`);
     assert.deepEqual(page.read('mode_filter', 'selectedItems'), ['live_queue']);
     page.fire('mode_filter', { value: ['all'] });
     page.fire('pace_filter', { value: ['all'] });
-    assert.equal(page.state.list_query, '');
+    assert.equal(page.state.list_query, SEASON.slice(1), 'a list by score never mixes the seasons');
     page.fire('quick_filter', { value: [{ worst_service: [{ value: 'dns', displayValue: 'DNS' }, { value: 'email', displayValue: 'Email' }], dataType: 'x' }, {}] });
     page.fire('place_filter', { value: 'week' });
     page.fire('day_filter', { value: '2026-01-05' });
     page.fire('number_filter', { name: 'number', value: 'ofs00^01042' });
     assert.equal(page.state.list_query, "sys_created_onONThis week@javascript:gs.beginningOfThisWeek()@javascript:gs.endOfThisWeek()^worst_serviceINdns,email"
-        + "^sys_created_onON2026-01-05@javascript:gs.dateGenerate('2026-01-05','start')@javascript:gs.dateGenerate('2026-01-05','end')^numberENDSWITHOFS0001042");
+        + "^sys_created_onON2026-01-05@javascript:gs.dateGenerate('2026-01-05','start')@javascript:gs.dateGenerate('2026-01-05','end')^numberENDSWITHOFS0001042" + SEASON);
     assert.deepEqual(page.state.pills.map((p) => p.pillText), ['This week', 'DNS', 'Email', '2026-01-05', 'Number OFS0001042']);
     for (const pillValue of ['worst_service:dns', 'day', 'place', 'number']) page.fire('used_filters', { pillId: 'x', pillValue, value: true });
-    assert.equal(page.state.list_query, 'worst_serviceINemail');
+    assert.equal(page.state.list_query, `worst_serviceINemail${SEASON}`);
     page.fire('clear_filters');
-    assert.equal(page.state.list_query, 'pace=standard');
+    assert.equal(page.state.list_query, `pace=standard${SEASON}`);
 });
 
 test('High scores: a value that is no filter cannot get into the query', () => {
     const page = open('Ops Floor High scores', { props: { mode: 'x^ORscore>0', pace: 'relaxed', tab: 'nothing' } });
-    assert.equal(page.state.list_query, 'mode=runbook^pace=relaxed');
+    assert.equal(page.state.list_query, `mode=runbook^pace=relaxed${SEASON}`);
     page.fire('quick_filter', { value: [{ end_reason: [{ value: 'a^b', displayValue: 'x' }], player: [{ value: 'me' }] }] });
     page.fire('day_filter', { value: "2026'^x" });
-    assert.equal(page.state.list_query, 'mode=runbook^pace=relaxed');
+    assert.equal(page.state.list_query, `mode=runbook^pace=relaxed${SEASON}`);
     assert.equal(page.state.tab, 'scores');
 });
 
@@ -438,7 +464,7 @@ test('High scores: the address gives the mode and the tab, also while the page i
     const page = open('Ops Floor High scores', { props: { mode: 'live_queue', tab: 'stats' } });
     page.tick();
     assert.equal(page.seen.titles.at(-1), 'High scores');
-    assert.equal(page.state.list_query, 'mode=live_queue^pace=standard');
+    assert.equal(page.state.list_query, `mode=live_queue^pace=standard${SEASON}`);
     assert.equal(page.read('score_tabs', 'selectedTab'), 'stats');
     page.fire('score_tabs', { selectedTab: 'mine' });
     page.page('MACROPONENT_PROPERTY_CHANGED', { name: 'screen' });
@@ -519,22 +545,22 @@ test('High scores: a new shift gives a note, and the list waits for the player',
 
 test('My shifts: tiles, mode and calendar change the list', () => {
     const page = open('Ops Floor High scores');
-    page.answer('my_shifts', { results: [SCORE('a', { score: 100 }), SCORE('b', { score: 300 }), SCORE('c', { mode: ['live_queue', 'Live Queue'], score: 9000 })] });
-    assert.deepEqual([page.state.mine.shifts, page.state.mine.best, page.state.mine.average], ['2', '300', '200']);
+    page.answer('my_shifts', { results: [SCORE('a', { score: 100 }), SCORE('b', { score: 300 }), SCORE('old', { score: 5000, engine_version: 1 }), SCORE('c', { mode: ['live_queue', 'Live Queue'], score: 9000 })] });
+    assert.deepEqual([page.state.mine.shifts, page.state.mine.best, page.state.mine.average], ['3', '300', '200'], 'an old shift counts as a shift, and not as a score');
     page.answer('my_numbers', { output: { result: { shifts: 12, modes: { runbook: { standard: { shifts: 8, best: 1491 }, relaxed: { shifts: 3, best: 700 } }, live_queue: { standard: { shifts: 1, best: 9000 } } } } } });
     assert.deepEqual([page.state.mine.shifts, page.state.mine.best, page.state.mine.average], ['11', '1,491', '200']);
     assert.equal(page.state.mine_query, 'mode=runbook^ORDERBYDESCsys_created_on');
     page.fire('tile_average');
-    assert.equal(page.state.mine_query, 'mode=runbook^score>=200^ORDERBYDESCscore');
+    assert.equal(page.state.mine_query, `mode=runbook^score>=200${SEASON}^ORDERBYDESCscore`);
     assert.deepEqual(['count', 'best', 'average'].map((t) => page.shows(`tile_${t}_mark`)), [false, false, true]);
     page.fire('player_card', { item: { id: 'best' } });
     page.fire('mine_mode', { value: ['live_queue'] });
-    assert.equal(page.state.mine_query, 'mode=live_queue^ORDERBYDESCscore');
+    assert.equal(page.state.mine_query, `mode=live_queue${SEASON}^ORDERBYDESCscore`);
     assert.equal(page.shows('all_days'), false);
     page.fire('mine_calendar', { value: '2026-01-05' });
     assert.match(page.state.mine_query, /^mode=live_queue\^sys_created_onON2026-01-05@/);
     page.fire('all_days');
-    assert.equal(page.state.mine_query, 'mode=live_queue^ORDERBYDESCscore');
+    assert.equal(page.state.mine_query, `mode=live_queue${SEASON}^ORDERBYDESCscore`);
 });
 
 test('Stats: one filter for all charts, and a press on a bar opens its shifts', () => {
@@ -549,7 +575,8 @@ test('Stats: one filter for all charts, and a press on a bar opens its shifts', 
     for (const chart of charts) {
         const [from] = page.read(chart.elementId, 'dataSources');
         const mode = chart.elementId.endsWith('_runbook') ? 'runbook' : 'live_queue';
-        assert.ok(from.filterQuery.endsWith(`mode=${mode}^${span}`), chart.elementId);
+        const byScore = page.read(chart.elementId, 'metrics')[0].aggregateFunction !== 'COUNT';
+        assert.ok(from.filterQuery.endsWith(`mode=${mode}^${span}${byScore ? SEASON : ''}`), `${chart.elementId}: only the charts of points keep to one season`);
         assert.equal(from.filterQuery.startsWith('player'), chart.elementId.startsWith('my_'));
         assert.equal(page.shows(`${chart.elementId}_box`), mode === 'live_queue', 'only the charts of the chosen mode');
         const [metric] = page.read(chart.elementId, 'metrics');
@@ -561,21 +588,45 @@ test('Stats: one filter for all charts, and a press on a bar opens its shifts', 
     const list = () => { assert.equal(page.state.tab, 'scores'); page.state.tab = 'stats'; return page.state.list_query; };
     const DAY = "sys_created_onON2026-01-05@javascript:gs.dateGenerate('2026-01-05','start')@javascript:gs.dateGenerate('2026-01-05','end')";
     page.fire('shifts_by_mode', { params: { query } });
-    assert.equal(list(), query, 'the mode and the days of the tab');
+    assert.equal(list(), `${query}${SEASON}`, 'the mode and the days of the tab');
     assert.deepEqual(page.state.pills.map((p) => p.pillText), ['Live Queue', 'From 2026-01-01', 'To 2026-01-31']);
     page.fire('shifts_by_day', { params: { query: `${query}^${DAY}` } });
-    assert.equal(list(), `mode=live_queue^${DAY}`, 'one day');
+    assert.equal(list(), `mode=live_queue^${DAY}${SEASON}`, 'one day');
     page.fire('shifts_by_day', { params: { query: `${query}^sys_created_on>=javascript:gs.dateGenerate('2026-01-05','00:00:00')^sys_created_on<=x` } });
-    assert.equal(list(), `mode=live_queue^${DAY}`, 'another way to write one day');
+    assert.equal(list(), `mode=live_queue^${DAY}${SEASON}`, 'another way to write one day');
     page.fire('my_live_queue', { params: { query: `${page.state.stats_queries.my_live_queue}^${DAY}` } });
     assert.match(list(), /^mode=live_queue\^playerDYNAMIC\w+\^sys_created_onON2026-01-05@/);
     page.fire('shifts_by_pace', { params: { query: `${query}^pace=relaxed` } });
-    assert.equal(list(), query.replace('live_queue', 'live_queue^pace=relaxed'));
+    assert.equal(list(), `${query.replace('live_queue', 'live_queue^pace=relaxed')}${SEASON}`);
     page.fire('used_filters', { pillValue: 'from' });
     page.fire('used_filters', { pillValue: 'to' });
-    assert.equal(page.state.list_query, 'mode=live_queue^pace=relaxed');
+    assert.equal(page.state.list_query, `mode=live_queue^pace=relaxed${SEASON}`);
     page.fire('week_chart', { type: 'x', payload: {} });
     assert.match(list(), /^sys_created_onONThis week@/);
+});
+
+test('High scores: the search field opens the search page of the game', () => {
+    const page = open('Ops Floor High scores');
+    const shell = readFileSync(new URL('../../src/native/pages/shell.mjs', import.meta.url), 'utf8');
+    const target = (word) => ({ route: 'search', fields: { globalSearchViewConfigId: SEARCH_VIEW }, params: { searchTerm: word } });
+    page.fire('find_button');
+    assert.equal(page.seen.shell.length, 0, 'an empty field opens nothing');
+    assert.equal(page.seen.focus.at(-1), 'find_field');
+    page.fire('find_field', { fieldValue: ' OFS0001001 ' }, { end: '#INPUT' });
+    page.fire('find_button');
+    assert.deepEqual(page.seen.shell.at(-1), target('OFS0001001'));
+    page.fire('find_field', { fieldValue: 'Friday night' }, { end: '#ENTER_KEYDOWN' });
+    assert.deepEqual(page.seen.shell.at(-1), target('Friday night'), 'Enter does not wait for the state');
+    assert.ok(shell.includes(`const SEARCH_VIEW = '${SEARCH_VIEW}'`), 'the same search view as in the header');
+});
+
+// ---- the rules in words ----
+
+test('the rules of the season stand in the Lobby, the guide and the help', () => {
+    const text = JSON.stringify(RULES);
+    for (const words of ['3, 3, 4, 4, 5 and 5 steps', 'Longer runbooks pay more', 'The last change counts double', 'for 2 seconds', '10 tickets', '25, 45 and 75', 'A miss costs one level',
+        'It is DNS', 'Patch night', 'Monday', 'VIP', 'The last hour pays double']) assert.ok(text.includes(words), words);
+    assert.doesNotMatch(text + JSON.stringify(ACCESS), /block|dot\b|3 seconds/);
 });
 
 // ---- How to play ----
@@ -642,12 +693,16 @@ test('The guide pages: the stepper, the example and the word help', () => {
 
 test('Top three: the mode comes from the page that shows it', () => {
     const page = open('Ops Floor Top three', { props: { mode: 'live_queue', pace: 'relaxed' } });
-    assert.equal(page.state.list_query, 'mode=live_queue^pace=relaxed');
+    assert.equal(page.state.list_query, `mode=live_queue^pace=relaxed${SEASON}`);
     page.answer('high_scores', { results: [SCORE('a'), SCORE('b', { score: 12 })] });
     assert.deepEqual(page.state.rows, [{ place: '1.', player: 'Player One', score: '1,491' }, { place: '2.', player: 'Player One', score: '12' }]);
     page.answer('high_scores', { results: [] });
     assert.equal(page.shows('top_empty'), true);
-    assert.equal(open('Ops Floor Top three', { props: { mode: 'x^y' } }).state.list_query, 'mode=runbook^pace=standard');
+    assert.equal(page.read('top_empty', 'text'), 'New season. Be the first.');
+    assert.equal(page.read('top_face', 'userName', { player: 'Player One' }), 'Player One');
+    assert.equal(open('Ops Floor Top three', { props: { mode: 'x^y' } }).state.list_query, `mode=runbook^pace=standard${SEASON}`);
+    const { list_query: first } = Object.fromEntries(pageOf('Ops Floor Top three').fields.state_properties.map((x) => [x.name, x.initialValue.value]));
+    assert.equal(first, `mode=runbook^pace=standard${SEASON}`, 'the first read, before the script, asks for the same');
 });
 
 test('The help shows the rules of the mode, or of both', () => {

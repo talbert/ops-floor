@@ -1,7 +1,7 @@
 // High scores: the list of everybody, my own shifts, and charts. One state, `filters`, holds every filter of the list.
 import { SCOPE, SCREEN, collection, data, input, inside, item, list, map, page, payload, row, session, setState, source, spare } from '../kit.mjs';
 import {
-    FRAME, ME, MODES, NARROW, PACES, PAGE, READ, SCORES, UNREAD, WIDE, button, cards, change, choices, column, concat, count, equal, fold, group, heading, line, lit,
+    FRAME, ME, MODES, NARROW, PACES, PAGE, READ, SCORES, SEASON, UNREAD, WIDE, button, cards, change, choices, column, concat, count, equal, fold, group, heading, line, lit,
     myNumbers, node, note, on, pair, panel, repeat, rows, scriptsOf, select, smallList, state, strong, tab, tabs, watcher, weekChart, words,
 } from '../player-parts.js';
 import { navigation, not, relayed } from '../shift-page.js';
@@ -11,7 +11,7 @@ const own = (i) => spare('D_player_pages', i);
 const go = navigation(NAME);
 const INCLUDE = own(1);
 const NAMED = ['scores_ready', 'scores_filter', 'scores_query', 'scores_open'];
-const MORE = ['scores_rows', 'scores_unread', 'scores_count', 'scores_tab', 'scores_news', 'scores_mine', 'scores_stats', 'scores_chart'];
+const MORE = ['scores_rows', 'scores_unread', 'scores_count', 'scores_tab', 'scores_news', 'scores_mine', 'scores_stats', 'scores_chart', 'scores_search'];
 const scripts = scriptsOf('page-scores', { ...Object.fromEntries(NAMED.map((s) => [s, `${s}, on ${NAME}`])), ...Object.fromEntries(MORE.map((s, i) => [s, own(20 + i)])) });
 const { run } = scripts;
 const press = (elementId, label, script, more) => button(elementId, label, more, run(script));
@@ -174,7 +174,7 @@ const cardRows = [
 
 // ---- the page ----
 
-const FIRST_QUERY = 'mode=runbook^pace=standard';
+const FIRST_QUERY = `mode=runbook^pace=standard${SEASON}`;
 const links = relayed([go]);
 const made = page(NAME, {
     collection: NAME, props: [input('mode'), input('pace'), input('tab'), SCREEN], dispatched: links.dispatched, screen: links.screen,
@@ -182,6 +182,13 @@ const made = page(NAME, {
     body: [column('scores_root', [
         line('scores_top', [heading('scores_title', 'High scores', '1', { styles: { default: { flex: '1 1 auto' } } }),
             button('play_button', 'Play a shift', { variant: 'primary' }, go.send({ route: 'floor' }))]),
+        // The search in the header of the platform refuses a player, so the page of the search has a field of its own here.
+        line('find_line', [
+            node('find_field', 'Input', { name: lit('find'), label: words('Find a shift or a plan'), placeholder: lit('OFS0001001, or the name of a plan'),
+                value: state('find_word'), maxlength: lit(100) }, { eventMappings: [on('find_field', 'sn_input.NOW_INPUT#INPUT', setState('find_word', payload('fieldValue'))),
+                on('find_field', 'sn_input.NOW_INPUT#ENTER_KEYDOWN', run('scores_search'))], styles: { default: { flex: '0 1 360px', 'min-width': '0' } } }),
+            press('find_button', 'Find', 'scores_search', { variant: 'secondary' }),
+        ], { align: 'flex-end' }),
         tabs('score_tabs', 'High scores', [everybody, mine, stats], { selected: state('tab'), targets: [run('scores_tab')] }),
     ], { css: PAGE, props: { ariaRegionName: words('High scores') } })],
     first: {
@@ -189,14 +196,15 @@ const made = page(NAME, {
         status: 'loading', rows: [], pills: [], view: 'cards', news: false, was_away: false, tab: 'scores',
         tile: 'count', mine_mode: 'runbook', mine_day: '', mine_query: 'mode=runbook^ORDERBYDESCsys_created_on',
         mine: { shifts: '0', best: '0', average: '0', least: 0, has_none: false, facts: [] },
-        stats: { mode: 'all', from: '', to: '' }, stats_queries: { all: '', runbook: 'mode=runbook', live_queue: 'mode=live_queue',
-            my_runbook: `player${ME}^mode=runbook`, my_live_queue: `player${ME}^mode=live_queue` },
+        stats: { mode: 'all', from: '', to: '' }, stats_queries: { all: '', runbook: `mode=runbook${SEASON}`, live_queue: `mode=live_queue${SEASON}`,
+            my_runbook: `player${ME}^mode=runbook${SEASON}`, my_live_queue: `player${ME}^mode=live_queue${SEASON}` },
+        season: SEASON, find_word: '',
     },
     resources: [
         rows('high_scores', SCORES, state('list_query'), 'player,mode,pace,score,sys_created_on', { orderBy: 'score', limit: 10, offset: state('offset'),
             targets: { [READ]: [run('scores_rows')], [UNREAD]: [run('scores_unread')] } }),
         count('score_count', SCORES, state('list_query'), { [READ]: [run('scores_count')] }),
-        rows('my_shifts', SCORES, `player${ME}`, 'mode,pace,score', { limit: 100, targets: { [READ]: [run('scores_mine')] } }),
+        rows('my_shifts', SCORES, `player${ME}`, 'mode,pace,score,engine_version', { limit: 100, targets: { [READ]: [run('scores_mine')] } }),
         myNumbers({ [READ]: [run('scores_mine')] }),
         cards('score_cards', CARD.set),
         watcher(SCORES, 'score>=0', [run('scores_news')]),

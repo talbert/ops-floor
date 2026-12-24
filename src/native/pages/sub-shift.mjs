@@ -1,7 +1,7 @@
 // The pages that load beside the board: Briefing before a run, Handover after it, and the Log inside Handover.
 import {
     box, button, collection, concat, equal, input, inside, item, lit, node, on, page, payload, prop, repeat, row, run, setState, source, spare, state,
-    viewport, words,
+    text, viewport, words,
 } from '../kit.mjs';
 import { FRAME, column, heading, line, not, paragraph, relayed, toParent, type, when } from '../shift-page.js';
 
@@ -11,26 +11,26 @@ const MODES = [
         steps: [
             '1. Watch the squares light up, one after the other.',
             '2. Repeat them in the same order.',
-            '3. Close the change to keep your points, or add a step to earn more.',
+            '3. Close the change to keep your points, or add a step to earn more. Longer runbooks pay more.',
             '4. A wrong press fails the change. Then leave out the newest step and press the others, last one first, to save half.',
         ],
-        scoring: 'You have 6 changes. Three failed changes end the shift.',
+        scoring: 'You have 6 changes. They start with 3, 3, 4, 4, 5 and 5 steps. The last one counts double. Three failed changes end the shift.',
     },
     {
         mode: 'live_queue', name: 'Live Queue', order: 200, start: 9, handover: 14, parts: ['Press', 'Kinds', 'HOLD', 'Budget'],
         steps: [
-            '1. Press each ticket once for each dot, before its blocks of time run out.',
+            '1. Press a ticket before its bar of time runs out.',
             '2. INCIDENT needs 1 press. MAJOR needs 3. PROBLEM is the cause of other tickets, so fix it first.',
             '3. HOLD is planned maintenance. Do not press it.',
             '4. You have 5 marks of error budget. At zero, the shift ends.',
         ],
-        scoring: 'A shift has 8 hours. They take 2 minutes, or 3 in a relaxed shift. A row of closed tickets with no miss is worth more.',
+        scoring: 'A shift has 8 hours in 2 minutes, or 3 in a relaxed shift. A row of closed tickets pays up to 5 times. A miss costs one level. Hours 4, 6 and 7 are special, and the board says how. Hour 8 pays double.',
     },
 ];
 const SHIFT = (name) => `Ops Floor Shift ${name}`;
 const routes = (kind, extra) => MODES.map(({ name }) => ({ key: `${kind}, on ${SHIFT(name)}`, route: kind, fields: ['mode'], parent: SHIFT(name),
     parentElement: 'side', ...extra }));
-const part = (elementId, children) => column(elementId, children, { css: FRAME });
+const part = (elementId, children, more) => column(elementId, children, { css: FRAME, ...more });
 const small = type(14);
 /** The variant for a mode that no board has. */
 const other = (kind, text, optional) => page(`Ops Floor ${kind}`, {
@@ -40,6 +40,7 @@ const other = (kind, text, optional) => page(`Ops Floor ${kind}`, {
 
 // ---- Briefing ----
 
+/** `no`: before a run. `first`: a run is on, and the player has not finished one before. `yes`: a run is on, and the chase needs the place. */
 const RUNNING = input('running');
 const briefing = ({ mode, name, order, steps, parts, scoring, start }) => {
     const pageName = `Ops Floor Briefing ${name}`;
@@ -58,8 +59,8 @@ const briefing = ({ mode, name, order, steps, parts, scoring, start }) => {
                 when(equal(state('step'), lit(String(i + 1))), lit(type(16, 'font-weight: 700;')), lit(type(16))))),
             paragraph('briefing_scoring', scoring),
             paragraph('briefing_keys', 'Use the mouse, or type the letter that you see on the square.', small),
-            button('briefing_start', 'Start the shift', { variant: 'secondary', isHidden: equal(prop('running'), lit('yes')) }, ask.send()),
-        ])],
+            button('briefing_start', 'Start the shift', { variant: 'secondary', isHidden: equal(prop('running'), lit('first')) }, ask.send()),
+        ], { isHidden: equal(prop('running'), lit('yes')) })],
     })];
 };
 
@@ -67,10 +68,14 @@ const briefing = ({ mode, name, order, steps, parts, scoring, start }) => {
 
 const FACTS = input('facts', { fieldType: 'json' });
 const FIRST_SHEET = {
-    heading: '', result: { label: '', color: 'low', icon: '', about: '' }, numbers: [], stars: { rating: 0, about: '' }, save: '', failed: false,
+    heading: '', result: { label: '', color: 'low', icon: '', about: '' }, is_best: false, calm: false, stars: { rating: 0, about: '' }, grade: '', caller: '', save: '', failed: false,
     look: { icon: 'circle-info-outline', status: 'info' }, lesson: '', facts: [], rows: [],
 };
 const sheet = (...address) => state('sheet', ...address);
+/** One pop, only for a new best score. A player who wants less motion sees the stamp stand still. */
+const STAMP = 'p { margin: 0; padding: 4px 12px; font-size: 20px; font-weight: 700; line-height: 1.4; border: 3px solid currentcolor; rotate: -3deg; }';
+const POP = `${STAMP} p { animation: pop 400ms ease-out; } @keyframes pop { 0% { opacity: 0; scale: 1.6; } 60% { opacity: 1; scale: .95; } 100% { scale: 1; } }`
+    + ' @media (prefers-reduced-motion: reduce) { p { animation: none; } }';
 const handover = ({ mode, name, order, handover: from }) => {
     const pageName = `Ops Floor Handover ${name}`;
     const [again, saveAgain, change] = ['PLAY_AGAIN', 'SAVE_AGAIN', 'CHANGE_MODE']
@@ -80,21 +85,23 @@ const handover = ({ mode, name, order, handover: from }) => {
     const ready = spare('C_shift', from + 3);
     return [...relays.flatMap((r) => r.rows), ...page(pageName, {
         collection: 'Ops Floor Handover', props: [input('mode', { mandatory: true }), FACTS], parent: SHIFT(name), dispatched: links.dispatched,
-        first: { sheet: FIRST_SHEET },
+        first: { sheet: FIRST_SHEET, score: [{ label: '0' }], round: 0 },
         events: { MACROPONENT_READY: [run(ready)], MACROPONENT_PROPERTY_CHANGED: [run(ready)] },
         scripts: [{ name: ready, label: 'handover_ready', code: source('scripts/sub-shift/handover_ready.js'), includes: ['floor_text'] }],
         screen: { ...links.screen, order, screen_condition: `mode=${mode}` },
-        // The order is fixed: result, save, next action, lesson, and the long part last.
+        // The order is fixed: score, grade, save, next action, lesson, and the long part last.
         body: [part('handover_root', [
             heading('handover_heading', sheet('heading'), '2'),
+            line('handover_score_line', [
+                node('handover_score', 'Carousel text', { items: state('score'), announceLabel: lit('none'), css: lit('* { font-size: 40px; font-weight: 700; line-height: 1.2; font-variant-numeric: tabular-nums; }') }),
+                text('handover_stamp', 'p', words('NEW BEST'), when(sheet('calm'), lit(STAMP), lit(POP)), { isHidden: not(sheet('is_best')) }),
+            ], { css: { gap: '16px' } }),
             line('handover_result_line', [
                 node('handover_result', 'Highlighted value', { label: sheet('result', 'label'), color: sheet('result', 'color'), icon: sheet('result', 'icon'), variant: lit('tertiary'),
                     tooltipContent: sheet('result', 'about') }),
                 node('handover_stars', 'Star rating', { rating: sheet('stars', 'rating'), stars: lit(5), size: lit('sm'), readOnly: lit(true), ariaLabel: sheet('stars', 'about') }),
-                paragraph('handover_stars_text', sheet('stars', 'about'), small),
             ]),
-            node('handover_numbers', 'Display value block', { title: words(''), items: sheet('numbers'), layoutType: lit('distributed'), hideLabels: lit(false), displayInline: lit(false),
-                maxLinesPerValue: lit(2), rowsBeforeToggleShown: lit(3) }),
+            paragraph('handover_grade', sheet('grade')),
             node('handover_save', 'Confirmation message', { header: sheet('save'), headerLevel: lit('3'), headerStyle: lit('header-tertiary'), icon: sheet('look', 'icon'),
                 iconStatus: sheet('look', 'status'), caption: words(''), moreInfo: lit(''), primaryActionLabel: lit(''), secondaryActionLabel: lit('') }),
             line('handover_actions', [
@@ -105,6 +112,7 @@ const handover = ({ mode, name, order, handover: from }) => {
                     on('handover_play_again', 'sn_split_button.NOW_SPLIT_BUTTON#ITEM_CLICKED', change.send())] }),
             ]),
             paragraph('handover_lesson', sheet('lesson')),
+            paragraph('handover_caller', sheet('caller'), small, { isHidden: not(sheet('caller')) }),
             node('handover_facts', 'Label value tabbed', { items: sheet('facts'), size: lit('sm') }),
             node('handover_more', 'Stylized Container', { label: words('More about this shift'), canCollapse: lit(true), collapsed: lit(true), border: lit(true),
                 ariaRegionName: words('More about this shift'), expandButtonTooltipContent: words('Show each part of the shift'),

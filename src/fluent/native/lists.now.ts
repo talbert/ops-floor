@@ -7,6 +7,8 @@ const PLAYERS = '43dcc5176f04e31b53048608ca4efa0a'
 const LEADS = '67cec8362fc37e676d2e8f94ab25b71a'
 /** "Is the current user", as the condition builder writes it. */
 const ME = 'DYNAMIC90d1921e5f510100a9ad2572f2b477fe'
+/** A best score stands only beside scores of the same season. The pages take the same text from player-parts.js, and a test compares them. */
+const SEASON = '^engine_version=2'
 
 const SHIFTS = 'number,sys_created_on,mode,pace,score,end_reason,plan'
 const EVERY_SHIFT = 'number,player,sys_created_on,mode,pace,score,end_reason'
@@ -79,7 +81,7 @@ UxListMenuConfig({
                     active: true,
                     table: SCORE,
                     columns: BEST_RUNBOOK,
-                    fixedQuery: 'mode=runbook^pace=standard',
+                    fixedQuery: `mode=runbook^pace=standard${SEASON}`,
                     condition: 'ORDERBYDESCscore',
                     // A plain table of the best scores: nothing to tick, no count and no colors.
                     hideRowSelector: true,
@@ -104,7 +106,7 @@ UxListMenuConfig({
                     active: true,
                     table: SCORE,
                     columns: BEST_RUNBOOK,
-                    fixedQuery: 'mode=runbook^pace=relaxed',
+                    fixedQuery: `mode=runbook^pace=relaxed${SEASON}`,
                     condition: 'ORDERBYDESCscore',
                     // A plain table of the best scores: nothing to tick, no count and no colors.
                     hideRowSelector: true,
@@ -137,7 +139,7 @@ UxListMenuConfig({
                     active: true,
                     table: SCORE,
                     columns: BEST_LIVE_QUEUE,
-                    fixedQuery: 'mode=live_queue^pace=standard',
+                    fixedQuery: `mode=live_queue^pace=standard${SEASON}`,
                     condition: 'ORDERBYDESCscore',
                     // A plain table of the best scores: nothing to tick, no count and no colors.
                     hideRowSelector: true,
@@ -162,7 +164,7 @@ UxListMenuConfig({
                     active: true,
                     table: SCORE,
                     columns: BEST_LIVE_QUEUE,
-                    fixedQuery: 'mode=live_queue^pace=relaxed',
+                    fixedQuery: `mode=live_queue^pace=relaxed${SEASON}`,
                     condition: 'ORDERBYDESCscore',
                     // A plain table of the best scores: nothing to tick, no count and no colors.
                     hideRowSelector: true,

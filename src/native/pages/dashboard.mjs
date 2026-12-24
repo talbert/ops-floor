@@ -1,6 +1,7 @@
 // Ops review: the dashboard "Ops review", the two pages that show it, the list behind a chart and one saved chart.
 // The charts sit in the dashboard rows, so UI Builder and Platform Analytics both know them.
 import { SCOPE, SCREEN, collection, ids, input, lit, node, on, page, part, prop, id, row, run, session, source, spare, APP_SHELL, words } from '../kit.mjs';
+import { SEASON } from '../player-parts.js';
 import { column, heading, when } from '../shift-page.js';
 
 const OWNER = 'F_leads_and_charts';
@@ -100,6 +101,7 @@ const sentence = (first) => ({ html: `<p>${first}</p>` });
 
 const RUNBOOK = 'mode=runbook';
 const QUEUE = 'mode=live_queue';
+/** The charts of points read only this season. The charts that count shifts, and the lists, read both. */
 const averageScore = measure('AVG', 'score', 'Average score');
 
 /**
@@ -111,8 +113,8 @@ const LAST_WEEK = `${DAY}ONLast 7 days@javascript:gs.beginningOfLast7Days()@java
 /** The two modes count points in their own way, so each mode has its own gauge and its own full arc:
  * the goal of Runbook, and the most points that a full Live Queue shift can earn. */
 const gauge = (name, mode, maxValue) => chart('Gauge', `Average ${name} score, last 7 days. The full arc is ${maxValue.toLocaleString('en-US')} points.`,
-    `${mode}^${LAST_WEEK}`, { metrics: [averageScore], minValue: 0, maxValue });
-const bestOfDay = (name, mode) => chart('Step', `Best ${name} score of each day`, mode, { each: 'date', metrics: [measure('MAX', 'score', 'Best score')] });
+    `${mode}^${LAST_WEEK}${SEASON}`, { metrics: [averageScore], minValue: 0, maxValue });
+const bestOfDay = (name, mode) => chart('Step', `Best ${name} score of each day`, `${mode}${SEASON}`, { each: 'date', metrics: [measure('MAX', 'score', 'Best score')] });
 // The dashboard draws its fold button over the first 47 px of this part. So the first three columns stay empty.
 export const TOP = [
     [spare(OWNER, 1), 'Mode filter', 'Filter', 3, 0, 13, 7, choiceFilter(spare(OWNER, 1), 'Mode', 'mode')],
@@ -126,7 +128,7 @@ export const TABS = [
         [own('Best score of each day'), 'Best Runbook score of each day', 'Step', 0, 20, 24, 18, bestOfDay('Runbook', RUNBOOK)],
         [spare(OWNER, 31), 'Best Live Queue score of each day', 'Step', 24, 20, 24, 18, bestOfDay('Live Queue', QUEUE)],
         [own('Average of the last 7 days'), 'Runbook average of the last 7 days', 'Gauge', 0, 38, 16, 14, gauge('Runbook', RUNBOOK, 1000)],
-        [spare(OWNER, 32), 'Live Queue average of the last 7 days', 'Gauge', 16, 38, 16, 14, gauge('Live Queue', QUEUE, 72000)],
+        [spare(OWNER, 32), 'Live Queue average of the last 7 days', 'Gauge', 16, 38, 16, 14, gauge('Live Queue', QUEUE, 175000)],
         [own('Mode by pace'), 'Mode by pace', 'Pivot Table', 32, 38, 16, 14,
             chart('Pivot Table', 'Shifts, mode by pace', '', { groups: across('mode', 'pace') })],
         [own('Calendar'), 'Calendar', 'Calendar Report', 0, 52, 48, 32, {
@@ -141,10 +143,10 @@ export const TABS = [
         [own('How shifts end'), 'How shifts end', 'Pie', 0, 4, 24, 18,
             chart('Pie', 'How Runbook shifts end', RUNBOOK, { groups: [by('end_reason')] })],
         [own('Spread of scores'), 'Spread of scores', 'Boxplot', 24, 4, 24, 18,
-            chart('Boxplot', 'Spread of Runbook scores, by pace. Half of all scores are inside the box. The line in the box is the middle score.', RUNBOOK,
+            chart('Boxplot', 'Spread of Runbook scores, by pace. Half of all scores are inside the box. The line in the box is the middle score.', `${RUNBOOK}${SEASON}`,
                 { groups: [by('pace'), by('number', { choice: false })], metrics: [measure('MAX', 'score', 'Score')] })],
         [spare(OWNER, 7), 'Average score of each day', 'Scatter', 0, 22, 48, 18,
-            chart('Scatter', 'Average Runbook score of each day, by pace', RUNBOOK, { each: 'date', metrics: [averageScore], groups: [by('pace')] })],
+            chart('Scatter', 'Average Runbook score of each day, by pace', `${RUNBOOK}${SEASON}`, { each: 'date', metrics: [averageScore], groups: [by('pace')] })],
         [own('Score against play time'), 'Score against play time', 'List - Simple', 0, 40, 48, 18,
             shiftList('Score next to play time, longest shift first', 'number,pace,duration_ms,score,best_length,end_reason', `${RUNBOOK}^ORDERBYDESCduration_ms`)],
     ]],

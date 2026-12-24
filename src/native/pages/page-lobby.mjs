@@ -2,8 +2,8 @@
 import { SCREEN, collection, data, id, inside, item, page, row, session, spare } from '../kit.mjs';
 import {
     DONE, EMBEDDED, FAILED, FRAME, ME, MODES, MODE_LINE, NARROW, PACES, PAGE, PLANS, READ, SCORES, SERVICES, UNREAD, WIDE, areaFor, button, change, choices,
-    column, concat, count, equal, fold, heading, line, lit, myNumbers, node, note, on, pair, panel, paragraph, picture, pill, planCards, preferences, repeat, rows,
-    scriptsOf, select, slotted, smallList, state, strong, weekChart, when, windowsOf, window_, words, writer,
+    column, concat, count, equal, fold, heading, line, lit, map, myNumbers, node, note, on, pair, panel, paragraph, picture, planCards, preferences, repeat, rows,
+    scriptsOf, slotted, smallList, state, strong, weekChart, when, windowsOf, window_, words, writer,
 } from '../player-parts.js';
 import { RULES } from '../rules-text.js';
 import { navigation, not, relayed } from '../shift-page.js';
@@ -12,8 +12,10 @@ const ROUTE = 'Ops Floor Lobby';
 const GUIDE = '/x/906694/ops-floor/guide-next';
 const OPEN_PLANS = `stateINready,draft^state=ready^ORowner${ME}^ORDERBYDESCsys_created_on`;
 const TODAY = 'sys_created_onONToday@javascript:gs.beginningOfToday()@javascript:gs.endOfToday()';
-/** The safe looks of a lit square: the colors of LIT in floor-view.js. */
-const LOOKS = [{ id: 'ink', label: 'Ink', hex: '#000000' }, { id: 'blue', label: 'Blue', hex: '#003F6A' }, { id: 'green', label: 'Green', hex: '#183E05' }];
+/** The safe looks of a lit square: the names of LIT in floor-view.js. */
+const LOOKS = [{ id: 'column', label: 'One color for each column', hex: '#5EABDF' }, { id: 'plain', label: 'Plain dark', hex: '#000000' }, { id: 'blue', label: 'Blue', hex: '#003F6A' }, { id: 'green', label: 'Green', hex: '#183E05' }];
+/** What a mode is in three words. The own best takes this place when there is one. */
+const SHORT = { runbook: 'Memory. 6 changes.', live_queue: 'Speed. 8 hours in 2 minutes.' };
 const NAMED = ['lobby_ready', 'lobby_go', 'lobby_settings', 'lobby_plan'];
 const MORE = ['lobby_pick', 'lobby_numbers', 'lobby_loaded', 'lobby_plans', 'lobby_done', 'lobby_failed', 'lobby_open', 'lobby_focus'];
 
@@ -21,7 +23,7 @@ function lobby(name, { lead, from, screen }) {
     const go = navigation(name);
     const windows = windowsOf(name);
     const scripts = scriptsOf('page-lobby', { ...Object.fromEntries(NAMED.map((s) => [s, `${s}, on ${name}`])),
-        ...Object.fromEntries(MORE.map((s, i) => [s, spare('D_player_pages', from + i)])) });
+        ...Object.fromEntries(MORE.map((s, i) => [s, spare('D_player_pages', from + i)])) }, { includes: ['floor_text'] });
     const { run } = scripts;
     const press = (elementId, label, script, more, ...also) => button(elementId, label, more, run(script), ...also);
     const setting = (elementId, component, event, props) => change(elementId, component, event, props, run('lobby_settings'));
@@ -29,12 +31,14 @@ function lobby(name, { lead, from, screen }) {
     const chosen = concat(when(equal(state('mode'), lit('runbook')), words(MODES.runbook), words(MODES.live_queue)), lit(', '),
         when(equal(state('pace'), lit('relaxed')), words(PACES.relaxed), words(PACES.standard)));
 
-    const mode = (key, icon, short) => node(`${key}_card`, 'Template card', {
-        heading: lit({ label: MODES[key], level: 2 }), tagline: lit({ label: short, icon }), actions: lit([]), disableContentTruncation: lit(true),
+    /** A card, and one press to play under it. The card alone only chooses the mode for the plans and for Top three. */
+    const mode = (key, icon) => column(`${key}_part`, [node(`${key}_card`, 'Template card', {
+        heading: lit({ label: MODES[key], level: 2 }), tagline: map({ label: state('taglines', key), icon: lit(icon) }), actions: lit([]), disableContentTruncation: lit(true),
         content: lit([{ label: 'What you do', value: { type: 'string', value: MODE_LINE[key] } }]), contentItemMinWidth: lit('200px'),
         manageSelected: lit(true), selected: equal(state('mode'), lit(key)),
-    }, { eventMappings: [on(`${key}_card`, 'sn_template_card.NOW_TEMPLATE_CARD_ASSIST#SELECTED_SET', run('lobby_pick'))],
-        styles: { default: { flex: '1 1 320px', 'min-width': '0' } } });
+    }, { eventMappings: [on(`${key}_card`, 'sn_template_card.NOW_TEMPLATE_CARD_ASSIST#SELECTED_SET', run('lobby_pick'))] }),
+    line(`${key}_play`, [press(`play_${key}`, `Play ${MODES[key]}`, 'lobby_go', { variant: 'primary', props: { size: lit('lg') } })]),
+    ], { css: { flex: '1 1 320px', 'min-width': '0' }, gap: '8px' });
 
     const number = (elementId, label, value) => column(elementId, [note(`${elementId}_label`, label), strong(`${elementId}_value`, value)], { gap: '0' });
     const counted = (resource) => data(resource, 'output', 'data', 'GlideAggregate_Query', 0, 'count');
@@ -94,14 +98,11 @@ function lobby(name, { lead, from, screen }) {
                 { eventMappings: [on('lobby_scores', 'sn_button.NOW_BUTTON_ICONIC#CLICKED', go.send({ route: 'scores-next' }))] }),
         ]),
         ...today, welcome,
-        pair('lobby_modes', [mode('runbook', 'change-outline', 'Memory. 6 changes.'), mode('live_queue', 'headset-outline', 'Speed. 8 hours in 2 minutes.')]),
+        pair('lobby_modes', [mode('runbook', 'change-outline'), mode('live_queue', 'headset-outline')]),
         line('lobby_choice', [
-            change('mode_choice', 'Radio buttons', 'sn_radio_buttons.NOW_RADIO_BUTTONS#VALUE_SET',
-                { name: lit('mode'), label: words('Mode'), layout: lit('horizontal'), options: lit(choices(MODES)), value: state('mode') }, run('lobby_pick')),
-            select('pace_choice', 'Pace', PACES, state('pace'), run('lobby_pick')),
-            pill('chosen', chosen),
-            press('go_button', 'Go to the floor', 'lobby_go', { variant: 'primary', props: { size: lit('lg') } }),
-        ], { align: 'flex-end', css: { gap: '16px' } }),
+            change('pace_choice', 'Radio buttons', 'sn_radio_buttons.NOW_RADIO_BUTTONS#VALUE_SET',
+                { name: lit('pace'), label: words('Pace of both games'), layout: lit('horizontal'), options: lit(choices(PACES)), value: state('pace') }, run('lobby_pick')),
+        ]),
         line('lobby_name', [
             note('name_line', concat(words('Your score will carry your name. You are signed in as '), session('user', 'fullName'), lit('.'))),
             node('shift_badge', 'Badge', { value: state('numbers', 'shifts'), status: lit('low'), variant: lit('secondary') }, { isHidden: not(state('numbers', 'is_known')) }),
@@ -140,8 +141,8 @@ function lobby(name, { lead, from, screen }) {
         ...page(name, {
             collection: ROUTE, props: [SCREEN], body, overlays, scripts: scripts.rows, dispatched: links.dispatched,
             first: {
-                mode: 'runbook', pace: 'standard', settings: { muted: false, say_steps: false, skip_notice: false, lit: 'ink' }, lit_now: { type: 'id', value: 'ink' },
-                numbers: { is_known: false, is_new: false, shifts: 0 }, plans: [], no_plans: false, plan_name: '', plan_note: '', plan_id: '', plan_gone: '',
+                mode: 'runbook', pace: 'standard', settings: { muted: false, say_steps: false, skip_notice: false, lit: 'column', knows_runbook: false, knows_live_queue: false }, lit_now: { type: 'id', value: 'column' },
+                numbers: { is_known: false, is_new: false, shifts: 0 }, bests: {}, short_lines: SHORT, taglines: SHORT, plans: [], no_plans: false, plan_name: '', plan_note: '', plan_id: '', plan_gone: '',
                 seen: 0, was_away: false, plans_again: false,
             },
             resources: [

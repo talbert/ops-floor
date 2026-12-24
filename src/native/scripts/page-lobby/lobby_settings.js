@@ -8,7 +8,7 @@ function handler({ api, event, helpers, imports }) {
     else if (event.elementId === 'lit_color') {
         const action = footerAction && (footerAction.actionId || footerAction);
         const lit = selectedColor && selectedColor.id;
-        if (action !== 'apply' || !['ink', 'blue', 'green'].includes(lit)) return;
+        if (action !== 'apply' || !['column', 'plain', 'blue', 'green'].includes(lit)) return;
         next.lit = lit;
         api.setState('lit_now', () => ({ type: 'id', value: lit }));
     }

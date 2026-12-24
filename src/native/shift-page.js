@@ -1,7 +1,7 @@
 // The Shift page, written once for its two boards, and the builders that its sub-pages and the Lobby share with it.
 import { firstGame } from '../../scripts/build-includes.mjs';
 import {
-    part,    SCOPE, SCREEN, box, button, compare, concat, equal, id, input, inside, item, list, lit, loadViewport, map, node, on, page, payload, prop, repeat,
+    part, SCOPE, SCREEN, box, button, compare, concat, equal, id, input, inside, item, list, lit, loadViewport, map, node, on, page, payload, prop, repeat,
     row, run, send, source, spare, state, text, viewport, words,
 } from './kit.mjs';
 
@@ -38,8 +38,11 @@ export const resource = (elementId, broker, kind, inputs, { eager = false, targe
 export const PREFERENCE = `${SCOPE}.settings`;
 const READ_PREFERENCES = '83114bc453231010c495ddeeff7b12d9';
 export const SAVE_PREFERENCE = '0b84084c536910105a20ddeeff7b124b';
-export const preferences = (targets) => resource('preferences', READ_PREFERENCES, 'COMPOSITE',
-    { preferences: lit(PREFERENCE), includeRoles: lit(false) }, { eager: true, targets });
+const readPreference = (elementId, name) => (targets) => resource(elementId, READ_PREFERENCES, 'COMPOSITE',
+    { preferences: lit(name), includeRoles: lit(false) }, { eager: true, targets });
+export const preferences = readPreference('preferences', PREFERENCE);
+/** "No motion" of the platform, for a player who asked for it there. The browser setting needs no read: the css asks for it. */
+const motion = readPreference('motion', 'glide.polaris.animation_disabled');
 /** A stock writer uses only what the script sends with EXECUTE. */
 export const saveSettings = (targets) => resource('save_settings', SAVE_PREFERENCE, 'GRAPHQL', { name: lit(PREFERENCE), value: lit('') }, { targets });
 
@@ -159,13 +162,18 @@ export function shiftPage({ mode, name, order, spares }) {
         eventMappings: [on('key_pad', 'sn_input.NOW_INPUT_URL#INPUT', script('shift_key')),
             on('key_pad', 'sn_input.NOW_INPUT_URL#INVALID_SET', script('shift_pad_left'))],
         // A phone must not open its own keyboard over the board.
-        styles: { default: { flex: '1 1 300px', 'max-width': '560px', 'min-width': '0' }, queries: [{ queryId: 'custom_ff_1', value: { display: 'none' } }] },
+        styles: { default: { flex: '1 1 160px', 'max-width': '560px', 'min-width': '0' }, queries: [{ queryId: 'custom_ff_1', value: { display: 'none' } }] },
     });
 
-    const choice = (elementId, label, note, variant) => column(`${elementId}_part`, [press(elementId, label, 'shift_choice', { variant }),
-        paragraph(`${elementId}_note`, seen('choice', note), type(14))], { gap: '4px' });
-    const choices = line('choices', [choice('close_button', 'Close the change (1)', 'keep', 'primary'),
-        choice('extend_button', 'Add a step (2)', 'next', 'secondary')], { isHidden: not(seen('choice', 'open')) });
+    // The two choices stand under the board and never over it, so a quick press on a square can never be a choice.
+    const choice = (elementId, what) => node(elementId, 'Card Base Container', {
+        size: lit('sm'), interaction: lit('click'), hideShadow: lit(true), configAria: map({ button: map({ 'aria-label': seen('choice', `${what}Name`) }) }),
+    }, {
+        styles: { default: { flex: '3 1 220px', 'min-width': '0' } }, eventMappings: [on(elementId, 'sn_card.NOW_CARD#CLICKED', script('shift_choice'))],
+        ...inside([text(`${elementId}_text`, 'p', seen('choice', what, 'text'), seen('choice', what, 'css'))]),
+    });
+    const choices = line('choices', [choice('close_button', 'keep'), choice('extend_button', 'next')],
+        { css: { flex: '6 1 448px', 'min-width': '0' }, isHidden: not(seen('choice', 'open')) });
 
     // The end of the run, also when Handover does not load beside the board.
     const endPart = line('end_part', [
@@ -210,6 +218,17 @@ export function shiftPage({ mode, name, order, spares }) {
     ], { isHidden: not(is('starting')) });
     const covered = either(either(is('paused'), is('counting')), is('starting'));
 
+    // Over the board: the frame, the banner and the last mark. It takes no press.
+    const boardFrame = text('board_frame', 'p', seen('frame', 'text'), seen('frame', 'css'),
+        { styles: { default: { position: 'absolute', inset: '0', 'z-index': '1', 'pointer-events': 'none' } } });
+    // What the run is after, beside the board. The next grade or the own best, a bar on the way to it, and in Runbook a caller.
+    const chase = column('chase', [
+        text('chase_goal', 'p', seen('chase', 'text'), type(28, 'font-weight: 700;')),
+        node('chase_bar', 'Progress bar', { label: words(''), value: seen('chase', 'value'), max: seen('chase', 'max'), size: lit('sm'),
+            configAria: map({ progressbar: map({ 'aria-label': seen('chase', 'name') }) }) }),
+        ...(runbook ? [node('caller', 'Carousel text', { items: seen('caller'), announceLabel: lit('none'), css: lit('* { font-size: 16px; line-height: 1.4; }') })] : []),
+    ], { gap: '8px', isHidden: either(canStart, is('over')) });
+
     const pace = when(equal(state('game', 'pace'), lit('relaxed')), words('Relaxed'), words('Standard'));
     const onOff = (setting, on_, off) => when(state('settings', setting), words(on_), words(off));
     /** A button that stays pressed while its setting is on, with the setting in words beside it. */
@@ -226,8 +245,9 @@ export function shiftPage({ mode, name, order, spares }) {
 
     const game = firstGame(mode);
     // While the board is hidden, its place keeps its height: three rows of squares, each with 8 px of its card, and two gaps.
+    // Runbook also has the bar of the time over the board: 14 px and a gap.
     const [, squareHeight] = /min-height: (.*?);/.exec(game.view.squares[0].css);
-    const stage = { 'min-height': `calc(3 * ${squareHeight} + 40px)` };
+    const stage = { 'min-height': `calc(3 * ${squareHeight} + ${runbook ? 62 : 40}px)` };
 
     // From the top of the page to the buttons under the board: at most 650 px. shift-page.test.mjs adds it up.
     const body = [column('shift_root', [
@@ -241,16 +261,22 @@ export function shiftPage({ mode, name, order, spares }) {
             box('progress_part', [progress], { css: { flex: '0 1 360px', 'min-width': runbook ? '280px' : '160px' }, props: {
                 ariaRegionName: words(runbook ? 'Changes' : 'Hours') } }),
             numbers('head', seen('head'), { styles: { default: { flex: '1 1 320px', 'min-width': '0' } } }),
+            // The streak has a fixed place, so nothing moves when it grows.
+            ...(runbook ? [] : [text('combo', 'p', seen('combo', 'text'), seen('combo', 'css'),
+                { styles: { default: { flex: '0 0 auto', height: '44px', 'min-width': '132px' } } })]),
         ]),
         line('status', [
             paragraph('line', seen('line'), type(16, 'min-height: 1.4em; font-weight: 700;'), { styles: { default: { flex: '1 1 320px', 'min-width': '0' } } }),
-            ...(runbook ? [paragraph('step', concat(words('Step '), seen('step')), type(16, 'min-height: 1.4em;'), { isHidden: not(state('settings', 'say_steps')) }),
-                paragraph('time_line', concat(words('Time '), seen('time')), type(20, 'min-height: 1.4em; font-weight: 700;'))] : []),
+            ...(runbook ? [paragraph('step', concat(words('Step '), seen('step')), type(16, 'min-height: 1.4em;'), { isHidden: not(state('settings', 'say_steps')) })] : []),
         ]),
         line('floor', [
             column('board_area', [
                 // Nobody can study the board in a pause.
-                column('services', [board], { props: { ariaRegionName: words('Services') }, isHidden: covered }),
+                column('services', [
+                    // The text is one space that does not break. The css draws the bar on it.
+                    ...(runbook ? [text('time_line', 'p', lit('\u00a0'), seen('time'), { styles: { default: { width: '100%' } } })] : []),
+                    column('board_stage', [board, boardFrame], { css: { position: 'relative' } }),
+                ], { gap: '8px', props: { ariaRegionName: words('Services') }, isHidden: covered }),
                 column('cover', [pausedPart, waitPart, heading('count', seen('count'), '1', { isHidden: not(is('counting')) })],
                     { css: stage, isHidden: not(covered) }),
                 line('actions', [
@@ -260,10 +286,12 @@ export function shiftPage({ mode, name, order, spares }) {
                     keyPad,
                 ], { css: { 'min-height': '66px' } }),
             ], { gap: '8px', css: { flex: '3 1 640px', 'min-width': '0' } }),
-            column('side_area', [viewport('side')], { css: { flex: '1 1 300px', 'min-width': '0' } }),
+            column('side_area', [chase, viewport('side')], { css: { flex: '1 1 300px', 'min-width': '0' } }),
         ], { align: 'flex-start' }),
         // The player draws no controls in here. It starts with no source, because it plays its first one at once.
-        box('sound_box', [node('tone_player', 'Audio player', { sources: seen('tone'), muted: state('settings', 'muted'), autoplay: lit(true), loop: lit(false) })],
+        box('sound_box', [node('tone_player', 'Audio player', { sources: seen('tone'), muted: state('settings', 'muted'), autoplay: lit(true), loop: lit(false) }),
+            // The sound of a loss has a player of its own, so it does not cut off another tone.
+            node('alert_player', 'Audio player', { sources: seen('alarm'), muted: state('settings', 'muted'), autoplay: lit(true), loop: lit(false) })],
             { css: { visibility: 'hidden', overflow: 'hidden', width: '1px', height: '1px' } }),
     ], { gap: '8px', css: { padding: '8px 16px', 'max-width': '1440px' }, props: { ariaRegionName: words('Ops Floor') } })];
 
@@ -284,16 +312,18 @@ export function shiftPage({ mode, name, order, spares }) {
     };
     const links = relayed([go]);
     const rows = page(pageName, {
-        collection: 'Ops Floor Shift', body, overlays: [pausedWindow], props: [input('mode', { mandatory: true }), input('pace'), input('plan'), SCREEN],
+        collection: 'Ops Floor Shift', body, overlays: [pausedWindow], props: [input('mode', { mandatory: true }), input('pace'), input('plan'), input('go'), SCREEN],
         first: {
             game,
             ticket: { round: 0, run_id: '', best: null, practice: false },
             save: { round: 0, state: 'none', attempt: 0, again: false, number: '', sys_id: '', rank: null, is_best: false, message: '' },
-            settings: { muted: false, say_steps: false, skip_notice: false, lit: 'ink' },
+            settings: { muted: false, say_steps: false, skip_notice: false, lit: 'column', knows_runbook: false, knows_live_queue: false },
             settings_known: false, asking: false,
+            go_used: '', // the last `go` of the address that started a run: a press on Play in the Lobby
         },
         resources: [
             preferences({ 'sn_uxf.DATA_FETCH_SUCCEEDED': [script('shift_loaded')] }),
+            motion({ 'sn_uxf.DATA_FETCH_SUCCEEDED': [script('shift_loaded')] }),
             saveSettings({ [FAILED]: [script('shift_settings')] }),
             resource('start_run', START_RUN, 'TRANSFORM', { mode: lit(mode), pace: lit('standard'), plan: lit(''), round: lit(0) },
                 { targets: { [DONE]: [script('shift_run_issued')], [FAILED]: [script('shift_practice')] } }),

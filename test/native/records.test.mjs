@@ -95,7 +95,7 @@ function open(name, { props = {}, data: given = {} } = {}) {
     }
     const node = (elementId) => nodes.find((n) => n.elementId === elementId) ?? assert.fail(`${name} has no ${elementId}`);
     const me = {
-        state, seen, data, nodes, node, page,
+        state, seen, data, nodes, node, page, value,
         read: (elementId, key) => value(node(elementId).propertyValues[key]),
         shows: (elementId) => !value(node(elementId).isHidden),
         query: (elementId) => {
@@ -120,7 +120,7 @@ function open(name, { props = {}, data: given = {} } = {}) {
 
 const cell = (value, displayValue = value) => ({ value: String(value), displayValue: String(displayValue) });
 const shift = (id, more = {}) => ({ _row_data: { uniqueValue: id }, number: cell(`OFS${id[0]}`), player: cell('p', 'Player'), mode: cell('runbook', 'Runbook'), pace: cell('standard', 'Standard'),
-    score: cell(120), end_reason: cell('three_failed', 'Three failed changes'), changes_closed: cell(9), tickets_closed: cell(0), hours_finished: cell(''), ...more });
+    score: cell(120), engine_version: cell(2), end_reason: cell('three_failed', 'Three failed changes'), changes_closed: cell(9), tickets_closed: cell(0), hours_finished: cell(''), ...more });
 const CLICK = 'BUTTON#CLICKED';
 const TICKS = 'SELECTED_RECORD_COUNT_UPDATED';
 
@@ -213,7 +213,9 @@ test('Debrief compares two ticked shifts, keeps the order of the ticks, and clos
 test('Debrief compares with my best, and opens from an address with one or two shifts', () => {
     const page = open('Ops Floor Debrief', { data: { newest_score: { results: [shift(A)] }, picked_score: { results: [shift(A)] }, my_best: { results: [] } } });
     assert.equal(page.read('best_button', 'disabled'), true);
-    assert.match(page.query('my_best'), new RegExp(`\\^mode=runbook\\^pace=standard\\^sys_id!=${A}$`));
+    assert.match(page.query('my_best'), new RegExp(`\\^mode=runbook\\^pace=standard\\^engine_version=2\\^sys_id!=${A}$`));
+    page.data.picked_score.results = [shift(A, { engine_version: cell(1) })];
+    assert.match(page.query('my_best'), /\^engine_version=1\^/, 'an old shift stands beside old shifts');
     page.data.my_best.results = [shift(C)];
     page.fire('best_button', CLICK);
     assert.deepEqual([page.state.pair, page.state.picked], [[A, C], []]);
@@ -418,6 +420,42 @@ test('the form inside Debrief and Shift desk follows the hide rule of its preset
         .filter((n) => ['form_default', 'domain_form_layout'].includes(n.elementId));
     assert.equal(forms.length, 4);
     for (const n of forms) assert.equal(JSON.parse(JSON.stringify(n)).isHidden, undefined, n.elementId);
+});
+
+test('Score sheet: the best shift is one of the same season', () => {
+    const RECORD = { mode: 'runbook', pace: 'relaxed' };
+    const at = (data) => open('Ops Floor Score sheet', { props: { table: SCORE, sysId: A }, data }).query('my_best');
+    const page = pageOf('Ops Floor Score sheet').fields;
+    // The controller of the form gives the fields, so the test reads where the page looks for them.
+    const fields = {};
+    each(page.data.find((d) => d.elementId === 'my_best').inputValues, (v) => {
+        const address = v.type === 'DATA_OUTPUT_BINDING' ? v.binding.address : [];
+        const name = address.find((x) => x in RECORD);
+        if (name) address.reduce((to, key, i) => (to[key] ??= i === address.length - 1 ? RECORD[name] : {}), fields);
+    });
+    assert.equal(at({ ...fields, this_shift: { results: [] } }), 'sys_id=-1', 'nothing before the version is known');
+    assert.match(at({ ...fields, this_shift: { results: [shift(A)] } }), new RegExp(`\\^mode=runbook\\^pace=relaxed\\^engine_version=2\\^sys_id!=${A}$`));
+    assert.match(at({ ...fields, this_shift: { results: [shift(A, { engine_version: cell(1) })] } }), /\^engine_version=1\^/);
+});
+
+test('Shift plan: the tab Record history shows only for itil, because the broker of the platform behind it runs only for itil', () => {
+    const page = pageOf('Ops Floor Shift plan').fields;
+    const check = page.data.find((d) => d.elementId === 'history_check');
+    assert.deepEqual([check.definition.id, check.readEvaluationMode, check.inputValues.roleNames.value], ['585971d1ff5032100856ffffffffff7f', 'EAGER', 'itil']);
+    let tab;
+    each(page.composition, (x) => { if (x.id === 'recordHistory') tab = x; });
+    /** `conditional` of a tab is true when the tab is away. */
+    const isAway = (form, matchedRoles) => {
+        const data = { history_check: { output: matchedRoles && { matchedRoles } } };
+        each(tab.conditional, (v) => {
+            const address = v.type === 'DATA_OUTPUT_BINDING' ? v.binding.address : [];
+            if (address.at(-1) in form) address.reduce((to, key, k) => (to[key] ??= k === address.length - 1 ? form[key] : {}), data);
+        });
+        return open('Ops Floor Shift plan', { data }).value(tab.conditional);
+    };
+    const old = { isNew: false, isAudited: true };
+    assert.deepEqual([isAway(old, ['itil']), isAway(old, []), isAway(old, undefined)], [false, true, true], 'also away until the check has answered');
+    assert.deepEqual([isAway({ ...old, isNew: true }, ['itil']), isAway({ ...old, isAudited: false }, ['itil'])], [true, true]);
 });
 
 test('the header of each record page has its facts, and the history tab has the id that the controller knows', () => {

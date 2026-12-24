@@ -27,13 +27,13 @@ const events = Object.entries(EVENTS).map(([name, fields]) => row('sys_ux_event'
 export const records = [
     ...events,
     ...commands,
-    ...collection('Ops Floor Shift', [{ key: 'shift', fields: ['mode'], optional: ['pace', 'plan'] }]),
+    ...collection('Ops Floor Shift', [{ key: 'shift', fields: ['mode'], optional: ['pace', 'plan', 'go'] }]),
     floorShift,
     ...shiftPage({ mode: 'runbook', name: 'Runbook', order: 100, spares: [1, 2, 3, 19, 20, 24, 25] }),
     ...shiftPage({ mode: 'live_queue', name: 'Live Queue', order: 200, spares: [4, 5, 6, 21, 22, 26, 27] }),
     ...go.rows,
     ...page(NOT_FOUND, {
-        collection: 'Ops Floor Shift', props: [input('mode'), input('pace'), input('plan'), SCREEN],
+        collection: 'Ops Floor Shift', props: [input('mode'), input('pace'), input('plan'), input('go'), SCREEN],
         body: [column('missing_root', [
             heading('missing_title', 'No such shift', '1'),
             paragraph('missing_text', 'Pick one of these, or go to the lobby.'),

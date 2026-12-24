@@ -2,18 +2,25 @@
 
 export const RULES = {
     runbook: [
-        'A run has 6 changes. The first has 3 steps, and each next one has one step more.',
+        'A run has 6 changes. They start with 3, 3, 4, 4, 5 and 5 steps.',
         'Watch the squares light up. Then press them in the same order.',
-        'After a clean run, choose. Close the change to keep your points, or add a step to earn more.',
+        'After a clean run, choose. Close the change to keep your points, or add a step to earn more. Longer runbooks pay more.',
         'A wrong press fails the change. Then you may back out to save half: leave out the newest step and press the others, last one first.',
-        'Three failed changes end the run.',
+        'The last change counts double. Three failed changes end the run.',
     ],
     live_queue: [
         'A shift has 8 hours. It takes 2 minutes, or 3 minutes in the relaxed pace.',
-        'Press each ticket once for each press it still needs, before its time runs out.',
+        'Press each ticket before its bar of time runs out. Some tickets need more than one press.',
         'Leave HOLD alone. It is planned maintenance.',
-        'Fix a PROBLEM to quiet the queue for 3 seconds.',
+        'Fix a PROBLEM to quiet the queue for 2 seconds.',
+        'Close tickets with no miss, and they pay more: 2 times after 10 tickets, then 3, 4 and 5 times after 25, 45 and 75. A miss costs one level.',
         'You have 5 marks of error budget. At zero, the shift ends. An hour with no loss gives one mark back.',
+        'Hours 4, 6 and 7 are special. Each run draws three of the next four.',
+        'It is DNS: many tickets land on DNS, and DNS pays 3 times.',
+        'Patch night: many HOLD squares. Each one that you leave alone pays 100 points, times your level.',
+        'Monday: no HOLD at all. Press everything.',
+        'VIP: many MAJOR tickets, and they come slower.',
+        'The last hour pays double.',
     ],
 };
 
@@ -60,7 +67,8 @@ export const ACCESS = [
     ['Can I play with only the keyboard?', 'Yes. Press Tab until you reach the key pad. The letters match the squares.'],
     ['Can I play with a screen reader?', 'Play Runbook in the relaxed pace. Live Queue needs quick sight and quick hands.'],
     ['Can I play with no sound?', 'Yes. Each sound also has a word or a mark on the board.'],
-    ['Can I play if I do not see colors well?', 'Yes. Each state has a word and its own border. You can also choose the look of a lit square in the Lobby.'],
+    ['Can I play if I do not see colors well?', 'Yes. Each state has a word and its own border. In the Lobby you can choose one color for each column, or one plain look for all squares.'],
+    ['Can I play with less movement?', 'Yes. Turn on less motion on your computer, or no motion in your preferences here. The bars then move in steps, and nothing jumps.'],
     ['Can I stop in the middle?', 'Yes. Press P or Pause. The clock stops for as long as you like.'],
 ];
 

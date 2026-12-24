@@ -4,10 +4,11 @@
 import { SCREEN, box, button, call, collection, compare, concat, data, equal, id, input, lit, node, on, page, payload, prop, repeat, row, run, source, spare, map, words } from '../kit.mjs';
 import { PLAN, SCORE, extra, formConfig, lessonController, lessonNodes, missing, scores } from '../records.js';
 import { areaFor } from '../player-parts.js';
-import { either, not, paragraph, when } from '../shift-page.js';
+import { either, not, paragraph, resource, when } from '../shift-page.js';
 import { HELP } from './collections.mjs';
 
 const FORM = '029f04e053610110ac9bddeeff7b1294'; // the Form controller
+const CHECK_ROLES = '585971d1ff5032100856ffffffffff7f'; // "Check session user roles": everybody may run it, and an admin has every role
 const RECORD = 'record';
 const sheet = 'Ops Floor Score sheet';
 const plan = 'Ops Floor Shift plan';
@@ -212,11 +213,15 @@ const PLAY_SHEET = 'record_play, on Ops Floor Score sheet';
 const PLAY_PLAN = 'record_play, on Ops Floor Shift plan';
 const playCode = source('scripts/page-record/record_play.js');
 
+const VERSION = data('this_shift', 'results', '0', 'engine_version', 'value');
+const NONE = lit('sys_id=-1');
 const sheetPage = recordPage({
     name: sheet, play: PLAY_SHEET, screen: { order: 1000 },
     resources: [
-        scores('my_best', when(field('mode'), concat(lit('playerDYNAMIC90d1921e5f510100a9ad2572f2b477fe^mode='), field('mode'), lit('^pace='), field('pace'), lit('^sys_id!='), prop('sysId')),
-            lit('sys_id=-1')), 'number,score', { targets: [run(RULES)] }),
+        // The form does not show the version of the engine. The best shift is one of the same season, so an old shift stands beside old ones.
+        scores('this_shift', concat(lit('sys_id='), prop('sysId')), 'number,engine_version'),
+        scores('my_best', when(field('mode'), when(VERSION, concat(lit('playerDYNAMIC90d1921e5f510100a9ad2572f2b477fe^mode='), field('mode'), lit('^pace='), field('pace'),
+            lit('^engine_version='), VERSION, lit('^sys_id!='), prop('sysId')), NONE), NONE), 'number,score', { targets: [run(RULES)] }),
         lessonController(record('form', 'fields')),
     ],
     main: [
@@ -228,7 +233,7 @@ const sheetPage = recordPage({
                     words('You have no other shift in this mode and pace yet.'))),
             ], { layout: { 'flex-direction': 'row', 'flex-wrap': 'wrap', 'align-items': 'center', gap: '12px' } }),
             shiftList('other_shifts_list', 'Shifts of this player in this mode', when(field('mode'), concat(lit('player='), field('player'), lit('^mode='), field('mode'),
-                lit('^sys_id!='), prop('sysId')), lit('sys_id=-1')), 'number,sys_created_on,pace,score,end_reason', OPEN_ROW),
+                lit('^sys_id!='), prop('sysId')), NONE), 'number,sys_created_on,pace,score,end_reason', OPEN_ROW),
         ]) },
     ],
     side: [
@@ -247,6 +252,7 @@ const sheetPage = recordPage({
 
 const planPage = recordPage({
     name: plan, play: PLAY_PLAN, screen: { order: 100, screen_condition: `table=${PLAN}` },
+    resources: [resource('history_check', CHECK_ROLES, 'TRANSFORM', { roleNames: lit('itil') }, { eager: true })],
     main: [
         { id: 'details', label: 'Details', order: 0, content: planDetails },
         { id: 'prepare', label: 'Prepare', order: 100, hide: isNew, content: pane('prepare_tab', [
@@ -254,8 +260,10 @@ const planPage = recordPage({
                 activityView: lit('stacked'), compactMode: lit(null), daClientActionContract: lit(null), enableFullWidthCards: lit(true), hidePriorityIndicator: lit(true),
                 recordGeneratorQuery: lit(null), selectedActivityContextId: lit(''), selectedLaneContextId: lit(''), selectedPlaybookContextId: lit(''), userId: lit(null), userSession: lit(null) }),
         ]) },
-        // The Form controller writes the history only for a tab with this id.
-        { id: 'recordHistory', label: 'Record history', order: 300, hide: either(record('isNew'), not(record('isAudited'))), content: history },
+        // The Form controller writes the history only for a tab with this id. The broker behind the list runs only for itil, so
+        // everybody else would open an empty tab. The tab stays away until the check has answered.
+        { id: 'recordHistory', label: 'Record history', order: 300, content: history,
+            hide: either(either(record('isNew'), not(record('isAudited'))), not(data('history_check', 'output', 'matchedRoles', '0'))) },
         related,
     ],
     side: [

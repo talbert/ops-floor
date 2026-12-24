@@ -2,16 +2,19 @@
 // send the event on, load the sub-page, and look at what the bindings then show. The runtime here is a stand-in with a virtual
 // clock, and the server is a stand-in too. So this proves our rows and our code, not the platform.
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { test } from 'node:test';
 import { ids, part } from '../../src/native/kit.mjs';
 import { records as shiftRows } from '../../src/native/pages/page-shift.mjs';
 import { records as subRows } from '../../src/native/pages/sub-shift.mjs';
 import { records as collections } from '../../src/native/pages/collections.mjs';
+import { SEASON } from '../../src/native/player-parts.js';
 import { shiftOf } from '../../src/native/shift-page.js';
+import { ENGINE_VERSION } from '../../src/client/game/engine/config.js';
+import { GRADES, GRADE_AT, gradeOf } from '../../src/client/game/goals.js';
 import { checkFacts } from '../../src/server/run-facts.js';
 import { checkResult } from '../../src/server/score-rules.js';
-import { SCOPE, importsFor, rows as includeRows, strangeNames } from './page.mjs';
+import { SCOPE, importsFor, include, rows as includeRows, strangeNames } from './page.mjs';
 
 const RECORDS = [...shiftRows, ...subRows];
 const of = (table) => RECORDS.filter((r) => r.table === table);
@@ -164,7 +167,7 @@ function open(route, fields = {}, params = {}, server = {}) {
                         const mapping = d.eventMappings.find((m) => m.sourceEventApiName === `sn_uxf.${name}`);
                         if (mapping) after(ms, () => handle(mapping.targets, { name: `sn_uxf.${name}`, elementId: d.elementId, payload: { data: { output } } }));
                     },
-                    results: server.plan, result: server.preferences,
+                    results: server.plan, result: got[d.elementId],
                     refresh() { read(d); },
                 }])),
             };
@@ -175,7 +178,10 @@ function open(route, fields = {}, params = {}, server = {}) {
             run({ api, event, helpers, imports: importsFor(code.includes ? code.includes.split(',') : [], globals, undefined, INCLUDES) });
         }
 
-        const read = (d) => after(50, () => {
+        // The two reads of user preferences: the settings of the game, and the switch against motion. No row is an empty list.
+        const got = {};
+        const read = (d) => after(d.elementId === 'motion' ? 60 : 50, () => {
+            got[d.elementId] = server[d.elementId] ?? { preferences: [] };
             const heard = d.eventMappings.find((m) => m.sourceEventApiName === 'sn_uxf.DATA_FETCH_SUCCEEDED');
             handle(heard.targets, { name: 'sn_uxf.DATA_FETCH_SUCCEEDED', payload: {} });
         });
@@ -193,7 +199,7 @@ function open(route, fields = {}, params = {}, server = {}) {
             },
             click(elementId) {
                 assert.ok(shows(elementId), `${elementId} is not on the screen`);
-                const by = { [part('Button')]: 'NOW_BUTTON#CLICKED', [part('Button stateful')]: 'NOW_BUTTON_STATEFUL#SELECTED_SET', [part('Split button')]: 'NOW_SPLIT_BUTTON#ACTION_CLICKED' };
+                const by = { [part('Button')]: 'NOW_BUTTON#CLICKED', [part('Button stateful')]: 'NOW_BUTTON_STATEFUL#SELECTED_SET', [part('Split button')]: 'NOW_SPLIT_BUTTON#ACTION_CLICKED', [part('Card Base Container')]: 'NOW_CARD#CLICKED' };
                 me.fire(elementId, by[node(elementId).definition.id]);
             },
             /** Esc, or the X of the window. */
@@ -245,6 +251,7 @@ const saved = ({ round, score }) => [90, OK, { ok: true, round, data: { duplicat
     score: score.score, best: Math.max(40, score.score), is_best: score.score >= 40, rank: 3 } }];
 const GOOD = { start_run: started, save_score: saved };
 const MODES = ['runbook', 'live_queue'];
+const { CALLERS } = include('floor_text');
 const until = (page, screen) => { for (let i = 0; i < 4000 && page.state.game.screen !== screen; i += 1) page.wait(100); assert.equal(page.state.game.screen, screen); };
 const calls = (page, name) => page.seen.calls.filter(([c]) => c === name).map(([, input]) => input);
 
@@ -267,8 +274,7 @@ for (const mode of MODES) {
         const first = page.state.game.round;
         assert.equal(page.state.game.screen, 'starting');
         assert.equal(page.areas.side.shows('briefing_start'), false);
-        page.wait(200);
-        assert.equal(page.state.game.screen, 'playing');
+        until(page, 'playing'); // after a short count
         assert.equal(page.state.game.run.seed, SEED);
         assert.equal(page.seen.focus.at(-1), 'key_pad');
         assert.equal(page.get('key_pad', 'readonly'), false);
@@ -277,9 +283,9 @@ for (const mode of MODES) {
         assert.ok(page.shows('pause_button') && !page.shows('start_button'));
 
         // Live Queue: press what is open. Runbook: the time runs out three times.
-        for (let i = 0; i < 4000 && page.state.game.screen === 'playing'; i += 1) {
-            page.wait(100);
-            if (mode === 'live_queue' && i < 300) page.state.game.view.squares.forEach((s, n) => { if (/incident|major|problem/.test(s.name)) page.pressSquare(n); });
+        for (let i = 0; i < 20000 && page.state.game.screen === 'playing'; i += 1) {
+            page.wait(20);
+            if (mode === 'live_queue' && i < 1500) page.state.game.view.squares.forEach((s, n) => { if (/incident|major|problem/.test(s.name)) page.pressSquare(n); });
         }
         assert.equal(page.state.game.screen, 'over');
         page.wait(50);
@@ -298,8 +304,8 @@ for (const mode of MODES) {
         const { side } = page.areas;
         assert.equal(side.name, `Ops Floor Handover ${mode === 'runbook' ? 'Runbook' : 'Live Queue'}`);
         assert.match(side.get('handover_save', 'header'), /^Score saved\./);
-        assert.deepEqual(side.state.sheet.numbers.map((n) => n.label), ['Score', 'Your best', 'Rank']);
-        assert.equal(side.state.sheet.facts.length, 3);
+        assert.deepEqual(side.state.sheet.facts.map((n) => n.label).slice(0, 2), ['Your best', 'Rank']);
+        assert.equal(side.state.sheet.facts.length, 5);
         assert.ok(side.state.sheet.lesson && side.state.sheet.heading);
         assert.equal(side.shows('handover_save_again'), false);
         const { rows, times } = side.areas.log_area.props;
@@ -307,10 +313,9 @@ for (const mode of MODES) {
         const drawn = times.ranges.flatMap((r) => r.ranges);
         assert.equal(drawn.length, rows.length, 'each change or hour is in the Timeline');
         for (const { formattedStart, formattedEnd } of drawn) assert.ok(times.start <= formattedStart && formattedStart < formattedEnd && formattedEnd <= times.end);
-        assert.match(side.get('handover_result', 'label'), /^(KEPT|LOST)$/);
-        const stars = side.get('handover_stars', 'rating');
-        assert.ok(Number.isInteger(stars) && stars >= 1 && stars <= 5);
-        assert.equal(side.get('handover_numbers', 'items')[0].value.value, body.score.toLocaleString('en-US'));
+        assert.match(side.get('handover_result', 'label'), /^(Complete|Reached hour \d|\d of 6 changes closed)$/);
+        assert.equal(side.get('handover_stars', 'rating'), gradeOf(mode, 'relaxed', body.score));
+        assert.deepEqual(side.get('handover_score', 'items'), [{ label: body.score.toLocaleString('en-US') }]);
         assert.match(side.areas.log_area.name, mode === 'runbook' ? /^Ops Floor Log Runbook$/ : /^Ops Floor Log Live Queue$/);
         assert.equal(page.get('key_pad', 'readonly'), true, 'the letters of the run go away');
         assert.equal(page.seen.focus.at(-1), 'handover_play_again');
@@ -319,7 +324,7 @@ for (const mode of MODES) {
 
         side.click('handover_play_again');
         page.wait(200);
-        assert.equal(page.state.game.screen, 'playing');
+        assert.equal(page.state.game.screen, 'playing', 'with no count');
         assert.equal(page.state.save.state, 'none');
         assert.deepEqual(calls(page, 'start_run').map((c) => c.round), [first, first + 1]);
     });
@@ -335,16 +340,16 @@ for (const [why, answer] of Object.entries({
     test(`${why} from start_run gives a practice run that is not sent`, () => {
         const page = open('shift', { mode: 'runbook' }, {}, { ...GOOD, start_run: answer });
         page.click('start_button');
-        page.wait(9900);
-        page.wait(200);
-        assert.equal(page.state.game.screen, 'playing');
+        page.wait(10100);
+        until(page, 'playing');
         page.wait(5000);
         assert.deepEqual([page.state.ticket.practice, page.state.ticket.run_id], [true, '']);
         until(page, 'over');
         page.wait(100);
         assert.equal(page.state.save.state, 'practice');
         assert.equal(calls(page, 'save_score').length, 0);
-        assert.deepEqual(page.areas.side.state.sheet.numbers.map((n) => n.label), ['Score']);
+        assert.equal(page.areas.side.state.sheet.facts.length, 3, 'no best and no rank');
+        assert.equal(page.areas.side.shows('handover_stamp'), false);
         assert.equal(page.get('save_line', 'text'), 'Practice run. The score will not be saved.');
         assert.equal(page.shows('save_again_button'), false);
     });
@@ -383,7 +388,8 @@ test('the page also plays when each state update comes a moment later', () => {
     for (const start_run of [started, () => [50, BAD]]) {
         const page = open('shift', { mode: 'live_queue' }, {}, { ...GOOD, start_run, lag: 3 });
         page.click('start_button');
-        page.wait(1000);
+        until(page, 'playing');
+        page.wait(500);
         page.click('pause_button');
         page.wait(200);
         page.click('resume_button');
@@ -461,8 +467,8 @@ for (const [why, late] of Object.entries({
         page.wait(10500); // no answer in 10 seconds
         assert.equal(page.state.save.state, 'failed');
         page.click('again_button');
-        page.wait(3000);
-        assert.equal(page.state.game.screen, 'playing');
+        until(page, 'playing');
+        page.wait(2000);
         assert.equal(page.state.save.state, 'none');
         assert.match(page.areas.side.name, /Briefing/);
         assert.equal(page.seen.dirty.at(-1), true);
@@ -473,7 +479,7 @@ for (const [why, late] of Object.entries({
 test('pause hides the board; stay, resume and leave work; another page pauses the run', () => {
     const page = open('shift', { mode: 'live_queue' }, {}, GOOD);
     page.click('start_button');
-    page.wait(1000);
+    until(page, 'playing');
     page.click('pause_button');
     page.wait(200);
     assert.ok(page.shows('paused_window') && !page.shows('services') && !page.shows('leave_window'));
@@ -528,7 +534,7 @@ test('the key pad, the sound, the choice and the settings reach the game', () =>
     assert.deepEqual(['manageInvalid', 'invalid', 'manageValue', 'value'].map((k) => propertyValues[k]),
         [true, false, true, ''].map((value) => ({ type: 'JSON_LITERAL', value })));
     page.click('start_button');
-    page.wait(200);
+    until(page, 'playing');
     const type = (data) => page.fire('key_pad', 'NOW_INPUT_URL#INPUT', { name: '', data, fieldValue: data });
     type('m');
     page.wait(10);
@@ -551,7 +557,8 @@ test('the key pad, the sound, the choice and the settings reach the game', () =>
         page.wait(100);
     }
     assert.ok(page.shows('choices'));
-    assert.match(page.get('close_button_note', 'text'), /Keep 30/);
+    assert.match(page.get('close_button', 'configAria').button['aria-label'], /30/);
+    assert.match(page.get('close_button_text', 'text'), /30/);
     page.wait(500); // the game takes no choice in the first moment, so that a late press does not choose
     page.seen.focus.length = 0;
     page.click('close_button');
@@ -582,11 +589,12 @@ test('the settings of the Lobby count in a shift, and the buttons and the letter
     for (const mode of MODES) {
         const server = { ...GOOD, save_settings: () => [20, OK, {}], preferences: settingsOf({ muted: true, say_steps: true, skip_notice: false, lit: 'blue', more: 1 }) };
         const page = open('shift', { mode }, {}, server);
-        assert.deepEqual(page.state.settings, { muted: true, say_steps: true, skip_notice: false, lit: 'blue' });
+        assert.deepEqual(page.state.settings, { muted: true, say_steps: true, skip_notice: false, lit: 'blue', knows_runbook: false, knows_live_queue: false });
         assert.equal(page.state.game.lit, 'blue');
         page.click('start_button');
-        page.wait(200);
+        until(page, 'playing');
         assert.equal(page.get('tone_player', 'muted'), true);
+        assert.equal(page.get('alert_player', 'muted'), true);
         assert.equal(page.state.game.lit, 'blue', 'the start keeps the look');
         if (mode === 'runbook') {
             for (let i = 0; i < 100 && !page.state.game.view.squares.some((s) => / lit$|, lit/.test(s.name)); i += 1) page.wait(50);
@@ -605,7 +613,7 @@ test('the settings of the Lobby count in a shift, and the buttons and the letter
         page.wait(200);
         assert.deepEqual([page.state.settings.muted, page.state.game.lit, page.state.game.screen], [false, 'green', 'paused']);
     }
-    const early = open('shift', { mode: 'runbook' }, {}, { ...GOOD, preferences: { preferences: [] }, save_settings: () => [20, BAD] });
+    const early = open('shift', { mode: 'runbook' }, {}, { ...GOOD, save_settings: () => [20, BAD] });
     early.click('sound_button');
     early.wait(100);
     assert.equal(JSON.parse(calls(early, 'save_settings')[0].value).muted, true);
@@ -651,7 +659,9 @@ test('while the run starts, a loader stands in the place of the board, and Stop 
     assert.ok(page.shows('wait_loader') && !page.shows('services'));
     page.click('stop_waiting_button');
     page.wait(100);
-    assert.deepEqual([page.state.game.screen, page.state.ticket.practice, page.shows('services'), page.shows('wait')], ['playing', true, true, false]);
+    assert.deepEqual([page.state.ticket.practice, page.shows('wait')], [true, false]);
+    until(page, 'playing');
+    assert.ok(page.shows('services'));
     page.wait(5000);
     assert.equal(page.state.ticket.run_id, '', 'the late answer changes nothing');
 });
@@ -699,7 +709,7 @@ test('a new plan in the address after a run: the next run has the board of that 
     assert.match(page.get('line', 'text'), /^Practice run/);
     assert.ok(page.areas.side.shows('briefing_start'));
     page.click('start_button');
-    page.wait(200);
+    until(page, 'playing');
     assert.equal(page.state.game.run.seed, 77);
     assert.equal(calls(page, 'start_run').length, 1);
 });
@@ -708,7 +718,8 @@ test('a new pace in the address never drops a run, and the next run takes it', (
     for (const end of ['leave', 'finish']) {
         const page = open('shift', { mode: 'runbook' }, {}, GOOD);
         page.click('start_button');
-        page.wait(3000);
+        until(page, 'playing');
+        page.wait(2000);
         page.change('screen', { isActive: false });
         page.wait(200);
         assert.equal(page.shows('paused_window'), false);
@@ -738,7 +749,7 @@ test('a new pace in the address never drops a run, and the next run takes it', (
             assert.equal(page.state.save.state, 'saved');
             page.click('again_button');
         }
-        page.wait(200);
+        until(page, 'playing');
         assert.equal(page.state.game.pace, 'relaxed');
         assert.equal(calls(page, 'start_run').at(-1).pace, 'relaxed');
         page.click('pause_button');
@@ -802,8 +813,8 @@ test('each mode and pace has its page, an unknown mode has its own page, and Cha
 
 test('the rows keep the names of the contract, and the texts keep the writing rules', () => {
     const fixed = ['shift_root', 'head', 'line', 'services', 'board', 'square', 'square_text', 'key_pad', 'start_button', 'pause_button', 'sound_button', 'side',
-        'tone_player', 'count', 'paused_window', 'leave_window'];
-    for (const [name, more] of [['Runbook', ['step', 'choices', 'close_button', 'extend_button']], ['Live Queue', []]]) {
+        'tone_player', 'alert_player', 'count', 'paused_window', 'leave_window', 'board_stage', 'board_frame', 'chase', 'chase_goal', 'chase_bar'];
+    for (const [name, more] of [['Runbook', ['step', 'choices', 'close_button', 'extend_button', 'time_line', 'caller']], ['Live Queue', ['combo']]]) {
         const { composition } = of('sys_ux_macroponent').find((r) => r.sys_id === ids.records.sys_ux_macroponent[`Ops Floor Shift ${name}`]).fields;
         const there = nodesOf(composition).map((n) => n.elementId);
         assert.equal(new Set(there).size, there.length);
@@ -824,7 +835,7 @@ test('the rows keep the names of the contract, and the texts keep the writing ru
 test('the board, the lines and the buttons fit in 650 px, and nothing moves during a run', () => {
     // Heights of the parts, from their own style sheets: medium buttons, the key pad with its label and margins, a first
     // heading, a small Stepper with one label line, a small Progress bar with a label, and one row of label and value.
-    const PX = { button: 32, keyPad: 8 + 18 + 32 + 8, heading: 30, stepper: 24 + 4 + 16, bar: 26, pair: 54 - 16 };
+    const PX = { button: 32, keyPad: 8 + 18 + 32 + 8, heading: 30, stepper: 24 + 4 + 16, bar: 26, pair: 54 - 16, timeLine: 14 + 8 };
     for (const mode of MODES) {
         const { fields } = of('sys_ux_macroponent').find((r) => r.sys_id === screenFor('shift', null, { mode }).fields.macroponent);
         const find = (elementId) => nodesOf(fields.composition).find((n) => n.elementId === elementId);
@@ -835,16 +846,22 @@ test('the board, the lines and the buttons fit in 650 px, and nothing moves duri
         const { css } = fields.state_properties.find((x) => x.name === 'game').initialValue.value.view.squares[0];
         const square = Number(/min-height: clamp\(\d+px, 15vh, (\d+)px\)/.exec(css)[1]) + 8; // the small card has 4 px above and below
         const board = 3 * square + 2 * gapOf('board');
+        const [, height] = /min-height: (.*?);/.exec(css);
         const actions = Math.max(parseInt(cssOf('actions')['min-height'], 10), PX.keyPad, PX.button + 4 + 14 * 1.4);
         const padding = 2 * parseInt(cssOf('shift_root').padding, 10);
-        const total = padding + Math.max(PX.button, PX.heading) + Math.max(PX.pair, mode === 'runbook' ? PX.stepper : PX.bar)
-            + Math.max(...(mode === 'runbook' ? ['line', 'step', 'time_line'] : ['line']).map(text)) + board + actions
+        const total = padding + Math.max(PX.button, PX.heading) + Math.max(PX.pair, ...(mode === 'runbook' ? [PX.stepper] : [PX.bar, parseInt(cssOf('combo').height, 10)]))
+            + Math.max(...(mode === 'runbook' ? ['line', 'step'] : ['line']).map(text)) + (mode === 'runbook' ? PX.timeLine : 0) + board + actions
             + 3 * gapOf('shift_root') + gapOf('board_area');
         if (process.env.OPSFLOOR_HEIGHT) console.log(mode, total);
         assert.ok(total <= 650, `${mode}: ${total} px`);
         const order = find('board_area').overrides.composition.map((n) => n.elementId);
         assert.deepEqual(order, ['services', 'cover', 'actions'], 'nothing stands between the board and its buttons');
-        assert.equal(cssOf('cover')['min-height'], `calc(3 * ${/min-height: (.*?);/.exec(css)[1]} + 40px)`);
+        assert.equal(cssOf('cover')['min-height'], `calc(3 * ${height} + ${40 + (mode === 'runbook' ? PX.timeLine : 0)}px)`, 'the cover is as high as the board with its bar');
+        const services = find('services').overrides.composition.map((n) => n.elementId);
+        assert.deepEqual(services, mode === 'runbook' ? ['time_line', 'board_stage'] : ['board_stage']);
+        assert.equal(gapOf('services'), 8);
+        assert.deepEqual(find('board_stage').overrides.composition.map((n) => n.elementId), ['board', 'board_frame']);
+        assert.equal(cssOf('board_frame')['pointer-events'], 'none', 'the frame over the board takes no press');
     }
 });
 
@@ -900,7 +917,7 @@ test('Alt+P, Alt+1 and Alt+2 do the work of the buttons, and cost nothing at a w
     page.wait(100);
     assert.equal(page.state.game.screen, 'ready', 'no run, nothing to do');
     page.click('start_button');
-    page.wait(200);
+    until(page, 'playing');
     const { run } = page.state.game;
     page.command('1');
     page.command('2');
@@ -937,4 +954,254 @@ test('Alt+P, Alt+1 and Alt+2 do the work of the buttons, and cost nothing at a w
 
     const queue = open('shift', { mode: 'live_queue' }, {}, GOOD);
     assert.deepEqual(['P', '1', '2'].map((key) => queue.command(key)), [true, false, false]);
+});
+
+// ---- one press to play: `go` in the address ----
+
+const T0 = 1_766_000_000_000; // the clock of open() at its start
+const isOn = (page) => !['ready', 'over', 'fault'].includes(page.state.game.screen);
+
+test('a press on Play in the Lobby starts the run by itself, with a count and with no second press', () => {
+    for (const mode of MODES) {
+        const page = open('shift', { mode }, { pace: 'relaxed', go: String(T0 - 2000) }, GOOD);
+        assert.ok(isOn(page), 'after 300 ms the run is on its way');
+        assert.equal(page.state.go_used, String(T0 - 2000));
+        until(page, 'playing');
+        assert.deepEqual(calls(page, 'start_run'), [{ mode, pace: 'relaxed', plan: '', round: page.state.game.round }]);
+        assert.deepEqual([page.state.game.pace, page.state.game.run.seed, page.state.ticket.run_id], ['relaxed', SEED, 'a'.repeat(32)]);
+        assert.equal(page.state.ticket.round, page.state.game.round);
+        assert.equal(page.seen.focus.at(-1), 'key_pad');
+        assert.equal(page.seen.focus.includes('start_button'), false);
+        assert.deepEqual(page.seen.missed, []);
+        until(page, 'over');
+        page.wait(2000);
+        assert.equal(page.state.save.state, 'saved');
+    }
+});
+
+test('an old, a future, a broken or a missing `go` starts nothing', () => {
+    for (const go of [String(T0 - 16000), String(T0 + 60000), 'now', '', undefined]) {
+        const page = open('shift', { mode: 'runbook' }, go === undefined ? {} : { go }, GOOD);
+        assert.equal(page.state.game.screen, 'ready', `go ${go}`);
+        assert.equal(calls(page, 'start_run').length, 0);
+        assert.equal(page.seen.focus.at(-1), 'start_button');
+        assert.equal(page.state.go_used, '');
+    }
+});
+
+test('one press starts one run: the same `go` does not start a second one, and a new one does', () => {
+    const go = String(T0 - 1000);
+    const page = open('shift', { mode: 'runbook' }, { go }, GOOD);
+    page.change('go', go);
+    page.wait(100);
+    until(page, 'playing');
+    page.click('pause_button');
+    page.wait(200);
+    page.click('ask_leave_button');
+    page.wait(200);
+    page.click('leave_button');
+    page.wait(1200);
+    page.change('go', go);
+    page.wait(200);
+    assert.equal(page.state.game.screen, 'ready');
+    assert.equal(calls(page, 'start_run').length, 1);
+    page.change('go', String(page.now()));
+    until(page, 'playing');
+    assert.equal(calls(page, 'start_run').length, 2);
+});
+
+test('Play in the Lobby with another pace: one run with the new pace, in both orders of the two changes', () => {
+    for (const order of [['pace', 'go'], ['go', 'pace']]) {
+        const page = open('shift', { mode: 'live_queue' }, {}, GOOD);
+        const next = { pace: 'relaxed', go: String(page.now()) };
+        // The shell writes all values first, and then tells the page about each one.
+        Object.assign(page.props, next);
+        for (const name of order) page.change(name, next[name]);
+        until(page, 'playing');
+        assert.deepEqual(calls(page, 'start_run').map((c) => c.pace), ['relaxed'], order.join());
+        assert.equal(page.state.game.pace, 'relaxed');
+    }
+});
+
+test('Play in the Lobby never drops an open run, nor a score that is not saved', () => {
+    const page = open('shift', { mode: 'runbook' }, {}, { ...GOOD, save_score: () => [50, BAD] });
+    page.click('start_button');
+    until(page, 'playing');
+    const { round } = page.state.game;
+    page.change('go', String(page.now()));
+    page.wait(200);
+    assert.deepEqual([page.state.game.round, isOn(page)], [round, true]);
+    assert.match(page.seen.notices.at(-1)[1].items[0].content, /still open/);
+    until(page, 'over');
+    page.wait(2000);
+    assert.equal(page.state.save.state, 'failed');
+    page.change('go', String(page.now()));
+    page.wait(200);
+    assert.equal(page.state.save.state, 'failed');
+    assert.match(page.seen.notices.at(-1)[1].items[0].content, /not saved yet/);
+    assert.equal(calls(page, 'start_run').length, 1);
+    page.click('again_button');
+    until(page, 'playing');
+    assert.equal(calls(page, 'start_run').length, 2);
+});
+
+// ---- beside the board ----
+
+test('Briefing: rules and a button before a run, rules in the first run, and nothing once the player knows them', () => {
+    const page = open('shift', { mode: 'runbook' }, {}, GOOD);
+    const { side } = page.areas;
+    assert.ok(side.shows('briefing_root') && side.shows('briefing_start'));
+    page.click('start_button');
+    assert.equal(page.areas.side.props.running, 'first');
+    assert.ok(page.areas.side.shows('briefing_root') && !page.areas.side.shows('briefing_start'));
+    until(page, 'over');
+    page.wait(2000);
+    assert.equal(page.state.settings.knows_runbook, true);
+    assert.equal(page.state.settings.knows_live_queue, false);
+    const sent = calls(page, 'save_settings');
+    assert.equal(sent.length, 1);
+    assert.equal(JSON.parse(sent[0].value).knows_runbook, true);
+    page.click('again_button');
+    assert.equal(page.areas.side.props.running, 'yes');
+    assert.equal(page.areas.side.shows('briefing_root'), false);
+    until(page, 'over');
+    page.wait(2000);
+    assert.equal(calls(page, 'save_settings').length, 1, 'one save for each mode');
+});
+
+test('a player who knows the rules gets no Briefing in a run, also when the settings come after the start', () => {
+    const preferences = settingsOf({ knows_live_queue: true });
+    const page = open('shift', { mode: 'live_queue' }, { go: String(T0) }, { ...GOOD, preferences });
+    assert.equal(page.areas.side.props.running, 'yes');
+    assert.equal(page.areas.side.shows('briefing_root'), false);
+    const other = open('shift', { mode: 'runbook' }, { go: String(T0) }, { ...GOOD, preferences });
+    assert.equal(other.areas.side.props.running, 'first', 'each mode has its own rules');
+});
+
+test('the chase stands beside the board from the count to the end, and each choice says what it does', () => {
+    for (const mode of MODES) {
+        const page = open('shift', { mode }, {}, GOOD);
+        assert.equal(page.shows('chase'), false);
+        page.click('start_button');
+        assert.equal(page.shows('chase'), true);
+        until(page, 'playing');
+        assert.equal(page.shows('chase'), true);
+        assert.equal(typeof page.get('chase_bar', 'value'), 'number');
+        assert.ok(page.get('chase_bar', 'max') >= 1);
+        until(page, 'over');
+        page.wait(50);
+        assert.equal(page.shows('chase'), false, 'Handover has the place');
+    }
+});
+
+test('less motion: the switch of the platform reaches the game, and the score does not roll', () => {
+    const motion = { preferences: [{ name: 'glide.polaris.animation_disabled', value: 'true' }] };
+    for (const [server, calm] of [[{}, false], [{ motion }, true], [{ motion: { preferences: [{ name: 'glide.polaris.animation_disabled', value: 'false' }] } }, false]]) {
+        const page = open('shift', { mode: 'runbook' }, {}, { ...GOOD, ...server });
+        assert.equal(Boolean(page.state.game.calm), calm);
+        page.click('start_button');
+        until(page, 'playing');
+        assert.equal(Boolean(page.state.game.calm), calm, 'the start keeps it');
+    }
+});
+
+/** Handover alone, with the facts of a run that never was. */
+const RESULT = { runbook: { mode: 'runbook', score: 0, endReason: 'all_changes_used', bestLength: 5, hoursFinished: 0,
+    runbook: { changesClosed: 6, changesFailed: 0, lostByAdding: 0, backoutsSaved: 0 } },
+live_queue: { mode: 'live_queue', score: 0, endReason: 'shift_complete', bestLength: 0, hoursFinished: 8,
+    live: { problemsFixed: 1, problemsEscalated: 0, bestStreak: 12, holdsPressed: 0, worstSquare: null } } };
+function handoverOf(mode, { pace = 'standard', result, save, ...more } = {}) {
+    const page = open('shift', { mode }, {}, GOOD);
+    const facts = { round: 1, pace, calm: false, caller: 'Printer is on fire.', practice: false, best: 40, log: [], result: { ...RESULT[mode], ...result },
+        save: { state: 'saved', number: 'OFS1', sys_id: 'b', rank: 1, is_best: false, message: 'Score saved.', ...save }, ...more };
+    page.send('MACROPONENT_VIEWPORT_LOAD_REQUESTED', { viewportElementId: 'side', route: 'handover', fields: { mode }, params: { facts } });
+    return Object.assign(page.areas.side, { wait: page.wait, facts });
+}
+
+test('Handover: the grade, its stars and the way to the next one, on each limit and one point below', () => {
+    const num = (n) => n.toLocaleString('en-US');
+    for (const mode of MODES) {
+        for (const pace of ['standard', 'relaxed']) {
+            GRADE_AT[mode][pace].forEach((limit, i, limits) => {
+                const at = (score) => { const side = handoverOf(mode, { pace, result: { score } }); return [side.get('handover_stars', 'rating'), side.get('handover_grade', 'text')]; };
+                assert.deepEqual(at(limit - 1), [i + 1, `${GRADES[i]}. 1 more for ${GRADES[i + 1]}.`]);
+                assert.deepEqual(at(limit), [i + 2, i === 3 ? 'Major incident manager. The top grade.' : `${GRADES[i + 1]}. ${num(limits[i + 1] - limit)} more for ${GRADES[i + 2]}.`]);
+            });
+        }
+    }
+});
+
+test('Handover: the score rolls from 0 once, and stands still for a player who wants less motion', () => {
+    const side = handoverOf('runbook', { result: { score: 1240 } });
+    const shown = () => side.get('handover_score', 'items')[0].label;
+    assert.equal(shown(), '0');
+    side.wait(310);
+    assert.equal(shown(), '1,240');
+    side.change('facts', { ...side.facts, save: { ...side.facts.save, message: 'Score saved. Your best so far.' } });
+    assert.equal(shown(), '1,240', 'an answer of the save does not start it again');
+    const calm = handoverOf('runbook', { calm: true, result: { score: 1240 } });
+    assert.equal(calm.get('handover_score', 'items')[0].label, '1,240');
+});
+
+test('Handover: NEW BEST only for a saved best, and with less motion it does not pop', () => {
+    const best = handoverOf('live_queue', { save: { is_best: true } });
+    assert.equal(best.shows('handover_stamp'), true);
+    assert.equal(best.get('handover_stamp', 'text'), 'NEW BEST');
+    assert.match(best.get('handover_stamp', 'css'), /animation: pop [^;]*;.*prefers-reduced-motion/);
+    assert.doesNotMatch(best.get('handover_stamp', 'css'), /infinite/);
+    assert.doesNotMatch(handoverOf('live_queue', { calm: true, save: { is_best: true } }).get('handover_stamp', 'css'), /animation/);
+    assert.equal(handoverOf('live_queue').shows('handover_stamp'), false);
+    assert.equal(handoverOf('live_queue', { practice: true, save: { is_best: true } }).shows('handover_stamp'), false);
+});
+
+test('Handover: how far the shift came, with no blame', () => {
+    const label = (mode, more) => { const side = handoverOf(mode, more); return [side.get('handover_result', 'label'), side.get('handover_result', 'color')]; };
+    assert.deepEqual(label('runbook'), ['Complete', 'positive']);
+    assert.deepEqual(label('live_queue'), ['Complete', 'positive']);
+    assert.deepEqual(label('runbook', { result: { endReason: 'three_failed', runbook: { ...RESULT.runbook.runbook, changesClosed: 2, changesFailed: 3 } } }), ['2 of 6 changes closed', 'low']);
+    assert.deepEqual(label('live_queue', { result: { endReason: 'budget_spent', hoursFinished: 5 } }), ['Reached hour 6', 'low']);
+    assert.deepEqual(label('runbook', { practice: true }), ['PRACTICE', 'info']);
+});
+
+test('Handover: the order of the parts, and one caller with a line of his own', () => {
+    const side = handoverOf('live_queue');
+    const all = nodesOf(side.node('handover_root').overrides.composition).map((n) => n.elementId);
+    const order = ['handover_heading', 'handover_score', 'handover_stamp', 'handover_stars', 'handover_grade', 'handover_save', 'handover_play_again', 'handover_lesson',
+        'handover_caller', 'handover_facts', 'handover_more'];
+    assert.deepEqual(all.filter((id) => order.includes(id)), order);
+    assert.equal(side.get('handover_caller', 'text'), 'Printer is on fire.');
+    for (const mode of MODES) {
+        const page = open('shift', { mode }, {}, GOOD);
+        page.click('start_button');
+        until(page, 'over');
+        page.wait(2000);
+        const caller = page.areas.side.get('handover_caller', 'text');
+        assert.equal(caller, mode === 'live_queue' ? CALLERS[SEED % CALLERS.length] : page.state.game.view.caller[0].label);
+        assert.ok(caller || mode === 'runbook');
+    }
+});
+
+test('a best score is only looked for in this season', async () => {
+    assert.equal(SEASON, `^engine_version=${ENGINE_VERSION}`);
+    const lists = readFileSync(new URL('../../src/fluent/native/lists.now.ts', import.meta.url), 'utf8');
+    assert.equal(/^const SEASON = '(.*)'$/m.exec(lists)[1], SEASON, 'the Fluent file has a text of its own');
+    const files = readdirSync(new URL('../../src/native/pages/', import.meta.url)).filter((f) => f.endsWith('.mjs'));
+    const reads = [];
+    for (const file of files) {
+        const { records } = await import(new URL(`../../src/native/pages/${file}`, import.meta.url));
+        for (const { table, fields } of records) {
+            if (table === 'sys_ux_macroponent') for (const d of fields.data ?? []) reads.push([`${fields.name}, ${d.elementId}`, JSON.stringify(d.inputValues), fields]);
+            if (/^par_/.test(table)) reads.push([fields.name, JSON.stringify(fields).replaceAll('\\"', '"'), fields]);
+        }
+    }
+    const best = reads.filter(([, text]) => /"orderBy[^:]*":\{[^}]*"value":"score"|"aggregateFunction":"(MAX|AVG|BOXPLOT)"[^}]*"score"|"score"[^}]*"aggregateFunction":"(MAX|AVG|BOXPLOT)"/.test(text));
+    // These three read the shifts that the player has picked, by their ids.
+    const picked = ['Ops Floor Debrief, picked_score', 'Ops Floor Debrief, compare_rows', 'Ops Floor Score sheet, this_shift'];
+    const rest = best.filter(([name]) => !picked.includes(name));
+    assert.ok(rest.length >= 12, `only ${rest.length} reads of a best score`);
+    for (const [name, text, fields] of rest) {
+        const byState = text.includes('list_query') && fields.state_properties.some((x) => x.name === 'season' && x.initialValue.value === SEASON);
+        assert.ok(byState || text.includes('engine_version='), `${name} mixes the seasons`);
+    }
+    assert.equal(lists.match(/fixedQuery: `mode=\w+\^pace=\w+\$\{SEASON\}`/g).length, 4);
 });
