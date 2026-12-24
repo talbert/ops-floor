@@ -2225,8 +2225,6 @@ Record({
                     "slot": null,
                     "styles": {
                         "default": {
-                            "flex-wrap": "nowrap",
-                            "gap": "16px",
                             "min-height": "192px"
                         }
                     },
@@ -2270,11 +2268,7 @@ Record({
                                             "preset": null,
                                             "propertyValues": {},
                                             "slot": null,
-                                            "styles": {
-                                                "default": {
-                                                    "gap": "4px 16px"
-                                                }
-                                            },
+                                            "styles": null,
                                             "overrides": {
                                                 "composition": [
                                                     {
@@ -2400,7 +2394,7 @@ Record({
                                                             "flex-direction": "row",
                                                             "flex-wrap": "wrap",
                                                             "align-items": "center",
-                                                            "gap": "8px"
+                                                            "gap": "4px 16px"
                                                         },
                                                         "type": "flex"
                                                     },
@@ -2859,9 +2853,9 @@ Record({
                                 "rules": null,
                                 "styles": {
                                     "flex-direction": "row",
-                                    "flex-wrap": "wrap",
+                                    "flex-wrap": "nowrap",
                                     "align-items": "flex-start",
-                                    "gap": "8px"
+                                    "gap": "16px"
                                 },
                                 "type": "flex"
                             },
@@ -4151,8 +4145,6 @@ Record({
                     "slot": null,
                     "styles": {
                         "default": {
-                            "flex-wrap": "nowrap",
-                            "gap": "16px",
                             "min-height": "192px"
                         }
                     },
@@ -4196,11 +4188,7 @@ Record({
                                             "preset": null,
                                             "propertyValues": {},
                                             "slot": null,
-                                            "styles": {
-                                                "default": {
-                                                    "gap": "4px 16px"
-                                                }
-                                            },
+                                            "styles": null,
                                             "overrides": {
                                                 "composition": [
                                                     {
@@ -4326,7 +4314,7 @@ Record({
                                                             "flex-direction": "row",
                                                             "flex-wrap": "wrap",
                                                             "align-items": "center",
-                                                            "gap": "8px"
+                                                            "gap": "4px 16px"
                                                         },
                                                         "type": "flex"
                                                     },
@@ -4785,9 +4773,9 @@ Record({
                                 "rules": null,
                                 "styles": {
                                     "flex-direction": "row",
-                                    "flex-wrap": "wrap",
+                                    "flex-wrap": "nowrap",
                                     "align-items": "flex-start",
-                                    "gap": "8px"
+                                    "gap": "16px"
                                 },
                                 "type": "flex"
                             },

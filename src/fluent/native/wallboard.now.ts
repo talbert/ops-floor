@@ -480,11 +480,7 @@ Record({
                     "preset": null,
                     "propertyValues": {},
                     "slot": null,
-                    "styles": {
-                        "default": {
-                            "gap": "32px"
-                        }
-                    },
+                    "styles": null,
                     "overrides": {
                         "composition": [
                             {
@@ -1515,7 +1511,7 @@ Record({
                                     "flex-direction": "row",
                                     "flex-wrap": "wrap",
                                     "align-items": "flex-start",
-                                    "gap": "8px"
+                                    "gap": "32px"
                                 },
                                 "type": "flex"
                             },
@@ -1715,11 +1711,7 @@ Record({
                                 "preset": null,
                                 "propertyValues": {},
                                 "slot": null,
-                                "styles": {
-                                    "default": {
-                                        "gap": "32px"
-                                    }
-                                },
+                                "styles": null,
                                 "overrides": {
                                     "composition": [
                                         {
@@ -2280,7 +2272,7 @@ Record({
                                                 "flex-direction": "row",
                                                 "flex-wrap": "wrap",
                                                 "align-items": "flex-start",
-                                                "gap": "8px"
+                                                "gap": "32px"
                                             },
                                             "type": "flex"
                                         },
@@ -2427,7 +2419,6 @@ Record({
                     "slot": null,
                     "styles": {
                         "default": {
-                            "gap": "32px",
                             "border-top": "1px solid rgb(var(--now-color_divider--primary, 0, 0, 0))",
                             "padding": "24px 0 0"
                         }
@@ -3053,7 +3044,7 @@ Record({
                                     "flex-direction": "row",
                                     "flex-wrap": "wrap",
                                     "align-items": "flex-start",
-                                    "gap": "8px"
+                                    "gap": "32px"
                                 },
                                 "type": "flex"
                             },

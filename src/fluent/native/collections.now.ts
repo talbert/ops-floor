@@ -9623,11 +9623,7 @@ Record({
                                 "preset": null,
                                 "propertyValues": {},
                                 "slot": null,
-                                "styles": {
-                                    "default": {
-                                        "gap": "12px"
-                                    }
-                                },
+                                "styles": null,
                                 "overrides": {
                                     "composition": [
                                         {
@@ -9806,7 +9802,7 @@ Record({
                                                 "flex-direction": "row",
                                                 "flex-wrap": "wrap",
                                                 "align-items": "center",
-                                                "gap": "8px"
+                                                "gap": "12px"
                                             },
                                             "type": "flex"
                                         },

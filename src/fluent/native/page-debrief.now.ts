@@ -203,11 +203,7 @@ Record({
                                 "preset": null,
                                 "propertyValues": {},
                                 "slot": null,
-                                "styles": {
-                                    "default": {
-                                        "justify-content": "space-between"
-                                    }
-                                },
+                                "styles": null,
                                 "overrides": {
                                     "composition": [
                                         {
@@ -340,7 +336,8 @@ Record({
                                                 "flex-direction": "row",
                                                 "flex-wrap": "wrap",
                                                 "align-items": "center",
-                                                "gap": "8px"
+                                                "gap": "8px",
+                                                "justify-content": "space-between"
                                             },
                                             "type": "flex"
                                         },

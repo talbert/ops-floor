@@ -766,11 +766,7 @@ Record({
                                 "preset": null,
                                 "propertyValues": {},
                                 "slot": null,
-                                "styles": {
-                                    "default": {
-                                        "gap": "24px"
-                                    }
-                                },
+                                "styles": null,
                                 "overrides": {
                                     "composition": [
                                         {
@@ -1517,11 +1513,7 @@ Record({
                                                         "preset": null,
                                                         "propertyValues": {},
                                                         "slot": null,
-                                                        "styles": {
-                                                            "default": {
-                                                                "gap": "16px"
-                                                            }
-                                                        },
+                                                        "styles": null,
                                                         "overrides": {
                                                             "composition": [
                                                                 {
@@ -2082,7 +2074,7 @@ Record({
                                                                         "flex-direction": "row",
                                                                         "flex-wrap": "wrap",
                                                                         "align-items": "flex-start",
-                                                                        "gap": "8px"
+                                                                        "gap": "16px"
                                                                     },
                                                                     "type": "flex"
                                                                 },
@@ -2214,7 +2206,7 @@ Record({
                                                 "flex-direction": "row",
                                                 "flex-wrap": "wrap",
                                                 "align-items": "flex-start",
-                                                "gap": "8px"
+                                                "gap": "24px"
                                             },
                                             "type": "flex"
                                         },
@@ -5715,7 +5707,6 @@ Record({
                                             "slot": null,
                                             "styles": {
                                                 "default": {
-                                                    "align-items": "center",
                                                     "text-align": "center"
                                                 }
                                             },
@@ -5826,7 +5817,8 @@ Record({
                                                         "rules": null,
                                                         "styles": {
                                                             "flex-direction": "column",
-                                                            "gap": "4px"
+                                                            "gap": "4px",
+                                                            "align-items": "center"
                                                         },
                                                         "type": "flex"
                                                     },
@@ -6036,11 +6028,7 @@ Record({
                                 "preset": null,
                                 "propertyValues": {},
                                 "slot": null,
-                                "styles": {
-                                    "default": {
-                                        "gap": "24px"
-                                    }
-                                },
+                                "styles": null,
                                 "overrides": {
                                     "composition": [
                                         {
@@ -6875,7 +6863,7 @@ Record({
                                                 "flex-direction": "row",
                                                 "flex-wrap": "wrap",
                                                 "align-items": "stretch",
-                                                "gap": "8px"
+                                                "gap": "24px"
                                             },
                                             "type": "flex"
                                         },
@@ -10097,11 +10085,7 @@ Record({
                                 "preset": null,
                                 "propertyValues": {},
                                 "slot": null,
-                                "styles": {
-                                    "default": {
-                                        "gap": "24px"
-                                    }
-                                },
+                                "styles": null,
                                 "overrides": {
                                     "composition": [
                                         {
@@ -10436,7 +10420,7 @@ Record({
                                                 "flex-direction": "row",
                                                 "flex-wrap": "wrap",
                                                 "align-items": "center",
-                                                "gap": "8px"
+                                                "gap": "24px"
                                             },
                                             "type": "flex"
                                         },
@@ -10676,11 +10660,7 @@ Record({
                                 "preset": null,
                                 "propertyValues": {},
                                 "slot": null,
-                                "styles": {
-                                    "default": {
-                                        "gap": "24px"
-                                    }
-                                },
+                                "styles": null,
                                 "overrides": {
                                     "composition": [
                                         {
@@ -11427,11 +11407,7 @@ Record({
                                                         "preset": null,
                                                         "propertyValues": {},
                                                         "slot": null,
-                                                        "styles": {
-                                                            "default": {
-                                                                "gap": "16px"
-                                                            }
-                                                        },
+                                                        "styles": null,
                                                         "overrides": {
                                                             "composition": [
                                                                 {
@@ -11992,7 +11968,7 @@ Record({
                                                                         "flex-direction": "row",
                                                                         "flex-wrap": "wrap",
                                                                         "align-items": "flex-start",
-                                                                        "gap": "8px"
+                                                                        "gap": "16px"
                                                                     },
                                                                     "type": "flex"
                                                                 },
@@ -12124,7 +12100,7 @@ Record({
                                                 "flex-direction": "row",
                                                 "flex-wrap": "wrap",
                                                 "align-items": "flex-start",
-                                                "gap": "8px"
+                                                "gap": "24px"
                                             },
                                             "type": "flex"
                                         },
@@ -15625,7 +15601,6 @@ Record({
                                             "slot": null,
                                             "styles": {
                                                 "default": {
-                                                    "align-items": "center",
                                                     "text-align": "center"
                                                 }
                                             },
@@ -15736,7 +15711,8 @@ Record({
                                                         "rules": null,
                                                         "styles": {
                                                             "flex-direction": "column",
-                                                            "gap": "4px"
+                                                            "gap": "4px",
+                                                            "align-items": "center"
                                                         },
                                                         "type": "flex"
                                                     },
@@ -15950,11 +15926,7 @@ Record({
                                 "preset": null,
                                 "propertyValues": {},
                                 "slot": null,
-                                "styles": {
-                                    "default": {
-                                        "gap": "24px"
-                                    }
-                                },
+                                "styles": null,
                                 "overrides": {
                                     "composition": [
                                         {
@@ -16789,7 +16761,7 @@ Record({
                                                 "flex-direction": "row",
                                                 "flex-wrap": "wrap",
                                                 "align-items": "stretch",
-                                                "gap": "8px"
+                                                "gap": "24px"
                                             },
                                             "type": "flex"
                                         },

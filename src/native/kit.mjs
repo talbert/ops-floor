@@ -96,8 +96,18 @@ export const inside = (children, type = 'flex', styles = { 'flex-direction': 'co
             rules: null, styles, type }, version: '3.1.0' },
     },
 });
-export const box = (elementId, children, { type, layout, css, props = {}, ...more } = {}) => node(elementId, 'Container', props,
-    { styles: css ? { default: css } : null, ...more, ...inside(children, type, layout) });
+// A Container draws two elements. `css` goes to the outer one, and the children stand in the inner one, which reads only `layout`.
+// So a word about the place of the children in `css` did nothing: it moves to `layout` here.
+const OF_CHILDREN = ['gap', 'flex-wrap', 'flex-direction', 'align-items', 'justify-content'];
+export const box = (elementId, children, { type, layout, css, props = {}, ...more } = {}) => {
+    const moves = ([key]) => Boolean(layout) && OF_CHILDREN.includes(key);
+    const all = Object.entries(css ?? {});
+    const outer = Object.fromEntries(all.filter((one) => !moves(one)));
+    return node(elementId, 'Container', props, {
+        styles: Object.keys(outer).length ? { default: outer } : null, ...more,
+        ...inside(children, type, layout && { ...layout, ...Object.fromEntries(all.filter(moves)) }),
+    });
+};
 /** Repeats its children for each entry of a list. It can stand as a grid. */
 export const repeat = (elementId, repeatWith, children, { type, layout, ...more } = {}) => ({
     definition: { id: 'REPEATER', type: 'REPEATER' }, elementId, elementLabel: label(elementId), eventMappings: [], isHidden: lit(null),

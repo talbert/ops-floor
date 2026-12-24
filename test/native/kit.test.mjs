@@ -64,3 +64,10 @@ test('a page gives its page, script and screen rows, tied by their ids', () => {
     assert.deepEqual(page.fields.state_properties.map((s) => s.valueType), ['json', 'boolean']);
     assert.equal(page.fields.internal_event_mappings.MACROPONENT_READY[0].targetId, 'page_macroponent_ready_1');
 });
+
+test('a word about the place of the children goes to the inner element of a Container, where it works', () => {
+    const made = kit.box('a_box', [], { layout: { 'flex-direction': 'row', gap: '8px' }, css: { gap: '32px', 'flex-wrap': 'nowrap', padding: '4px' } });
+    assert.deepEqual(made.styles, { default: { padding: '4px' } });
+    assert.deepEqual(made.overrides.layout.default.styles, { 'flex-direction': 'row', gap: '32px', 'flex-wrap': 'nowrap' });
+    assert.equal(kit.box('b_box', [], { layout: { gap: '8px' }, css: { gap: '4px' } }).styles, null);
+});
