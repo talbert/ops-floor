@@ -51,6 +51,9 @@ export const list = (...container) => ({ type: 'LIST_CONTAINER', container });
 export const concat = (...values) => ({ type: 'CLIENT_TRANSFORM', transform: { operator: 'CONCAT', operands: list(...values) } });
 export const compare = (left, operator, right) => ({ type: 'BINARY', operation: { left, operator, right } });
 export const equal = (left, right) => compare(left, 'EQUAL', right);
+/** A value from a script of the same page, in a row with the type "transform". The script only reads: it gets no setState and no emit. */
+export const scripted = (script) => ({ type: 'CLIENT_TRANSFORM_SCRIPT',
+    script: { apiVersion: '2.0.0', controllerElementId: null, inlineScript: null, scriptSysId: /^[0-9a-f]{32}$/.test(script) ? script : id('sys_ux_client_script', script), target: null } });
 
 // ---- targets and handlers ----
 

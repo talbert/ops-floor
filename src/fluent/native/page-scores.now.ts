@@ -2214,6 +2214,90 @@ Record({
                                                 "id": "d356d14b6e293a3020a244b63d278d8f",
                                                 "type": "MACROPONENT"
                                             },
+                                            "elementId": "race_line",
+                                            "elementLabel": "Race line",
+                                            "eventMappings": [],
+                                            "isHidden": {
+                                                "type": "CLIENT_TRANSFORM_SCRIPT",
+                                                "script": {
+                                                    "apiVersion": "2.0.0",
+                                                    "controllerElementId": null,
+                                                    "inlineScript": null,
+                                                    "scriptSysId": "c774a38c3b8e781a8bec2540923adeb1",
+                                                    "target": null
+                                                }
+                                            },
+                                            "preset": null,
+                                            "propertyValues": {},
+                                            "slot": null,
+                                            "styles": null,
+                                            "overrides": {
+                                                "composition": [
+                                                    {
+                                                        "definition": {
+                                                            "id": "4335ba6dca80378f7ba7a67cd6667bec",
+                                                            "type": "MACROPONENT"
+                                                        },
+                                                        "elementId": "race_text",
+                                                        "elementLabel": "Race text",
+                                                        "eventMappings": [],
+                                                        "isHidden": {
+                                                            "type": "JSON_LITERAL",
+                                                            "value": null
+                                                        },
+                                                        "preset": null,
+                                                        "propertyValues": {
+                                                            "tag": {
+                                                                "type": "JSON_LITERAL",
+                                                                "value": "p"
+                                                            },
+                                                            "text": {
+                                                                "type": "CLIENT_TRANSFORM_SCRIPT",
+                                                                "script": {
+                                                                    "apiVersion": "2.0.0",
+                                                                    "controllerElementId": null,
+                                                                    "inlineScript": null,
+                                                                    "scriptSysId": "1042ea39ff0fef13cf94eb604b31564e",
+                                                                    "target": null
+                                                                }
+                                                            },
+                                                            "css": {
+                                                                "type": "JSON_LITERAL",
+                                                                "value": "p { margin: 0; font-size: 16px; line-height: 1.4; font-variant-numeric: tabular-nums; font-weight: 700; }"
+                                                            }
+                                                        },
+                                                        "slot": null,
+                                                        "styles": null
+                                                    }
+                                                ],
+                                                "layout": {
+                                                    "default": {
+                                                        "children": null,
+                                                        "items": [
+                                                            {
+                                                                "element_id": "race_text",
+                                                                "styles": {}
+                                                            }
+                                                        ],
+                                                        "root": null,
+                                                        "rules": null,
+                                                        "styles": {
+                                                            "flex-direction": "row",
+                                                            "flex-wrap": "wrap",
+                                                            "align-items": "center",
+                                                            "gap": "8px"
+                                                        },
+                                                        "type": "flex"
+                                                    },
+                                                    "version": "3.1.0"
+                                                }
+                                            }
+                                        },
+                                        {
+                                            "definition": {
+                                                "id": "d356d14b6e293a3020a244b63d278d8f",
+                                                "type": "MACROPONENT"
+                                            },
                                             "elementId": "news_line",
                                             "elementLabel": "News line",
                                             "eventMappings": [],
@@ -3237,6 +3321,10 @@ Record({
                                                 },
                                                 {
                                                     "element_id": "used_line",
+                                                    "styles": {}
+                                                },
+                                                {
+                                                    "element_id": "race_line",
                                                     "styles": {}
                                                 },
                                                 {
@@ -11980,6 +12068,68 @@ Record({
         script_api_version: '2.0.0',
         target: 'macroponent',
         type: 'default',
+    },
+})
+
+Record({
+    $id: Now.ID['1042ea39ff0fef13cf94eb604b31564e'],
+    table: 'sys_ux_client_script',
+    data: {
+        macroponent: '7dc7227a36d927845bbed6e5168a59c0',
+        name: 'race_text/text',
+        required_translations: `[
+    {
+        "message": "First place has {0} points. You have no score here yet.",
+        "comment": ""
+    },
+    {
+        "message": "First place is yours, with {0} points.",
+        "comment": ""
+    },
+    {
+        "message": "First place has {0} points. Your best is {1}. {2} to go.",
+        "comment": ""
+    }
+]`,
+        script: `function evaluateProperty({ api, helpers }) {
+    // How far the player is from the first place of this list. The list and the own numbers come at two moments, and this text
+    // is right after each of them. It only reads.
+    const { mode, pace } = api.state.filters;
+    const { results } = api.data.high_scores;
+    const first = Number(results && results[0] && results[0].score && results[0].score.value) || 0;
+    const answer = api.data.my_numbers.output || {};
+    const { modes } = answer.result || answer;
+    const best = Number(modes && modes[mode] && modes[mode][pace] && modes[mode][pace].best) || 0;
+    const points = (value) => value.toLocaleString('en-US');
+    if (!best) return helpers.translateSync('First place has {0} points. You have no score here yet.', points(first));
+    if (best >= first) return helpers.translateSync('First place is yours, with {0} points.', points(best));
+    return helpers.translateSync('First place has {0} points. Your best is {1}. {2} to go.', points(first), points(best), points(first - best));
+}
+`,
+        script_api_version: '2.0.0',
+        target: 'macroponent',
+        type: 'transform',
+    },
+})
+
+Record({
+    $id: Now.ID['c774a38c3b8e781a8bec2540923adeb1'],
+    table: 'sys_ux_client_script',
+    data: {
+        macroponent: '7dc7227a36d927845bbed6e5168a59c0',
+        name: 'race_line/isHidden',
+        required_translations: `[]`,
+        script: `function evaluateProperty({ api, helpers }) {
+    // Yes hides the line about the first place. The top row is the first place only when the scores are here, on page one, and
+    // the list has a mode, a pace and no other filter. Each filter in use has its pill.
+    const { status, page_number: page, pills } = api.state;
+    const used = (pills || []).map((one) => one.pillValue).join();
+    return status !== 'ready' || page !== 0 || used !== 'mode,pace';
+}
+`,
+        script_api_version: '2.0.0',
+        target: 'macroponent',
+        type: 'transform',
     },
 })
 
