@@ -2,7 +2,7 @@ import '@servicenow/sdk/global'
 import { Acl, Record, ScriptInclude } from '@servicenow/sdk/core'
 import { player } from '../security.now'
 
-// The data brokers of the native pages: start_run, save_score, my_numbers, compare_shifts and plan_cards.
+// The data brokers of the native pages: start_run, save_score, my_numbers, daily, daily_note, compare_shifts and plan_cards.
 // Call the first two with EXECUTE, and the others with REFRESH. compare_shifts and plan_cards also run by themselves when an
 // input changes.
 //
@@ -33,6 +33,11 @@ ScriptInclude({
         const { saveScoreForPage } = require('x_906694_opsfloor/ops-floor/1.0.0/src/server/score-api.ts');
         return saveScoreForPage(input);
     }
+
+    noteDaily(input) {
+        const { noteDailyForPage } = require('x_906694_opsfloor/ops-floor/1.0.0/src/server/score-api.ts');
+        return noteDailyForPage(input);
+    }
 }`,
 })
 
@@ -50,7 +55,7 @@ Record({
         props: `[
     { "name": "mode", "label": "Mode", "description": "runbook or live_queue", "readOnly": false, "fieldType": "string", "mandatory": true, "defaultValue": "" },
     { "name": "pace", "label": "Pace", "description": "standard or relaxed", "readOnly": false, "fieldType": "string", "mandatory": true, "defaultValue": "" },
-    { "name": "plan", "label": "Shift plan", "description": "The sys_id of a shift plan without a seed, or empty", "readOnly": false, "fieldType": "string", "mandatory": false, "defaultValue": "" },
+    { "name": "plan", "label": "Shift plan", "description": "The sys_id of a shift plan without a seed, daily-2026-12-24 for the shift of that day, or empty", "readOnly": false, "fieldType": "string", "mandatory": false, "defaultValue": "" },
     { "name": "round", "label": "Round", "description": "Comes back in the answer", "readOnly": false, "fieldType": "number", "mandatory": true, "defaultValue": 0 }
 ]`,
         script: `function transform(input) {
@@ -99,6 +104,45 @@ Record({
     },
 })
 
+Record({
+    $id: Now.ID['c28ddaf9793a6947fa47719787e24030'],
+    table: 'sys_ux_data_broker_transform',
+    data: {
+        name: 'Ops Floor Daily note',
+        api_name: 'x_906694_opsfloor.Ops Floor Daily note',
+        description: 'Says that the board of a ranked try has opened, or ends the try without a score.',
+        schema_version: '1.0.0',
+        private: false,
+        mutates_server_data: true,
+        required_translations: `[]`,
+        props: `[
+    { "name": "run_id", "label": "Run id", "description": "From the answer of Ops Floor Start run. Empty means the try of today", "readOnly": false, "fieldType": "string", "mandatory": false, "defaultValue": "" },
+    { "name": "note", "label": "Note", "description": "opened or left", "readOnly": false, "fieldType": "string", "mandatory": true, "defaultValue": "" },
+    { "name": "round", "label": "Round", "description": "Comes back in the answer", "readOnly": false, "fieldType": "number", "mandatory": true, "defaultValue": 0 }
+]`,
+        script: `function transform(input) {
+    return new OpsFloorServer().noteDaily(input);
+}`,
+    },
+})
+
+Record({
+    $id: Now.ID['7538e761a56c1f13a067f6a1193368b8'],
+    table: 'sys_ux_data_broker_rest',
+    data: {
+        name: 'Ops Floor Daily shift',
+        api_name: 'x_906694_opsfloor.Ops Floor Daily shift',
+        description: 'The shift of the day, its results, and the own try of the player.',
+        schema_version: '1.0.0',
+        private: false,
+        mutates_server_data: false,
+        required_translations: `[]`,
+        props: `[]`,
+        api_url: '/api/x_906694_opsfloor/game/daily',
+        http_method: 'GET',
+    },
+})
+
 // A Transform or REST broker runs for nobody without an execute rule whose name is the sys_id of the broker.
 Acl({
     $id: Now.ID['6627fc51955b92d1851d956449b4332f'],
@@ -124,6 +168,24 @@ Acl({
     operation: 'execute',
     localOrExisting: 'Existing',
     dataBroker: 'b6d2b624841c7268e2b1095a856cb4b9',
+    roles: [player],
+})
+
+Acl({
+    $id: Now.ID['f1e7bf67a7e23bec8e23225c9b4171e3'],
+    type: 'ux_data_broker',
+    operation: 'execute',
+    localOrExisting: 'Existing',
+    dataBroker: 'c28ddaf9793a6947fa47719787e24030',
+    roles: [player],
+})
+
+Acl({
+    $id: Now.ID['d4a665de3830d9b2bda717c0c2250d50'],
+    type: 'ux_data_broker',
+    operation: 'execute',
+    localOrExisting: 'Existing',
+    dataBroker: '7538e761a56c1f13a067f6a1193368b8',
     roles: [player],
 })
 

@@ -384,6 +384,44 @@ Acl({
     roles: [player],
 })
 
+// The ranked tries of the shift of the day are for admins and the server code, like the runs. With a read rule for players, the
+// count of a filter such as "ended, and this player" would tell about a try that has no score.
+Acl({
+    $id: Now.ID['c774a38c3b8e781a8bec2540923adeb1'],
+    type: 'record',
+    operation: 'read',
+    localOrExisting: 'Existing',
+    table: 'x_906694_opsfloor_daily',
+    roles: ['admin'],
+})
+
+Acl({
+    $id: Now.ID['97b842359b54c0aada63d1b8978d9b29'],
+    type: 'record',
+    operation: 'create',
+    localOrExisting: 'Existing',
+    table: 'x_906694_opsfloor_daily',
+    roles: ['admin'],
+})
+
+Acl({
+    $id: Now.ID['c5d65059354b3a2776e70d1adeabfe84'],
+    type: 'record',
+    operation: 'write',
+    localOrExisting: 'Existing',
+    table: 'x_906694_opsfloor_daily',
+    roles: ['admin'],
+})
+
+Acl({
+    $id: Now.ID['3f8552f3cf88064c9a8856089539a6e1'],
+    type: 'record',
+    operation: 'delete',
+    localOrExisting: 'Existing',
+    table: 'x_906694_opsfloor_daily',
+    roles: ['admin'],
+})
+
 // The search page of the game. The stock search part first asks a stock data broker for its list of sources, and the platform
 // lets only agents run that broker. The knowledge app of the platform has the same two rules for its own roles.
 Acl({

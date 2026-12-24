@@ -1,14 +1,16 @@
-// A small stand-in for Glide, with a unique index on run_id, so that the server code runs in Node.
+// A small stand-in for Glide, with a unique index on run_id (and on claim of the ranked tries), so that the server code runs in Node.
 // Import this file before src/server/score-api.ts.
+import { createHash } from 'node:crypto'
 import { registerHooks } from 'node:module'
 
 export const db = {
-    runs: [], scores: [], plans: [], counter: 1000, now: 0, user: 'user-a', isLead: false, isAdmin: false, errors: [], warnings: [], messages: [],
+    runs: [], scores: [], plans: [], dailies: [], counter: 1000, now: 0, user: 'user-a', isLead: false, isAdmin: false, errors: [], warnings: [], messages: [],
     beforeInsert: null, failInsert: false, throwOnRepeat: false, failUpdate: false,
 }
 const RUN = 'x_906694_opsfloor_run'
 const SCORE = 'x_906694_opsfloor_score'
 const PLAN = 'x_906694_opsfloor_plan'
+const DAILY = 'x_906694_opsfloor_daily'
 const TESTS = {
     '=': (a, b) => String(a) === String(b),
     '!=': (a, b) => String(a) !== String(b),
@@ -30,7 +32,7 @@ class Rows {
         this.at = -1
     }
     get all() {
-        return { [RUN]: db.runs, [SCORE]: db.scores, [PLAN]: db.plans }[this.table]
+        return { [RUN]: db.runs, [SCORE]: db.scores, [PLAN]: db.plans, [DAILY]: db.dailies }[this.table]
     }
     addQuery(field, operator, value) {
         if (value === undefined) {
@@ -59,6 +61,10 @@ class Rows {
         const value = this.found[this.at][field]
         return value === undefined || value === null || value === '' ? null : String(value)
     }
+    /** The stand-in has no user table. A player is shown as `Name of <id>`. */
+    getDisplayValue(field) {
+        return `Name of ${this.getValue(field)}`
+    }
     getUniqueValue() {
         return this.getValue('sys_id')
     }
@@ -75,7 +81,8 @@ class Rows {
     insert() {
         db.beforeInsert?.(this)
         if (db.failInsert) return null
-        if (this.all.some((row) => row.run_id === this.values.run_id)) {
+        const key = this.table === DAILY ? 'claim' : 'run_id'
+        if (this.all.some((row) => row[key] === this.values[key])) {
             if (db.throwOnRepeat) throw new Error('Unique Key violation')
             return null
         }
@@ -132,6 +139,11 @@ globalThis.__glide = {
             this.ms = ms
         }
     },
+    GlideDigest: class {
+        getMD5Hex(text) {
+            return createHash('md5').update(text).digest('hex')
+        }
+    },
     gs: {
         getUserID: () => db.user,
         generateGUID: () => (guids += 1).toString(16).padStart(32, '0'),
@@ -146,7 +158,7 @@ globalThis.__glide = {
 registerHooks({
     resolve(specifier, context, next) {
         if (specifier !== '@servicenow/glide') return next(specifier, context)
-        const code = 'export const { gs, GlideRecord, GlideAggregate, GlideDateTime } = globalThis.__glide'
+        const code = 'export const { gs, GlideRecord, GlideAggregate, GlideDateTime, GlideDigest } = globalThis.__glide'
         return { url: 'data:text/javascript,' + encodeURIComponent(code), shortCircuit: true }
     },
 })
@@ -166,6 +178,7 @@ export function resetDb() {
         runs: [],
         scores: [],
         plans: [],
+        dailies: [],
         counter: 1000,
         now: Date.UTC(2030, 0, 1),
         user: 'user-a',

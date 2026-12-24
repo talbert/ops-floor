@@ -850,15 +850,15 @@ pause()   resume()   leave({ pace, plan })
 
 ## Appendix. Feature table
 
-Every row of the four feature maps, in map order: 1,336 rows, **720 used**, **0 for the next round** and **616 rejected**.
+Every row of the four feature maps, in map order: 1,336 rows, **724 used**, **0 for the next round** and **612 rejected**.
 
 | Map | Used | Next round | Rejected | Rows |
 |---|---|---|---|---|
 | Experience, pages, routes, variants, sub-pages | 113 | 0 | 152 | 265 |
-| Editor, components, data, state, events, texts | 364 | 0 | 227 | 591 |
+| Editor, components, data, state, events, texts | 366 | 0 | 225 | 591 |
 | Workspaces, lists, records, actions, dashboards, themes | 223 | 0 | 224 | 447 |
 | Keyboard, sound, live display | 20 | 0 | 13 | 33 |
-| All | 722 | 0 | 614 | 1,336 |
+| All | 724 | 0 | 612 | 1,336 |
 
 How to read it:
 
@@ -1319,7 +1319,7 @@ How to read it:
 | F-EDT-172 | Modal slots | used | Shift | Text and buttons in the Paused window. |  |
 | F-EDT-173 | Alert modal | used | Lobby | Says that a plan with a fixed seed is a practice run. | P10 |
 | F-EDT-174 | Confirm modal | used | Lobby | Asks before a draft plan is deleted, with the name of the plan. | P10 |
-| F-EDT-175 | Confirm and destroy modal | rejected |  | Leave run asks in the one Custom modal of the page. The shell shows one window at a time, and a second one would close the pause. |  |
+| F-EDT-175 | Confirm and destroy modal | used | Lobby | Asks before the player ends the one ranked try of the day. |  |
 | F-EDT-176 | Iframe modal | rejected |  | The game must have no frame. |  |
 | F-EDT-177 | Viewport modal | used | Logbook, Score sheet, Shift plan | The windows of the stock list and record parts. The Paused window is a Custom modal, because a viewport window showed nothing in the browser test. | P10 |
 | F-EDT-178 | Modal size | used | Lobby, Shift | Small alert, medium Paused window, wide Rules window. | P22 |
@@ -1474,7 +1474,7 @@ How to read it:
 | F-EDT-462c | Record List Header | used | Logbook, Debrief | Comes with the stock Record list: its title, its count and its buttons. |  |
 | F-EDT-464 | Activity Timer | rejected |  | It writes time to a record and a user, and its state cannot be set from the game clock. |  |
 | F-EDT-464b | Animated Icon | rejected |  | The design system allows no decoration that moves. |  |
-| F-EDT-464c | Animation | rejected |  | The design system allows no decoration that moves, and the list of animation tokens is unknown. |  |
+| F-EDT-464c | Animation | used | Handover, Lobby | One original picture after the save: a new grade, a best score, the shift of the day or a complete shift. It plays once, and with less motion it is not there. |  |
 | F-EDT-464d | Appointment calendar | rejected |  | Made to book real appointments with its own data. |  |
 | F-EDT-464e | Carousel text | used | Shift, Handover | A line from a caller, and the score that rolls once. It has one item, so it never turns by itself. |  |
 | F-EDT-464f | Catalog browse | rejected |  | Shows the real service catalog and real order paths. |  |
@@ -2220,6 +2220,6 @@ How to read it:
 | M4-028 | Timer (sn-timer) | rejected |  | It is a second clock that a pause does not stop, so it would disagree with the game clock. |  |
 | M4-029 | SLA timer | rejected |  | It needs a saved task with a real service level row. The game makes no tasks. |  |
 | M4-030 | Activity Timer | rejected |  | It is tied to a table, a record and a user, and its state cannot be set from a game clock. The run record can hold the same time. |  |
-| M4-031 | Loader Custom and Animation | used | Shift | Loader Custom says "Starting the shift". Animation is not used. | P22 |
+| M4-031 | Loader Custom and Animation | used | Shift | Loader Custom says "Starting the shift". Animation plays the celebration pictures. | P22 |
 | M4-032 | Data visualization (Single score, Dial, Gauge) | used | Ops review, High scores | Best score, shifts played and average, from saved rows. | P15 |
 | M4-033 | One state value for each moving part (no full redraw) | used | Shift | A square changes only when its own text or css changes. | P2 |

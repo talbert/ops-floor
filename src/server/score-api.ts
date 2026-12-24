@@ -1,3 +1,5 @@
+import { dailyCore, noteDailyCore, settleDaily, startDailyCore } from './daily-core.ts'
+import { dayOfPlan } from './daily-rules.js'
 import { failure, myNumbersCore, saveScoreCore, startRunCore } from './score-core.ts'
 import type { Answer } from './score-core.ts'
 import { isStartBody } from './score-rules.js'
@@ -17,10 +19,12 @@ export function startRun(request: any, response: any): void {
 
 /** POST /runs/{run_id}/score: save the score of a finished run, once. */
 export function saveScore(request: any, response: any): void {
-    const answer = saveScoreCore(String(request.pathParams.run_id), readBody(request))
+    const runId = String(request.pathParams.run_id)
+    const answer = settleDaily(saveScoreCore(runId, readBody(request)), runId)
     if (answer.ok) {
-        // The framed game does not know this field, so the route keeps its old answer.
+        // The framed game does not know these fields, so the route keeps its old answer.
         delete answer.data.sys_id
+        delete answer.data.daily
     }
     send(response, answer)
 }
@@ -28,6 +32,11 @@ export function saveScore(request: any, response: any): void {
 /** GET /numbers: the player's own numbers. */
 export function myNumbers(_request: any, response: any): void {
     send(response, myNumbersCore())
+}
+
+/** GET /daily: the shift of the day, its results and the player's own try. */
+export function dailyShift(_request: any, response: any): void {
+    send(response, dailyCore())
 }
 
 function readBody(request: any): any {
@@ -45,10 +54,11 @@ function send(response: any, answer: Answer): void {
 
 // ---- Data brokers ----
 
-/** Broker start_run. */
+/** Broker start_run. The plan "daily-2026-12-24" asks for the shift of that day. */
 export function startRunForPage(input: any): object {
     const { mode, pace, plan } = input
-    const answer = startRunCore({ mode, pace, plan })
+    const day = dayOfPlan(plan)
+    const answer = day ? startDailyCore({ mode, pace, day }) : startRunCore({ mode, pace, plan })
     if (answer.ok) {
         const { run_id, seed, best } = answer.data
         answer.data = { run_id, seed, best }
@@ -60,7 +70,12 @@ export function startRunForPage(input: any): object {
 export function saveScoreForPage(input: any): object {
     const { run_id: runId, score, facts } = input
     const sentFacts = facts === undefined || facts === null || facts === '' ? undefined : readJson(facts)
-    return forPage(input, saveScoreCore(String(runId), readJson(score), sentFacts))
+    return forPage(input, settleDaily(saveScoreCore(String(runId), readJson(score), sentFacts), String(runId)))
+}
+
+/** Broker daily_note: the board of the ranked try has opened, or the player ends the try. */
+export function noteDailyForPage(input: any): object {
+    return forPage(input, noteDailyCore(input))
 }
 
 /** The page drops an answer of another round, so the round goes back as it came. */

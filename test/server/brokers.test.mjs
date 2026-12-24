@@ -66,7 +66,7 @@ function started(input) {
 
 beforeEach(resetDb)
 
-const SERVER = ['Ops Floor Start run', 'Ops Floor Save score', 'Ops Floor My numbers']
+const SERVER = ['Ops Floor Start run', 'Ops Floor Save score', 'Ops Floor My numbers', 'Ops Floor Daily note', 'Ops Floor Daily shift']
 const READERS = ['Ops Floor Compare shifts', 'Ops Floor Plan rows', 'Ops Floor Plan filter', 'Ops Floor Plan cards']
 test('each broker has the fields it needs and an execute rule for players', () => {
     assert.deepEqual(Object.keys(brokers).sort(), [...SERVER, ...READERS].sort())
@@ -75,7 +75,7 @@ test('each broker has the fields it needs and an execute rule for players', () =
         const { text, key } = brokers[label]
         assert.ok(text.includes(`api_name: 'x_906694_opsfloor.${label}'`))
         assert.match(text, /private: false/)
-        assert.match(text, label === 'Ops Floor My numbers' ? /mutates_server_data: false/ : /mutates_server_data: true/)
+        assert.match(text, ['Ops Floor My numbers', 'Ops Floor Daily shift'].includes(label) ? /mutates_server_data: false/ : /mutates_server_data: true/)
         const rule = rules.filter((acl) => acl.includes(`dataBroker: '${key}'`))
         assert.equal(rule.length, 1)
         assert.match(rule[0], /type: 'ux_data_broker',\s+operation: 'execute'/)

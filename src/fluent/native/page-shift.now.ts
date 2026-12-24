@@ -342,7 +342,7 @@ Record({
     const LOOKS = ['column', 'plain', 'blue', 'green'];
     const MAX_SEED = 2147483646;
     const TABS = { runbook: { title: 'Runbook', icon: 'change-outline' }, live_queue: { title: 'Live Queue', icon: 'headset-outline' } };
-    const NO_SAVE = { round: 0, state: 'none', attempt: 0, again: false, number: '', sys_id: '', rank: null, is_best: false, message: '' };
+    const NO_SAVE = { round: 0, state: 'none', attempt: 0, again: false, final: false, number: '', sys_id: '', rank: null, is_best: false, message: '' };
 
     const say = (text, urgent = false) => api.emit('OPSFLOOR_SHIFT#SAY', { text, urgent });
     /**
@@ -453,7 +453,7 @@ Record({
 
     function open() {
         const next = address();
-        if (next.plan) api.data.plan_row.refresh();
+        if (next.plan && !isDaily(next.plan)) api.data.plan_row.refresh();
         if (freshGo()) {
             // The first value of the state is the empty board of this mode, so the start needs no ready() before it. The
             // start counts the rounds from the state that this script sees, and ready() would add one that it does not see.
@@ -462,6 +462,7 @@ Record({
         } else {
             // The board belongs to one mode, so the mode comes from the first value of the state and not from the address.
             control.ready({ mode: api.state.game.mode, ...next, lit: api.state.settings.lit, calm: isCalm() });
+            tellDaily(next.plan);
             focusSoon('start_button', 200);
         }
         // The shell gives the tab the name of the collection. It can do so a moment after this script, so the name goes out twice.
@@ -503,7 +504,7 @@ Record({
         const { state, number, sys_id, rank, is_best, message } = save;
         // Nobody can read a caller while the tickets come, so Live Queue tells one at the end. Runbook keeps its last one.
         const caller = api.state.game.mode === 'live_queue' ? CALLERS[run.seed % CALLERS.length] : view.caller[0].label;
-        show('handover', { facts: { round, pace, calm, caller, practice: state === 'practice', result, log, best,
+        show('handover', { facts: { round, pace, calm, caller, practice: state === 'practice', result, log, best, before: api.state.ticket.before, daily: api.state.ticket.ranked,
             save: { state, number, sys_id, rank, is_best, message } } });
     }
 
@@ -537,6 +538,36 @@ Record({
         return output && typeof output.ok === 'boolean' ? output : null;
     }
 
+    // ---- the shift of the day ----
+
+    /** It has a day in the place of a plan. The server gives one ranked try, then practice on the same board. */
+    const isDaily = (plan) => /^daily-\\d{4}-\\d\\d-\\d\\d$/.test(plan);
+    const DAILY_LOST = 'No answer came. Your ranked try is not used up. Press Start to try again.';
+    const tellPlayer = (words) => {
+        notify('opsfloor_daily', 'info', 'circle-info-outline', words);
+        say(words);
+    };
+
+    /** The page can open with no press on Play, for example after a reload. Then Start must not use the ranked try by surprise. */
+    function tellDaily(plan) {
+        if (isDaily(plan)) tellPlayer('This is the shift of the day. Start uses your one ranked try. If you have had it, Start is practice.');
+    }
+
+    /** The ranked try did not start, and practice would tell the board. So the page goes back to the empty board. */
+    function refused(round, reason) {
+        api.setState('ticket', ({ currentValue: t }) => {
+            if (t.round !== round || t.run_id || t.practice || t.refused) return t;
+            helpers.timing.setTimeout(() => {
+                leave();
+                tellPlayer(reason);
+            }, 0);
+            return { ...t, refused: true };
+        });
+    }
+
+    /** No run came: a ranked try waits, each other run goes on as practice. */
+    const noRun = (round, plan = api.state.game.plan) => (isDaily(plan) ? refused(round, DAILY_LOST) : practice(round));
+
     // ---- the start ----
 
     /** A run without a run id. An update runs after those before it, so a run that has its id by then stays as it is. */
@@ -557,10 +588,16 @@ Record({
         }
         const { mode } = game;
         const { pace, plan } = address();
+        // A new start would drop the one ranked score of the day. After a refusal for good there is no score to lose.
+        if (last.state === 'failed' && !last.final && api.state.ticket.ranked) {
+            say(\`\${last.message} Press Save again first.\`);
+            focusSoon('save_again_button');
+            return;
+        }
         const seed = plan === game.plan ? game.seed : null;
         const round = control.start({ pace, plan, again: again && pace === game.pace && plan === game.plan });
         if (round === null) return; // a run is on
-        api.setState('ticket', () => ({ round, run_id: '', best: null, practice: false }));
+        api.setState('ticket', () => ({ round, run_id: '', best: null, before: null, practice: false, ranked: false }));
         api.setState('save', () => ({ ...NO_SAVE, round }));
         api.emit('NOW_UXF_PAGE#CLEAR_NOTIFICATIONS', {});
         showBriefing(true);
@@ -570,7 +607,7 @@ Record({
             return;
         }
         api.data.start_run.execute({ mode, pace, plan, round });
-        helpers.timing.setTimeout(() => practice(round), LIMIT_MS);
+        helpers.timing.setTimeout(() => noRun(round, plan), LIMIT_MS);
     }
 
     /** The answer of start_run. */
@@ -580,12 +617,16 @@ Record({
         const isSeed = (seed) => Number.isInteger(seed) && seed >= 1 && seed <= MAX_SEED;
         if (!data || !data.run_id || !isSeed(data.seed)) {
             // A plan with a fixed seed is refused with its seed, so the practice run has the board of the plan.
-            practice(round, isSeed(planSeed) ? planSeed : null, message);
+            // The ranked try is refused with a seed only when it is over. Then each new start is practice on its board.
+            if (isDaily(api.state.game.plan) && !isSeed(planSeed)) refused(round, message || DAILY_LOST);
+            else practice(round, isSeed(planSeed) ? planSeed : null, message);
             return;
         }
-        control.issued(round, data);
+        const opens = control.issued(round, data);
+        const ranked = isDaily(api.state.game.plan);
+        if (opens && ranked) api.data.daily_note.execute({ run_id: data.run_id, note: 'opened', round });
         const best = Number.isInteger(data.best) ? data.best : null;
-        api.setState('ticket', ({ currentValue: t }) => (t.round === round && !t.practice ? { ...t, run_id: data.run_id, best } : t));
+        api.setState('ticket', ({ currentValue: t }) => (t.round === round && !t.practice ? { ...t, run_id: data.run_id, best, before: best, ranked } : t));
     }
 
     // ---- the save ----
@@ -649,13 +690,20 @@ Record({
             return;
         }
         if (!answer.ok) {
-            change(answer.round, failed(answer.message));
+            // Only \`save_failed\` can go better the next time. After another refusal the ranked try is over, and practice opens.
+            const final = answer.code !== 'save_failed';
+            const { ticket } = api.state;
+            if (final && ticket.ranked && ticket.round === answer.round) {
+                api.data.daily_note.execute({ run_id: ticket.run_id, note: 'left', round: answer.round });
+            }
+            change(answer.round, (old) => ({ ...failed(answer.message)(old), final }));
             return;
         }
-        const { number, sys_id, rank, is_best, best } = answer.data;
+        const { number, sys_id, rank, is_best, best, daily } = answer.data;
+        const today = daily && daily.place ? \` Shift of the day: place \${daily.place} of \${daily.of}.\` : '';
         api.setState('ticket', ({ currentValue: t }) => (t.round === answer.round ? { ...t, best } : t));
         change(answer.round, (old) => ({ ...old, state: 'saved', number, sys_id, rank, is_best,
-            message: is_best ? TEXT.savedBest : TEXT.saved }), best);
+            message: (is_best ? TEXT.savedBest : TEXT.saved) + today }), best);
     }
 
     /** No answer came back. */
@@ -697,13 +745,15 @@ Record({
     /** Leave run asks first, in the same window. */
     function ask(isAsking) {
         api.setState('asking', () => isAsking);
-        if (isAsking) say('Leave the run? The score is not saved.');
+        if (isAsking) say(\`Leave the run? The score is not saved.\${api.state.ticket.ranked ? ' This is your one ranked try of the day.' : ''}\`);
         focusSoon(isAsking ? 'stay_button' : 'resume_button');
     }
 
     /** Drops what is on the board, and draws the empty board that the address asks for. */
     function leave() {
-        const old = api.state.game.plan;
+        const { plan: old, round } = api.state.game;
+        // The player ends a ranked try. The server closes it, so that practice opens at once.
+        if (isOn() && api.state.ticket.ranked) api.data.daily_note.execute({ run_id: api.state.ticket.run_id, note: 'left', round });
         const next = address();
         if (api.state.game.screen === 'paused') showWindow(false);
         control.leave(next);
@@ -711,11 +761,11 @@ Record({
         api.setState('save', () => NO_SAVE);
         api.emit('NOW_UXF_PAGE#CLEAR_NOTIFICATIONS', {});
         showBriefing(false);
-        if (next.plan && next.plan !== old) api.data.plan_row.refresh();
+        if (next.plan && next.plan !== old && !isDaily(next.plan)) api.data.plan_row.refresh();
         focusSoon('start_button');
     }
 
-    return { loaded, setting, settingFailed, planned, noticePressed, control, say, markTab, focusSoon, showBriefing, open, moved, paused, showWindow, windowMoved, resume, ask, start, issued, practice, over, save, saved, saveFailed, leave };
+    return { loaded, setting, settingFailed, planned, noticePressed, control, say, markTab, focusSoon, showBriefing, open, moved, paused, showWindow, windowMoved, resume, ask, start, issued, practice, noRun, over, save, saved, saveFailed, leave };
 }
 `,
         script_api_version: '2.0.0',
@@ -5323,6 +5373,51 @@ Record({
                                         },
                                         {
                                             "definition": {
+                                                "id": "4335ba6dca80378f7ba7a67cd6667bec",
+                                                "type": "MACROPONENT"
+                                            },
+                                            "elementId": "leave_ranked",
+                                            "elementLabel": "Leave ranked",
+                                            "eventMappings": [],
+                                            "isHidden": {
+                                                "type": "UNARY",
+                                                "operation": {
+                                                    "operand": {
+                                                        "type": "STATE_BINDING",
+                                                        "binding": {
+                                                            "address": [
+                                                                "ticket",
+                                                                "ranked"
+                                                            ]
+                                                        }
+                                                    },
+                                                    "operator": "NOT"
+                                                }
+                                            },
+                                            "preset": null,
+                                            "propertyValues": {
+                                                "tag": {
+                                                    "type": "JSON_LITERAL",
+                                                    "value": "p"
+                                                },
+                                                "text": {
+                                                    "type": "TRANSLATION_LITERAL",
+                                                    "value": {
+                                                        "code": null,
+                                                        "comment": "",
+                                                        "message": "This is your one ranked try of the day. If you leave it, only practice is left for today."
+                                                    }
+                                                },
+                                                "css": {
+                                                    "type": "JSON_LITERAL",
+                                                    "value": "p { margin: 0; font-size: 16px; line-height: 1.4; font-variant-numeric: tabular-nums;  }"
+                                                }
+                                            },
+                                            "slot": null,
+                                            "styles": null
+                                        },
+                                        {
+                                            "definition": {
                                                 "id": "d356d14b6e293a3020a244b63d278d8f",
                                                 "type": "MACROPONENT"
                                             },
@@ -5498,6 +5593,10 @@ Record({
                                             "items": [
                                                 {
                                                     "element_id": "leave_text",
+                                                    "styles": {}
+                                                },
+                                                {
+                                                    "element_id": "leave_ranked",
                                                     "styles": {}
                                                 },
                                                 {
@@ -5939,6 +6038,30 @@ Record({
                 ]
             }
         ],
+        "readEvaluationMode": "EXPLICIT"
+    },
+    {
+        "definition": {
+            "id": "c28ddaf9793a6947fa47719787e24030",
+            "type": "TRANSFORM"
+        },
+        "elementId": "daily_note",
+        "elementLabel": "daily_note",
+        "inputValues": {
+            "run_id": {
+                "type": "JSON_LITERAL",
+                "value": ""
+            },
+            "note": {
+                "type": "JSON_LITERAL",
+                "value": "opened"
+            },
+            "round": {
+                "type": "JSON_LITERAL",
+                "value": 0
+            }
+        },
+        "eventMappings": [],
         "readEvaluationMode": "EXPLICIT"
     },
     {
@@ -6751,6 +6874,10 @@ Record({
     {
         "message": "Then this is a practice run. Its score is not saved.",
         "comment": ""
+    },
+    {
+        "message": "This is your one ranked try of the day. If you leave it, only practice is left for today.",
+        "comment": ""
     }
 ]`,
         schema_version: '1.0.0',
@@ -7022,7 +7149,9 @@ Record({
                 "round": 0,
                 "run_id": "",
                 "best": null,
-                "practice": false
+                "before": null,
+                "practice": false,
+                "ranked": false
             }
         },
         "label": "ticket",
@@ -7185,7 +7314,7 @@ Record({
         script: `function handler({ api, event, helpers, imports }) {
     // start_run has failed, or the player does not want to wait for it. So this run is not saved.
     const shift = imports['x_906694_opsfloor.floor_shift'](api, helpers);
-    if (api.state.game.screen === 'starting') shift.practice(api.state.game.round);
+    if (api.state.game.screen === 'starting') shift.noRun(api.state.game.round);
 }
 `,
         script_api_version: '2.0.0',
@@ -11657,6 +11786,51 @@ Record({
                                         },
                                         {
                                             "definition": {
+                                                "id": "4335ba6dca80378f7ba7a67cd6667bec",
+                                                "type": "MACROPONENT"
+                                            },
+                                            "elementId": "leave_ranked",
+                                            "elementLabel": "Leave ranked",
+                                            "eventMappings": [],
+                                            "isHidden": {
+                                                "type": "UNARY",
+                                                "operation": {
+                                                    "operand": {
+                                                        "type": "STATE_BINDING",
+                                                        "binding": {
+                                                            "address": [
+                                                                "ticket",
+                                                                "ranked"
+                                                            ]
+                                                        }
+                                                    },
+                                                    "operator": "NOT"
+                                                }
+                                            },
+                                            "preset": null,
+                                            "propertyValues": {
+                                                "tag": {
+                                                    "type": "JSON_LITERAL",
+                                                    "value": "p"
+                                                },
+                                                "text": {
+                                                    "type": "TRANSLATION_LITERAL",
+                                                    "value": {
+                                                        "code": null,
+                                                        "comment": "",
+                                                        "message": "This is your one ranked try of the day. If you leave it, only practice is left for today."
+                                                    }
+                                                },
+                                                "css": {
+                                                    "type": "JSON_LITERAL",
+                                                    "value": "p { margin: 0; font-size: 16px; line-height: 1.4; font-variant-numeric: tabular-nums;  }"
+                                                }
+                                            },
+                                            "slot": null,
+                                            "styles": null
+                                        },
+                                        {
+                                            "definition": {
                                                 "id": "d356d14b6e293a3020a244b63d278d8f",
                                                 "type": "MACROPONENT"
                                             },
@@ -11832,6 +12006,10 @@ Record({
                                             "items": [
                                                 {
                                                     "element_id": "leave_text",
+                                                    "styles": {}
+                                                },
+                                                {
+                                                    "element_id": "leave_ranked",
                                                     "styles": {}
                                                 },
                                                 {
@@ -12273,6 +12451,30 @@ Record({
                 ]
             }
         ],
+        "readEvaluationMode": "EXPLICIT"
+    },
+    {
+        "definition": {
+            "id": "c28ddaf9793a6947fa47719787e24030",
+            "type": "TRANSFORM"
+        },
+        "elementId": "daily_note",
+        "elementLabel": "daily_note",
+        "inputValues": {
+            "run_id": {
+                "type": "JSON_LITERAL",
+                "value": ""
+            },
+            "note": {
+                "type": "JSON_LITERAL",
+                "value": "opened"
+            },
+            "round": {
+                "type": "JSON_LITERAL",
+                "value": 0
+            }
+        },
+        "eventMappings": [],
         "readEvaluationMode": "EXPLICIT"
     },
     {
@@ -13013,6 +13215,10 @@ Record({
     {
         "message": "Then this is a practice run. Its score is not saved.",
         "comment": ""
+    },
+    {
+        "message": "This is your one ranked try of the day. If you leave it, only practice is left for today.",
+        "comment": ""
     }
 ]`,
         schema_version: '1.0.0',
@@ -13242,7 +13448,9 @@ Record({
                 "round": 0,
                 "run_id": "",
                 "best": null,
-                "practice": false
+                "before": null,
+                "practice": false,
+                "ranked": false
             }
         },
         "label": "ticket",
@@ -13405,7 +13613,7 @@ Record({
         script: `function handler({ api, event, helpers, imports }) {
     // start_run has failed, or the player does not want to wait for it. So this run is not saved.
     const shift = imports['x_906694_opsfloor.floor_shift'](api, helpers);
-    if (api.state.game.screen === 'starting') shift.practice(api.state.game.round);
+    if (api.state.game.screen === 'starting') shift.noRun(api.state.game.round);
 }
 `,
         script_api_version: '2.0.0',

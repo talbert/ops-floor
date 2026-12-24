@@ -12,7 +12,7 @@ function handler({ api, event, helpers, imports }) {
         if (!active || !api.state.was_away) return;
         const seen = api.state.seen + 1;
         api.setState('seen', () => seen);
-        ['my_numbers', 'plan_cards', 'preferences', 'today_count', 'ready_count'].forEach((key) => { if (api.data[key]) api.data[key].refresh(); });
+        ['daily', 'my_numbers', 'plan_cards', 'preferences', 'today_count', 'ready_count'].forEach((key) => { if (api.data[key]) api.data[key].refresh(); });
         load({ mode, pace, seen: String(seen) }); // the same address would not read again
         return;
     }

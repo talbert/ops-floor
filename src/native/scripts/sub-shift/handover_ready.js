@@ -8,7 +8,7 @@ function handler({ api, event, helpers, imports }) {
     const sent = isOpen ? api.context.props.facts : value;
     const facts = typeof sent === 'string' && sent ? JSON.parse(sent) : sent;
     if (!facts || !facts.result) return;
-    const { round, pace, calm, caller, result, log, best, practice, save } = facts;
+    const { round, pace, calm, caller, result, log, best, before, practice, daily, save } = facts;
     const isRunbook = result.mode === 'runbook';
 
     const ranked = practice ? [] : [[TEXT.best, Number.isInteger(best) ? num(best) : TEXT.noBest], [TEXT.rank, save.rank ? num(save.rank) : TEXT.rankLater]];
@@ -25,6 +25,8 @@ function handler({ api, event, helpers, imports }) {
                 color: 'low', icon: 'clock-outline', about: 'The shift ended early.' };
     const grade = gradeOf(result.mode, pace, result.score);
     const title = GRADES[grade - 1];
+    // `before` is the best score at the start of the run: the answer of the save already holds the new one.
+    const isNewGrade = !practice && save.state === 'saved' && grade > (Number.isInteger(before) ? gradeOf(result.mode, pace, before) : 1);
     const toNext = GRADES[grade] ? `${num(GRADE_AT[result.mode][pace][grade - 1] - result.score)} more for ${GRADES[grade]}.` : 'The top grade.';
     const LOOK = { saved: { icon: 'circle-check-outline', status: 'positive' }, failed: { icon: 'circle-exclamation-outline', status: 'critical' } };
 
@@ -51,7 +53,7 @@ function handler({ api, event, helpers, imports }) {
 
     api.setState('sheet', () => ({
         heading: END_HEADING[result.endReason], result: RESULT, is_best: save.is_best && !practice, calm, stars: { rating: grade, about: `${grade} of 5 stars: ${title}.` },
-        grade: `${title}. ${toNext}`, caller, save: save.message, failed: save.state === 'failed',
+        grade: `${isNewGrade ? 'New grade: ' : ''}${title}. ${toNext}`, caller, save: save.message, failed: save.state === 'failed',
         look: LOOK[save.state] || { icon: 'circle-info-outline', status: 'info' }, lesson: lesson(result), facts: items([...ranked, ...endFacts(result)]), rows,
     }));
     // The score rolls from 0 once for each run, and not again when the save changes the facts.
@@ -64,6 +66,17 @@ function handler({ api, event, helpers, imports }) {
             api.setState('score', () => [{ label: '0' }]);
             helpers.timing.setTimeout(showScore, 300);
         }
+    }
+    // One picture for a run, the rarest reason first. It waits for the save, because only its answer knows a best score, and a
+    // save that failed is no moment for a party. No reason, no picture.
+    // The part reads its file when it comes into the page, so the list is empty for a moment before the next picture. The wait
+    // also lets the score begin to roll first.
+    const reason = isNewGrade ? 'grade' : save.is_best && !practice ? 'best' : daily && save.state === 'saved' ? 'daily' : isComplete ? 'shift_done' : '';
+    const cheer = calm || ['saving', 'failed'].includes(save.state) ? '' : reason;
+    if (api.state.cheered !== `${round} ${cheer}`) {
+        api.setState('cheered', () => `${round} ${cheer}`);
+        api.setState('cheer', () => []);
+        if (cheer) helpers.timing.setTimeout(() => api.setState('cheer', () => [{ name: cheer }]), 300);
     }
     api.emit('MACROPONENT_VIEWPORT_LOAD_REQUESTED', { viewportElementId: 'log_area', route: 'log', fields: { mode: api.context.props.mode }, params: { rows, times } });
     // A Heading cannot take the focus, so it goes to the next action when the save has ended. It waits a moment, because

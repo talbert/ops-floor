@@ -5,7 +5,7 @@ function handler({ api, event, helpers, imports }) {
     const { name } = event.payload || {}; // a changed property comes with its name
     if (name === 'screen') {
         const active = Boolean(screen && screen.isActive);
-        if (active && api.state.was_away) scores.readSoon(...scores.OWN); // a shift may have been saved meanwhile
+        if (active && api.state.was_away) scores.readSoon('daily', ...scores.OWN); // a shift may have been saved meanwhile
         api.setState('was_away', () => !active);
         return;
     }
@@ -14,6 +14,6 @@ function handler({ api, event, helpers, imports }) {
         helpers.screen.updateStatus({ title: 'High scores' });
         helpers.timing.setTimeout(() => helpers.screen.updateStatus({ title: 'High scores' }), 100);
     }
-    if (['scores', 'mine', 'stats'].includes(tab) && name !== 'mode' && name !== 'pace') api.setState('tab', () => tab);
+    if (['scores', 'today', 'mine', 'stats'].includes(tab) && name !== 'mode' && name !== 'pace') api.setState('tab', () => tab);
     if (name !== 'tab') scores.show(scores.clean({ ...api.state.filters, ...(mode ? { mode } : {}), ...(pace ? { pace } : {}) }));
 }

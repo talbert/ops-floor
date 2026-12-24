@@ -20,7 +20,7 @@ const INCLUDES = [...includeRows(), ...of('sys_ux_client_script_include').map((r
 const PARTS = JSON.parse(readFileSync(new URL('../../probes/scripts/parts.json', import.meta.url), 'utf8'));
 const EVENTS = new Map(Object.values(PARTS).map((p) => [p.id, p.events]));
 /** Events of parts that the probe pages did not use, read from the component rows of the platform. */
-const MORE_EVENTS = ['sn_uxf_page.CANVAS_MODAL#CLOSED', 'sn_canvas_chrome.NOW_CONFIRM_MODAL#POSITIVE_BUTTON_CLICKED', 'sn_audio_player.SN_AUDIO_PLAYER#PLAYED',
+const MORE_EVENTS = ['sn_animation.NOW_ANIMATION#FETCH_FAILED', 'sn_uxf_page.CANVAS_MODAL#CLOSED', 'sn_canvas_chrome.NOW_CONFIRM_MODAL#POSITIVE_BUTTON_CLICKED', 'sn_canvas_chrome.NOW_CONFIRM_DESTROY_MODAL#CONFIRM_CLICKED', 'sn_audio_player.SN_AUDIO_PLAYER#PLAYED',
     'sn_input.NOW_INPUT#VALUE_SET', 'sn_input.NOW_INPUT#INPUT', 'sn_input.NOW_INPUT#ENTER_KEYDOWN', 'now_vis_extensions.NOW_VIS_WRAPPER#CLICKED', 'sn_par_saved_data.SN_PAR_SAVED_DATA_VISUALIZATION#ITEM_CLICKED'];
 const SEARCH_VIEW = '97a574ea53c0130084acddeeff7b12a6';
 const PLATFORM = /^sn_(uxf|uxf_page|canvas_core)\./;
@@ -108,6 +108,7 @@ function open(name, { props = {}, server = {} } = {}) {
         for (const target of targets) {
             if (target.type === 'CLIENT_SCRIPT') script(target.clientScript.sysId, { ...event, context: { item: { value: item } } });
             else if (target.type === 'EVENT') send(target.event.apiName, value(target.event.payload, { payload: event.payload, item }));
+            else if (target.type === 'DATABROKER_OP') seen.calls.push([target.operation.parentResourceId, target.operation.operationName]);
             else throw new Error(target.type);
         }
     };
@@ -204,7 +205,7 @@ test('the pages of the collections have no app configuration, and their tabs sta
 });
 
 test('texts are plain, and the scripts use only what the page runtime gives them', () => {
-    const files = ['player-parts.js', 'rules-text.js', ...['page-lobby', 'page-scores', 'page-guide', 'collections'].map((f) => `pages/${f}.mjs`)]
+    const files = ['player-parts.js', 'daily-parts.js', 'rules-text.js', ...['page-lobby', 'page-scores', 'page-guide', 'collections'].map((f) => `pages/${f}.mjs`)]
         .map((f) => readFileSync(new URL(`../../src/native/${f}`, import.meta.url), 'utf8'));
     const code = of('sys_ux_client_script').map((r) => r.fields.script);
     const own = [...files, ...code, readFileSync(new URL('../../src/native/scripts/page-scores/floor_scores.js', import.meta.url), 'utf8')].join('\n');
@@ -215,7 +216,7 @@ test('texts are plain, and the scripts use only what the page runtime gives them
         assert.doesNotMatch(bare, /\b(window|document|fetch|localStorage)\b|(?<!helpers\.timing\.)setTimeout/);
     }
     each(RECORDS.map((r) => r.fields.composition), (v) => { if (v.type === 'TRANSLATION_LITERAL') assert.doesNotMatch(v.value.message, /\$\{|\{\d/); });
-    const folders = ['page-lobby', 'page-scores', 'page-guide', 'page-top-three'].flatMap((f) => readdirSync(new URL(`../../src/native/scripts/${f}/`, import.meta.url)));
+    const folders = ['page-lobby', 'page-scores', 'page-guide', 'page-top-three', 'daily'].flatMap((f) => readdirSync(new URL(`../../src/native/scripts/${f}/`, import.meta.url)));
     const used = new Set([...of('sys_ux_client_script'), ...of('sys_ux_client_script_include')].map((r) => `${r.fields.name}.js`));
     assert.deepEqual(folders.filter((f) => !used.has(f)), [], 'a script file that no page uses');
 });
@@ -321,7 +322,7 @@ test('Lobby: a player who comes back sees what the shift has changed', () => {
         assert.deepEqual([page.seen.calls.length, page.seen.loads.length, page.read('latest_list', 'refreshRequested')], [0, 1, 0]);
         page.change({ screen: { isActive: false } });
         page.change({ screen: { isActive: true } });
-        assert.deepEqual(page.seen.calls.map(([key]) => key), ['my_numbers', 'plan_cards', 'preferences', ...more]);
+        assert.deepEqual(page.seen.calls.map(([key]) => key), ['daily', 'my_numbers', 'plan_cards', 'preferences', ...more]);
         assert.deepEqual(page.seen.loads.at(-1).params, { mode: 'runbook', pace: 'standard', seen: '1' });
         assert.equal(page.read('latest_list', 'refreshRequested'), 1);
     }
@@ -532,7 +533,7 @@ test('High scores: a new shift gives a note, and the list waits for the player',
     page.tick();
     const OWN = ['my_shifts', 'my_numbers', 'score_cards'];
     const calls = () => page.seen.calls.splice(0).map(([name]) => name);
-    assert.deepEqual(calls(), OWN, 'the new shift can be one of my own');
+    assert.deepEqual(calls(), ['daily', 'daily', ...OWN], 'the new shift can be one of my own');
     page.fire('news_button');
     page.tick();
     assert.equal(page.shows('news_line'), false);
@@ -540,7 +541,7 @@ test('High scores: a new shift gives a note, and the list waits for the player',
     // The player goes away, plays a shift, and comes back to the open tab.
     for (const isActive of [true, false, true, true]) page.change({ screen: { isActive } });
     page.tick();
-    assert.deepEqual(calls(), OWN, 'once, when the player comes back');
+    assert.deepEqual(calls(), ['daily', ...OWN], 'once, when the player comes back');
 });
 
 test('My shifts: tiles, mode and calendar change the list', () => {
@@ -712,3 +713,102 @@ test('The help shows the rules of the mode, or of both', () => {
 });
 
 test('the scripts asked for no name that the page runtime does not have', () => assert.deepEqual(strangeNames(), []));
+
+// ---- the shift of the day ----
+
+const NOBODY = { standard: { played: 0, top: [] }, relaxed: { played: 0, top: [] } };
+/** An answer in the shape of dailyCore() in src/server/daily-core.ts. */
+const daily = (more = {}) => ({ output: { result: { day: '2026-12-17', mode: 'runbook', name: 'It Was DNS', line: 'It is always DNS.', plan: 'daily-2026-12-17',
+    next: { name: 'The Temporary Fix', mode: 'live_queue' }, boards: NOBODY, names: [], mine: { state: 'none' }, streak: 0, days_played: 0, my_days: [], ...more } } });
+const TOP = [{ place: 1, player: 'A', points: 2400 }, { place: 2, player: 'B', points: 900 }, { place: 2, player: 'C', points: 900 }];
+
+for (const name of ['Ops Floor Lobby', 'Ops Floor Lobby lead']) {
+    test(`${name}: the shift of the day starts with one press, for the pace of the choice`, () => {
+        const page = open(name);
+        assert.equal(page.shows('daily_part'), false, 'nothing shows before the answer');
+        page.answer('daily', daily());
+        assert.equal(page.shows('daily_part'), true);
+        assert.deepEqual([page.read('daily_name', 'label'), page.read('play_daily', 'label')], ['It Was DNS', 'Play It Was DNS']);
+        assert.equal(page.read('daily_played', 'text'), 'Nobody has played it yet. You can be the first.');
+        assert.equal(page.read('daily_next', 'text'), 'Next: The Temporary Fix, Live Queue. It opens at midnight, Denver time.');
+        assert.deepEqual(['play_daily', 'ask_end_daily', 'daily_streak', 'daily_standard'].map((id) => page.shows(id)), [true, false, false, false]);
+        page.fire('pace_choice', { value: 'relaxed' });
+        page.fire('play_daily');
+        const { route, fields, params } = page.seen.shell.at(-1);
+        assert.deepEqual([route, fields, params.pace, params.plan], ['shift', { mode: 'runbook' }, 'relaxed', 'daily-2026-12-17']);
+        assert.match(params.go, /^\d{13}$/);
+    });
+}
+
+test('Lobby: after the ranked try the card shows the own place, the three best and practice', () => {
+    const page = open('Ops Floor Lobby');
+    page.answer('daily', daily({ boards: { ...NOBODY, standard: { played: 8, top: TOP } }, names: [...'ABCDEFGH'], streak: 4, days_played: 9,
+        mine: { state: 'saved', pace: 'standard', points: 1, place: 8, of: 8 } }));
+    assert.equal(page.read('daily_own', 'text'), 'You have 1 point: place 8 of 8, Standard. Practice is open.');
+    assert.equal(page.read('daily_played', 'text'), 'Played today: A, B, C, D, E, F and 2 more.');
+    assert.deepEqual(page.state.daily.standard.map((r) => [r.who, r.points]), [['1. A', '2,400'], ['2. B', '900'], ['2. C', '900']]);
+    assert.deepEqual([page.shows('daily_standard'), page.shows('daily_relaxed')], [true, false]);
+    assert.equal(page.read('play_daily', 'label'), 'Practice this board');
+    assert.match(page.read('daily_streak', 'text'), /^4 shifts of the day in a row/);
+});
+
+test('Lobby: the calendar with the tick stands on the card only while the ranked try of today is saved', () => {
+    const pictures = (mine, preferences) => {
+        const page = open('Ops Floor Lobby');
+        page.answer('daily', daily({ mine }));
+        assert.deepEqual(page.state.cheer, [], 'it waits for the switch against motion');
+        page.answer('motion', { result: { preferences } });
+        return page;
+    };
+    const saved = { state: 'saved', pace: 'standard', points: 1, place: 1, of: 1 };
+    const page = pictures(saved, []);
+    assert.deepEqual(page.state.cheer, [{ name: 'daily' }]);
+    const { cheer } = page.state;
+    page.answer('daily', daily({ mine: saved }));
+    assert.equal(page.state.cheer, cheer, 'a new read does not play it again');
+    page.answer('daily', daily());
+    assert.deepEqual(page.state.cheer, [], 'a new day');
+    assert.deepEqual(pictures(saved, [{ name: 'glide.polaris.animation_disabled', value: 'true' }]).state.cheer, []);
+    for (const state of ['none', 'ended']) assert.deepEqual(pictures({ state }, []).state.cheer, []);
+});
+
+test('Lobby: an open ranked try can be ended after a question, and no word blames', () => {
+    const page = open('Ops Floor Lobby');
+    page.answer('daily', daily({ mine: { state: 'open', pace: 'standard', started: '9:14 AM' }, days_played: 1 }));
+    assert.deepEqual([page.shows('play_daily'), page.shows('ask_end_daily')], [false, true]);
+    assert.match(page.read('daily_own', 'text'), /9:14 AM, Denver time/);
+    page.fire('ask_end_daily');
+    assert.equal(page.seen.windows.at(-1).modalId, "[component-id$='end_daily']");
+    page.fire('end_daily', {}, { end: 'CONFIRM_CLICKED' });
+    assert.deepEqual(page.seen.calls.at(-1), ['daily_note', { run_id: '', note: 'left', round: 0 }]);
+    page.answer('daily_note', {}, { event: 'DATA_OP_SUCCEEDED' });
+    assert.deepEqual(page.seen.calls.at(-1), ['daily', 'REFRESH']);
+    for (const state of ['none', 'ended']) {
+        page.answer('daily', daily({ mine: { state } }));
+        assert.doesNotMatch(JSON.stringify(page.state.daily), /lost|missed|fail|broke/i);
+    }
+});
+
+test('Lobby: a score of anybody reads the card again, and an answer that is no answer changes nothing', () => {
+    const page = open('Ops Floor Lobby');
+    page.answer('daily_watcher', {}, { event: 'MESSAGE_RECEIVED' });
+    assert.deepEqual(page.seen.calls.at(-1), ['daily', 'REFRESH']);
+    for (const output of [undefined, {}, { result: { error: { code: 'read_failed' } } }]) {
+        page.answer('daily', { output });
+        assert.equal(page.state.daily.is_known, false);
+    }
+});
+
+test('High scores: the tab of the shift of the day has the board of today and the own days', () => {
+    const page = open('Ops Floor High scores', { props: { tab: 'today' } });
+    assert.equal(page.read('score_tabs', 'selectedTab'), 'today');
+    page.answer('daily', daily());
+    assert.deepEqual([page.shows('days_none'), page.shows('daily_part')], [true, true]);
+    page.answer('daily', daily({ my_days: [{ day: '2026-12-17', name: 'It Was DNS', mode: 'runbook', pace: 'standard', points: 850, score: 'f'.repeat(32) },
+        { day: '2026-12-16', name: 'Change Board Bingo', mode: 'live_queue', pace: 'relaxed', points: null, score: '' }] }));
+    const [first, second] = page.state.daily.days;
+    assert.deepEqual([first.what, first.how, first.points], ['2026-12-17, It Was DNS', 'Runbook, Standard', '850 points']);
+    assert.deepEqual([second.points, page.shows('days_open', first), page.shows('days_open', second), page.shows('days_none')], ['Played, no score', true, false, false]);
+    page.fire('days_open', {}, { item: first });
+    assert.deepEqual(page.seen.shell.at(-1).fields, { table: 'x_906694_opsfloor_score', sysId: 'f'.repeat(32) });
+});

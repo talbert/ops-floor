@@ -9,7 +9,7 @@ Version 2 of the rules, called season 2: `engine_version` 2. Season 1 is version
 
 The base is the concept "Ops Floor": keep your points or risk them, and a queue where fixing the cause pays. From "Keep the Lights On" come: undoing a failed change in reverse order, the grid of services from foundation to front door, the Relaxed pace, and the "It was DNS." line.
 
-Cut from version 1. Do not build: a daily shift, a live comparison with your best, input type boards, outages that spread through dependencies, change freeze windows, hold-to-press, weak squares, a game board inside UI Builder components, music, server replay of a run, links from a score to its record.
+Cut from version 1. Do not build: a live comparison with your best, input type boards, outages that spread through dependencies, change freeze windows, hold-to-press, weak squares, a game board inside UI Builder components, music, server replay of a run, links from a score to its record.
 
 **Originality.** Every name, picture, sound, rule and number here is our own and comes from ITSM. Do not add characters, food, animals, bombs, a floor-pad picture, pixel art or music. Do not name or refer to any other game in code, text or comments.
 

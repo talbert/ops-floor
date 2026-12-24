@@ -5,8 +5,10 @@ import {
     column, concat, count, equal, fold, heading, line, lit, map, myNumbers, node, note, on, pair, panel, paragraph, picture, planCards, preferences, repeat, rows,
     scriptsOf, slotted, smallList, state, strong, weekChart, when, windowsOf, window_, words, writer,
 } from '../player-parts.js';
+import { cheerPart } from '../cheer.js';
+import { DAY, dailyCard, dailyNote, dailyRead, dailyScript, day } from '../daily-parts.js';
 import { RULES } from '../rules-text.js';
-import { navigation, not, relayed } from '../shift-page.js';
+import { motion, navigation, not, relayed } from '../shift-page.js';
 
 const ROUTE = 'Ops Floor Lobby';
 const GUIDE = '/x/906694/ops-floor/guide-next';
@@ -19,12 +21,13 @@ const SHORT = { runbook: 'Memory. 6 changes.', live_queue: 'Speed. 8 hours in 2 
 const NAMED = ['lobby_ready', 'lobby_go', 'lobby_settings', 'lobby_plan'];
 const MORE = ['lobby_pick', 'lobby_numbers', 'lobby_loaded', 'lobby_plans', 'lobby_done', 'lobby_failed', 'lobby_open', 'lobby_focus'];
 
-function lobby(name, { lead, from, screen }) {
+function lobby(name, { lead, from, daily, screen }) {
     const go = navigation(name);
     const windows = windowsOf(name);
     const scripts = scriptsOf('page-lobby', { ...Object.fromEntries(NAMED.map((s) => [s, `${s}, on ${name}`])),
         ...Object.fromEntries(MORE.map((s, i) => [s, spare('D_player_pages', from + i)])) }, { includes: ['floor_text'] });
     const { run } = scripts;
+    const dayScript = dailyScript(daily);
     const press = (elementId, label, script, more, ...also) => button(elementId, label, more, run(script), ...also);
     const setting = (elementId, component, event, props) => change(elementId, component, event, props, run('lobby_settings'));
     const at = (key) => state('settings', key);
@@ -46,6 +49,15 @@ function lobby(name, { lead, from, screen }) {
         number('today_shifts', 'Shifts saved today', counted('today_count')), number('today_plans', 'Plans ready to play', counted('ready_count')),
         button('desk_button', 'Open the Shift desk', { variant: 'secondary' }, go.send({ route: 'shift-desk' })),
     ], { css: { gap: '24px' } })], {})];
+
+    /** One ranked try for each day. While it is open, the card has a button to end it in the place of Play. */
+    const daily_ = dailyCard([
+        note('daily_new', 'New here? Play one normal shift first. This one counts only once a day.', { isHidden: not(state('numbers', 'is_new')) }),
+        line('daily_buttons', [
+            press('play_daily', '', 'lobby_go', { variant: 'primary', props: { label: day('button'), size: lit('lg') }, isHidden: day('is_open') }),
+            button('ask_end_daily', 'End my ranked try', { variant: 'secondary', isHidden: not(day('is_open')) }, windows.open('end_daily', 'End your ranked try?')),
+        ]),
+    ], FRAME, [cheerPart('daily_cheer', 96)]);
 
     const welcome = node('welcome_part', 'Message', { alignment: lit('horizontal') }, { isHidden: not(state('numbers', 'is_new')), ...slotted([
         column('welcome_words', [heading('welcome_heading', 'Welcome to your first shift', '2'),
@@ -97,7 +109,7 @@ function lobby(name, { lead, from, screen }) {
             node('lobby_scores', 'Button iconic', { icon: lit('list-outline'), tooltipContent: words('Open High scores'), configAria: lit({ button: { 'aria-label': 'Open High scores' } }) },
                 { eventMappings: [on('lobby_scores', 'sn_button.NOW_BUTTON_ICONIC#CLICKED', go.send({ route: 'scores-next' }))] }),
         ]),
-        ...today, welcome,
+        ...today, welcome, daily_,
         pair('lobby_modes', [mode('runbook', 'change-outline'), mode('live_queue', 'headset-outline')]),
         line('lobby_choice', [
             change('pace_choice', 'Radio buttons', 'sn_radio_buttons.NOW_RADIO_BUTTONS#VALUE_SET',
@@ -131,6 +143,10 @@ function lobby(name, { lead, from, screen }) {
         node('delete_window', 'Confirm modal', { headerLabel: words('Delete this plan?'), content: concat(words('This draft goes away for good: '), state('plan_gone'), words('. Scores stay.')), size: lit('sm'),
             primaryButtonLabel: words('Delete the plan'), secondaryButtonLabel: words('Keep the plan') },
         { eventMappings: [on('delete_window', 'sn_canvas_chrome.NOW_CONFIRM_MODAL#POSITIVE_BUTTON_CLICKED', run('lobby_plan'))] }),
+        node('end_daily', 'Confirm and destroy', { headerLabel: words('End your ranked try?'), size: lit('sm'),
+            content: words('Your place of today stays empty. The day still counts for your streak, and practice opens.'),
+            primaryButtonLabel: words('End it'), secondaryButtonLabel: words('Keep it') },
+        { eventMappings: [on('end_daily', 'sn_canvas_chrome.NOW_CONFIRM_DESTROY_MODAL#CONFIRM_CLICKED', dayScript.run('daily_show'))] }),
         node('practice_window', 'Alert window', { headerLabel: words('A practice plan'), buttonLabel: words('Close'), size: lit('sm'),
             content: words('This plan has a fixed seed, so each run is the same. It is for practice, and its score is not saved.') }),
     ];
@@ -139,17 +155,18 @@ function lobby(name, { lead, from, screen }) {
     return [
         ...go.rows, ...windows.rows,
         ...page(name, {
-            collection: ROUTE, props: [SCREEN], body, overlays, scripts: scripts.rows, dispatched: links.dispatched,
+            collection: ROUTE, props: [SCREEN], body, overlays, scripts: [...scripts.rows, ...dayScript.rows], dispatched: links.dispatched,
             first: {
                 mode: 'runbook', pace: 'standard', settings: { muted: false, say_steps: false, skip_notice: false, lit: 'column', knows_runbook: false, knows_live_queue: false }, lit_now: { type: 'id', value: 'column' },
                 numbers: { is_known: false, is_new: false, shifts: 0 }, bests: {}, short_lines: SHORT, taglines: SHORT, plans: [], no_plans: false, plan_name: '', plan_note: '', plan_id: '', plan_gone: '',
-                seen: 0, was_away: false, plans_again: false,
+                seen: 0, was_away: false, plans_again: false, daily: DAY, cheer: [],
             },
             resources: [
                 myNumbers({ [READ]: [run('lobby_numbers')] }), preferences({ [READ]: [run('lobby_loaded')] }),
                 // A draft in this answer always belongs to the player. The look-up steps in when our own broker gives no list.
                 planCards(OPEN_PLANS, state('mode'), state('pace'), { [READ]: [run('lobby_plans')], [UNREAD]: [run('lobby_plans')] }),
                 rows('ready_plans', PLANS, OPEN_PLANS, 'name,number,mode,pace,seed,state', { eager: false, targets: { [READ]: [run('lobby_plans')] } }),
+                ...dailyRead(dayScript.run, { hears: true }), dailyNote(), motion({ [READ]: [dayScript.run('daily_show')] }),
                 writer('save_settings', 'save_preference', { [FAILED]: [run('lobby_failed')] }),
                 ...['create_plan', 'update_plan', 'remove_plan'].map((key) => writer(key, key.split('_')[0],
                     { [DONE]: [run('lobby_done')], [FAILED]: [run('lobby_failed')] })),
@@ -165,8 +182,8 @@ const LEAD = 'Ops Floor Lobby lead';
 const CLOSED = 'Ops Floor Lobby closed';
 export const records = [
     ...collection(ROUTE, [{ key: 'floor' }]),
-    ...lobby(ROUTE, { lead: false, from: 2, screen: { order: 1000 } }),
-    ...lobby(LEAD, { lead: true, from: 10, screen: { order: 100 } }),
+    ...lobby(ROUTE, { lead: false, from: 2, daily: spare('D_player_pages', 18), screen: { order: 1000 } }),
+    ...lobby(LEAD, { lead: true, from: 10, daily: spare('D_player_pages', 19), screen: { order: 100 } }),
     // The audience row belongs to the owner of the shell. Until it is there, no player gets this variant.
     row('sys_ux_applicability_m2m_screen', 'Ops Floor Lobby lead: leads', { active: true, order: 100, screen: id('sys_ux_screen', LEAD),
         applicability: id('sys_ux_applicability', 'Ops Floor leads') }),

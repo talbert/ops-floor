@@ -1,11 +1,14 @@
 import '@servicenow/sdk/global'
 import { RestApi } from '@servicenow/sdk/core'
-import { myNumbers, saveScore, startRun } from '../server/score-api'
+import { animation } from '../server/animation-api'
+import { dailyShift, myNumbers, saveScore, startRun } from '../server/score-api'
 import { apiAcl } from './security.now'
 
 // POST /api/x_906694_opsfloor/game/runs
 // POST /api/x_906694_opsfloor/game/runs/{run_id}/score
 // GET /api/x_906694_opsfloor/game/numbers, for the data broker my_numbers of the native pages
+// GET /api/x_906694_opsfloor/game/daily, for the data broker daily of the native pages
+// GET /api/x_906694_opsfloor/game/animations/{name}, for the part Animation of the native pages
 RestApi({
     $id: Now.ID['5011baa0105e42f7904d9aaa44d13b53'],
     name: 'Ops Floor API',
@@ -59,6 +62,32 @@ RestApi({
             produces: 'application/json',
             enforceAcl: [apiAcl],
             shortDescription: "The player's own shifts, best and latest scores.",
+        },
+        {
+            $id: Now.ID['583303aa9680bdd558d21b5942f209ac'],
+            name: 'Shift of the day',
+            method: 'GET',
+            path: '/daily',
+            script: dailyShift,
+            active: true,
+            authentication: true,
+            authorization: true,
+            produces: 'application/json',
+            enforceAcl: [apiAcl],
+            shortDescription: 'The shift of the day, its results, and the own try of the player.',
+        },
+        {
+            $id: Now.ID['80fb343a696a282bd355b004e0dbe85d'],
+            name: 'Celebration animation',
+            method: 'GET',
+            path: '/animations/{name}',
+            script: animation,
+            active: true,
+            authentication: true,
+            authorization: true,
+            produces: 'application/json',
+            enforceAcl: [apiAcl],
+            shortDescription: 'One Lottie file: grade, best, shift_done or daily.',
         },
     ],
 })

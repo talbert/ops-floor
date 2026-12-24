@@ -43,9 +43,9 @@ assert.ok(
     'the Play page frames the UI Page'
 )
 const routes = ofTable('sys_ws_operation').map(({ xml }) => field(xml, 'operation_uri')).sort()
-// The native game adds one route of its own: the numbers of the player.
+// The native game adds routes of its own: the numbers of the player, the shift of the day, and the celebration pictures.
 assert.deepEqual(
-    routes.filter((uri) => uri !== '/api/x_906694_opsfloor/game/numbers'),
+    routes.filter((uri) => !['numbers', 'daily', 'animations/{name}'].some((own) => uri === `/api/x_906694_opsfloor/game/${own}`)),
     ['/api/x_906694_opsfloor/game/runs', '/api/x_906694_opsfloor/game/runs/{run_id}/score']
 )
 

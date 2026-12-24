@@ -181,3 +181,15 @@ test('a later, higher score that is already saved does not hide the notice', () 
     const later = shift(3, 'cy', 1200);
     assert.equal(save([shift(1, 'ann', 500), later, shift(2, 'bo', 900)])[0][2], 'ann');
 });
+
+test('the Wallboard shows the shift of the day, with a script of its own, and reads it again after each score', () => {
+    const page = wallboard.find((r) => r.table === 'sys_ux_macroponent' && r.sys_id === id('sys_ux_macroponent', 'Ops Floor Wall')).fields;
+    const [script, ...more] = wallboard.filter((r) => r.table === 'sys_ux_client_script');
+    assert.equal(more.length, 0);
+    assert.equal(script.fields.name, 'daily_show');
+    const [daily] = page.data.filter((d) => d.elementId === 'daily');
+    assert.equal(daily.eventMappings[0].targets[0].clientScript.sysId, script.sys_id);
+    const watcher = page.data.find((d) => d.elementId === 'score_watcher');
+    assert.equal(watcher.eventMappings[0].targets.at(-1).operation.parentResourceId, 'daily');
+    assert.match(JSON.stringify(page.composition), /"daily_standard_rows"/);
+});

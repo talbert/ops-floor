@@ -42,7 +42,7 @@ const readPreference = (elementId, name) => (targets) => resource(elementId, REA
     { preferences: lit(name), includeRoles: lit(false) }, { eager: true, targets });
 export const preferences = readPreference('preferences', PREFERENCE);
 /** "No motion" of the platform, for a player who asked for it there. The browser setting needs no read: the css asks for it. */
-const motion = readPreference('motion', 'glide.polaris.animation_disabled');
+export const motion = readPreference('motion', 'glide.polaris.animation_disabled');
 /** A stock writer uses only what the script sends with EXECUTE. */
 export const saveSettings = (targets) => resource('save_settings', SAVE_PREFERENCE, 'GRAPHQL', { name: lit(PREFERENCE), value: lit('') }, { targets });
 
@@ -101,6 +101,7 @@ export const floorShift = row('sys_ux_client_script_include', FLOOR_SHIFT, {
 
 const START_RUN = 'bcc6aa3ede2503cd4cd3268554454b03';
 const SAVE_SCORE = 'e1822f10f614aa70ec58382224d4869b';
+export const DAILY_NOTE = 'c28ddaf9793a6947fa47719787e24030';
 const LOOK_UP = 'b997a84053021010cbc2ddeeff7b1228';
 const DONE = 'sn_uxf.DATA_OP_SUCCEEDED';
 const FAILED = 'sn_uxf.DATA_OP_FAILED';
@@ -196,6 +197,7 @@ export function shiftPage({ mode, name, order, spares }) {
             ], { isHidden: asking }),
             column('leave_window', [
                 paragraph('leave_text', 'Leave the run? The score is not saved.'),
+                paragraph('leave_ranked', 'This is your one ranked try of the day. If you leave it, only practice is left for today.', undefined, { isHidden: not(state('ticket', 'ranked')) }),
                 line('leave_actions', [press('stay_button', 'Stay', 'shift_leave', { variant: 'primary' }),
                     press('leave_button', 'Leave run', 'shift_leave', { variant: 'secondary' })]),
             ], { isHidden: not(asking) }),
@@ -315,7 +317,7 @@ export function shiftPage({ mode, name, order, spares }) {
         collection: 'Ops Floor Shift', body, overlays: [pausedWindow], props: [input('mode', { mandatory: true }), input('pace'), input('plan'), input('go'), SCREEN],
         first: {
             game,
-            ticket: { round: 0, run_id: '', best: null, practice: false },
+            ticket: { round: 0, run_id: '', best: null, before: null, practice: false, ranked: false },
             save: { round: 0, state: 'none', attempt: 0, again: false, number: '', sys_id: '', rank: null, is_best: false, message: '' },
             settings: { muted: false, say_steps: false, skip_notice: false, lit: 'column', knows_runbook: false, knows_live_queue: false },
             settings_known: false, asking: false,
@@ -329,6 +331,8 @@ export function shiftPage({ mode, name, order, spares }) {
                 { targets: { [DONE]: [script('shift_run_issued')], [FAILED]: [script('shift_practice')] } }),
             resource('save_score', SAVE_SCORE, 'TRANSFORM', { run_id: lit(''), score: lit({}), facts: lit({}), round: lit(0) },
                 { targets: { [DONE]: [script('shift_saved')], [FAILED]: [script('shift_save_failed')] } }),
+            // Nobody waits for this answer. A lost note costs nothing: the save settles the try.
+            resource('daily_note', DAILY_NOTE, 'TRANSFORM', { run_id: lit(''), note: lit('opened'), round: lit(0) }),
             // Only for the words before the start: a plan with a fixed seed is for practice. The server decides at the start.
             resource('plan_row', LOOK_UP, 'COMPOSITE', { table: lit(`${SCOPE}_plan`), encodedQuery: concat(lit('sys_id='), prop('plan')),
                 returnFields: lit('name,seed'), orderBy: lit(''), sortType: lit('asc'), limit: lit('1'), offset: lit(null), queryCategory: lit(''),

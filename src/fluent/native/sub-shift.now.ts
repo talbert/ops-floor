@@ -2213,8 +2213,8 @@ Record({
                         "id": "d356d14b6e293a3020a244b63d278d8f",
                         "type": "MACROPONENT"
                     },
-                    "elementId": "handover_score_line",
-                    "elementLabel": "Handover score line",
+                    "elementId": "handover_top",
+                    "elementLabel": "Handover top",
                     "eventMappings": [],
                     "isHidden": {
                         "type": "JSON_LITERAL",
@@ -2225,113 +2225,621 @@ Record({
                     "slot": null,
                     "styles": {
                         "default": {
-                            "gap": "16px"
+                            "flex-wrap": "nowrap",
+                            "gap": "16px",
+                            "min-height": "192px"
                         }
                     },
                     "overrides": {
                         "composition": [
                             {
                                 "definition": {
-                                    "id": "6f170e1a5ac77b4a9b77d0c304d7e178",
+                                    "id": "d356d14b6e293a3020a244b63d278d8f",
                                     "type": "MACROPONENT"
                                 },
-                                "elementId": "handover_score",
-                                "elementLabel": "Handover score",
+                                "elementId": "handover_words",
+                                "elementLabel": "Handover words",
                                 "eventMappings": [],
                                 "isHidden": {
                                     "type": "JSON_LITERAL",
                                     "value": null
                                 },
                                 "preset": null,
-                                "propertyValues": {
-                                    "items": {
-                                        "type": "STATE_BINDING",
-                                        "binding": {
-                                            "address": [
-                                                "score"
-                                            ]
-                                        }
-                                    },
-                                    "announceLabel": {
-                                        "type": "JSON_LITERAL",
-                                        "value": "none"
-                                    },
-                                    "css": {
-                                        "type": "JSON_LITERAL",
-                                        "value": "* { font-size: 40px; font-weight: 700; line-height: 1.2; font-variant-numeric: tabular-nums; }"
+                                "propertyValues": {},
+                                "slot": null,
+                                "styles": {
+                                    "default": {
+                                        "flex": "1 0 160px",
+                                        "min-width": "0"
                                     }
                                 },
-                                "slot": null,
-                                "styles": null
-                            },
-                            {
-                                "definition": {
-                                    "id": "4335ba6dca80378f7ba7a67cd6667bec",
-                                    "type": "MACROPONENT"
-                                },
-                                "elementId": "handover_stamp",
-                                "elementLabel": "Handover stamp",
-                                "eventMappings": [],
-                                "isHidden": {
-                                    "type": "UNARY",
-                                    "operation": {
-                                        "operand": {
-                                            "type": "STATE_BINDING",
-                                            "binding": {
-                                                "address": [
-                                                    "sheet",
-                                                    "is_best"
-                                                ]
+                                "overrides": {
+                                    "composition": [
+                                        {
+                                            "definition": {
+                                                "id": "d356d14b6e293a3020a244b63d278d8f",
+                                                "type": "MACROPONENT"
+                                            },
+                                            "elementId": "handover_score_line",
+                                            "elementLabel": "Handover score line",
+                                            "eventMappings": [],
+                                            "isHidden": {
+                                                "type": "JSON_LITERAL",
+                                                "value": null
+                                            },
+                                            "preset": null,
+                                            "propertyValues": {},
+                                            "slot": null,
+                                            "styles": {
+                                                "default": {
+                                                    "gap": "4px 16px"
+                                                }
+                                            },
+                                            "overrides": {
+                                                "composition": [
+                                                    {
+                                                        "definition": {
+                                                            "id": "6f170e1a5ac77b4a9b77d0c304d7e178",
+                                                            "type": "MACROPONENT"
+                                                        },
+                                                        "elementId": "handover_score",
+                                                        "elementLabel": "Handover score",
+                                                        "eventMappings": [],
+                                                        "isHidden": {
+                                                            "type": "JSON_LITERAL",
+                                                            "value": null
+                                                        },
+                                                        "preset": null,
+                                                        "propertyValues": {
+                                                            "items": {
+                                                                "type": "STATE_BINDING",
+                                                                "binding": {
+                                                                    "address": [
+                                                                        "score"
+                                                                    ]
+                                                                }
+                                                            },
+                                                            "announceLabel": {
+                                                                "type": "JSON_LITERAL",
+                                                                "value": "none"
+                                                            },
+                                                            "css": {
+                                                                "type": "JSON_LITERAL",
+                                                                "value": "* { font-size: 40px; font-weight: 700; line-height: 1.2; font-variant-numeric: tabular-nums; }"
+                                                            }
+                                                        },
+                                                        "slot": null,
+                                                        "styles": null
+                                                    },
+                                                    {
+                                                        "definition": {
+                                                            "id": "4335ba6dca80378f7ba7a67cd6667bec",
+                                                            "type": "MACROPONENT"
+                                                        },
+                                                        "elementId": "handover_stamp",
+                                                        "elementLabel": "Handover stamp",
+                                                        "eventMappings": [],
+                                                        "isHidden": {
+                                                            "type": "UNARY",
+                                                            "operation": {
+                                                                "operand": {
+                                                                    "type": "STATE_BINDING",
+                                                                    "binding": {
+                                                                        "address": [
+                                                                            "sheet",
+                                                                            "is_best"
+                                                                        ]
+                                                                    }
+                                                                },
+                                                                "operator": "NOT"
+                                                            }
+                                                        },
+                                                        "preset": null,
+                                                        "propertyValues": {
+                                                            "tag": {
+                                                                "type": "JSON_LITERAL",
+                                                                "value": "p"
+                                                            },
+                                                            "text": {
+                                                                "type": "TRANSLATION_LITERAL",
+                                                                "value": {
+                                                                    "code": null,
+                                                                    "comment": "",
+                                                                    "message": "NEW BEST"
+                                                                }
+                                                            },
+                                                            "css": {
+                                                                "type": "CLIENT_TRANSFORM",
+                                                                "transform": {
+                                                                    "operator": "IF",
+                                                                    "operands": {
+                                                                        "type": "LIST_CONTAINER",
+                                                                        "container": [
+                                                                            {
+                                                                                "type": "STATE_BINDING",
+                                                                                "binding": {
+                                                                                    "address": [
+                                                                                        "sheet",
+                                                                                        "calm"
+                                                                                    ]
+                                                                                }
+                                                                            },
+                                                                            {
+                                                                                "type": "JSON_LITERAL",
+                                                                                "value": "p { margin: 0; padding: 4px 12px; font-size: 20px; font-weight: 700; line-height: 1.4; border: 3px solid currentcolor; rotate: -3deg; }"
+                                                                            },
+                                                                            {
+                                                                                "type": "JSON_LITERAL",
+                                                                                "value": "p { margin: 0; padding: 4px 12px; font-size: 20px; font-weight: 700; line-height: 1.4; border: 3px solid currentcolor; rotate: -3deg; } p { animation: pop 400ms ease-out; } @keyframes pop { 0% { opacity: 0; scale: 1.6; } 60% { opacity: 1; scale: .95; } 100% { scale: 1; } } @media (prefers-reduced-motion: reduce) { p { animation: none; } }"
+                                                                            }
+                                                                        ]
+                                                                    }
+                                                                }
+                                                            }
+                                                        },
+                                                        "slot": null,
+                                                        "styles": null
+                                                    }
+                                                ],
+                                                "layout": {
+                                                    "default": {
+                                                        "children": null,
+                                                        "items": [
+                                                            {
+                                                                "element_id": "handover_score",
+                                                                "styles": {}
+                                                            },
+                                                            {
+                                                                "element_id": "handover_stamp",
+                                                                "styles": {}
+                                                            }
+                                                        ],
+                                                        "root": null,
+                                                        "rules": null,
+                                                        "styles": {
+                                                            "flex-direction": "row",
+                                                            "flex-wrap": "wrap",
+                                                            "align-items": "center",
+                                                            "gap": "8px"
+                                                        },
+                                                        "type": "flex"
+                                                    },
+                                                    "version": "3.1.0"
+                                                }
                                             }
                                         },
-                                        "operator": "NOT"
+                                        {
+                                            "definition": {
+                                                "id": "d356d14b6e293a3020a244b63d278d8f",
+                                                "type": "MACROPONENT"
+                                            },
+                                            "elementId": "handover_result_line",
+                                            "elementLabel": "Handover result line",
+                                            "eventMappings": [],
+                                            "isHidden": {
+                                                "type": "JSON_LITERAL",
+                                                "value": null
+                                            },
+                                            "preset": null,
+                                            "propertyValues": {},
+                                            "slot": null,
+                                            "styles": null,
+                                            "overrides": {
+                                                "composition": [
+                                                    {
+                                                        "definition": {
+                                                            "id": "7fdccde954f753ae89139c6c24551be5",
+                                                            "type": "MACROPONENT"
+                                                        },
+                                                        "elementId": "handover_result",
+                                                        "elementLabel": "Handover result",
+                                                        "eventMappings": [],
+                                                        "isHidden": {
+                                                            "type": "JSON_LITERAL",
+                                                            "value": null
+                                                        },
+                                                        "preset": null,
+                                                        "propertyValues": {
+                                                            "label": {
+                                                                "type": "STATE_BINDING",
+                                                                "binding": {
+                                                                    "address": [
+                                                                        "sheet",
+                                                                        "result",
+                                                                        "label"
+                                                                    ]
+                                                                }
+                                                            },
+                                                            "color": {
+                                                                "type": "STATE_BINDING",
+                                                                "binding": {
+                                                                    "address": [
+                                                                        "sheet",
+                                                                        "result",
+                                                                        "color"
+                                                                    ]
+                                                                }
+                                                            },
+                                                            "icon": {
+                                                                "type": "STATE_BINDING",
+                                                                "binding": {
+                                                                    "address": [
+                                                                        "sheet",
+                                                                        "result",
+                                                                        "icon"
+                                                                    ]
+                                                                }
+                                                            },
+                                                            "variant": {
+                                                                "type": "JSON_LITERAL",
+                                                                "value": "tertiary"
+                                                            },
+                                                            "tooltipContent": {
+                                                                "type": "STATE_BINDING",
+                                                                "binding": {
+                                                                    "address": [
+                                                                        "sheet",
+                                                                        "result",
+                                                                        "about"
+                                                                    ]
+                                                                }
+                                                            }
+                                                        },
+                                                        "slot": null,
+                                                        "styles": null
+                                                    },
+                                                    {
+                                                        "definition": {
+                                                            "id": "1370c8f32bc144533d453b80cd9d6c3b",
+                                                            "type": "MACROPONENT"
+                                                        },
+                                                        "elementId": "handover_stars",
+                                                        "elementLabel": "Handover stars",
+                                                        "eventMappings": [],
+                                                        "isHidden": {
+                                                            "type": "JSON_LITERAL",
+                                                            "value": null
+                                                        },
+                                                        "preset": null,
+                                                        "propertyValues": {
+                                                            "rating": {
+                                                                "type": "STATE_BINDING",
+                                                                "binding": {
+                                                                    "address": [
+                                                                        "sheet",
+                                                                        "stars",
+                                                                        "rating"
+                                                                    ]
+                                                                }
+                                                            },
+                                                            "stars": {
+                                                                "type": "JSON_LITERAL",
+                                                                "value": 5
+                                                            },
+                                                            "size": {
+                                                                "type": "JSON_LITERAL",
+                                                                "value": "sm"
+                                                            },
+                                                            "readOnly": {
+                                                                "type": "JSON_LITERAL",
+                                                                "value": true
+                                                            },
+                                                            "ariaLabel": {
+                                                                "type": "STATE_BINDING",
+                                                                "binding": {
+                                                                    "address": [
+                                                                        "sheet",
+                                                                        "stars",
+                                                                        "about"
+                                                                    ]
+                                                                }
+                                                            }
+                                                        },
+                                                        "slot": null,
+                                                        "styles": null
+                                                    }
+                                                ],
+                                                "layout": {
+                                                    "default": {
+                                                        "children": null,
+                                                        "items": [
+                                                            {
+                                                                "element_id": "handover_result",
+                                                                "styles": {}
+                                                            },
+                                                            {
+                                                                "element_id": "handover_stars",
+                                                                "styles": {}
+                                                            }
+                                                        ],
+                                                        "root": null,
+                                                        "rules": null,
+                                                        "styles": {
+                                                            "flex-direction": "row",
+                                                            "flex-wrap": "wrap",
+                                                            "align-items": "center",
+                                                            "gap": "8px"
+                                                        },
+                                                        "type": "flex"
+                                                    },
+                                                    "version": "3.1.0"
+                                                }
+                                            }
+                                        },
+                                        {
+                                            "definition": {
+                                                "id": "4335ba6dca80378f7ba7a67cd6667bec",
+                                                "type": "MACROPONENT"
+                                            },
+                                            "elementId": "handover_grade",
+                                            "elementLabel": "Handover grade",
+                                            "eventMappings": [],
+                                            "isHidden": {
+                                                "type": "JSON_LITERAL",
+                                                "value": null
+                                            },
+                                            "preset": null,
+                                            "propertyValues": {
+                                                "tag": {
+                                                    "type": "JSON_LITERAL",
+                                                    "value": "p"
+                                                },
+                                                "text": {
+                                                    "type": "STATE_BINDING",
+                                                    "binding": {
+                                                        "address": [
+                                                            "sheet",
+                                                            "grade"
+                                                        ]
+                                                    }
+                                                },
+                                                "css": {
+                                                    "type": "JSON_LITERAL",
+                                                    "value": "p { margin: 0; font-size: 16px; line-height: 1.4; font-variant-numeric: tabular-nums;  }"
+                                                }
+                                            },
+                                            "slot": null,
+                                            "styles": null
+                                        }
+                                    ],
+                                    "layout": {
+                                        "default": {
+                                            "children": null,
+                                            "items": [
+                                                {
+                                                    "element_id": "handover_score_line",
+                                                    "styles": {}
+                                                },
+                                                {
+                                                    "element_id": "handover_result_line",
+                                                    "styles": {}
+                                                },
+                                                {
+                                                    "element_id": "handover_grade",
+                                                    "styles": {}
+                                                }
+                                            ],
+                                            "root": null,
+                                            "rules": null,
+                                            "styles": {
+                                                "flex-direction": "column",
+                                                "gap": "12px"
+                                            },
+                                            "type": "flex"
+                                        },
+                                        "version": "3.1.0"
+                                    }
+                                }
+                            },
+                            {
+                                "definition": {
+                                    "id": "d356d14b6e293a3020a244b63d278d8f",
+                                    "type": "MACROPONENT"
+                                },
+                                "elementId": "handover_picture",
+                                "elementLabel": "Handover picture",
+                                "eventMappings": [],
+                                "isHidden": {
+                                    "type": "STATE_BINDING",
+                                    "binding": {
+                                        "address": [
+                                            "sheet",
+                                            "calm"
+                                        ]
                                     }
                                 },
                                 "preset": null,
-                                "propertyValues": {
-                                    "tag": {
-                                        "type": "JSON_LITERAL",
-                                        "value": "p"
-                                    },
-                                    "text": {
-                                        "type": "TRANSLATION_LITERAL",
-                                        "value": {
-                                            "code": null,
-                                            "comment": "",
-                                            "message": "NEW BEST"
-                                        }
-                                    },
-                                    "css": {
-                                        "type": "CLIENT_TRANSFORM",
-                                        "transform": {
-                                            "operator": "IF",
-                                            "operands": {
-                                                "type": "LIST_CONTAINER",
-                                                "container": [
+                                "propertyValues": {},
+                                "slot": null,
+                                "styles": {
+                                    "default": {
+                                        "flex": "0 1 160px",
+                                        "min-width": "0"
+                                    }
+                                },
+                                "overrides": {
+                                    "composition": [
+                                        {
+                                            "definition": {
+                                                "id": "REPEATER",
+                                                "type": "REPEATER"
+                                            },
+                                            "elementId": "handover_cheer_list",
+                                            "elementLabel": "Handover cheer list",
+                                            "eventMappings": [],
+                                            "isHidden": {
+                                                "type": "JSON_LITERAL",
+                                                "value": null
+                                            },
+                                            "preset": null,
+                                            "propertyValues": {},
+                                            "repeatWith": {
+                                                "type": "STATE_BINDING",
+                                                "binding": {
+                                                    "address": [
+                                                        "cheer"
+                                                    ]
+                                                }
+                                            },
+                                            "slot": null,
+                                            "styles": null,
+                                            "overrides": {
+                                                "composition": [
                                                     {
-                                                        "type": "STATE_BINDING",
-                                                        "binding": {
-                                                            "address": [
-                                                                "sheet",
-                                                                "calm"
-                                                            ]
+                                                        "definition": {
+                                                            "id": "95c91c4fa935c3d03e917ef1b59428f8",
+                                                            "type": "MACROPONENT"
+                                                        },
+                                                        "elementId": "handover_cheer",
+                                                        "elementLabel": "Handover cheer",
+                                                        "eventMappings": [
+                                                            {
+                                                                "eventMappingId": "handover_cheer_fetch_failed",
+                                                                "isConfiguration": false,
+                                                                "offRowStorageId": null,
+                                                                "sourceEventApiName": "sn_animation.NOW_ANIMATION#FETCH_FAILED",
+                                                                "sourceEventCorrelationId": null,
+                                                                "sourceEventDefinition": {
+                                                                    "apiName": "sn_animation.NOW_ANIMATION#FETCH_FAILED",
+                                                                    "id": null,
+                                                                    "type": "UXEVENT"
+                                                                },
+                                                                "sourceEventSysId": null,
+                                                                "targets": [
+                                                                    {
+                                                                        "broker": null,
+                                                                        "clientScript": null,
+                                                                        "conditional": null,
+                                                                        "declarativeAction": null,
+                                                                        "event": {
+                                                                            "apiName": "sn_uxf.MACROPONENT_STATE_UPDATE_REQUESTED",
+                                                                            "sysId": "32408b42ff7a10109046e490703bf176",
+                                                                            "payload": {
+                                                                                "type": "MAP_CONTAINER",
+                                                                                "container": {
+                                                                                    "propName": {
+                                                                                        "type": "JSON_LITERAL",
+                                                                                        "value": "cheer"
+                                                                                    },
+                                                                                    "value": {
+                                                                                        "type": "JSON_LITERAL",
+                                                                                        "value": []
+                                                                                    }
+                                                                                }
+                                                                            }
+                                                                        },
+                                                                        "operation": null,
+                                                                        "targetId": "handover_cheer_fetch_failed_1",
+                                                                        "type": "EVENT"
+                                                                    }
+                                                                ]
+                                                            }
+                                                        ],
+                                                        "isHidden": {
+                                                            "type": "JSON_LITERAL",
+                                                            "value": null
+                                                        },
+                                                        "preset": null,
+                                                        "propertyValues": {
+                                                            "src": {
+                                                                "type": "CLIENT_TRANSFORM",
+                                                                "transform": {
+                                                                    "operator": "CONCAT",
+                                                                    "operands": {
+                                                                        "type": "LIST_CONTAINER",
+                                                                        "container": [
+                                                                            {
+                                                                                "type": "JSON_LITERAL",
+                                                                                "value": "/api/x_906694_opsfloor/game/animations/"
+                                                                            },
+                                                                            {
+                                                                                "type": "REPEATER_ITEM_BINDING",
+                                                                                "binding": {
+                                                                                    "address": [
+                                                                                        "name"
+                                                                                    ],
+                                                                                    "category": "value"
+                                                                                }
+                                                                            },
+                                                                            {
+                                                                                "type": "JSON_LITERAL",
+                                                                                "value": "?v=1"
+                                                                            }
+                                                                        ]
+                                                                    }
+                                                                }
+                                                            },
+                                                            "autoplay": {
+                                                                "type": "JSON_LITERAL",
+                                                                "value": true
+                                                            },
+                                                            "loop": {
+                                                                "type": "JSON_LITERAL",
+                                                                "value": false
+                                                            },
+                                                            "tokenId": {
+                                                                "type": "JSON_LITERAL",
+                                                                "value": ""
+                                                            },
+                                                            "configAria": {
+                                                                "type": "JSON_LITERAL",
+                                                                "value": {
+                                                                    "animation": {
+                                                                        "aria-hidden": "true"
+                                                                    }
+                                                                }
+                                                            }
+                                                        },
+                                                        "slot": null,
+                                                        "styles": {
+                                                            "default": {
+                                                                "width": "160px",
+                                                                "max-width": "100%",
+                                                                "height": "160px"
+                                                            }
                                                         }
-                                                    },
-                                                    {
-                                                        "type": "JSON_LITERAL",
-                                                        "value": "p { margin: 0; padding: 4px 12px; font-size: 20px; font-weight: 700; line-height: 1.4; border: 3px solid currentcolor; rotate: -3deg; }"
-                                                    },
-                                                    {
-                                                        "type": "JSON_LITERAL",
-                                                        "value": "p { margin: 0; padding: 4px 12px; font-size: 20px; font-weight: 700; line-height: 1.4; border: 3px solid currentcolor; rotate: -3deg; } p { animation: pop 400ms ease-out; } @keyframes pop { 0% { opacity: 0; scale: 1.6; } 60% { opacity: 1; scale: .95; } 100% { scale: 1; } } @media (prefers-reduced-motion: reduce) { p { animation: none; } }"
                                                     }
-                                                ]
+                                                ],
+                                                "layout": {
+                                                    "default": {
+                                                        "children": null,
+                                                        "items": [
+                                                            {
+                                                                "element_id": "handover_cheer",
+                                                                "styles": {}
+                                                            }
+                                                        ],
+                                                        "root": null,
+                                                        "rules": null,
+                                                        "styles": {
+                                                            "flex-direction": "column"
+                                                        },
+                                                        "type": "flex"
+                                                    },
+                                                    "version": "3.1.0"
+                                                }
                                             }
                                         }
+                                    ],
+                                    "layout": {
+                                        "default": {
+                                            "children": null,
+                                            "items": [
+                                                {
+                                                    "element_id": "handover_cheer_list",
+                                                    "styles": {}
+                                                }
+                                            ],
+                                            "root": null,
+                                            "rules": null,
+                                            "styles": {
+                                                "flex-direction": "column"
+                                            },
+                                            "type": "flex"
+                                        },
+                                        "version": "3.1.0"
                                     }
-                                },
-                                "slot": null,
-                                "styles": null
+                                }
                             }
                         ],
                         "layout": {
@@ -2339,11 +2847,11 @@ Record({
                                 "children": null,
                                 "items": [
                                     {
-                                        "element_id": "handover_score",
+                                        "element_id": "handover_words",
                                         "styles": {}
                                     },
                                     {
-                                        "element_id": "handover_stamp",
+                                        "element_id": "handover_picture",
                                         "styles": {}
                                     }
                                 ],
@@ -2352,7 +2860,7 @@ Record({
                                 "styles": {
                                     "flex-direction": "row",
                                     "flex-wrap": "wrap",
-                                    "align-items": "center",
+                                    "align-items": "flex-start",
                                     "gap": "8px"
                                 },
                                 "type": "flex"
@@ -2360,199 +2868,6 @@ Record({
                             "version": "3.1.0"
                         }
                     }
-                },
-                {
-                    "definition": {
-                        "id": "d356d14b6e293a3020a244b63d278d8f",
-                        "type": "MACROPONENT"
-                    },
-                    "elementId": "handover_result_line",
-                    "elementLabel": "Handover result line",
-                    "eventMappings": [],
-                    "isHidden": {
-                        "type": "JSON_LITERAL",
-                        "value": null
-                    },
-                    "preset": null,
-                    "propertyValues": {},
-                    "slot": null,
-                    "styles": null,
-                    "overrides": {
-                        "composition": [
-                            {
-                                "definition": {
-                                    "id": "7fdccde954f753ae89139c6c24551be5",
-                                    "type": "MACROPONENT"
-                                },
-                                "elementId": "handover_result",
-                                "elementLabel": "Handover result",
-                                "eventMappings": [],
-                                "isHidden": {
-                                    "type": "JSON_LITERAL",
-                                    "value": null
-                                },
-                                "preset": null,
-                                "propertyValues": {
-                                    "label": {
-                                        "type": "STATE_BINDING",
-                                        "binding": {
-                                            "address": [
-                                                "sheet",
-                                                "result",
-                                                "label"
-                                            ]
-                                        }
-                                    },
-                                    "color": {
-                                        "type": "STATE_BINDING",
-                                        "binding": {
-                                            "address": [
-                                                "sheet",
-                                                "result",
-                                                "color"
-                                            ]
-                                        }
-                                    },
-                                    "icon": {
-                                        "type": "STATE_BINDING",
-                                        "binding": {
-                                            "address": [
-                                                "sheet",
-                                                "result",
-                                                "icon"
-                                            ]
-                                        }
-                                    },
-                                    "variant": {
-                                        "type": "JSON_LITERAL",
-                                        "value": "tertiary"
-                                    },
-                                    "tooltipContent": {
-                                        "type": "STATE_BINDING",
-                                        "binding": {
-                                            "address": [
-                                                "sheet",
-                                                "result",
-                                                "about"
-                                            ]
-                                        }
-                                    }
-                                },
-                                "slot": null,
-                                "styles": null
-                            },
-                            {
-                                "definition": {
-                                    "id": "1370c8f32bc144533d453b80cd9d6c3b",
-                                    "type": "MACROPONENT"
-                                },
-                                "elementId": "handover_stars",
-                                "elementLabel": "Handover stars",
-                                "eventMappings": [],
-                                "isHidden": {
-                                    "type": "JSON_LITERAL",
-                                    "value": null
-                                },
-                                "preset": null,
-                                "propertyValues": {
-                                    "rating": {
-                                        "type": "STATE_BINDING",
-                                        "binding": {
-                                            "address": [
-                                                "sheet",
-                                                "stars",
-                                                "rating"
-                                            ]
-                                        }
-                                    },
-                                    "stars": {
-                                        "type": "JSON_LITERAL",
-                                        "value": 5
-                                    },
-                                    "size": {
-                                        "type": "JSON_LITERAL",
-                                        "value": "sm"
-                                    },
-                                    "readOnly": {
-                                        "type": "JSON_LITERAL",
-                                        "value": true
-                                    },
-                                    "ariaLabel": {
-                                        "type": "STATE_BINDING",
-                                        "binding": {
-                                            "address": [
-                                                "sheet",
-                                                "stars",
-                                                "about"
-                                            ]
-                                        }
-                                    }
-                                },
-                                "slot": null,
-                                "styles": null
-                            }
-                        ],
-                        "layout": {
-                            "default": {
-                                "children": null,
-                                "items": [
-                                    {
-                                        "element_id": "handover_result",
-                                        "styles": {}
-                                    },
-                                    {
-                                        "element_id": "handover_stars",
-                                        "styles": {}
-                                    }
-                                ],
-                                "root": null,
-                                "rules": null,
-                                "styles": {
-                                    "flex-direction": "row",
-                                    "flex-wrap": "wrap",
-                                    "align-items": "center",
-                                    "gap": "8px"
-                                },
-                                "type": "flex"
-                            },
-                            "version": "3.1.0"
-                        }
-                    }
-                },
-                {
-                    "definition": {
-                        "id": "4335ba6dca80378f7ba7a67cd6667bec",
-                        "type": "MACROPONENT"
-                    },
-                    "elementId": "handover_grade",
-                    "elementLabel": "Handover grade",
-                    "eventMappings": [],
-                    "isHidden": {
-                        "type": "JSON_LITERAL",
-                        "value": null
-                    },
-                    "preset": null,
-                    "propertyValues": {
-                        "tag": {
-                            "type": "JSON_LITERAL",
-                            "value": "p"
-                        },
-                        "text": {
-                            "type": "STATE_BINDING",
-                            "binding": {
-                                "address": [
-                                    "sheet",
-                                    "grade"
-                                ]
-                            }
-                        },
-                        "css": {
-                            "type": "JSON_LITERAL",
-                            "value": "p { margin: 0; font-size: 16px; line-height: 1.4; font-variant-numeric: tabular-nums;  }"
-                        }
-                    },
-                    "slot": null,
-                    "styles": null
                 },
                 {
                     "definition": {
@@ -3134,15 +3449,7 @@ Record({
                             "styles": {}
                         },
                         {
-                            "element_id": "handover_score_line",
-                            "styles": {}
-                        },
-                        {
-                            "element_id": "handover_result_line",
-                            "styles": {}
-                        },
-                        {
-                            "element_id": "handover_grade",
+                            "element_id": "handover_top",
                             "styles": {}
                         },
                         {
@@ -3388,6 +3695,30 @@ Record({
         "name": "round",
         "shape": "",
         "valueType": "number"
+    },
+    {
+        "description": null,
+        "fieldType": "json",
+        "initialValue": {
+            "type": "JSON_LITERAL",
+            "value": []
+        },
+        "label": "cheer",
+        "name": "cheer",
+        "shape": "",
+        "valueType": "json"
+    },
+    {
+        "description": null,
+        "fieldType": "string",
+        "initialValue": {
+            "type": "JSON_LITERAL",
+            "value": ""
+        },
+        "label": "cheered",
+        "name": "cheered",
+        "shape": "",
+        "valueType": "string"
     }
 ]`,
         style_config: `{}`,
@@ -3412,7 +3743,7 @@ Record({
     const sent = isOpen ? api.context.props.facts : value;
     const facts = typeof sent === 'string' && sent ? JSON.parse(sent) : sent;
     if (!facts || !facts.result) return;
-    const { round, pace, calm, caller, result, log, best, practice, save } = facts;
+    const { round, pace, calm, caller, result, log, best, before, practice, daily, save } = facts;
     const isRunbook = result.mode === 'runbook';
 
     const ranked = practice ? [] : [[TEXT.best, Number.isInteger(best) ? num(best) : TEXT.noBest], [TEXT.rank, save.rank ? num(save.rank) : TEXT.rankLater]];
@@ -3429,6 +3760,8 @@ Record({
                 color: 'low', icon: 'clock-outline', about: 'The shift ended early.' };
     const grade = gradeOf(result.mode, pace, result.score);
     const title = GRADES[grade - 1];
+    // \`before\` is the best score at the start of the run: the answer of the save already holds the new one.
+    const isNewGrade = !practice && save.state === 'saved' && grade > (Number.isInteger(before) ? gradeOf(result.mode, pace, before) : 1);
     const toNext = GRADES[grade] ? \`\${num(GRADE_AT[result.mode][pace][grade - 1] - result.score)} more for \${GRADES[grade]}.\` : 'The top grade.';
     const LOOK = { saved: { icon: 'circle-check-outline', status: 'positive' }, failed: { icon: 'circle-exclamation-outline', status: 'critical' } };
 
@@ -3455,7 +3788,7 @@ Record({
 
     api.setState('sheet', () => ({
         heading: END_HEADING[result.endReason], result: RESULT, is_best: save.is_best && !practice, calm, stars: { rating: grade, about: \`\${grade} of 5 stars: \${title}.\` },
-        grade: \`\${title}. \${toNext}\`, caller, save: save.message, failed: save.state === 'failed',
+        grade: \`\${isNewGrade ? 'New grade: ' : ''}\${title}. \${toNext}\`, caller, save: save.message, failed: save.state === 'failed',
         look: LOOK[save.state] || { icon: 'circle-info-outline', status: 'info' }, lesson: lesson(result), facts: items([...ranked, ...endFacts(result)]), rows,
     }));
     // The score rolls from 0 once for each run, and not again when the save changes the facts.
@@ -3468,6 +3801,17 @@ Record({
             api.setState('score', () => [{ label: '0' }]);
             helpers.timing.setTimeout(showScore, 300);
         }
+    }
+    // One picture for a run, the rarest reason first. It waits for the save, because only its answer knows a best score, and a
+    // save that failed is no moment for a party. No reason, no picture.
+    // The part reads its file when it comes into the page, so the list is empty for a moment before the next picture. The wait
+    // also lets the score begin to roll first.
+    const reason = isNewGrade ? 'grade' : save.is_best && !practice ? 'best' : daily && save.state === 'saved' ? 'daily' : isComplete ? 'shift_done' : '';
+    const cheer = calm || ['saving', 'failed'].includes(save.state) ? '' : reason;
+    if (api.state.cheered !== \`\${round} \${cheer}\`) {
+        api.setState('cheered', () => \`\${round} \${cheer}\`);
+        api.setState('cheer', () => []);
+        if (cheer) helpers.timing.setTimeout(() => api.setState('cheer', () => [{ name: cheer }]), 300);
     }
     api.emit('MACROPONENT_VIEWPORT_LOAD_REQUESTED', { viewportElementId: 'log_area', route: 'log', fields: { mode: api.context.props.mode }, params: { rows, times } });
     // A Heading cannot take the focus, so it goes to the next action when the save has ended. It waits a moment, because
@@ -3739,8 +4083,8 @@ Record({
                         "id": "d356d14b6e293a3020a244b63d278d8f",
                         "type": "MACROPONENT"
                     },
-                    "elementId": "handover_score_line",
-                    "elementLabel": "Handover score line",
+                    "elementId": "handover_top",
+                    "elementLabel": "Handover top",
                     "eventMappings": [],
                     "isHidden": {
                         "type": "JSON_LITERAL",
@@ -3751,113 +4095,621 @@ Record({
                     "slot": null,
                     "styles": {
                         "default": {
-                            "gap": "16px"
+                            "flex-wrap": "nowrap",
+                            "gap": "16px",
+                            "min-height": "192px"
                         }
                     },
                     "overrides": {
                         "composition": [
                             {
                                 "definition": {
-                                    "id": "6f170e1a5ac77b4a9b77d0c304d7e178",
+                                    "id": "d356d14b6e293a3020a244b63d278d8f",
                                     "type": "MACROPONENT"
                                 },
-                                "elementId": "handover_score",
-                                "elementLabel": "Handover score",
+                                "elementId": "handover_words",
+                                "elementLabel": "Handover words",
                                 "eventMappings": [],
                                 "isHidden": {
                                     "type": "JSON_LITERAL",
                                     "value": null
                                 },
                                 "preset": null,
-                                "propertyValues": {
-                                    "items": {
-                                        "type": "STATE_BINDING",
-                                        "binding": {
-                                            "address": [
-                                                "score"
-                                            ]
-                                        }
-                                    },
-                                    "announceLabel": {
-                                        "type": "JSON_LITERAL",
-                                        "value": "none"
-                                    },
-                                    "css": {
-                                        "type": "JSON_LITERAL",
-                                        "value": "* { font-size: 40px; font-weight: 700; line-height: 1.2; font-variant-numeric: tabular-nums; }"
+                                "propertyValues": {},
+                                "slot": null,
+                                "styles": {
+                                    "default": {
+                                        "flex": "1 0 160px",
+                                        "min-width": "0"
                                     }
                                 },
-                                "slot": null,
-                                "styles": null
-                            },
-                            {
-                                "definition": {
-                                    "id": "4335ba6dca80378f7ba7a67cd6667bec",
-                                    "type": "MACROPONENT"
-                                },
-                                "elementId": "handover_stamp",
-                                "elementLabel": "Handover stamp",
-                                "eventMappings": [],
-                                "isHidden": {
-                                    "type": "UNARY",
-                                    "operation": {
-                                        "operand": {
-                                            "type": "STATE_BINDING",
-                                            "binding": {
-                                                "address": [
-                                                    "sheet",
-                                                    "is_best"
-                                                ]
+                                "overrides": {
+                                    "composition": [
+                                        {
+                                            "definition": {
+                                                "id": "d356d14b6e293a3020a244b63d278d8f",
+                                                "type": "MACROPONENT"
+                                            },
+                                            "elementId": "handover_score_line",
+                                            "elementLabel": "Handover score line",
+                                            "eventMappings": [],
+                                            "isHidden": {
+                                                "type": "JSON_LITERAL",
+                                                "value": null
+                                            },
+                                            "preset": null,
+                                            "propertyValues": {},
+                                            "slot": null,
+                                            "styles": {
+                                                "default": {
+                                                    "gap": "4px 16px"
+                                                }
+                                            },
+                                            "overrides": {
+                                                "composition": [
+                                                    {
+                                                        "definition": {
+                                                            "id": "6f170e1a5ac77b4a9b77d0c304d7e178",
+                                                            "type": "MACROPONENT"
+                                                        },
+                                                        "elementId": "handover_score",
+                                                        "elementLabel": "Handover score",
+                                                        "eventMappings": [],
+                                                        "isHidden": {
+                                                            "type": "JSON_LITERAL",
+                                                            "value": null
+                                                        },
+                                                        "preset": null,
+                                                        "propertyValues": {
+                                                            "items": {
+                                                                "type": "STATE_BINDING",
+                                                                "binding": {
+                                                                    "address": [
+                                                                        "score"
+                                                                    ]
+                                                                }
+                                                            },
+                                                            "announceLabel": {
+                                                                "type": "JSON_LITERAL",
+                                                                "value": "none"
+                                                            },
+                                                            "css": {
+                                                                "type": "JSON_LITERAL",
+                                                                "value": "* { font-size: 40px; font-weight: 700; line-height: 1.2; font-variant-numeric: tabular-nums; }"
+                                                            }
+                                                        },
+                                                        "slot": null,
+                                                        "styles": null
+                                                    },
+                                                    {
+                                                        "definition": {
+                                                            "id": "4335ba6dca80378f7ba7a67cd6667bec",
+                                                            "type": "MACROPONENT"
+                                                        },
+                                                        "elementId": "handover_stamp",
+                                                        "elementLabel": "Handover stamp",
+                                                        "eventMappings": [],
+                                                        "isHidden": {
+                                                            "type": "UNARY",
+                                                            "operation": {
+                                                                "operand": {
+                                                                    "type": "STATE_BINDING",
+                                                                    "binding": {
+                                                                        "address": [
+                                                                            "sheet",
+                                                                            "is_best"
+                                                                        ]
+                                                                    }
+                                                                },
+                                                                "operator": "NOT"
+                                                            }
+                                                        },
+                                                        "preset": null,
+                                                        "propertyValues": {
+                                                            "tag": {
+                                                                "type": "JSON_LITERAL",
+                                                                "value": "p"
+                                                            },
+                                                            "text": {
+                                                                "type": "TRANSLATION_LITERAL",
+                                                                "value": {
+                                                                    "code": null,
+                                                                    "comment": "",
+                                                                    "message": "NEW BEST"
+                                                                }
+                                                            },
+                                                            "css": {
+                                                                "type": "CLIENT_TRANSFORM",
+                                                                "transform": {
+                                                                    "operator": "IF",
+                                                                    "operands": {
+                                                                        "type": "LIST_CONTAINER",
+                                                                        "container": [
+                                                                            {
+                                                                                "type": "STATE_BINDING",
+                                                                                "binding": {
+                                                                                    "address": [
+                                                                                        "sheet",
+                                                                                        "calm"
+                                                                                    ]
+                                                                                }
+                                                                            },
+                                                                            {
+                                                                                "type": "JSON_LITERAL",
+                                                                                "value": "p { margin: 0; padding: 4px 12px; font-size: 20px; font-weight: 700; line-height: 1.4; border: 3px solid currentcolor; rotate: -3deg; }"
+                                                                            },
+                                                                            {
+                                                                                "type": "JSON_LITERAL",
+                                                                                "value": "p { margin: 0; padding: 4px 12px; font-size: 20px; font-weight: 700; line-height: 1.4; border: 3px solid currentcolor; rotate: -3deg; } p { animation: pop 400ms ease-out; } @keyframes pop { 0% { opacity: 0; scale: 1.6; } 60% { opacity: 1; scale: .95; } 100% { scale: 1; } } @media (prefers-reduced-motion: reduce) { p { animation: none; } }"
+                                                                            }
+                                                                        ]
+                                                                    }
+                                                                }
+                                                            }
+                                                        },
+                                                        "slot": null,
+                                                        "styles": null
+                                                    }
+                                                ],
+                                                "layout": {
+                                                    "default": {
+                                                        "children": null,
+                                                        "items": [
+                                                            {
+                                                                "element_id": "handover_score",
+                                                                "styles": {}
+                                                            },
+                                                            {
+                                                                "element_id": "handover_stamp",
+                                                                "styles": {}
+                                                            }
+                                                        ],
+                                                        "root": null,
+                                                        "rules": null,
+                                                        "styles": {
+                                                            "flex-direction": "row",
+                                                            "flex-wrap": "wrap",
+                                                            "align-items": "center",
+                                                            "gap": "8px"
+                                                        },
+                                                        "type": "flex"
+                                                    },
+                                                    "version": "3.1.0"
+                                                }
                                             }
                                         },
-                                        "operator": "NOT"
+                                        {
+                                            "definition": {
+                                                "id": "d356d14b6e293a3020a244b63d278d8f",
+                                                "type": "MACROPONENT"
+                                            },
+                                            "elementId": "handover_result_line",
+                                            "elementLabel": "Handover result line",
+                                            "eventMappings": [],
+                                            "isHidden": {
+                                                "type": "JSON_LITERAL",
+                                                "value": null
+                                            },
+                                            "preset": null,
+                                            "propertyValues": {},
+                                            "slot": null,
+                                            "styles": null,
+                                            "overrides": {
+                                                "composition": [
+                                                    {
+                                                        "definition": {
+                                                            "id": "7fdccde954f753ae89139c6c24551be5",
+                                                            "type": "MACROPONENT"
+                                                        },
+                                                        "elementId": "handover_result",
+                                                        "elementLabel": "Handover result",
+                                                        "eventMappings": [],
+                                                        "isHidden": {
+                                                            "type": "JSON_LITERAL",
+                                                            "value": null
+                                                        },
+                                                        "preset": null,
+                                                        "propertyValues": {
+                                                            "label": {
+                                                                "type": "STATE_BINDING",
+                                                                "binding": {
+                                                                    "address": [
+                                                                        "sheet",
+                                                                        "result",
+                                                                        "label"
+                                                                    ]
+                                                                }
+                                                            },
+                                                            "color": {
+                                                                "type": "STATE_BINDING",
+                                                                "binding": {
+                                                                    "address": [
+                                                                        "sheet",
+                                                                        "result",
+                                                                        "color"
+                                                                    ]
+                                                                }
+                                                            },
+                                                            "icon": {
+                                                                "type": "STATE_BINDING",
+                                                                "binding": {
+                                                                    "address": [
+                                                                        "sheet",
+                                                                        "result",
+                                                                        "icon"
+                                                                    ]
+                                                                }
+                                                            },
+                                                            "variant": {
+                                                                "type": "JSON_LITERAL",
+                                                                "value": "tertiary"
+                                                            },
+                                                            "tooltipContent": {
+                                                                "type": "STATE_BINDING",
+                                                                "binding": {
+                                                                    "address": [
+                                                                        "sheet",
+                                                                        "result",
+                                                                        "about"
+                                                                    ]
+                                                                }
+                                                            }
+                                                        },
+                                                        "slot": null,
+                                                        "styles": null
+                                                    },
+                                                    {
+                                                        "definition": {
+                                                            "id": "1370c8f32bc144533d453b80cd9d6c3b",
+                                                            "type": "MACROPONENT"
+                                                        },
+                                                        "elementId": "handover_stars",
+                                                        "elementLabel": "Handover stars",
+                                                        "eventMappings": [],
+                                                        "isHidden": {
+                                                            "type": "JSON_LITERAL",
+                                                            "value": null
+                                                        },
+                                                        "preset": null,
+                                                        "propertyValues": {
+                                                            "rating": {
+                                                                "type": "STATE_BINDING",
+                                                                "binding": {
+                                                                    "address": [
+                                                                        "sheet",
+                                                                        "stars",
+                                                                        "rating"
+                                                                    ]
+                                                                }
+                                                            },
+                                                            "stars": {
+                                                                "type": "JSON_LITERAL",
+                                                                "value": 5
+                                                            },
+                                                            "size": {
+                                                                "type": "JSON_LITERAL",
+                                                                "value": "sm"
+                                                            },
+                                                            "readOnly": {
+                                                                "type": "JSON_LITERAL",
+                                                                "value": true
+                                                            },
+                                                            "ariaLabel": {
+                                                                "type": "STATE_BINDING",
+                                                                "binding": {
+                                                                    "address": [
+                                                                        "sheet",
+                                                                        "stars",
+                                                                        "about"
+                                                                    ]
+                                                                }
+                                                            }
+                                                        },
+                                                        "slot": null,
+                                                        "styles": null
+                                                    }
+                                                ],
+                                                "layout": {
+                                                    "default": {
+                                                        "children": null,
+                                                        "items": [
+                                                            {
+                                                                "element_id": "handover_result",
+                                                                "styles": {}
+                                                            },
+                                                            {
+                                                                "element_id": "handover_stars",
+                                                                "styles": {}
+                                                            }
+                                                        ],
+                                                        "root": null,
+                                                        "rules": null,
+                                                        "styles": {
+                                                            "flex-direction": "row",
+                                                            "flex-wrap": "wrap",
+                                                            "align-items": "center",
+                                                            "gap": "8px"
+                                                        },
+                                                        "type": "flex"
+                                                    },
+                                                    "version": "3.1.0"
+                                                }
+                                            }
+                                        },
+                                        {
+                                            "definition": {
+                                                "id": "4335ba6dca80378f7ba7a67cd6667bec",
+                                                "type": "MACROPONENT"
+                                            },
+                                            "elementId": "handover_grade",
+                                            "elementLabel": "Handover grade",
+                                            "eventMappings": [],
+                                            "isHidden": {
+                                                "type": "JSON_LITERAL",
+                                                "value": null
+                                            },
+                                            "preset": null,
+                                            "propertyValues": {
+                                                "tag": {
+                                                    "type": "JSON_LITERAL",
+                                                    "value": "p"
+                                                },
+                                                "text": {
+                                                    "type": "STATE_BINDING",
+                                                    "binding": {
+                                                        "address": [
+                                                            "sheet",
+                                                            "grade"
+                                                        ]
+                                                    }
+                                                },
+                                                "css": {
+                                                    "type": "JSON_LITERAL",
+                                                    "value": "p { margin: 0; font-size: 16px; line-height: 1.4; font-variant-numeric: tabular-nums;  }"
+                                                }
+                                            },
+                                            "slot": null,
+                                            "styles": null
+                                        }
+                                    ],
+                                    "layout": {
+                                        "default": {
+                                            "children": null,
+                                            "items": [
+                                                {
+                                                    "element_id": "handover_score_line",
+                                                    "styles": {}
+                                                },
+                                                {
+                                                    "element_id": "handover_result_line",
+                                                    "styles": {}
+                                                },
+                                                {
+                                                    "element_id": "handover_grade",
+                                                    "styles": {}
+                                                }
+                                            ],
+                                            "root": null,
+                                            "rules": null,
+                                            "styles": {
+                                                "flex-direction": "column",
+                                                "gap": "12px"
+                                            },
+                                            "type": "flex"
+                                        },
+                                        "version": "3.1.0"
+                                    }
+                                }
+                            },
+                            {
+                                "definition": {
+                                    "id": "d356d14b6e293a3020a244b63d278d8f",
+                                    "type": "MACROPONENT"
+                                },
+                                "elementId": "handover_picture",
+                                "elementLabel": "Handover picture",
+                                "eventMappings": [],
+                                "isHidden": {
+                                    "type": "STATE_BINDING",
+                                    "binding": {
+                                        "address": [
+                                            "sheet",
+                                            "calm"
+                                        ]
                                     }
                                 },
                                 "preset": null,
-                                "propertyValues": {
-                                    "tag": {
-                                        "type": "JSON_LITERAL",
-                                        "value": "p"
-                                    },
-                                    "text": {
-                                        "type": "TRANSLATION_LITERAL",
-                                        "value": {
-                                            "code": null,
-                                            "comment": "",
-                                            "message": "NEW BEST"
-                                        }
-                                    },
-                                    "css": {
-                                        "type": "CLIENT_TRANSFORM",
-                                        "transform": {
-                                            "operator": "IF",
-                                            "operands": {
-                                                "type": "LIST_CONTAINER",
-                                                "container": [
+                                "propertyValues": {},
+                                "slot": null,
+                                "styles": {
+                                    "default": {
+                                        "flex": "0 1 160px",
+                                        "min-width": "0"
+                                    }
+                                },
+                                "overrides": {
+                                    "composition": [
+                                        {
+                                            "definition": {
+                                                "id": "REPEATER",
+                                                "type": "REPEATER"
+                                            },
+                                            "elementId": "handover_cheer_list",
+                                            "elementLabel": "Handover cheer list",
+                                            "eventMappings": [],
+                                            "isHidden": {
+                                                "type": "JSON_LITERAL",
+                                                "value": null
+                                            },
+                                            "preset": null,
+                                            "propertyValues": {},
+                                            "repeatWith": {
+                                                "type": "STATE_BINDING",
+                                                "binding": {
+                                                    "address": [
+                                                        "cheer"
+                                                    ]
+                                                }
+                                            },
+                                            "slot": null,
+                                            "styles": null,
+                                            "overrides": {
+                                                "composition": [
                                                     {
-                                                        "type": "STATE_BINDING",
-                                                        "binding": {
-                                                            "address": [
-                                                                "sheet",
-                                                                "calm"
-                                                            ]
+                                                        "definition": {
+                                                            "id": "95c91c4fa935c3d03e917ef1b59428f8",
+                                                            "type": "MACROPONENT"
+                                                        },
+                                                        "elementId": "handover_cheer",
+                                                        "elementLabel": "Handover cheer",
+                                                        "eventMappings": [
+                                                            {
+                                                                "eventMappingId": "handover_cheer_fetch_failed",
+                                                                "isConfiguration": false,
+                                                                "offRowStorageId": null,
+                                                                "sourceEventApiName": "sn_animation.NOW_ANIMATION#FETCH_FAILED",
+                                                                "sourceEventCorrelationId": null,
+                                                                "sourceEventDefinition": {
+                                                                    "apiName": "sn_animation.NOW_ANIMATION#FETCH_FAILED",
+                                                                    "id": null,
+                                                                    "type": "UXEVENT"
+                                                                },
+                                                                "sourceEventSysId": null,
+                                                                "targets": [
+                                                                    {
+                                                                        "broker": null,
+                                                                        "clientScript": null,
+                                                                        "conditional": null,
+                                                                        "declarativeAction": null,
+                                                                        "event": {
+                                                                            "apiName": "sn_uxf.MACROPONENT_STATE_UPDATE_REQUESTED",
+                                                                            "sysId": "32408b42ff7a10109046e490703bf176",
+                                                                            "payload": {
+                                                                                "type": "MAP_CONTAINER",
+                                                                                "container": {
+                                                                                    "propName": {
+                                                                                        "type": "JSON_LITERAL",
+                                                                                        "value": "cheer"
+                                                                                    },
+                                                                                    "value": {
+                                                                                        "type": "JSON_LITERAL",
+                                                                                        "value": []
+                                                                                    }
+                                                                                }
+                                                                            }
+                                                                        },
+                                                                        "operation": null,
+                                                                        "targetId": "handover_cheer_fetch_failed_1",
+                                                                        "type": "EVENT"
+                                                                    }
+                                                                ]
+                                                            }
+                                                        ],
+                                                        "isHidden": {
+                                                            "type": "JSON_LITERAL",
+                                                            "value": null
+                                                        },
+                                                        "preset": null,
+                                                        "propertyValues": {
+                                                            "src": {
+                                                                "type": "CLIENT_TRANSFORM",
+                                                                "transform": {
+                                                                    "operator": "CONCAT",
+                                                                    "operands": {
+                                                                        "type": "LIST_CONTAINER",
+                                                                        "container": [
+                                                                            {
+                                                                                "type": "JSON_LITERAL",
+                                                                                "value": "/api/x_906694_opsfloor/game/animations/"
+                                                                            },
+                                                                            {
+                                                                                "type": "REPEATER_ITEM_BINDING",
+                                                                                "binding": {
+                                                                                    "address": [
+                                                                                        "name"
+                                                                                    ],
+                                                                                    "category": "value"
+                                                                                }
+                                                                            },
+                                                                            {
+                                                                                "type": "JSON_LITERAL",
+                                                                                "value": "?v=1"
+                                                                            }
+                                                                        ]
+                                                                    }
+                                                                }
+                                                            },
+                                                            "autoplay": {
+                                                                "type": "JSON_LITERAL",
+                                                                "value": true
+                                                            },
+                                                            "loop": {
+                                                                "type": "JSON_LITERAL",
+                                                                "value": false
+                                                            },
+                                                            "tokenId": {
+                                                                "type": "JSON_LITERAL",
+                                                                "value": ""
+                                                            },
+                                                            "configAria": {
+                                                                "type": "JSON_LITERAL",
+                                                                "value": {
+                                                                    "animation": {
+                                                                        "aria-hidden": "true"
+                                                                    }
+                                                                }
+                                                            }
+                                                        },
+                                                        "slot": null,
+                                                        "styles": {
+                                                            "default": {
+                                                                "width": "160px",
+                                                                "max-width": "100%",
+                                                                "height": "160px"
+                                                            }
                                                         }
-                                                    },
-                                                    {
-                                                        "type": "JSON_LITERAL",
-                                                        "value": "p { margin: 0; padding: 4px 12px; font-size: 20px; font-weight: 700; line-height: 1.4; border: 3px solid currentcolor; rotate: -3deg; }"
-                                                    },
-                                                    {
-                                                        "type": "JSON_LITERAL",
-                                                        "value": "p { margin: 0; padding: 4px 12px; font-size: 20px; font-weight: 700; line-height: 1.4; border: 3px solid currentcolor; rotate: -3deg; } p { animation: pop 400ms ease-out; } @keyframes pop { 0% { opacity: 0; scale: 1.6; } 60% { opacity: 1; scale: .95; } 100% { scale: 1; } } @media (prefers-reduced-motion: reduce) { p { animation: none; } }"
                                                     }
-                                                ]
+                                                ],
+                                                "layout": {
+                                                    "default": {
+                                                        "children": null,
+                                                        "items": [
+                                                            {
+                                                                "element_id": "handover_cheer",
+                                                                "styles": {}
+                                                            }
+                                                        ],
+                                                        "root": null,
+                                                        "rules": null,
+                                                        "styles": {
+                                                            "flex-direction": "column"
+                                                        },
+                                                        "type": "flex"
+                                                    },
+                                                    "version": "3.1.0"
+                                                }
                                             }
                                         }
+                                    ],
+                                    "layout": {
+                                        "default": {
+                                            "children": null,
+                                            "items": [
+                                                {
+                                                    "element_id": "handover_cheer_list",
+                                                    "styles": {}
+                                                }
+                                            ],
+                                            "root": null,
+                                            "rules": null,
+                                            "styles": {
+                                                "flex-direction": "column"
+                                            },
+                                            "type": "flex"
+                                        },
+                                        "version": "3.1.0"
                                     }
-                                },
-                                "slot": null,
-                                "styles": null
+                                }
                             }
                         ],
                         "layout": {
@@ -3865,11 +4717,11 @@ Record({
                                 "children": null,
                                 "items": [
                                     {
-                                        "element_id": "handover_score",
+                                        "element_id": "handover_words",
                                         "styles": {}
                                     },
                                     {
-                                        "element_id": "handover_stamp",
+                                        "element_id": "handover_picture",
                                         "styles": {}
                                     }
                                 ],
@@ -3878,7 +4730,7 @@ Record({
                                 "styles": {
                                     "flex-direction": "row",
                                     "flex-wrap": "wrap",
-                                    "align-items": "center",
+                                    "align-items": "flex-start",
                                     "gap": "8px"
                                 },
                                 "type": "flex"
@@ -3886,199 +4738,6 @@ Record({
                             "version": "3.1.0"
                         }
                     }
-                },
-                {
-                    "definition": {
-                        "id": "d356d14b6e293a3020a244b63d278d8f",
-                        "type": "MACROPONENT"
-                    },
-                    "elementId": "handover_result_line",
-                    "elementLabel": "Handover result line",
-                    "eventMappings": [],
-                    "isHidden": {
-                        "type": "JSON_LITERAL",
-                        "value": null
-                    },
-                    "preset": null,
-                    "propertyValues": {},
-                    "slot": null,
-                    "styles": null,
-                    "overrides": {
-                        "composition": [
-                            {
-                                "definition": {
-                                    "id": "7fdccde954f753ae89139c6c24551be5",
-                                    "type": "MACROPONENT"
-                                },
-                                "elementId": "handover_result",
-                                "elementLabel": "Handover result",
-                                "eventMappings": [],
-                                "isHidden": {
-                                    "type": "JSON_LITERAL",
-                                    "value": null
-                                },
-                                "preset": null,
-                                "propertyValues": {
-                                    "label": {
-                                        "type": "STATE_BINDING",
-                                        "binding": {
-                                            "address": [
-                                                "sheet",
-                                                "result",
-                                                "label"
-                                            ]
-                                        }
-                                    },
-                                    "color": {
-                                        "type": "STATE_BINDING",
-                                        "binding": {
-                                            "address": [
-                                                "sheet",
-                                                "result",
-                                                "color"
-                                            ]
-                                        }
-                                    },
-                                    "icon": {
-                                        "type": "STATE_BINDING",
-                                        "binding": {
-                                            "address": [
-                                                "sheet",
-                                                "result",
-                                                "icon"
-                                            ]
-                                        }
-                                    },
-                                    "variant": {
-                                        "type": "JSON_LITERAL",
-                                        "value": "tertiary"
-                                    },
-                                    "tooltipContent": {
-                                        "type": "STATE_BINDING",
-                                        "binding": {
-                                            "address": [
-                                                "sheet",
-                                                "result",
-                                                "about"
-                                            ]
-                                        }
-                                    }
-                                },
-                                "slot": null,
-                                "styles": null
-                            },
-                            {
-                                "definition": {
-                                    "id": "1370c8f32bc144533d453b80cd9d6c3b",
-                                    "type": "MACROPONENT"
-                                },
-                                "elementId": "handover_stars",
-                                "elementLabel": "Handover stars",
-                                "eventMappings": [],
-                                "isHidden": {
-                                    "type": "JSON_LITERAL",
-                                    "value": null
-                                },
-                                "preset": null,
-                                "propertyValues": {
-                                    "rating": {
-                                        "type": "STATE_BINDING",
-                                        "binding": {
-                                            "address": [
-                                                "sheet",
-                                                "stars",
-                                                "rating"
-                                            ]
-                                        }
-                                    },
-                                    "stars": {
-                                        "type": "JSON_LITERAL",
-                                        "value": 5
-                                    },
-                                    "size": {
-                                        "type": "JSON_LITERAL",
-                                        "value": "sm"
-                                    },
-                                    "readOnly": {
-                                        "type": "JSON_LITERAL",
-                                        "value": true
-                                    },
-                                    "ariaLabel": {
-                                        "type": "STATE_BINDING",
-                                        "binding": {
-                                            "address": [
-                                                "sheet",
-                                                "stars",
-                                                "about"
-                                            ]
-                                        }
-                                    }
-                                },
-                                "slot": null,
-                                "styles": null
-                            }
-                        ],
-                        "layout": {
-                            "default": {
-                                "children": null,
-                                "items": [
-                                    {
-                                        "element_id": "handover_result",
-                                        "styles": {}
-                                    },
-                                    {
-                                        "element_id": "handover_stars",
-                                        "styles": {}
-                                    }
-                                ],
-                                "root": null,
-                                "rules": null,
-                                "styles": {
-                                    "flex-direction": "row",
-                                    "flex-wrap": "wrap",
-                                    "align-items": "center",
-                                    "gap": "8px"
-                                },
-                                "type": "flex"
-                            },
-                            "version": "3.1.0"
-                        }
-                    }
-                },
-                {
-                    "definition": {
-                        "id": "4335ba6dca80378f7ba7a67cd6667bec",
-                        "type": "MACROPONENT"
-                    },
-                    "elementId": "handover_grade",
-                    "elementLabel": "Handover grade",
-                    "eventMappings": [],
-                    "isHidden": {
-                        "type": "JSON_LITERAL",
-                        "value": null
-                    },
-                    "preset": null,
-                    "propertyValues": {
-                        "tag": {
-                            "type": "JSON_LITERAL",
-                            "value": "p"
-                        },
-                        "text": {
-                            "type": "STATE_BINDING",
-                            "binding": {
-                                "address": [
-                                    "sheet",
-                                    "grade"
-                                ]
-                            }
-                        },
-                        "css": {
-                            "type": "JSON_LITERAL",
-                            "value": "p { margin: 0; font-size: 16px; line-height: 1.4; font-variant-numeric: tabular-nums;  }"
-                        }
-                    },
-                    "slot": null,
-                    "styles": null
                 },
                 {
                     "definition": {
@@ -4660,15 +5319,7 @@ Record({
                             "styles": {}
                         },
                         {
-                            "element_id": "handover_score_line",
-                            "styles": {}
-                        },
-                        {
-                            "element_id": "handover_result_line",
-                            "styles": {}
-                        },
-                        {
-                            "element_id": "handover_grade",
+                            "element_id": "handover_top",
                             "styles": {}
                         },
                         {
@@ -4914,6 +5565,30 @@ Record({
         "name": "round",
         "shape": "",
         "valueType": "number"
+    },
+    {
+        "description": null,
+        "fieldType": "json",
+        "initialValue": {
+            "type": "JSON_LITERAL",
+            "value": []
+        },
+        "label": "cheer",
+        "name": "cheer",
+        "shape": "",
+        "valueType": "json"
+    },
+    {
+        "description": null,
+        "fieldType": "string",
+        "initialValue": {
+            "type": "JSON_LITERAL",
+            "value": ""
+        },
+        "label": "cheered",
+        "name": "cheered",
+        "shape": "",
+        "valueType": "string"
     }
 ]`,
         style_config: `{}`,
@@ -4938,7 +5613,7 @@ Record({
     const sent = isOpen ? api.context.props.facts : value;
     const facts = typeof sent === 'string' && sent ? JSON.parse(sent) : sent;
     if (!facts || !facts.result) return;
-    const { round, pace, calm, caller, result, log, best, practice, save } = facts;
+    const { round, pace, calm, caller, result, log, best, before, practice, daily, save } = facts;
     const isRunbook = result.mode === 'runbook';
 
     const ranked = practice ? [] : [[TEXT.best, Number.isInteger(best) ? num(best) : TEXT.noBest], [TEXT.rank, save.rank ? num(save.rank) : TEXT.rankLater]];
@@ -4955,6 +5630,8 @@ Record({
                 color: 'low', icon: 'clock-outline', about: 'The shift ended early.' };
     const grade = gradeOf(result.mode, pace, result.score);
     const title = GRADES[grade - 1];
+    // \`before\` is the best score at the start of the run: the answer of the save already holds the new one.
+    const isNewGrade = !practice && save.state === 'saved' && grade > (Number.isInteger(before) ? gradeOf(result.mode, pace, before) : 1);
     const toNext = GRADES[grade] ? \`\${num(GRADE_AT[result.mode][pace][grade - 1] - result.score)} more for \${GRADES[grade]}.\` : 'The top grade.';
     const LOOK = { saved: { icon: 'circle-check-outline', status: 'positive' }, failed: { icon: 'circle-exclamation-outline', status: 'critical' } };
 
@@ -4981,7 +5658,7 @@ Record({
 
     api.setState('sheet', () => ({
         heading: END_HEADING[result.endReason], result: RESULT, is_best: save.is_best && !practice, calm, stars: { rating: grade, about: \`\${grade} of 5 stars: \${title}.\` },
-        grade: \`\${title}. \${toNext}\`, caller, save: save.message, failed: save.state === 'failed',
+        grade: \`\${isNewGrade ? 'New grade: ' : ''}\${title}. \${toNext}\`, caller, save: save.message, failed: save.state === 'failed',
         look: LOOK[save.state] || { icon: 'circle-info-outline', status: 'info' }, lesson: lesson(result), facts: items([...ranked, ...endFacts(result)]), rows,
     }));
     // The score rolls from 0 once for each run, and not again when the save changes the facts.
@@ -4994,6 +5671,17 @@ Record({
             api.setState('score', () => [{ label: '0' }]);
             helpers.timing.setTimeout(showScore, 300);
         }
+    }
+    // One picture for a run, the rarest reason first. It waits for the save, because only its answer knows a best score, and a
+    // save that failed is no moment for a party. No reason, no picture.
+    // The part reads its file when it comes into the page, so the list is empty for a moment before the next picture. The wait
+    // also lets the score begin to roll first.
+    const reason = isNewGrade ? 'grade' : save.is_best && !practice ? 'best' : daily && save.state === 'saved' ? 'daily' : isComplete ? 'shift_done' : '';
+    const cheer = calm || ['saving', 'failed'].includes(save.state) ? '' : reason;
+    if (api.state.cheered !== \`\${round} \${cheer}\`) {
+        api.setState('cheered', () => \`\${round} \${cheer}\`);
+        api.setState('cheer', () => []);
+        if (cheer) helpers.timing.setTimeout(() => api.setState('cheer', () => [{ name: cheer }]), 300);
     }
     api.emit('MACROPONENT_VIEWPORT_LOAD_REQUESTED', { viewportElementId: 'log_area', route: 'log', fields: { mode: api.context.props.mode }, params: { rows, times } });
     // A Heading cannot take the focus, so it goes to the next action when the save has ended. It waits a moment, because

@@ -722,6 +722,1533 @@ Record({
                         "id": "d356d14b6e293a3020a244b63d278d8f",
                         "type": "MACROPONENT"
                     },
+                    "elementId": "daily_part",
+                    "elementLabel": "Daily part",
+                    "eventMappings": [],
+                    "isHidden": {
+                        "type": "UNARY",
+                        "operation": {
+                            "operand": {
+                                "type": "STATE_BINDING",
+                                "binding": {
+                                    "address": [
+                                        "daily",
+                                        "is_known"
+                                    ]
+                                }
+                            },
+                            "operator": "NOT"
+                        }
+                    },
+                    "preset": null,
+                    "propertyValues": {},
+                    "slot": null,
+                    "styles": {
+                        "default": {
+                            "border": "1px solid rgb(var(--now-color_text--primary, 0, 0, 0))",
+                            "padding": "16px"
+                        }
+                    },
+                    "overrides": {
+                        "composition": [
+                            {
+                                "definition": {
+                                    "id": "d356d14b6e293a3020a244b63d278d8f",
+                                    "type": "MACROPONENT"
+                                },
+                                "elementId": "daily_split",
+                                "elementLabel": "Daily split",
+                                "eventMappings": [],
+                                "isHidden": {
+                                    "type": "JSON_LITERAL",
+                                    "value": null
+                                },
+                                "preset": null,
+                                "propertyValues": {},
+                                "slot": null,
+                                "styles": {
+                                    "default": {
+                                        "gap": "24px"
+                                    }
+                                },
+                                "overrides": {
+                                    "composition": [
+                                        {
+                                            "definition": {
+                                                "id": "REPEATER",
+                                                "type": "REPEATER"
+                                            },
+                                            "elementId": "daily_cheer_list",
+                                            "elementLabel": "Daily cheer list",
+                                            "eventMappings": [],
+                                            "isHidden": {
+                                                "type": "JSON_LITERAL",
+                                                "value": null
+                                            },
+                                            "preset": null,
+                                            "propertyValues": {},
+                                            "repeatWith": {
+                                                "type": "STATE_BINDING",
+                                                "binding": {
+                                                    "address": [
+                                                        "cheer"
+                                                    ]
+                                                }
+                                            },
+                                            "slot": null,
+                                            "styles": null,
+                                            "overrides": {
+                                                "composition": [
+                                                    {
+                                                        "definition": {
+                                                            "id": "95c91c4fa935c3d03e917ef1b59428f8",
+                                                            "type": "MACROPONENT"
+                                                        },
+                                                        "elementId": "daily_cheer",
+                                                        "elementLabel": "Daily cheer",
+                                                        "eventMappings": [
+                                                            {
+                                                                "eventMappingId": "daily_cheer_fetch_failed",
+                                                                "isConfiguration": false,
+                                                                "offRowStorageId": null,
+                                                                "sourceEventApiName": "sn_animation.NOW_ANIMATION#FETCH_FAILED",
+                                                                "sourceEventCorrelationId": null,
+                                                                "sourceEventDefinition": {
+                                                                    "apiName": "sn_animation.NOW_ANIMATION#FETCH_FAILED",
+                                                                    "id": null,
+                                                                    "type": "UXEVENT"
+                                                                },
+                                                                "sourceEventSysId": null,
+                                                                "targets": [
+                                                                    {
+                                                                        "broker": null,
+                                                                        "clientScript": null,
+                                                                        "conditional": null,
+                                                                        "declarativeAction": null,
+                                                                        "event": {
+                                                                            "apiName": "sn_uxf.MACROPONENT_STATE_UPDATE_REQUESTED",
+                                                                            "sysId": "32408b42ff7a10109046e490703bf176",
+                                                                            "payload": {
+                                                                                "type": "MAP_CONTAINER",
+                                                                                "container": {
+                                                                                    "propName": {
+                                                                                        "type": "JSON_LITERAL",
+                                                                                        "value": "cheer"
+                                                                                    },
+                                                                                    "value": {
+                                                                                        "type": "JSON_LITERAL",
+                                                                                        "value": []
+                                                                                    }
+                                                                                }
+                                                                            }
+                                                                        },
+                                                                        "operation": null,
+                                                                        "targetId": "daily_cheer_fetch_failed_1",
+                                                                        "type": "EVENT"
+                                                                    }
+                                                                ]
+                                                            }
+                                                        ],
+                                                        "isHidden": {
+                                                            "type": "JSON_LITERAL",
+                                                            "value": null
+                                                        },
+                                                        "preset": null,
+                                                        "propertyValues": {
+                                                            "src": {
+                                                                "type": "CLIENT_TRANSFORM",
+                                                                "transform": {
+                                                                    "operator": "CONCAT",
+                                                                    "operands": {
+                                                                        "type": "LIST_CONTAINER",
+                                                                        "container": [
+                                                                            {
+                                                                                "type": "JSON_LITERAL",
+                                                                                "value": "/api/x_906694_opsfloor/game/animations/"
+                                                                            },
+                                                                            {
+                                                                                "type": "REPEATER_ITEM_BINDING",
+                                                                                "binding": {
+                                                                                    "address": [
+                                                                                        "name"
+                                                                                    ],
+                                                                                    "category": "value"
+                                                                                }
+                                                                            },
+                                                                            {
+                                                                                "type": "JSON_LITERAL",
+                                                                                "value": "?v=1"
+                                                                            }
+                                                                        ]
+                                                                    }
+                                                                }
+                                                            },
+                                                            "autoplay": {
+                                                                "type": "JSON_LITERAL",
+                                                                "value": true
+                                                            },
+                                                            "loop": {
+                                                                "type": "JSON_LITERAL",
+                                                                "value": false
+                                                            },
+                                                            "tokenId": {
+                                                                "type": "JSON_LITERAL",
+                                                                "value": ""
+                                                            },
+                                                            "configAria": {
+                                                                "type": "JSON_LITERAL",
+                                                                "value": {
+                                                                    "animation": {
+                                                                        "aria-hidden": "true"
+                                                                    }
+                                                                }
+                                                            }
+                                                        },
+                                                        "slot": null,
+                                                        "styles": {
+                                                            "default": {
+                                                                "width": "96px",
+                                                                "max-width": "100%",
+                                                                "height": "96px"
+                                                            }
+                                                        }
+                                                    }
+                                                ],
+                                                "layout": {
+                                                    "default": {
+                                                        "children": null,
+                                                        "items": [
+                                                            {
+                                                                "element_id": "daily_cheer",
+                                                                "styles": {}
+                                                            }
+                                                        ],
+                                                        "root": null,
+                                                        "rules": null,
+                                                        "styles": {
+                                                            "flex-direction": "column"
+                                                        },
+                                                        "type": "flex"
+                                                    },
+                                                    "version": "3.1.0"
+                                                }
+                                            }
+                                        },
+                                        {
+                                            "definition": {
+                                                "id": "d356d14b6e293a3020a244b63d278d8f",
+                                                "type": "MACROPONENT"
+                                            },
+                                            "elementId": "daily_words",
+                                            "elementLabel": "Daily words",
+                                            "eventMappings": [],
+                                            "isHidden": {
+                                                "type": "JSON_LITERAL",
+                                                "value": null
+                                            },
+                                            "preset": null,
+                                            "propertyValues": {},
+                                            "slot": null,
+                                            "styles": {
+                                                "default": {
+                                                    "flex": "2 1 360px",
+                                                    "min-width": "0"
+                                                }
+                                            },
+                                            "overrides": {
+                                                "composition": [
+                                                    {
+                                                        "definition": {
+                                                            "id": "4335ba6dca80378f7ba7a67cd6667bec",
+                                                            "type": "MACROPONENT"
+                                                        },
+                                                        "elementId": "daily_eyebrow",
+                                                        "elementLabel": "Daily eyebrow",
+                                                        "eventMappings": [],
+                                                        "isHidden": {
+                                                            "type": "JSON_LITERAL",
+                                                            "value": null
+                                                        },
+                                                        "preset": null,
+                                                        "propertyValues": {
+                                                            "tag": {
+                                                                "type": "JSON_LITERAL",
+                                                                "value": "p"
+                                                            },
+                                                            "text": {
+                                                                "type": "TRANSLATION_LITERAL",
+                                                                "value": {
+                                                                    "code": null,
+                                                                    "comment": "",
+                                                                    "message": "Shift of the day"
+                                                                }
+                                                            },
+                                                            "css": {
+                                                                "type": "JSON_LITERAL",
+                                                                "value": "p { margin: 0; font-size: 14px; line-height: 1.4; font-variant-numeric: tabular-nums;  }"
+                                                            }
+                                                        },
+                                                        "slot": null,
+                                                        "styles": null
+                                                    },
+                                                    {
+                                                        "definition": {
+                                                            "id": "1f6e0643eca7a637e36bd7833549ec9e",
+                                                            "type": "MACROPONENT"
+                                                        },
+                                                        "elementId": "daily_name",
+                                                        "elementLabel": "Daily name",
+                                                        "eventMappings": [],
+                                                        "isHidden": {
+                                                            "type": "JSON_LITERAL",
+                                                            "value": null
+                                                        },
+                                                        "preset": null,
+                                                        "propertyValues": {
+                                                            "label": {
+                                                                "type": "STATE_BINDING",
+                                                                "binding": {
+                                                                    "address": [
+                                                                        "daily",
+                                                                        "name"
+                                                                    ]
+                                                                }
+                                                            },
+                                                            "level": {
+                                                                "type": "JSON_LITERAL",
+                                                                "value": "2"
+                                                            },
+                                                            "variant": {
+                                                                "type": "JSON_LITERAL",
+                                                                "value": "header-secondary"
+                                                            },
+                                                            "hasNoMargin": {
+                                                                "type": "JSON_LITERAL",
+                                                                "value": true
+                                                            }
+                                                        },
+                                                        "slot": null,
+                                                        "styles": null
+                                                    },
+                                                    {
+                                                        "definition": {
+                                                            "id": "4335ba6dca80378f7ba7a67cd6667bec",
+                                                            "type": "MACROPONENT"
+                                                        },
+                                                        "elementId": "daily_line",
+                                                        "elementLabel": "Daily line",
+                                                        "eventMappings": [],
+                                                        "isHidden": {
+                                                            "type": "JSON_LITERAL",
+                                                            "value": null
+                                                        },
+                                                        "preset": null,
+                                                        "propertyValues": {
+                                                            "tag": {
+                                                                "type": "JSON_LITERAL",
+                                                                "value": "p"
+                                                            },
+                                                            "text": {
+                                                                "type": "STATE_BINDING",
+                                                                "binding": {
+                                                                    "address": [
+                                                                        "daily",
+                                                                        "line"
+                                                                    ]
+                                                                }
+                                                            },
+                                                            "css": {
+                                                                "type": "JSON_LITERAL",
+                                                                "value": "p { margin: 0; font-size: 16px; line-height: 1.4; font-variant-numeric: tabular-nums;  }"
+                                                            }
+                                                        },
+                                                        "slot": null,
+                                                        "styles": null
+                                                    },
+                                                    {
+                                                        "definition": {
+                                                            "id": "4335ba6dca80378f7ba7a67cd6667bec",
+                                                            "type": "MACROPONENT"
+                                                        },
+                                                        "elementId": "daily_game",
+                                                        "elementLabel": "Daily game",
+                                                        "eventMappings": [],
+                                                        "isHidden": {
+                                                            "type": "JSON_LITERAL",
+                                                            "value": null
+                                                        },
+                                                        "preset": null,
+                                                        "propertyValues": {
+                                                            "tag": {
+                                                                "type": "JSON_LITERAL",
+                                                                "value": "p"
+                                                            },
+                                                            "text": {
+                                                                "type": "STATE_BINDING",
+                                                                "binding": {
+                                                                    "address": [
+                                                                        "daily",
+                                                                        "game"
+                                                                    ]
+                                                                }
+                                                            },
+                                                            "css": {
+                                                                "type": "JSON_LITERAL",
+                                                                "value": "p { margin: 0; font-size: 16px; line-height: 1.4; font-variant-numeric: tabular-nums; font-weight: 700; }"
+                                                            }
+                                                        },
+                                                        "slot": null,
+                                                        "styles": null
+                                                    },
+                                                    {
+                                                        "definition": {
+                                                            "id": "4335ba6dca80378f7ba7a67cd6667bec",
+                                                            "type": "MACROPONENT"
+                                                        },
+                                                        "elementId": "daily_own",
+                                                        "elementLabel": "Daily own",
+                                                        "eventMappings": [],
+                                                        "isHidden": {
+                                                            "type": "JSON_LITERAL",
+                                                            "value": null
+                                                        },
+                                                        "preset": null,
+                                                        "propertyValues": {
+                                                            "tag": {
+                                                                "type": "JSON_LITERAL",
+                                                                "value": "p"
+                                                            },
+                                                            "text": {
+                                                                "type": "STATE_BINDING",
+                                                                "binding": {
+                                                                    "address": [
+                                                                        "daily",
+                                                                        "own"
+                                                                    ]
+                                                                }
+                                                            },
+                                                            "css": {
+                                                                "type": "JSON_LITERAL",
+                                                                "value": "p { margin: 0; font-size: 16px; line-height: 1.4; font-variant-numeric: tabular-nums;  }"
+                                                            }
+                                                        },
+                                                        "slot": null,
+                                                        "styles": null
+                                                    },
+                                                    {
+                                                        "definition": {
+                                                            "id": "4335ba6dca80378f7ba7a67cd6667bec",
+                                                            "type": "MACROPONENT"
+                                                        },
+                                                        "elementId": "daily_new",
+                                                        "elementLabel": "Daily new",
+                                                        "eventMappings": [],
+                                                        "isHidden": {
+                                                            "type": "UNARY",
+                                                            "operation": {
+                                                                "operand": {
+                                                                    "type": "STATE_BINDING",
+                                                                    "binding": {
+                                                                        "address": [
+                                                                            "numbers",
+                                                                            "is_new"
+                                                                        ]
+                                                                    }
+                                                                },
+                                                                "operator": "NOT"
+                                                            }
+                                                        },
+                                                        "preset": null,
+                                                        "propertyValues": {
+                                                            "tag": {
+                                                                "type": "JSON_LITERAL",
+                                                                "value": "p"
+                                                            },
+                                                            "text": {
+                                                                "type": "TRANSLATION_LITERAL",
+                                                                "value": {
+                                                                    "code": null,
+                                                                    "comment": "",
+                                                                    "message": "New here? Play one normal shift first. This one counts only once a day."
+                                                                }
+                                                            },
+                                                            "css": {
+                                                                "type": "JSON_LITERAL",
+                                                                "value": "p { margin: 0; font-size: 14px; line-height: 1.4; font-variant-numeric: tabular-nums;  }"
+                                                            }
+                                                        },
+                                                        "slot": null,
+                                                        "styles": null
+                                                    },
+                                                    {
+                                                        "definition": {
+                                                            "id": "d356d14b6e293a3020a244b63d278d8f",
+                                                            "type": "MACROPONENT"
+                                                        },
+                                                        "elementId": "daily_buttons",
+                                                        "elementLabel": "Daily buttons",
+                                                        "eventMappings": [],
+                                                        "isHidden": {
+                                                            "type": "JSON_LITERAL",
+                                                            "value": null
+                                                        },
+                                                        "preset": null,
+                                                        "propertyValues": {},
+                                                        "slot": null,
+                                                        "styles": null,
+                                                        "overrides": {
+                                                            "composition": [
+                                                                {
+                                                                    "definition": {
+                                                                        "id": "d37ce8abca89d02905fed903c8e34d8e",
+                                                                        "type": "MACROPONENT"
+                                                                    },
+                                                                    "elementId": "play_daily",
+                                                                    "elementLabel": "Play daily",
+                                                                    "eventMappings": [
+                                                                        {
+                                                                            "eventMappingId": "play_daily_clicked",
+                                                                            "isConfiguration": false,
+                                                                            "offRowStorageId": null,
+                                                                            "sourceEventApiName": "sn_button.NOW_BUTTON#CLICKED",
+                                                                            "sourceEventCorrelationId": null,
+                                                                            "sourceEventDefinition": {
+                                                                                "apiName": "sn_button.NOW_BUTTON#CLICKED",
+                                                                                "id": null,
+                                                                                "type": "UXEVENT"
+                                                                            },
+                                                                            "sourceEventSysId": null,
+                                                                            "targets": [
+                                                                                {
+                                                                                    "broker": null,
+                                                                                    "clientScript": {
+                                                                                        "payload": {
+                                                                                            "type": "JSON_LITERAL",
+                                                                                            "value": {}
+                                                                                        },
+                                                                                        "sysId": "187f9af3c3a04051d37760ee39eb590f"
+                                                                                    },
+                                                                                    "conditional": null,
+                                                                                    "declarativeAction": null,
+                                                                                    "event": null,
+                                                                                    "operation": null,
+                                                                                    "targetId": "play_daily_clicked_1",
+                                                                                    "type": "CLIENT_SCRIPT"
+                                                                                }
+                                                                            ]
+                                                                        }
+                                                                    ],
+                                                                    "isHidden": {
+                                                                        "type": "STATE_BINDING",
+                                                                        "binding": {
+                                                                            "address": [
+                                                                                "daily",
+                                                                                "is_open"
+                                                                            ]
+                                                                        }
+                                                                    },
+                                                                    "preset": null,
+                                                                    "propertyValues": {
+                                                                        "label": {
+                                                                            "type": "STATE_BINDING",
+                                                                            "binding": {
+                                                                                "address": [
+                                                                                    "daily",
+                                                                                    "button"
+                                                                                ]
+                                                                            }
+                                                                        },
+                                                                        "variant": {
+                                                                            "type": "JSON_LITERAL",
+                                                                            "value": "primary"
+                                                                        },
+                                                                        "size": {
+                                                                            "type": "JSON_LITERAL",
+                                                                            "value": "lg"
+                                                                        }
+                                                                    },
+                                                                    "slot": null,
+                                                                    "styles": null
+                                                                },
+                                                                {
+                                                                    "definition": {
+                                                                        "id": "d37ce8abca89d02905fed903c8e34d8e",
+                                                                        "type": "MACROPONENT"
+                                                                    },
+                                                                    "elementId": "ask_end_daily",
+                                                                    "elementLabel": "Ask end daily",
+                                                                    "eventMappings": [
+                                                                        {
+                                                                            "eventMappingId": "ask_end_daily_clicked",
+                                                                            "isConfiguration": false,
+                                                                            "offRowStorageId": null,
+                                                                            "sourceEventApiName": "sn_button.NOW_BUTTON#CLICKED",
+                                                                            "sourceEventCorrelationId": null,
+                                                                            "sourceEventDefinition": {
+                                                                                "apiName": "sn_button.NOW_BUTTON#CLICKED",
+                                                                                "id": null,
+                                                                                "type": "UXEVENT"
+                                                                            },
+                                                                            "sourceEventSysId": null,
+                                                                            "targets": [
+                                                                                {
+                                                                                    "broker": null,
+                                                                                    "clientScript": null,
+                                                                                    "conditional": null,
+                                                                                    "declarativeAction": null,
+                                                                                    "event": {
+                                                                                        "apiName": "x_906694_opsfloor.MODAL_SELECTED_RELAY_bf54b8c5164ba01c36cfadfa56fca0ef",
+                                                                                        "sysId": "d3eba989b2aba8635e7826fe06530649",
+                                                                                        "payload": {
+                                                                                            "type": "JSON_LITERAL",
+                                                                                            "value": {
+                                                                                                "bare": false,
+                                                                                                "displayOptions": null,
+                                                                                                "headerLabel": "End your ranked try?",
+                                                                                                "modalId": "[component-id$='end_daily']",
+                                                                                                "preserveState": false,
+                                                                                                "showModal": true,
+                                                                                                "viewportElementId": null,
+                                                                                                "viewportFields": null,
+                                                                                                "viewportParams": null,
+                                                                                                "viewportRoute": null
+                                                                                            }
+                                                                                        }
+                                                                                    },
+                                                                                    "operation": null,
+                                                                                    "targetId": "ask_end_daily_clicked_1",
+                                                                                    "type": "EVENT"
+                                                                                }
+                                                                            ]
+                                                                        }
+                                                                    ],
+                                                                    "isHidden": {
+                                                                        "type": "UNARY",
+                                                                        "operation": {
+                                                                            "operand": {
+                                                                                "type": "STATE_BINDING",
+                                                                                "binding": {
+                                                                                    "address": [
+                                                                                        "daily",
+                                                                                        "is_open"
+                                                                                    ]
+                                                                                }
+                                                                            },
+                                                                            "operator": "NOT"
+                                                                        }
+                                                                    },
+                                                                    "preset": null,
+                                                                    "propertyValues": {
+                                                                        "label": {
+                                                                            "type": "TRANSLATION_LITERAL",
+                                                                            "value": {
+                                                                                "code": null,
+                                                                                "comment": "",
+                                                                                "message": "End my ranked try"
+                                                                            }
+                                                                        },
+                                                                        "variant": {
+                                                                            "type": "JSON_LITERAL",
+                                                                            "value": "secondary"
+                                                                        }
+                                                                    },
+                                                                    "slot": null,
+                                                                    "styles": null
+                                                                }
+                                                            ],
+                                                            "layout": {
+                                                                "default": {
+                                                                    "children": null,
+                                                                    "items": [
+                                                                        {
+                                                                            "element_id": "play_daily",
+                                                                            "styles": {}
+                                                                        },
+                                                                        {
+                                                                            "element_id": "ask_end_daily",
+                                                                            "styles": {}
+                                                                        }
+                                                                    ],
+                                                                    "root": null,
+                                                                    "rules": null,
+                                                                    "styles": {
+                                                                        "flex-direction": "row",
+                                                                        "flex-wrap": "wrap",
+                                                                        "align-items": "center",
+                                                                        "gap": "8px"
+                                                                    },
+                                                                    "type": "flex"
+                                                                },
+                                                                "version": "3.1.0"
+                                                            }
+                                                        }
+                                                    },
+                                                    {
+                                                        "definition": {
+                                                            "id": "4335ba6dca80378f7ba7a67cd6667bec",
+                                                            "type": "MACROPONENT"
+                                                        },
+                                                        "elementId": "daily_streak",
+                                                        "elementLabel": "Daily streak",
+                                                        "eventMappings": [],
+                                                        "isHidden": {
+                                                            "type": "UNARY",
+                                                            "operation": {
+                                                                "operand": {
+                                                                    "type": "STATE_BINDING",
+                                                                    "binding": {
+                                                                        "address": [
+                                                                            "daily",
+                                                                            "streak"
+                                                                        ]
+                                                                    }
+                                                                },
+                                                                "operator": "NOT"
+                                                            }
+                                                        },
+                                                        "preset": null,
+                                                        "propertyValues": {
+                                                            "tag": {
+                                                                "type": "JSON_LITERAL",
+                                                                "value": "p"
+                                                            },
+                                                            "text": {
+                                                                "type": "STATE_BINDING",
+                                                                "binding": {
+                                                                    "address": [
+                                                                        "daily",
+                                                                        "streak"
+                                                                    ]
+                                                                }
+                                                            },
+                                                            "css": {
+                                                                "type": "JSON_LITERAL",
+                                                                "value": "p { margin: 0; font-size: 14px; line-height: 1.4; font-variant-numeric: tabular-nums;  }"
+                                                            }
+                                                        },
+                                                        "slot": null,
+                                                        "styles": null
+                                                    }
+                                                ],
+                                                "layout": {
+                                                    "default": {
+                                                        "children": null,
+                                                        "items": [
+                                                            {
+                                                                "element_id": "daily_eyebrow",
+                                                                "styles": {}
+                                                            },
+                                                            {
+                                                                "element_id": "daily_name",
+                                                                "styles": {}
+                                                            },
+                                                            {
+                                                                "element_id": "daily_line",
+                                                                "styles": {}
+                                                            },
+                                                            {
+                                                                "element_id": "daily_game",
+                                                                "styles": {}
+                                                            },
+                                                            {
+                                                                "element_id": "daily_own",
+                                                                "styles": {}
+                                                            },
+                                                            {
+                                                                "element_id": "daily_new",
+                                                                "styles": {}
+                                                            },
+                                                            {
+                                                                "element_id": "daily_buttons",
+                                                                "styles": {}
+                                                            },
+                                                            {
+                                                                "element_id": "daily_streak",
+                                                                "styles": {}
+                                                            }
+                                                        ],
+                                                        "root": null,
+                                                        "rules": null,
+                                                        "styles": {
+                                                            "flex-direction": "column",
+                                                            "gap": "8px"
+                                                        },
+                                                        "type": "flex"
+                                                    },
+                                                    "version": "3.1.0"
+                                                }
+                                            }
+                                        },
+                                        {
+                                            "definition": {
+                                                "id": "d356d14b6e293a3020a244b63d278d8f",
+                                                "type": "MACROPONENT"
+                                            },
+                                            "elementId": "daily_side",
+                                            "elementLabel": "Daily side",
+                                            "eventMappings": [],
+                                            "isHidden": {
+                                                "type": "JSON_LITERAL",
+                                                "value": null
+                                            },
+                                            "preset": null,
+                                            "propertyValues": {},
+                                            "slot": null,
+                                            "styles": {
+                                                "default": {
+                                                    "flex": "1 1 280px",
+                                                    "min-width": "0"
+                                                }
+                                            },
+                                            "overrides": {
+                                                "composition": [
+                                                    {
+                                                        "definition": {
+                                                            "id": "d356d14b6e293a3020a244b63d278d8f",
+                                                            "type": "MACROPONENT"
+                                                        },
+                                                        "elementId": "daily_boards",
+                                                        "elementLabel": "Daily boards",
+                                                        "eventMappings": [],
+                                                        "isHidden": {
+                                                            "type": "JSON_LITERAL",
+                                                            "value": null
+                                                        },
+                                                        "preset": null,
+                                                        "propertyValues": {},
+                                                        "slot": null,
+                                                        "styles": {
+                                                            "default": {
+                                                                "gap": "16px"
+                                                            }
+                                                        },
+                                                        "overrides": {
+                                                            "composition": [
+                                                                {
+                                                                    "definition": {
+                                                                        "id": "d356d14b6e293a3020a244b63d278d8f",
+                                                                        "type": "MACROPONENT"
+                                                                    },
+                                                                    "elementId": "daily_standard",
+                                                                    "elementLabel": "Daily standard",
+                                                                    "eventMappings": [],
+                                                                    "isHidden": {
+                                                                        "type": "UNARY",
+                                                                        "operation": {
+                                                                            "operand": {
+                                                                                "type": "STATE_BINDING",
+                                                                                "binding": {
+                                                                                    "address": [
+                                                                                        "daily",
+                                                                                        "standard",
+                                                                                        0
+                                                                                    ]
+                                                                                }
+                                                                            },
+                                                                            "operator": "NOT"
+                                                                        }
+                                                                    },
+                                                                    "preset": null,
+                                                                    "propertyValues": {},
+                                                                    "slot": null,
+                                                                    "styles": {
+                                                                        "default": {
+                                                                            "flex": "1 1 200px",
+                                                                            "min-width": "0"
+                                                                        }
+                                                                    },
+                                                                    "overrides": {
+                                                                        "composition": [
+                                                                            {
+                                                                                "definition": {
+                                                                                    "id": "1f6e0643eca7a637e36bd7833549ec9e",
+                                                                                    "type": "MACROPONENT"
+                                                                                },
+                                                                                "elementId": "daily_standard_heading",
+                                                                                "elementLabel": "Daily standard heading",
+                                                                                "eventMappings": [],
+                                                                                "isHidden": {
+                                                                                    "type": "JSON_LITERAL",
+                                                                                    "value": null
+                                                                                },
+                                                                                "preset": null,
+                                                                                "propertyValues": {
+                                                                                    "label": {
+                                                                                        "type": "TRANSLATION_LITERAL",
+                                                                                        "value": {
+                                                                                            "code": null,
+                                                                                            "comment": "",
+                                                                                            "message": "Standard"
+                                                                                        }
+                                                                                    },
+                                                                                    "level": {
+                                                                                        "type": "JSON_LITERAL",
+                                                                                        "value": "3"
+                                                                                    },
+                                                                                    "variant": {
+                                                                                        "type": "JSON_LITERAL",
+                                                                                        "value": "header-tertiary"
+                                                                                    },
+                                                                                    "hasNoMargin": {
+                                                                                        "type": "JSON_LITERAL",
+                                                                                        "value": true
+                                                                                    }
+                                                                                },
+                                                                                "slot": null,
+                                                                                "styles": null
+                                                                            },
+                                                                            {
+                                                                                "definition": {
+                                                                                    "id": "REPEATER",
+                                                                                    "type": "REPEATER"
+                                                                                },
+                                                                                "elementId": "daily_standard_rows",
+                                                                                "elementLabel": "Daily standard rows",
+                                                                                "eventMappings": [],
+                                                                                "isHidden": {
+                                                                                    "type": "JSON_LITERAL",
+                                                                                    "value": null
+                                                                                },
+                                                                                "preset": null,
+                                                                                "propertyValues": {},
+                                                                                "repeatWith": {
+                                                                                    "type": "STATE_BINDING",
+                                                                                    "binding": {
+                                                                                        "address": [
+                                                                                            "daily",
+                                                                                            "standard"
+                                                                                        ]
+                                                                                    }
+                                                                                },
+                                                                                "slot": null,
+                                                                                "styles": null,
+                                                                                "overrides": {
+                                                                                    "composition": [
+                                                                                        {
+                                                                                            "definition": {
+                                                                                                "id": "d356d14b6e293a3020a244b63d278d8f",
+                                                                                                "type": "MACROPONENT"
+                                                                                            },
+                                                                                            "elementId": "daily_standard_row",
+                                                                                            "elementLabel": "Daily standard row",
+                                                                                            "eventMappings": [],
+                                                                                            "isHidden": {
+                                                                                                "type": "JSON_LITERAL",
+                                                                                                "value": null
+                                                                                            },
+                                                                                            "preset": null,
+                                                                                            "propertyValues": {},
+                                                                                            "slot": null,
+                                                                                            "styles": null,
+                                                                                            "overrides": {
+                                                                                                "composition": [
+                                                                                                    {
+                                                                                                        "definition": {
+                                                                                                            "id": "4335ba6dca80378f7ba7a67cd6667bec",
+                                                                                                            "type": "MACROPONENT"
+                                                                                                        },
+                                                                                                        "elementId": "daily_standard_who",
+                                                                                                        "elementLabel": "Daily standard who",
+                                                                                                        "eventMappings": [],
+                                                                                                        "isHidden": {
+                                                                                                            "type": "JSON_LITERAL",
+                                                                                                            "value": null
+                                                                                                        },
+                                                                                                        "preset": null,
+                                                                                                        "propertyValues": {
+                                                                                                            "tag": {
+                                                                                                                "type": "JSON_LITERAL",
+                                                                                                                "value": "p"
+                                                                                                            },
+                                                                                                            "text": {
+                                                                                                                "type": "REPEATER_ITEM_BINDING",
+                                                                                                                "binding": {
+                                                                                                                    "address": [
+                                                                                                                        "who"
+                                                                                                                    ],
+                                                                                                                    "category": "value"
+                                                                                                                }
+                                                                                                            },
+                                                                                                            "css": {
+                                                                                                                "type": "JSON_LITERAL",
+                                                                                                                "value": "p { margin: 0; font-size: 16px; line-height: 1.4; font-variant-numeric: tabular-nums;  }"
+                                                                                                            }
+                                                                                                        },
+                                                                                                        "slot": null,
+                                                                                                        "styles": {
+                                                                                                            "default": {
+                                                                                                                "flex": "1 1 auto",
+                                                                                                                "min-width": "0"
+                                                                                                            }
+                                                                                                        }
+                                                                                                    },
+                                                                                                    {
+                                                                                                        "definition": {
+                                                                                                            "id": "4335ba6dca80378f7ba7a67cd6667bec",
+                                                                                                            "type": "MACROPONENT"
+                                                                                                        },
+                                                                                                        "elementId": "daily_standard_points",
+                                                                                                        "elementLabel": "Daily standard points",
+                                                                                                        "eventMappings": [],
+                                                                                                        "isHidden": {
+                                                                                                            "type": "JSON_LITERAL",
+                                                                                                            "value": null
+                                                                                                        },
+                                                                                                        "preset": null,
+                                                                                                        "propertyValues": {
+                                                                                                            "tag": {
+                                                                                                                "type": "JSON_LITERAL",
+                                                                                                                "value": "p"
+                                                                                                            },
+                                                                                                            "text": {
+                                                                                                                "type": "REPEATER_ITEM_BINDING",
+                                                                                                                "binding": {
+                                                                                                                    "address": [
+                                                                                                                        "points"
+                                                                                                                    ],
+                                                                                                                    "category": "value"
+                                                                                                                }
+                                                                                                            },
+                                                                                                            "css": {
+                                                                                                                "type": "JSON_LITERAL",
+                                                                                                                "value": "p { margin: 0; font-size: 16px; line-height: 1.4; font-variant-numeric: tabular-nums;  }"
+                                                                                                            }
+                                                                                                        },
+                                                                                                        "slot": null,
+                                                                                                        "styles": null
+                                                                                                    }
+                                                                                                ],
+                                                                                                "layout": {
+                                                                                                    "default": {
+                                                                                                        "children": null,
+                                                                                                        "items": [
+                                                                                                            {
+                                                                                                                "element_id": "daily_standard_who",
+                                                                                                                "styles": {}
+                                                                                                            },
+                                                                                                            {
+                                                                                                                "element_id": "daily_standard_points",
+                                                                                                                "styles": {}
+                                                                                                            }
+                                                                                                        ],
+                                                                                                        "root": null,
+                                                                                                        "rules": null,
+                                                                                                        "styles": {
+                                                                                                            "flex-direction": "row",
+                                                                                                            "flex-wrap": "wrap",
+                                                                                                            "align-items": "center",
+                                                                                                            "gap": "8px"
+                                                                                                        },
+                                                                                                        "type": "flex"
+                                                                                                    },
+                                                                                                    "version": "3.1.0"
+                                                                                                }
+                                                                                            }
+                                                                                        }
+                                                                                    ],
+                                                                                    "layout": {
+                                                                                        "default": {
+                                                                                            "children": null,
+                                                                                            "items": [
+                                                                                                {
+                                                                                                    "element_id": "daily_standard_row",
+                                                                                                    "styles": {}
+                                                                                                }
+                                                                                            ],
+                                                                                            "root": null,
+                                                                                            "rules": null,
+                                                                                            "styles": {
+                                                                                                "flex-direction": "column",
+                                                                                                "gap": "4px"
+                                                                                            },
+                                                                                            "type": "flex"
+                                                                                        },
+                                                                                        "version": "3.1.0"
+                                                                                    }
+                                                                                }
+                                                                            }
+                                                                        ],
+                                                                        "layout": {
+                                                                            "default": {
+                                                                                "children": null,
+                                                                                "items": [
+                                                                                    {
+                                                                                        "element_id": "daily_standard_heading",
+                                                                                        "styles": {}
+                                                                                    },
+                                                                                    {
+                                                                                        "element_id": "daily_standard_rows",
+                                                                                        "styles": {}
+                                                                                    }
+                                                                                ],
+                                                                                "root": null,
+                                                                                "rules": null,
+                                                                                "styles": {
+                                                                                    "flex-direction": "column",
+                                                                                    "gap": "4px"
+                                                                                },
+                                                                                "type": "flex"
+                                                                            },
+                                                                            "version": "3.1.0"
+                                                                        }
+                                                                    }
+                                                                },
+                                                                {
+                                                                    "definition": {
+                                                                        "id": "d356d14b6e293a3020a244b63d278d8f",
+                                                                        "type": "MACROPONENT"
+                                                                    },
+                                                                    "elementId": "daily_relaxed",
+                                                                    "elementLabel": "Daily relaxed",
+                                                                    "eventMappings": [],
+                                                                    "isHidden": {
+                                                                        "type": "UNARY",
+                                                                        "operation": {
+                                                                            "operand": {
+                                                                                "type": "STATE_BINDING",
+                                                                                "binding": {
+                                                                                    "address": [
+                                                                                        "daily",
+                                                                                        "relaxed",
+                                                                                        0
+                                                                                    ]
+                                                                                }
+                                                                            },
+                                                                            "operator": "NOT"
+                                                                        }
+                                                                    },
+                                                                    "preset": null,
+                                                                    "propertyValues": {},
+                                                                    "slot": null,
+                                                                    "styles": {
+                                                                        "default": {
+                                                                            "flex": "1 1 200px",
+                                                                            "min-width": "0"
+                                                                        }
+                                                                    },
+                                                                    "overrides": {
+                                                                        "composition": [
+                                                                            {
+                                                                                "definition": {
+                                                                                    "id": "1f6e0643eca7a637e36bd7833549ec9e",
+                                                                                    "type": "MACROPONENT"
+                                                                                },
+                                                                                "elementId": "daily_relaxed_heading",
+                                                                                "elementLabel": "Daily relaxed heading",
+                                                                                "eventMappings": [],
+                                                                                "isHidden": {
+                                                                                    "type": "JSON_LITERAL",
+                                                                                    "value": null
+                                                                                },
+                                                                                "preset": null,
+                                                                                "propertyValues": {
+                                                                                    "label": {
+                                                                                        "type": "TRANSLATION_LITERAL",
+                                                                                        "value": {
+                                                                                            "code": null,
+                                                                                            "comment": "",
+                                                                                            "message": "Relaxed"
+                                                                                        }
+                                                                                    },
+                                                                                    "level": {
+                                                                                        "type": "JSON_LITERAL",
+                                                                                        "value": "3"
+                                                                                    },
+                                                                                    "variant": {
+                                                                                        "type": "JSON_LITERAL",
+                                                                                        "value": "header-tertiary"
+                                                                                    },
+                                                                                    "hasNoMargin": {
+                                                                                        "type": "JSON_LITERAL",
+                                                                                        "value": true
+                                                                                    }
+                                                                                },
+                                                                                "slot": null,
+                                                                                "styles": null
+                                                                            },
+                                                                            {
+                                                                                "definition": {
+                                                                                    "id": "REPEATER",
+                                                                                    "type": "REPEATER"
+                                                                                },
+                                                                                "elementId": "daily_relaxed_rows",
+                                                                                "elementLabel": "Daily relaxed rows",
+                                                                                "eventMappings": [],
+                                                                                "isHidden": {
+                                                                                    "type": "JSON_LITERAL",
+                                                                                    "value": null
+                                                                                },
+                                                                                "preset": null,
+                                                                                "propertyValues": {},
+                                                                                "repeatWith": {
+                                                                                    "type": "STATE_BINDING",
+                                                                                    "binding": {
+                                                                                        "address": [
+                                                                                            "daily",
+                                                                                            "relaxed"
+                                                                                        ]
+                                                                                    }
+                                                                                },
+                                                                                "slot": null,
+                                                                                "styles": null,
+                                                                                "overrides": {
+                                                                                    "composition": [
+                                                                                        {
+                                                                                            "definition": {
+                                                                                                "id": "d356d14b6e293a3020a244b63d278d8f",
+                                                                                                "type": "MACROPONENT"
+                                                                                            },
+                                                                                            "elementId": "daily_relaxed_row",
+                                                                                            "elementLabel": "Daily relaxed row",
+                                                                                            "eventMappings": [],
+                                                                                            "isHidden": {
+                                                                                                "type": "JSON_LITERAL",
+                                                                                                "value": null
+                                                                                            },
+                                                                                            "preset": null,
+                                                                                            "propertyValues": {},
+                                                                                            "slot": null,
+                                                                                            "styles": null,
+                                                                                            "overrides": {
+                                                                                                "composition": [
+                                                                                                    {
+                                                                                                        "definition": {
+                                                                                                            "id": "4335ba6dca80378f7ba7a67cd6667bec",
+                                                                                                            "type": "MACROPONENT"
+                                                                                                        },
+                                                                                                        "elementId": "daily_relaxed_who",
+                                                                                                        "elementLabel": "Daily relaxed who",
+                                                                                                        "eventMappings": [],
+                                                                                                        "isHidden": {
+                                                                                                            "type": "JSON_LITERAL",
+                                                                                                            "value": null
+                                                                                                        },
+                                                                                                        "preset": null,
+                                                                                                        "propertyValues": {
+                                                                                                            "tag": {
+                                                                                                                "type": "JSON_LITERAL",
+                                                                                                                "value": "p"
+                                                                                                            },
+                                                                                                            "text": {
+                                                                                                                "type": "REPEATER_ITEM_BINDING",
+                                                                                                                "binding": {
+                                                                                                                    "address": [
+                                                                                                                        "who"
+                                                                                                                    ],
+                                                                                                                    "category": "value"
+                                                                                                                }
+                                                                                                            },
+                                                                                                            "css": {
+                                                                                                                "type": "JSON_LITERAL",
+                                                                                                                "value": "p { margin: 0; font-size: 16px; line-height: 1.4; font-variant-numeric: tabular-nums;  }"
+                                                                                                            }
+                                                                                                        },
+                                                                                                        "slot": null,
+                                                                                                        "styles": {
+                                                                                                            "default": {
+                                                                                                                "flex": "1 1 auto",
+                                                                                                                "min-width": "0"
+                                                                                                            }
+                                                                                                        }
+                                                                                                    },
+                                                                                                    {
+                                                                                                        "definition": {
+                                                                                                            "id": "4335ba6dca80378f7ba7a67cd6667bec",
+                                                                                                            "type": "MACROPONENT"
+                                                                                                        },
+                                                                                                        "elementId": "daily_relaxed_points",
+                                                                                                        "elementLabel": "Daily relaxed points",
+                                                                                                        "eventMappings": [],
+                                                                                                        "isHidden": {
+                                                                                                            "type": "JSON_LITERAL",
+                                                                                                            "value": null
+                                                                                                        },
+                                                                                                        "preset": null,
+                                                                                                        "propertyValues": {
+                                                                                                            "tag": {
+                                                                                                                "type": "JSON_LITERAL",
+                                                                                                                "value": "p"
+                                                                                                            },
+                                                                                                            "text": {
+                                                                                                                "type": "REPEATER_ITEM_BINDING",
+                                                                                                                "binding": {
+                                                                                                                    "address": [
+                                                                                                                        "points"
+                                                                                                                    ],
+                                                                                                                    "category": "value"
+                                                                                                                }
+                                                                                                            },
+                                                                                                            "css": {
+                                                                                                                "type": "JSON_LITERAL",
+                                                                                                                "value": "p { margin: 0; font-size: 16px; line-height: 1.4; font-variant-numeric: tabular-nums;  }"
+                                                                                                            }
+                                                                                                        },
+                                                                                                        "slot": null,
+                                                                                                        "styles": null
+                                                                                                    }
+                                                                                                ],
+                                                                                                "layout": {
+                                                                                                    "default": {
+                                                                                                        "children": null,
+                                                                                                        "items": [
+                                                                                                            {
+                                                                                                                "element_id": "daily_relaxed_who",
+                                                                                                                "styles": {}
+                                                                                                            },
+                                                                                                            {
+                                                                                                                "element_id": "daily_relaxed_points",
+                                                                                                                "styles": {}
+                                                                                                            }
+                                                                                                        ],
+                                                                                                        "root": null,
+                                                                                                        "rules": null,
+                                                                                                        "styles": {
+                                                                                                            "flex-direction": "row",
+                                                                                                            "flex-wrap": "wrap",
+                                                                                                            "align-items": "center",
+                                                                                                            "gap": "8px"
+                                                                                                        },
+                                                                                                        "type": "flex"
+                                                                                                    },
+                                                                                                    "version": "3.1.0"
+                                                                                                }
+                                                                                            }
+                                                                                        }
+                                                                                    ],
+                                                                                    "layout": {
+                                                                                        "default": {
+                                                                                            "children": null,
+                                                                                            "items": [
+                                                                                                {
+                                                                                                    "element_id": "daily_relaxed_row",
+                                                                                                    "styles": {}
+                                                                                                }
+                                                                                            ],
+                                                                                            "root": null,
+                                                                                            "rules": null,
+                                                                                            "styles": {
+                                                                                                "flex-direction": "column",
+                                                                                                "gap": "4px"
+                                                                                            },
+                                                                                            "type": "flex"
+                                                                                        },
+                                                                                        "version": "3.1.0"
+                                                                                    }
+                                                                                }
+                                                                            }
+                                                                        ],
+                                                                        "layout": {
+                                                                            "default": {
+                                                                                "children": null,
+                                                                                "items": [
+                                                                                    {
+                                                                                        "element_id": "daily_relaxed_heading",
+                                                                                        "styles": {}
+                                                                                    },
+                                                                                    {
+                                                                                        "element_id": "daily_relaxed_rows",
+                                                                                        "styles": {}
+                                                                                    }
+                                                                                ],
+                                                                                "root": null,
+                                                                                "rules": null,
+                                                                                "styles": {
+                                                                                    "flex-direction": "column",
+                                                                                    "gap": "4px"
+                                                                                },
+                                                                                "type": "flex"
+                                                                            },
+                                                                            "version": "3.1.0"
+                                                                        }
+                                                                    }
+                                                                }
+                                                            ],
+                                                            "layout": {
+                                                                "default": {
+                                                                    "children": null,
+                                                                    "items": [
+                                                                        {
+                                                                            "element_id": "daily_standard",
+                                                                            "styles": {}
+                                                                        },
+                                                                        {
+                                                                            "element_id": "daily_relaxed",
+                                                                            "styles": {}
+                                                                        }
+                                                                    ],
+                                                                    "root": null,
+                                                                    "rules": null,
+                                                                    "styles": {
+                                                                        "flex-direction": "row",
+                                                                        "flex-wrap": "wrap",
+                                                                        "align-items": "flex-start",
+                                                                        "gap": "8px"
+                                                                    },
+                                                                    "type": "flex"
+                                                                },
+                                                                "version": "3.1.0"
+                                                            }
+                                                        }
+                                                    },
+                                                    {
+                                                        "definition": {
+                                                            "id": "4335ba6dca80378f7ba7a67cd6667bec",
+                                                            "type": "MACROPONENT"
+                                                        },
+                                                        "elementId": "daily_played",
+                                                        "elementLabel": "Daily played",
+                                                        "eventMappings": [],
+                                                        "isHidden": {
+                                                            "type": "JSON_LITERAL",
+                                                            "value": null
+                                                        },
+                                                        "preset": null,
+                                                        "propertyValues": {
+                                                            "tag": {
+                                                                "type": "JSON_LITERAL",
+                                                                "value": "p"
+                                                            },
+                                                            "text": {
+                                                                "type": "STATE_BINDING",
+                                                                "binding": {
+                                                                    "address": [
+                                                                        "daily",
+                                                                        "played"
+                                                                    ]
+                                                                }
+                                                            },
+                                                            "css": {
+                                                                "type": "JSON_LITERAL",
+                                                                "value": "p { margin: 0; font-size: 14px; line-height: 1.4; font-variant-numeric: tabular-nums;  }"
+                                                            }
+                                                        },
+                                                        "slot": null,
+                                                        "styles": null
+                                                    },
+                                                    {
+                                                        "definition": {
+                                                            "id": "4335ba6dca80378f7ba7a67cd6667bec",
+                                                            "type": "MACROPONENT"
+                                                        },
+                                                        "elementId": "daily_next",
+                                                        "elementLabel": "Daily next",
+                                                        "eventMappings": [],
+                                                        "isHidden": {
+                                                            "type": "JSON_LITERAL",
+                                                            "value": null
+                                                        },
+                                                        "preset": null,
+                                                        "propertyValues": {
+                                                            "tag": {
+                                                                "type": "JSON_LITERAL",
+                                                                "value": "p"
+                                                            },
+                                                            "text": {
+                                                                "type": "STATE_BINDING",
+                                                                "binding": {
+                                                                    "address": [
+                                                                        "daily",
+                                                                        "next"
+                                                                    ]
+                                                                }
+                                                            },
+                                                            "css": {
+                                                                "type": "JSON_LITERAL",
+                                                                "value": "p { margin: 0; font-size: 14px; line-height: 1.4; font-variant-numeric: tabular-nums;  }"
+                                                            }
+                                                        },
+                                                        "slot": null,
+                                                        "styles": null
+                                                    }
+                                                ],
+                                                "layout": {
+                                                    "default": {
+                                                        "children": null,
+                                                        "items": [
+                                                            {
+                                                                "element_id": "daily_boards",
+                                                                "styles": {}
+                                                            },
+                                                            {
+                                                                "element_id": "daily_played",
+                                                                "styles": {}
+                                                            },
+                                                            {
+                                                                "element_id": "daily_next",
+                                                                "styles": {}
+                                                            }
+                                                        ],
+                                                        "root": null,
+                                                        "rules": null,
+                                                        "styles": {
+                                                            "flex-direction": "column",
+                                                            "gap": "12px"
+                                                        },
+                                                        "type": "flex"
+                                                    },
+                                                    "version": "3.1.0"
+                                                }
+                                            }
+                                        }
+                                    ],
+                                    "layout": {
+                                        "default": {
+                                            "children": null,
+                                            "items": [
+                                                {
+                                                    "element_id": "daily_cheer_list",
+                                                    "styles": {}
+                                                },
+                                                {
+                                                    "element_id": "daily_words",
+                                                    "styles": {}
+                                                },
+                                                {
+                                                    "element_id": "daily_side",
+                                                    "styles": {}
+                                                }
+                                            ],
+                                            "root": null,
+                                            "rules": null,
+                                            "styles": {
+                                                "flex-direction": "row",
+                                                "flex-wrap": "wrap",
+                                                "align-items": "flex-start",
+                                                "gap": "8px"
+                                            },
+                                            "type": "flex"
+                                        },
+                                        "version": "3.1.0"
+                                    }
+                                }
+                            }
+                        ],
+                        "layout": {
+                            "default": {
+                                "children": null,
+                                "items": [
+                                    {
+                                        "element_id": "daily_split",
+                                        "styles": {}
+                                    }
+                                ],
+                                "root": null,
+                                "rules": null,
+                                "styles": {
+                                    "flex-direction": "column",
+                                    "gap": "12px"
+                                },
+                                "type": "flex"
+                            },
+                            "version": "3.1.0"
+                        }
+                    }
+                },
+                {
+                    "definition": {
+                        "id": "d356d14b6e293a3020a244b63d278d8f",
+                        "type": "MACROPONENT"
+                    },
                     "elementId": "lobby_modes",
                     "elementLabel": "Lobby modes",
                     "eventMappings": [],
@@ -4369,6 +5896,10 @@ Record({
                             "styles": {}
                         },
                         {
+                            "element_id": "daily_part",
+                            "styles": {}
+                        },
+                        {
                             "element_id": "lobby_modes",
                             "styles": {}
                         },
@@ -5630,6 +7161,92 @@ Record({
     },
     {
         "definition": {
+            "id": "637fc6a75b230010b913cbd59b81c779",
+            "type": "MACROPONENT"
+        },
+        "elementId": "end_daily",
+        "elementLabel": "End daily",
+        "eventMappings": [
+            {
+                "eventMappingId": "end_daily_confirm_clicked",
+                "isConfiguration": false,
+                "offRowStorageId": null,
+                "sourceEventApiName": "sn_canvas_chrome.NOW_CONFIRM_DESTROY_MODAL#CONFIRM_CLICKED",
+                "sourceEventCorrelationId": null,
+                "sourceEventDefinition": {
+                    "apiName": "sn_canvas_chrome.NOW_CONFIRM_DESTROY_MODAL#CONFIRM_CLICKED",
+                    "id": null,
+                    "type": "UXEVENT"
+                },
+                "sourceEventSysId": null,
+                "targets": [
+                    {
+                        "broker": null,
+                        "clientScript": {
+                            "payload": {
+                                "type": "JSON_LITERAL",
+                                "value": {}
+                            },
+                            "sysId": "6bec8045eeda09da9223b2bd7cdfbe52"
+                        },
+                        "conditional": null,
+                        "declarativeAction": null,
+                        "event": null,
+                        "operation": null,
+                        "targetId": "end_daily_confirm_clicked_1",
+                        "type": "CLIENT_SCRIPT"
+                    }
+                ]
+            }
+        ],
+        "isHidden": {
+            "type": "JSON_LITERAL",
+            "value": null
+        },
+        "preset": null,
+        "propertyValues": {
+            "headerLabel": {
+                "type": "TRANSLATION_LITERAL",
+                "value": {
+                    "code": null,
+                    "comment": "",
+                    "message": "End your ranked try?"
+                }
+            },
+            "size": {
+                "type": "JSON_LITERAL",
+                "value": "sm"
+            },
+            "content": {
+                "type": "TRANSLATION_LITERAL",
+                "value": {
+                    "code": null,
+                    "comment": "",
+                    "message": "Your place of today stays empty. The day still counts for your streak, and practice opens."
+                }
+            },
+            "primaryButtonLabel": {
+                "type": "TRANSLATION_LITERAL",
+                "value": {
+                    "code": null,
+                    "comment": "",
+                    "message": "End it"
+                }
+            },
+            "secondaryButtonLabel": {
+                "type": "TRANSLATION_LITERAL",
+                "value": {
+                    "code": null,
+                    "comment": "",
+                    "message": "Keep it"
+                }
+            }
+        },
+        "slot": null,
+        "styles": null
+    },
+    {
+        "definition": {
             "id": "05d8b1515b230010b913cbd59b81c71a",
             "type": "MACROPONENT"
         },
@@ -5945,6 +7562,250 @@ Record({
             }
         ],
         "readEvaluationMode": "EXPLICIT"
+    },
+    {
+        "definition": {
+            "id": "7538e761a56c1f13a067f6a1193368b8",
+            "type": "REST"
+        },
+        "elementId": "daily",
+        "elementLabel": "daily",
+        "inputValues": {},
+        "eventMappings": [
+            {
+                "eventMappingId": "daily_data_fetch_succeeded",
+                "isConfiguration": false,
+                "offRowStorageId": null,
+                "sourceEventApiName": "sn_uxf.DATA_FETCH_SUCCEEDED",
+                "sourceEventCorrelationId": null,
+                "sourceEventDefinition": {
+                    "apiName": "sn_uxf.DATA_FETCH_SUCCEEDED",
+                    "id": null,
+                    "type": "UXEVENT"
+                },
+                "sourceEventSysId": null,
+                "targets": [
+                    {
+                        "broker": null,
+                        "clientScript": {
+                            "payload": {
+                                "type": "JSON_LITERAL",
+                                "value": {}
+                            },
+                            "sysId": "6bec8045eeda09da9223b2bd7cdfbe52"
+                        },
+                        "conditional": null,
+                        "declarativeAction": null,
+                        "event": null,
+                        "operation": null,
+                        "targetId": "daily_data_fetch_succeeded_1",
+                        "type": "CLIENT_SCRIPT"
+                    }
+                ]
+            }
+        ],
+        "readEvaluationMode": "EAGER"
+    },
+    {
+        "definition": {
+            "id": "bba46ec077223010f5025df90f5a9920",
+            "type": "CLIENT_STATE"
+        },
+        "elementId": "daily_watcher",
+        "elementLabel": "daily_watcher",
+        "inputValues": {
+            "table": {
+                "type": "JSON_LITERAL",
+                "value": "x_906694_opsfloor_score"
+            },
+            "filterConditions": {
+                "type": "JSON_LITERAL",
+                "value": "score>=0"
+            },
+            "subscribe": {
+                "type": "JSON_LITERAL",
+                "value": true
+            }
+        },
+        "eventMappings": [
+            {
+                "eventMappingId": "daily_watcher_message_received",
+                "isConfiguration": false,
+                "offRowStorageId": null,
+                "sourceEventApiName": "sn_record_watcher.RECORD_WATCHER#MESSAGE_RECEIVED",
+                "sourceEventCorrelationId": null,
+                "sourceEventDefinition": {
+                    "apiName": "sn_record_watcher.RECORD_WATCHER#MESSAGE_RECEIVED",
+                    "id": null,
+                    "type": "UXEVENT"
+                },
+                "sourceEventSysId": null,
+                "targets": [
+                    {
+                        "broker": null,
+                        "clientScript": null,
+                        "conditional": null,
+                        "declarativeAction": null,
+                        "event": null,
+                        "operation": {
+                            "dataBrokerId": "7538e761a56c1f13a067f6a1193368b8",
+                            "operationName": "REFRESH",
+                            "parentResourceId": "daily",
+                            "payload": {
+                                "type": "JSON_LITERAL",
+                                "value": {}
+                            }
+                        },
+                        "targetId": "daily_watcher_message_received_1",
+                        "type": "DATABROKER_OP"
+                    }
+                ]
+            }
+        ],
+        "readEvaluationMode": "EAGER"
+    },
+    {
+        "definition": {
+            "id": "c28ddaf9793a6947fa47719787e24030",
+            "type": "TRANSFORM"
+        },
+        "elementId": "daily_note",
+        "elementLabel": "daily_note",
+        "inputValues": {
+            "run_id": {
+                "type": "JSON_LITERAL",
+                "value": ""
+            },
+            "note": {
+                "type": "JSON_LITERAL",
+                "value": "left"
+            },
+            "round": {
+                "type": "JSON_LITERAL",
+                "value": 0
+            }
+        },
+        "eventMappings": [
+            {
+                "eventMappingId": "daily_note_data_op_succeeded",
+                "isConfiguration": false,
+                "offRowStorageId": null,
+                "sourceEventApiName": "sn_uxf.DATA_OP_SUCCEEDED",
+                "sourceEventCorrelationId": null,
+                "sourceEventDefinition": {
+                    "apiName": "sn_uxf.DATA_OP_SUCCEEDED",
+                    "id": null,
+                    "type": "UXEVENT"
+                },
+                "sourceEventSysId": null,
+                "targets": [
+                    {
+                        "broker": null,
+                        "clientScript": null,
+                        "conditional": null,
+                        "declarativeAction": null,
+                        "event": null,
+                        "operation": {
+                            "dataBrokerId": "7538e761a56c1f13a067f6a1193368b8",
+                            "operationName": "REFRESH",
+                            "parentResourceId": "daily",
+                            "payload": {
+                                "type": "JSON_LITERAL",
+                                "value": {}
+                            }
+                        },
+                        "targetId": "daily_note_data_op_succeeded_1",
+                        "type": "DATABROKER_OP"
+                    }
+                ]
+            },
+            {
+                "eventMappingId": "daily_note_data_op_failed",
+                "isConfiguration": false,
+                "offRowStorageId": null,
+                "sourceEventApiName": "sn_uxf.DATA_OP_FAILED",
+                "sourceEventCorrelationId": null,
+                "sourceEventDefinition": {
+                    "apiName": "sn_uxf.DATA_OP_FAILED",
+                    "id": null,
+                    "type": "UXEVENT"
+                },
+                "sourceEventSysId": null,
+                "targets": [
+                    {
+                        "broker": null,
+                        "clientScript": null,
+                        "conditional": null,
+                        "declarativeAction": null,
+                        "event": null,
+                        "operation": {
+                            "dataBrokerId": "7538e761a56c1f13a067f6a1193368b8",
+                            "operationName": "REFRESH",
+                            "parentResourceId": "daily",
+                            "payload": {
+                                "type": "JSON_LITERAL",
+                                "value": {}
+                            }
+                        },
+                        "targetId": "daily_note_data_op_failed_1",
+                        "type": "DATABROKER_OP"
+                    }
+                ]
+            }
+        ],
+        "readEvaluationMode": "EXPLICIT"
+    },
+    {
+        "definition": {
+            "id": "83114bc453231010c495ddeeff7b12d9",
+            "type": "COMPOSITE"
+        },
+        "elementId": "motion",
+        "elementLabel": "motion",
+        "inputValues": {
+            "preferences": {
+                "type": "JSON_LITERAL",
+                "value": "glide.polaris.animation_disabled"
+            },
+            "includeRoles": {
+                "type": "JSON_LITERAL",
+                "value": false
+            }
+        },
+        "eventMappings": [
+            {
+                "eventMappingId": "motion_data_fetch_succeeded",
+                "isConfiguration": false,
+                "offRowStorageId": null,
+                "sourceEventApiName": "sn_uxf.DATA_FETCH_SUCCEEDED",
+                "sourceEventCorrelationId": null,
+                "sourceEventDefinition": {
+                    "apiName": "sn_uxf.DATA_FETCH_SUCCEEDED",
+                    "id": null,
+                    "type": "UXEVENT"
+                },
+                "sourceEventSysId": null,
+                "targets": [
+                    {
+                        "broker": null,
+                        "clientScript": {
+                            "payload": {
+                                "type": "JSON_LITERAL",
+                                "value": {}
+                            },
+                            "sysId": "6bec8045eeda09da9223b2bd7cdfbe52"
+                        },
+                        "conditional": null,
+                        "declarativeAction": null,
+                        "event": null,
+                        "operation": null,
+                        "targetId": "motion_data_fetch_succeeded_1",
+                        "type": "CLIENT_SCRIPT"
+                    }
+                ]
+            }
+        ],
+        "readEvaluationMode": "EAGER"
     },
     {
         "definition": {
@@ -6382,6 +8243,18 @@ Record({
         "comment": ""
     },
     {
+        "message": "End it",
+        "comment": ""
+    },
+    {
+        "message": "End my ranked try",
+        "comment": ""
+    },
+    {
+        "message": "End your ranked try?",
+        "comment": ""
+    },
+    {
         "message": "Fix a PROBLEM to quiet the queue for 2 seconds.",
         "comment": ""
     },
@@ -6403,6 +8276,10 @@ Record({
     },
     {
         "message": "It is DNS: many tickets land on DNS, and DNS pays 3 times.",
+        "comment": ""
+    },
+    {
+        "message": "Keep it",
         "comment": ""
     },
     {
@@ -6435,6 +8312,10 @@ Record({
     },
     {
         "message": "Name of the plan",
+        "comment": ""
+    },
+    {
+        "message": "New here? Play one normal shift first. This one counts only once a day.",
         "comment": ""
     },
     {
@@ -6499,6 +8380,10 @@ Record({
     },
     {
         "message": "Settings",
+        "comment": ""
+    },
+    {
+        "message": "Shift of the day",
         "comment": ""
     },
     {
@@ -6579,6 +8464,10 @@ Record({
     },
     {
         "message": "Your latest shifts",
+        "comment": ""
+    },
+    {
+        "message": "Your place of today stays empty. The day still counts for your streak, and practice opens.",
         "comment": ""
     },
     {
@@ -6819,6 +8708,46 @@ Record({
         "name": "plans_again",
         "shape": "",
         "valueType": "boolean"
+    },
+    {
+        "description": null,
+        "fieldType": "json",
+        "initialValue": {
+            "type": "JSON_LITERAL",
+            "value": {
+                "is_known": false,
+                "plan": "",
+                "mode": "runbook",
+                "is_open": false,
+                "name": "",
+                "line": "",
+                "game": "",
+                "own": "",
+                "streak": "",
+                "button": "",
+                "standard": [],
+                "relaxed": [],
+                "played": "",
+                "next": "",
+                "days": []
+            }
+        },
+        "label": "daily",
+        "name": "daily",
+        "shape": "",
+        "valueType": "json"
+    },
+    {
+        "description": null,
+        "fieldType": "json",
+        "initialValue": {
+            "type": "JSON_LITERAL",
+            "value": []
+        },
+        "label": "cheer",
+        "name": "cheer",
+        "shape": "",
+        "valueType": "json"
     }
 ]`,
         style_config: `{}`,
@@ -6847,7 +8776,7 @@ Record({
         if (!active || !api.state.was_away) return;
         const seen = api.state.seen + 1;
         api.setState('seen', () => seen);
-        ['my_numbers', 'plan_cards', 'preferences', 'today_count', 'ready_count'].forEach((key) => { if (api.data[key]) api.data[key].refresh(); });
+        ['daily', 'my_numbers', 'plan_cards', 'preferences', 'today_count', 'ready_count'].forEach((key) => { if (api.data[key]) api.data[key].refresh(); });
         load({ mode, pace, seen: String(seen) }); // the same address would not read again
         return;
     }
@@ -6873,6 +8802,11 @@ Record({
         script: `function handler({ api, event, helpers, imports }) {
     // One press on Play opens the floor and starts the run: \`go\` is the moment of this press, and the floor uses it once.
     // A saved plan opens without a start, because its notice about practice has a button of its own.
+    if (event.elementId === 'play_daily') {
+        const { mode, plan } = api.state.daily;
+        api.emit('NAV_ITEM_SELECTED', { route: 'shift', fields: { mode }, params: { pace: api.state.pace, plan, go: String(Date.now()) } });
+        return;
+    }
     const mode = { play_runbook: 'runbook', play_live_queue: 'live_queue' }[event.elementId];
     const plan = mode ? null : event.context.item.value;
     api.emit('NAV_ITEM_SELECTED', plan
@@ -7206,6 +9140,69 @@ Record({
         script: `function handler({ api, event, helpers, imports }) {
     // The Rules window has closed. The focus goes back to the button that opened it.
     helpers.timing.setTimeout(() => helpers.focus('lobby_rules'), 100);
+}
+`,
+        script_api_version: '2.0.0',
+        target: 'macroponent',
+        type: 'default',
+    },
+})
+
+Record({
+    $id: Now.ID['6bec8045eeda09da9223b2bd7cdfbe52'],
+    table: 'sys_ux_client_script',
+    data: {
+        includes: 'beb4f5fd8e1da096317844db38240533',
+        macroponent: 'bf54b8c5164ba01c36cfadfa56fca0ef',
+        name: 'daily_show',
+        required_translations: `[]`,
+        script: `function handler({ api, event, helpers, imports }) {
+    // The shift of the day in the Lobby, in High scores and on the Wallboard: turns the answer of the server into words.
+    // In the Lobby it also ends an open ranked try, after the question.
+    if (event.elementId === 'end_daily') {
+        api.data.daily_note.execute({ run_id: '', note: 'left', round: 0 });
+        return;
+    }
+    const { num } = imports['x_906694_opsfloor.floor_text']();
+    const answer = api.data.daily.output || {};
+    const day = answer.result || answer;
+    if (!day.plan || !day.mine) return;
+    const MODES = { runbook: 'Runbook', live_queue: 'Live Queue' };
+    const PACES = { standard: 'Standard', relaxed: 'Relaxed' };
+    const { boards, mine, names, next } = day;
+    const count = (n, one, more) => \`\${num(n)} \${n === 1 ? one : more}\`;
+    const points = (n) => count(n, 'point', 'points');
+
+    const own = {
+        none: 'You have one ranked try, at the pace chosen in the Lobby. After it you can practice as often as you like.',
+        open: \`Your ranked try has been open since \${mine.started}, Denver time. Go on in its tab. If that tab is gone, end the try here, and practice opens.\`,
+        ended: 'Your ranked try of today is over. You can practice on this board as often as you like.',
+        saved: \`You have \${points(mine.points)}: place \${mine.place} of \${mine.of}, \${PACES[mine.pace]}. Practice is open.\`,
+    }[mine.state];
+    const others = names.length > 6 ? \`\${names.slice(0, 6).join(', ')} and \${names.length - 6} more\` : names.join(', ');
+    const streak = day.streak > 1 ? \`\${day.streak} shifts of the day in a row. Weekends off do not count against you.\`
+        : day.days_played > 0 ? \`\${count(day.days_played, 'shift of the day', 'shifts of the day')} played.\` : '';
+    // The three best of a pace. An empty pace shows nothing.
+    const rows = (pace) => boards[pace].top.map((one, i) => ({ id: \`\${pace}\${i}\`, who: \`\${one.place}. \${one.player}\`, points: num(one.points) }));
+
+    api.setState('daily', () => ({
+        is_known: true, plan: day.plan, mode: day.mode, is_open: mine.state === 'open', name: day.name, line: day.line,
+        game: \`Today: \${MODES[day.mode]}. Everybody gets the same board.\`, own, streak,
+        button: mine.state === 'none' ? \`Play \${day.name}\` : 'Practice this board',
+        standard: rows('standard'), relaxed: rows('relaxed'),
+        played: names.length ? \`Played today: \${others}.\` : 'Nobody has played it yet. You can be the first.',
+        next: \`Next: \${next.name}, \${MODES[next.mode]}. It opens at midnight, Denver time.\`,
+        days: day.my_days.map((one) => ({ id: one.day, what: \`\${one.day}, \${one.name}\`, how: \`\${MODES[one.mode]}, \${PACES[one.pace]}\`,
+            points: one.points === null ? 'Played, no score' : points(one.points), sys_id: one.score })),
+    }));
+
+    // Only the Lobby has a picture: the calendar with the tick, while the ranked try of today is saved. It plays when it comes into
+    // the page and then stays as the sign "done". A player who wants less motion has none. The words of the card say the same.
+    if (!api.state.cheer) return;
+    const switches = api.data.motion.result; // not there yet: this script runs again when it comes
+    const isCalm = !switches || (switches.preferences || []).some((one) => one && one.name === 'glide.polaris.animation_disabled' && String(one.value) === 'true');
+    const isDone = mine.state === 'saved' && !isCalm;
+    if (isDone !== api.state.cheer.length > 0) api.setState('cheer', () => (isDone ? [{ name: 'daily' }] : []));
 }
 `,
         script_api_version: '2.0.0',
@@ -8628,6 +10625,1533 @@ Record({
                                 }
                             }
                         ]
+                    }
+                },
+                {
+                    "definition": {
+                        "id": "d356d14b6e293a3020a244b63d278d8f",
+                        "type": "MACROPONENT"
+                    },
+                    "elementId": "daily_part",
+                    "elementLabel": "Daily part",
+                    "eventMappings": [],
+                    "isHidden": {
+                        "type": "UNARY",
+                        "operation": {
+                            "operand": {
+                                "type": "STATE_BINDING",
+                                "binding": {
+                                    "address": [
+                                        "daily",
+                                        "is_known"
+                                    ]
+                                }
+                            },
+                            "operator": "NOT"
+                        }
+                    },
+                    "preset": null,
+                    "propertyValues": {},
+                    "slot": null,
+                    "styles": {
+                        "default": {
+                            "border": "1px solid rgb(var(--now-color_text--primary, 0, 0, 0))",
+                            "padding": "16px"
+                        }
+                    },
+                    "overrides": {
+                        "composition": [
+                            {
+                                "definition": {
+                                    "id": "d356d14b6e293a3020a244b63d278d8f",
+                                    "type": "MACROPONENT"
+                                },
+                                "elementId": "daily_split",
+                                "elementLabel": "Daily split",
+                                "eventMappings": [],
+                                "isHidden": {
+                                    "type": "JSON_LITERAL",
+                                    "value": null
+                                },
+                                "preset": null,
+                                "propertyValues": {},
+                                "slot": null,
+                                "styles": {
+                                    "default": {
+                                        "gap": "24px"
+                                    }
+                                },
+                                "overrides": {
+                                    "composition": [
+                                        {
+                                            "definition": {
+                                                "id": "REPEATER",
+                                                "type": "REPEATER"
+                                            },
+                                            "elementId": "daily_cheer_list",
+                                            "elementLabel": "Daily cheer list",
+                                            "eventMappings": [],
+                                            "isHidden": {
+                                                "type": "JSON_LITERAL",
+                                                "value": null
+                                            },
+                                            "preset": null,
+                                            "propertyValues": {},
+                                            "repeatWith": {
+                                                "type": "STATE_BINDING",
+                                                "binding": {
+                                                    "address": [
+                                                        "cheer"
+                                                    ]
+                                                }
+                                            },
+                                            "slot": null,
+                                            "styles": null,
+                                            "overrides": {
+                                                "composition": [
+                                                    {
+                                                        "definition": {
+                                                            "id": "95c91c4fa935c3d03e917ef1b59428f8",
+                                                            "type": "MACROPONENT"
+                                                        },
+                                                        "elementId": "daily_cheer",
+                                                        "elementLabel": "Daily cheer",
+                                                        "eventMappings": [
+                                                            {
+                                                                "eventMappingId": "daily_cheer_fetch_failed",
+                                                                "isConfiguration": false,
+                                                                "offRowStorageId": null,
+                                                                "sourceEventApiName": "sn_animation.NOW_ANIMATION#FETCH_FAILED",
+                                                                "sourceEventCorrelationId": null,
+                                                                "sourceEventDefinition": {
+                                                                    "apiName": "sn_animation.NOW_ANIMATION#FETCH_FAILED",
+                                                                    "id": null,
+                                                                    "type": "UXEVENT"
+                                                                },
+                                                                "sourceEventSysId": null,
+                                                                "targets": [
+                                                                    {
+                                                                        "broker": null,
+                                                                        "clientScript": null,
+                                                                        "conditional": null,
+                                                                        "declarativeAction": null,
+                                                                        "event": {
+                                                                            "apiName": "sn_uxf.MACROPONENT_STATE_UPDATE_REQUESTED",
+                                                                            "sysId": "32408b42ff7a10109046e490703bf176",
+                                                                            "payload": {
+                                                                                "type": "MAP_CONTAINER",
+                                                                                "container": {
+                                                                                    "propName": {
+                                                                                        "type": "JSON_LITERAL",
+                                                                                        "value": "cheer"
+                                                                                    },
+                                                                                    "value": {
+                                                                                        "type": "JSON_LITERAL",
+                                                                                        "value": []
+                                                                                    }
+                                                                                }
+                                                                            }
+                                                                        },
+                                                                        "operation": null,
+                                                                        "targetId": "daily_cheer_fetch_failed_1",
+                                                                        "type": "EVENT"
+                                                                    }
+                                                                ]
+                                                            }
+                                                        ],
+                                                        "isHidden": {
+                                                            "type": "JSON_LITERAL",
+                                                            "value": null
+                                                        },
+                                                        "preset": null,
+                                                        "propertyValues": {
+                                                            "src": {
+                                                                "type": "CLIENT_TRANSFORM",
+                                                                "transform": {
+                                                                    "operator": "CONCAT",
+                                                                    "operands": {
+                                                                        "type": "LIST_CONTAINER",
+                                                                        "container": [
+                                                                            {
+                                                                                "type": "JSON_LITERAL",
+                                                                                "value": "/api/x_906694_opsfloor/game/animations/"
+                                                                            },
+                                                                            {
+                                                                                "type": "REPEATER_ITEM_BINDING",
+                                                                                "binding": {
+                                                                                    "address": [
+                                                                                        "name"
+                                                                                    ],
+                                                                                    "category": "value"
+                                                                                }
+                                                                            },
+                                                                            {
+                                                                                "type": "JSON_LITERAL",
+                                                                                "value": "?v=1"
+                                                                            }
+                                                                        ]
+                                                                    }
+                                                                }
+                                                            },
+                                                            "autoplay": {
+                                                                "type": "JSON_LITERAL",
+                                                                "value": true
+                                                            },
+                                                            "loop": {
+                                                                "type": "JSON_LITERAL",
+                                                                "value": false
+                                                            },
+                                                            "tokenId": {
+                                                                "type": "JSON_LITERAL",
+                                                                "value": ""
+                                                            },
+                                                            "configAria": {
+                                                                "type": "JSON_LITERAL",
+                                                                "value": {
+                                                                    "animation": {
+                                                                        "aria-hidden": "true"
+                                                                    }
+                                                                }
+                                                            }
+                                                        },
+                                                        "slot": null,
+                                                        "styles": {
+                                                            "default": {
+                                                                "width": "96px",
+                                                                "max-width": "100%",
+                                                                "height": "96px"
+                                                            }
+                                                        }
+                                                    }
+                                                ],
+                                                "layout": {
+                                                    "default": {
+                                                        "children": null,
+                                                        "items": [
+                                                            {
+                                                                "element_id": "daily_cheer",
+                                                                "styles": {}
+                                                            }
+                                                        ],
+                                                        "root": null,
+                                                        "rules": null,
+                                                        "styles": {
+                                                            "flex-direction": "column"
+                                                        },
+                                                        "type": "flex"
+                                                    },
+                                                    "version": "3.1.0"
+                                                }
+                                            }
+                                        },
+                                        {
+                                            "definition": {
+                                                "id": "d356d14b6e293a3020a244b63d278d8f",
+                                                "type": "MACROPONENT"
+                                            },
+                                            "elementId": "daily_words",
+                                            "elementLabel": "Daily words",
+                                            "eventMappings": [],
+                                            "isHidden": {
+                                                "type": "JSON_LITERAL",
+                                                "value": null
+                                            },
+                                            "preset": null,
+                                            "propertyValues": {},
+                                            "slot": null,
+                                            "styles": {
+                                                "default": {
+                                                    "flex": "2 1 360px",
+                                                    "min-width": "0"
+                                                }
+                                            },
+                                            "overrides": {
+                                                "composition": [
+                                                    {
+                                                        "definition": {
+                                                            "id": "4335ba6dca80378f7ba7a67cd6667bec",
+                                                            "type": "MACROPONENT"
+                                                        },
+                                                        "elementId": "daily_eyebrow",
+                                                        "elementLabel": "Daily eyebrow",
+                                                        "eventMappings": [],
+                                                        "isHidden": {
+                                                            "type": "JSON_LITERAL",
+                                                            "value": null
+                                                        },
+                                                        "preset": null,
+                                                        "propertyValues": {
+                                                            "tag": {
+                                                                "type": "JSON_LITERAL",
+                                                                "value": "p"
+                                                            },
+                                                            "text": {
+                                                                "type": "TRANSLATION_LITERAL",
+                                                                "value": {
+                                                                    "code": null,
+                                                                    "comment": "",
+                                                                    "message": "Shift of the day"
+                                                                }
+                                                            },
+                                                            "css": {
+                                                                "type": "JSON_LITERAL",
+                                                                "value": "p { margin: 0; font-size: 14px; line-height: 1.4; font-variant-numeric: tabular-nums;  }"
+                                                            }
+                                                        },
+                                                        "slot": null,
+                                                        "styles": null
+                                                    },
+                                                    {
+                                                        "definition": {
+                                                            "id": "1f6e0643eca7a637e36bd7833549ec9e",
+                                                            "type": "MACROPONENT"
+                                                        },
+                                                        "elementId": "daily_name",
+                                                        "elementLabel": "Daily name",
+                                                        "eventMappings": [],
+                                                        "isHidden": {
+                                                            "type": "JSON_LITERAL",
+                                                            "value": null
+                                                        },
+                                                        "preset": null,
+                                                        "propertyValues": {
+                                                            "label": {
+                                                                "type": "STATE_BINDING",
+                                                                "binding": {
+                                                                    "address": [
+                                                                        "daily",
+                                                                        "name"
+                                                                    ]
+                                                                }
+                                                            },
+                                                            "level": {
+                                                                "type": "JSON_LITERAL",
+                                                                "value": "2"
+                                                            },
+                                                            "variant": {
+                                                                "type": "JSON_LITERAL",
+                                                                "value": "header-secondary"
+                                                            },
+                                                            "hasNoMargin": {
+                                                                "type": "JSON_LITERAL",
+                                                                "value": true
+                                                            }
+                                                        },
+                                                        "slot": null,
+                                                        "styles": null
+                                                    },
+                                                    {
+                                                        "definition": {
+                                                            "id": "4335ba6dca80378f7ba7a67cd6667bec",
+                                                            "type": "MACROPONENT"
+                                                        },
+                                                        "elementId": "daily_line",
+                                                        "elementLabel": "Daily line",
+                                                        "eventMappings": [],
+                                                        "isHidden": {
+                                                            "type": "JSON_LITERAL",
+                                                            "value": null
+                                                        },
+                                                        "preset": null,
+                                                        "propertyValues": {
+                                                            "tag": {
+                                                                "type": "JSON_LITERAL",
+                                                                "value": "p"
+                                                            },
+                                                            "text": {
+                                                                "type": "STATE_BINDING",
+                                                                "binding": {
+                                                                    "address": [
+                                                                        "daily",
+                                                                        "line"
+                                                                    ]
+                                                                }
+                                                            },
+                                                            "css": {
+                                                                "type": "JSON_LITERAL",
+                                                                "value": "p { margin: 0; font-size: 16px; line-height: 1.4; font-variant-numeric: tabular-nums;  }"
+                                                            }
+                                                        },
+                                                        "slot": null,
+                                                        "styles": null
+                                                    },
+                                                    {
+                                                        "definition": {
+                                                            "id": "4335ba6dca80378f7ba7a67cd6667bec",
+                                                            "type": "MACROPONENT"
+                                                        },
+                                                        "elementId": "daily_game",
+                                                        "elementLabel": "Daily game",
+                                                        "eventMappings": [],
+                                                        "isHidden": {
+                                                            "type": "JSON_LITERAL",
+                                                            "value": null
+                                                        },
+                                                        "preset": null,
+                                                        "propertyValues": {
+                                                            "tag": {
+                                                                "type": "JSON_LITERAL",
+                                                                "value": "p"
+                                                            },
+                                                            "text": {
+                                                                "type": "STATE_BINDING",
+                                                                "binding": {
+                                                                    "address": [
+                                                                        "daily",
+                                                                        "game"
+                                                                    ]
+                                                                }
+                                                            },
+                                                            "css": {
+                                                                "type": "JSON_LITERAL",
+                                                                "value": "p { margin: 0; font-size: 16px; line-height: 1.4; font-variant-numeric: tabular-nums; font-weight: 700; }"
+                                                            }
+                                                        },
+                                                        "slot": null,
+                                                        "styles": null
+                                                    },
+                                                    {
+                                                        "definition": {
+                                                            "id": "4335ba6dca80378f7ba7a67cd6667bec",
+                                                            "type": "MACROPONENT"
+                                                        },
+                                                        "elementId": "daily_own",
+                                                        "elementLabel": "Daily own",
+                                                        "eventMappings": [],
+                                                        "isHidden": {
+                                                            "type": "JSON_LITERAL",
+                                                            "value": null
+                                                        },
+                                                        "preset": null,
+                                                        "propertyValues": {
+                                                            "tag": {
+                                                                "type": "JSON_LITERAL",
+                                                                "value": "p"
+                                                            },
+                                                            "text": {
+                                                                "type": "STATE_BINDING",
+                                                                "binding": {
+                                                                    "address": [
+                                                                        "daily",
+                                                                        "own"
+                                                                    ]
+                                                                }
+                                                            },
+                                                            "css": {
+                                                                "type": "JSON_LITERAL",
+                                                                "value": "p { margin: 0; font-size: 16px; line-height: 1.4; font-variant-numeric: tabular-nums;  }"
+                                                            }
+                                                        },
+                                                        "slot": null,
+                                                        "styles": null
+                                                    },
+                                                    {
+                                                        "definition": {
+                                                            "id": "4335ba6dca80378f7ba7a67cd6667bec",
+                                                            "type": "MACROPONENT"
+                                                        },
+                                                        "elementId": "daily_new",
+                                                        "elementLabel": "Daily new",
+                                                        "eventMappings": [],
+                                                        "isHidden": {
+                                                            "type": "UNARY",
+                                                            "operation": {
+                                                                "operand": {
+                                                                    "type": "STATE_BINDING",
+                                                                    "binding": {
+                                                                        "address": [
+                                                                            "numbers",
+                                                                            "is_new"
+                                                                        ]
+                                                                    }
+                                                                },
+                                                                "operator": "NOT"
+                                                            }
+                                                        },
+                                                        "preset": null,
+                                                        "propertyValues": {
+                                                            "tag": {
+                                                                "type": "JSON_LITERAL",
+                                                                "value": "p"
+                                                            },
+                                                            "text": {
+                                                                "type": "TRANSLATION_LITERAL",
+                                                                "value": {
+                                                                    "code": null,
+                                                                    "comment": "",
+                                                                    "message": "New here? Play one normal shift first. This one counts only once a day."
+                                                                }
+                                                            },
+                                                            "css": {
+                                                                "type": "JSON_LITERAL",
+                                                                "value": "p { margin: 0; font-size: 14px; line-height: 1.4; font-variant-numeric: tabular-nums;  }"
+                                                            }
+                                                        },
+                                                        "slot": null,
+                                                        "styles": null
+                                                    },
+                                                    {
+                                                        "definition": {
+                                                            "id": "d356d14b6e293a3020a244b63d278d8f",
+                                                            "type": "MACROPONENT"
+                                                        },
+                                                        "elementId": "daily_buttons",
+                                                        "elementLabel": "Daily buttons",
+                                                        "eventMappings": [],
+                                                        "isHidden": {
+                                                            "type": "JSON_LITERAL",
+                                                            "value": null
+                                                        },
+                                                        "preset": null,
+                                                        "propertyValues": {},
+                                                        "slot": null,
+                                                        "styles": null,
+                                                        "overrides": {
+                                                            "composition": [
+                                                                {
+                                                                    "definition": {
+                                                                        "id": "d37ce8abca89d02905fed903c8e34d8e",
+                                                                        "type": "MACROPONENT"
+                                                                    },
+                                                                    "elementId": "play_daily",
+                                                                    "elementLabel": "Play daily",
+                                                                    "eventMappings": [
+                                                                        {
+                                                                            "eventMappingId": "play_daily_clicked",
+                                                                            "isConfiguration": false,
+                                                                            "offRowStorageId": null,
+                                                                            "sourceEventApiName": "sn_button.NOW_BUTTON#CLICKED",
+                                                                            "sourceEventCorrelationId": null,
+                                                                            "sourceEventDefinition": {
+                                                                                "apiName": "sn_button.NOW_BUTTON#CLICKED",
+                                                                                "id": null,
+                                                                                "type": "UXEVENT"
+                                                                            },
+                                                                            "sourceEventSysId": null,
+                                                                            "targets": [
+                                                                                {
+                                                                                    "broker": null,
+                                                                                    "clientScript": {
+                                                                                        "payload": {
+                                                                                            "type": "JSON_LITERAL",
+                                                                                            "value": {}
+                                                                                        },
+                                                                                        "sysId": "f3ebd88dfc7ef4f5a0b65eee42d39fdd"
+                                                                                    },
+                                                                                    "conditional": null,
+                                                                                    "declarativeAction": null,
+                                                                                    "event": null,
+                                                                                    "operation": null,
+                                                                                    "targetId": "play_daily_clicked_1",
+                                                                                    "type": "CLIENT_SCRIPT"
+                                                                                }
+                                                                            ]
+                                                                        }
+                                                                    ],
+                                                                    "isHidden": {
+                                                                        "type": "STATE_BINDING",
+                                                                        "binding": {
+                                                                            "address": [
+                                                                                "daily",
+                                                                                "is_open"
+                                                                            ]
+                                                                        }
+                                                                    },
+                                                                    "preset": null,
+                                                                    "propertyValues": {
+                                                                        "label": {
+                                                                            "type": "STATE_BINDING",
+                                                                            "binding": {
+                                                                                "address": [
+                                                                                    "daily",
+                                                                                    "button"
+                                                                                ]
+                                                                            }
+                                                                        },
+                                                                        "variant": {
+                                                                            "type": "JSON_LITERAL",
+                                                                            "value": "primary"
+                                                                        },
+                                                                        "size": {
+                                                                            "type": "JSON_LITERAL",
+                                                                            "value": "lg"
+                                                                        }
+                                                                    },
+                                                                    "slot": null,
+                                                                    "styles": null
+                                                                },
+                                                                {
+                                                                    "definition": {
+                                                                        "id": "d37ce8abca89d02905fed903c8e34d8e",
+                                                                        "type": "MACROPONENT"
+                                                                    },
+                                                                    "elementId": "ask_end_daily",
+                                                                    "elementLabel": "Ask end daily",
+                                                                    "eventMappings": [
+                                                                        {
+                                                                            "eventMappingId": "ask_end_daily_clicked",
+                                                                            "isConfiguration": false,
+                                                                            "offRowStorageId": null,
+                                                                            "sourceEventApiName": "sn_button.NOW_BUTTON#CLICKED",
+                                                                            "sourceEventCorrelationId": null,
+                                                                            "sourceEventDefinition": {
+                                                                                "apiName": "sn_button.NOW_BUTTON#CLICKED",
+                                                                                "id": null,
+                                                                                "type": "UXEVENT"
+                                                                            },
+                                                                            "sourceEventSysId": null,
+                                                                            "targets": [
+                                                                                {
+                                                                                    "broker": null,
+                                                                                    "clientScript": null,
+                                                                                    "conditional": null,
+                                                                                    "declarativeAction": null,
+                                                                                    "event": {
+                                                                                        "apiName": "x_906694_opsfloor.MODAL_SELECTED_RELAY_46905345b555bc1a3474ac91e4812774",
+                                                                                        "sysId": "ab0e2320df38492c93c4a75b2442c625",
+                                                                                        "payload": {
+                                                                                            "type": "JSON_LITERAL",
+                                                                                            "value": {
+                                                                                                "bare": false,
+                                                                                                "displayOptions": null,
+                                                                                                "headerLabel": "End your ranked try?",
+                                                                                                "modalId": "[component-id$='end_daily']",
+                                                                                                "preserveState": false,
+                                                                                                "showModal": true,
+                                                                                                "viewportElementId": null,
+                                                                                                "viewportFields": null,
+                                                                                                "viewportParams": null,
+                                                                                                "viewportRoute": null
+                                                                                            }
+                                                                                        }
+                                                                                    },
+                                                                                    "operation": null,
+                                                                                    "targetId": "ask_end_daily_clicked_1",
+                                                                                    "type": "EVENT"
+                                                                                }
+                                                                            ]
+                                                                        }
+                                                                    ],
+                                                                    "isHidden": {
+                                                                        "type": "UNARY",
+                                                                        "operation": {
+                                                                            "operand": {
+                                                                                "type": "STATE_BINDING",
+                                                                                "binding": {
+                                                                                    "address": [
+                                                                                        "daily",
+                                                                                        "is_open"
+                                                                                    ]
+                                                                                }
+                                                                            },
+                                                                            "operator": "NOT"
+                                                                        }
+                                                                    },
+                                                                    "preset": null,
+                                                                    "propertyValues": {
+                                                                        "label": {
+                                                                            "type": "TRANSLATION_LITERAL",
+                                                                            "value": {
+                                                                                "code": null,
+                                                                                "comment": "",
+                                                                                "message": "End my ranked try"
+                                                                            }
+                                                                        },
+                                                                        "variant": {
+                                                                            "type": "JSON_LITERAL",
+                                                                            "value": "secondary"
+                                                                        }
+                                                                    },
+                                                                    "slot": null,
+                                                                    "styles": null
+                                                                }
+                                                            ],
+                                                            "layout": {
+                                                                "default": {
+                                                                    "children": null,
+                                                                    "items": [
+                                                                        {
+                                                                            "element_id": "play_daily",
+                                                                            "styles": {}
+                                                                        },
+                                                                        {
+                                                                            "element_id": "ask_end_daily",
+                                                                            "styles": {}
+                                                                        }
+                                                                    ],
+                                                                    "root": null,
+                                                                    "rules": null,
+                                                                    "styles": {
+                                                                        "flex-direction": "row",
+                                                                        "flex-wrap": "wrap",
+                                                                        "align-items": "center",
+                                                                        "gap": "8px"
+                                                                    },
+                                                                    "type": "flex"
+                                                                },
+                                                                "version": "3.1.0"
+                                                            }
+                                                        }
+                                                    },
+                                                    {
+                                                        "definition": {
+                                                            "id": "4335ba6dca80378f7ba7a67cd6667bec",
+                                                            "type": "MACROPONENT"
+                                                        },
+                                                        "elementId": "daily_streak",
+                                                        "elementLabel": "Daily streak",
+                                                        "eventMappings": [],
+                                                        "isHidden": {
+                                                            "type": "UNARY",
+                                                            "operation": {
+                                                                "operand": {
+                                                                    "type": "STATE_BINDING",
+                                                                    "binding": {
+                                                                        "address": [
+                                                                            "daily",
+                                                                            "streak"
+                                                                        ]
+                                                                    }
+                                                                },
+                                                                "operator": "NOT"
+                                                            }
+                                                        },
+                                                        "preset": null,
+                                                        "propertyValues": {
+                                                            "tag": {
+                                                                "type": "JSON_LITERAL",
+                                                                "value": "p"
+                                                            },
+                                                            "text": {
+                                                                "type": "STATE_BINDING",
+                                                                "binding": {
+                                                                    "address": [
+                                                                        "daily",
+                                                                        "streak"
+                                                                    ]
+                                                                }
+                                                            },
+                                                            "css": {
+                                                                "type": "JSON_LITERAL",
+                                                                "value": "p { margin: 0; font-size: 14px; line-height: 1.4; font-variant-numeric: tabular-nums;  }"
+                                                            }
+                                                        },
+                                                        "slot": null,
+                                                        "styles": null
+                                                    }
+                                                ],
+                                                "layout": {
+                                                    "default": {
+                                                        "children": null,
+                                                        "items": [
+                                                            {
+                                                                "element_id": "daily_eyebrow",
+                                                                "styles": {}
+                                                            },
+                                                            {
+                                                                "element_id": "daily_name",
+                                                                "styles": {}
+                                                            },
+                                                            {
+                                                                "element_id": "daily_line",
+                                                                "styles": {}
+                                                            },
+                                                            {
+                                                                "element_id": "daily_game",
+                                                                "styles": {}
+                                                            },
+                                                            {
+                                                                "element_id": "daily_own",
+                                                                "styles": {}
+                                                            },
+                                                            {
+                                                                "element_id": "daily_new",
+                                                                "styles": {}
+                                                            },
+                                                            {
+                                                                "element_id": "daily_buttons",
+                                                                "styles": {}
+                                                            },
+                                                            {
+                                                                "element_id": "daily_streak",
+                                                                "styles": {}
+                                                            }
+                                                        ],
+                                                        "root": null,
+                                                        "rules": null,
+                                                        "styles": {
+                                                            "flex-direction": "column",
+                                                            "gap": "8px"
+                                                        },
+                                                        "type": "flex"
+                                                    },
+                                                    "version": "3.1.0"
+                                                }
+                                            }
+                                        },
+                                        {
+                                            "definition": {
+                                                "id": "d356d14b6e293a3020a244b63d278d8f",
+                                                "type": "MACROPONENT"
+                                            },
+                                            "elementId": "daily_side",
+                                            "elementLabel": "Daily side",
+                                            "eventMappings": [],
+                                            "isHidden": {
+                                                "type": "JSON_LITERAL",
+                                                "value": null
+                                            },
+                                            "preset": null,
+                                            "propertyValues": {},
+                                            "slot": null,
+                                            "styles": {
+                                                "default": {
+                                                    "flex": "1 1 280px",
+                                                    "min-width": "0"
+                                                }
+                                            },
+                                            "overrides": {
+                                                "composition": [
+                                                    {
+                                                        "definition": {
+                                                            "id": "d356d14b6e293a3020a244b63d278d8f",
+                                                            "type": "MACROPONENT"
+                                                        },
+                                                        "elementId": "daily_boards",
+                                                        "elementLabel": "Daily boards",
+                                                        "eventMappings": [],
+                                                        "isHidden": {
+                                                            "type": "JSON_LITERAL",
+                                                            "value": null
+                                                        },
+                                                        "preset": null,
+                                                        "propertyValues": {},
+                                                        "slot": null,
+                                                        "styles": {
+                                                            "default": {
+                                                                "gap": "16px"
+                                                            }
+                                                        },
+                                                        "overrides": {
+                                                            "composition": [
+                                                                {
+                                                                    "definition": {
+                                                                        "id": "d356d14b6e293a3020a244b63d278d8f",
+                                                                        "type": "MACROPONENT"
+                                                                    },
+                                                                    "elementId": "daily_standard",
+                                                                    "elementLabel": "Daily standard",
+                                                                    "eventMappings": [],
+                                                                    "isHidden": {
+                                                                        "type": "UNARY",
+                                                                        "operation": {
+                                                                            "operand": {
+                                                                                "type": "STATE_BINDING",
+                                                                                "binding": {
+                                                                                    "address": [
+                                                                                        "daily",
+                                                                                        "standard",
+                                                                                        0
+                                                                                    ]
+                                                                                }
+                                                                            },
+                                                                            "operator": "NOT"
+                                                                        }
+                                                                    },
+                                                                    "preset": null,
+                                                                    "propertyValues": {},
+                                                                    "slot": null,
+                                                                    "styles": {
+                                                                        "default": {
+                                                                            "flex": "1 1 200px",
+                                                                            "min-width": "0"
+                                                                        }
+                                                                    },
+                                                                    "overrides": {
+                                                                        "composition": [
+                                                                            {
+                                                                                "definition": {
+                                                                                    "id": "1f6e0643eca7a637e36bd7833549ec9e",
+                                                                                    "type": "MACROPONENT"
+                                                                                },
+                                                                                "elementId": "daily_standard_heading",
+                                                                                "elementLabel": "Daily standard heading",
+                                                                                "eventMappings": [],
+                                                                                "isHidden": {
+                                                                                    "type": "JSON_LITERAL",
+                                                                                    "value": null
+                                                                                },
+                                                                                "preset": null,
+                                                                                "propertyValues": {
+                                                                                    "label": {
+                                                                                        "type": "TRANSLATION_LITERAL",
+                                                                                        "value": {
+                                                                                            "code": null,
+                                                                                            "comment": "",
+                                                                                            "message": "Standard"
+                                                                                        }
+                                                                                    },
+                                                                                    "level": {
+                                                                                        "type": "JSON_LITERAL",
+                                                                                        "value": "3"
+                                                                                    },
+                                                                                    "variant": {
+                                                                                        "type": "JSON_LITERAL",
+                                                                                        "value": "header-tertiary"
+                                                                                    },
+                                                                                    "hasNoMargin": {
+                                                                                        "type": "JSON_LITERAL",
+                                                                                        "value": true
+                                                                                    }
+                                                                                },
+                                                                                "slot": null,
+                                                                                "styles": null
+                                                                            },
+                                                                            {
+                                                                                "definition": {
+                                                                                    "id": "REPEATER",
+                                                                                    "type": "REPEATER"
+                                                                                },
+                                                                                "elementId": "daily_standard_rows",
+                                                                                "elementLabel": "Daily standard rows",
+                                                                                "eventMappings": [],
+                                                                                "isHidden": {
+                                                                                    "type": "JSON_LITERAL",
+                                                                                    "value": null
+                                                                                },
+                                                                                "preset": null,
+                                                                                "propertyValues": {},
+                                                                                "repeatWith": {
+                                                                                    "type": "STATE_BINDING",
+                                                                                    "binding": {
+                                                                                        "address": [
+                                                                                            "daily",
+                                                                                            "standard"
+                                                                                        ]
+                                                                                    }
+                                                                                },
+                                                                                "slot": null,
+                                                                                "styles": null,
+                                                                                "overrides": {
+                                                                                    "composition": [
+                                                                                        {
+                                                                                            "definition": {
+                                                                                                "id": "d356d14b6e293a3020a244b63d278d8f",
+                                                                                                "type": "MACROPONENT"
+                                                                                            },
+                                                                                            "elementId": "daily_standard_row",
+                                                                                            "elementLabel": "Daily standard row",
+                                                                                            "eventMappings": [],
+                                                                                            "isHidden": {
+                                                                                                "type": "JSON_LITERAL",
+                                                                                                "value": null
+                                                                                            },
+                                                                                            "preset": null,
+                                                                                            "propertyValues": {},
+                                                                                            "slot": null,
+                                                                                            "styles": null,
+                                                                                            "overrides": {
+                                                                                                "composition": [
+                                                                                                    {
+                                                                                                        "definition": {
+                                                                                                            "id": "4335ba6dca80378f7ba7a67cd6667bec",
+                                                                                                            "type": "MACROPONENT"
+                                                                                                        },
+                                                                                                        "elementId": "daily_standard_who",
+                                                                                                        "elementLabel": "Daily standard who",
+                                                                                                        "eventMappings": [],
+                                                                                                        "isHidden": {
+                                                                                                            "type": "JSON_LITERAL",
+                                                                                                            "value": null
+                                                                                                        },
+                                                                                                        "preset": null,
+                                                                                                        "propertyValues": {
+                                                                                                            "tag": {
+                                                                                                                "type": "JSON_LITERAL",
+                                                                                                                "value": "p"
+                                                                                                            },
+                                                                                                            "text": {
+                                                                                                                "type": "REPEATER_ITEM_BINDING",
+                                                                                                                "binding": {
+                                                                                                                    "address": [
+                                                                                                                        "who"
+                                                                                                                    ],
+                                                                                                                    "category": "value"
+                                                                                                                }
+                                                                                                            },
+                                                                                                            "css": {
+                                                                                                                "type": "JSON_LITERAL",
+                                                                                                                "value": "p { margin: 0; font-size: 16px; line-height: 1.4; font-variant-numeric: tabular-nums;  }"
+                                                                                                            }
+                                                                                                        },
+                                                                                                        "slot": null,
+                                                                                                        "styles": {
+                                                                                                            "default": {
+                                                                                                                "flex": "1 1 auto",
+                                                                                                                "min-width": "0"
+                                                                                                            }
+                                                                                                        }
+                                                                                                    },
+                                                                                                    {
+                                                                                                        "definition": {
+                                                                                                            "id": "4335ba6dca80378f7ba7a67cd6667bec",
+                                                                                                            "type": "MACROPONENT"
+                                                                                                        },
+                                                                                                        "elementId": "daily_standard_points",
+                                                                                                        "elementLabel": "Daily standard points",
+                                                                                                        "eventMappings": [],
+                                                                                                        "isHidden": {
+                                                                                                            "type": "JSON_LITERAL",
+                                                                                                            "value": null
+                                                                                                        },
+                                                                                                        "preset": null,
+                                                                                                        "propertyValues": {
+                                                                                                            "tag": {
+                                                                                                                "type": "JSON_LITERAL",
+                                                                                                                "value": "p"
+                                                                                                            },
+                                                                                                            "text": {
+                                                                                                                "type": "REPEATER_ITEM_BINDING",
+                                                                                                                "binding": {
+                                                                                                                    "address": [
+                                                                                                                        "points"
+                                                                                                                    ],
+                                                                                                                    "category": "value"
+                                                                                                                }
+                                                                                                            },
+                                                                                                            "css": {
+                                                                                                                "type": "JSON_LITERAL",
+                                                                                                                "value": "p { margin: 0; font-size: 16px; line-height: 1.4; font-variant-numeric: tabular-nums;  }"
+                                                                                                            }
+                                                                                                        },
+                                                                                                        "slot": null,
+                                                                                                        "styles": null
+                                                                                                    }
+                                                                                                ],
+                                                                                                "layout": {
+                                                                                                    "default": {
+                                                                                                        "children": null,
+                                                                                                        "items": [
+                                                                                                            {
+                                                                                                                "element_id": "daily_standard_who",
+                                                                                                                "styles": {}
+                                                                                                            },
+                                                                                                            {
+                                                                                                                "element_id": "daily_standard_points",
+                                                                                                                "styles": {}
+                                                                                                            }
+                                                                                                        ],
+                                                                                                        "root": null,
+                                                                                                        "rules": null,
+                                                                                                        "styles": {
+                                                                                                            "flex-direction": "row",
+                                                                                                            "flex-wrap": "wrap",
+                                                                                                            "align-items": "center",
+                                                                                                            "gap": "8px"
+                                                                                                        },
+                                                                                                        "type": "flex"
+                                                                                                    },
+                                                                                                    "version": "3.1.0"
+                                                                                                }
+                                                                                            }
+                                                                                        }
+                                                                                    ],
+                                                                                    "layout": {
+                                                                                        "default": {
+                                                                                            "children": null,
+                                                                                            "items": [
+                                                                                                {
+                                                                                                    "element_id": "daily_standard_row",
+                                                                                                    "styles": {}
+                                                                                                }
+                                                                                            ],
+                                                                                            "root": null,
+                                                                                            "rules": null,
+                                                                                            "styles": {
+                                                                                                "flex-direction": "column",
+                                                                                                "gap": "4px"
+                                                                                            },
+                                                                                            "type": "flex"
+                                                                                        },
+                                                                                        "version": "3.1.0"
+                                                                                    }
+                                                                                }
+                                                                            }
+                                                                        ],
+                                                                        "layout": {
+                                                                            "default": {
+                                                                                "children": null,
+                                                                                "items": [
+                                                                                    {
+                                                                                        "element_id": "daily_standard_heading",
+                                                                                        "styles": {}
+                                                                                    },
+                                                                                    {
+                                                                                        "element_id": "daily_standard_rows",
+                                                                                        "styles": {}
+                                                                                    }
+                                                                                ],
+                                                                                "root": null,
+                                                                                "rules": null,
+                                                                                "styles": {
+                                                                                    "flex-direction": "column",
+                                                                                    "gap": "4px"
+                                                                                },
+                                                                                "type": "flex"
+                                                                            },
+                                                                            "version": "3.1.0"
+                                                                        }
+                                                                    }
+                                                                },
+                                                                {
+                                                                    "definition": {
+                                                                        "id": "d356d14b6e293a3020a244b63d278d8f",
+                                                                        "type": "MACROPONENT"
+                                                                    },
+                                                                    "elementId": "daily_relaxed",
+                                                                    "elementLabel": "Daily relaxed",
+                                                                    "eventMappings": [],
+                                                                    "isHidden": {
+                                                                        "type": "UNARY",
+                                                                        "operation": {
+                                                                            "operand": {
+                                                                                "type": "STATE_BINDING",
+                                                                                "binding": {
+                                                                                    "address": [
+                                                                                        "daily",
+                                                                                        "relaxed",
+                                                                                        0
+                                                                                    ]
+                                                                                }
+                                                                            },
+                                                                            "operator": "NOT"
+                                                                        }
+                                                                    },
+                                                                    "preset": null,
+                                                                    "propertyValues": {},
+                                                                    "slot": null,
+                                                                    "styles": {
+                                                                        "default": {
+                                                                            "flex": "1 1 200px",
+                                                                            "min-width": "0"
+                                                                        }
+                                                                    },
+                                                                    "overrides": {
+                                                                        "composition": [
+                                                                            {
+                                                                                "definition": {
+                                                                                    "id": "1f6e0643eca7a637e36bd7833549ec9e",
+                                                                                    "type": "MACROPONENT"
+                                                                                },
+                                                                                "elementId": "daily_relaxed_heading",
+                                                                                "elementLabel": "Daily relaxed heading",
+                                                                                "eventMappings": [],
+                                                                                "isHidden": {
+                                                                                    "type": "JSON_LITERAL",
+                                                                                    "value": null
+                                                                                },
+                                                                                "preset": null,
+                                                                                "propertyValues": {
+                                                                                    "label": {
+                                                                                        "type": "TRANSLATION_LITERAL",
+                                                                                        "value": {
+                                                                                            "code": null,
+                                                                                            "comment": "",
+                                                                                            "message": "Relaxed"
+                                                                                        }
+                                                                                    },
+                                                                                    "level": {
+                                                                                        "type": "JSON_LITERAL",
+                                                                                        "value": "3"
+                                                                                    },
+                                                                                    "variant": {
+                                                                                        "type": "JSON_LITERAL",
+                                                                                        "value": "header-tertiary"
+                                                                                    },
+                                                                                    "hasNoMargin": {
+                                                                                        "type": "JSON_LITERAL",
+                                                                                        "value": true
+                                                                                    }
+                                                                                },
+                                                                                "slot": null,
+                                                                                "styles": null
+                                                                            },
+                                                                            {
+                                                                                "definition": {
+                                                                                    "id": "REPEATER",
+                                                                                    "type": "REPEATER"
+                                                                                },
+                                                                                "elementId": "daily_relaxed_rows",
+                                                                                "elementLabel": "Daily relaxed rows",
+                                                                                "eventMappings": [],
+                                                                                "isHidden": {
+                                                                                    "type": "JSON_LITERAL",
+                                                                                    "value": null
+                                                                                },
+                                                                                "preset": null,
+                                                                                "propertyValues": {},
+                                                                                "repeatWith": {
+                                                                                    "type": "STATE_BINDING",
+                                                                                    "binding": {
+                                                                                        "address": [
+                                                                                            "daily",
+                                                                                            "relaxed"
+                                                                                        ]
+                                                                                    }
+                                                                                },
+                                                                                "slot": null,
+                                                                                "styles": null,
+                                                                                "overrides": {
+                                                                                    "composition": [
+                                                                                        {
+                                                                                            "definition": {
+                                                                                                "id": "d356d14b6e293a3020a244b63d278d8f",
+                                                                                                "type": "MACROPONENT"
+                                                                                            },
+                                                                                            "elementId": "daily_relaxed_row",
+                                                                                            "elementLabel": "Daily relaxed row",
+                                                                                            "eventMappings": [],
+                                                                                            "isHidden": {
+                                                                                                "type": "JSON_LITERAL",
+                                                                                                "value": null
+                                                                                            },
+                                                                                            "preset": null,
+                                                                                            "propertyValues": {},
+                                                                                            "slot": null,
+                                                                                            "styles": null,
+                                                                                            "overrides": {
+                                                                                                "composition": [
+                                                                                                    {
+                                                                                                        "definition": {
+                                                                                                            "id": "4335ba6dca80378f7ba7a67cd6667bec",
+                                                                                                            "type": "MACROPONENT"
+                                                                                                        },
+                                                                                                        "elementId": "daily_relaxed_who",
+                                                                                                        "elementLabel": "Daily relaxed who",
+                                                                                                        "eventMappings": [],
+                                                                                                        "isHidden": {
+                                                                                                            "type": "JSON_LITERAL",
+                                                                                                            "value": null
+                                                                                                        },
+                                                                                                        "preset": null,
+                                                                                                        "propertyValues": {
+                                                                                                            "tag": {
+                                                                                                                "type": "JSON_LITERAL",
+                                                                                                                "value": "p"
+                                                                                                            },
+                                                                                                            "text": {
+                                                                                                                "type": "REPEATER_ITEM_BINDING",
+                                                                                                                "binding": {
+                                                                                                                    "address": [
+                                                                                                                        "who"
+                                                                                                                    ],
+                                                                                                                    "category": "value"
+                                                                                                                }
+                                                                                                            },
+                                                                                                            "css": {
+                                                                                                                "type": "JSON_LITERAL",
+                                                                                                                "value": "p { margin: 0; font-size: 16px; line-height: 1.4; font-variant-numeric: tabular-nums;  }"
+                                                                                                            }
+                                                                                                        },
+                                                                                                        "slot": null,
+                                                                                                        "styles": {
+                                                                                                            "default": {
+                                                                                                                "flex": "1 1 auto",
+                                                                                                                "min-width": "0"
+                                                                                                            }
+                                                                                                        }
+                                                                                                    },
+                                                                                                    {
+                                                                                                        "definition": {
+                                                                                                            "id": "4335ba6dca80378f7ba7a67cd6667bec",
+                                                                                                            "type": "MACROPONENT"
+                                                                                                        },
+                                                                                                        "elementId": "daily_relaxed_points",
+                                                                                                        "elementLabel": "Daily relaxed points",
+                                                                                                        "eventMappings": [],
+                                                                                                        "isHidden": {
+                                                                                                            "type": "JSON_LITERAL",
+                                                                                                            "value": null
+                                                                                                        },
+                                                                                                        "preset": null,
+                                                                                                        "propertyValues": {
+                                                                                                            "tag": {
+                                                                                                                "type": "JSON_LITERAL",
+                                                                                                                "value": "p"
+                                                                                                            },
+                                                                                                            "text": {
+                                                                                                                "type": "REPEATER_ITEM_BINDING",
+                                                                                                                "binding": {
+                                                                                                                    "address": [
+                                                                                                                        "points"
+                                                                                                                    ],
+                                                                                                                    "category": "value"
+                                                                                                                }
+                                                                                                            },
+                                                                                                            "css": {
+                                                                                                                "type": "JSON_LITERAL",
+                                                                                                                "value": "p { margin: 0; font-size: 16px; line-height: 1.4; font-variant-numeric: tabular-nums;  }"
+                                                                                                            }
+                                                                                                        },
+                                                                                                        "slot": null,
+                                                                                                        "styles": null
+                                                                                                    }
+                                                                                                ],
+                                                                                                "layout": {
+                                                                                                    "default": {
+                                                                                                        "children": null,
+                                                                                                        "items": [
+                                                                                                            {
+                                                                                                                "element_id": "daily_relaxed_who",
+                                                                                                                "styles": {}
+                                                                                                            },
+                                                                                                            {
+                                                                                                                "element_id": "daily_relaxed_points",
+                                                                                                                "styles": {}
+                                                                                                            }
+                                                                                                        ],
+                                                                                                        "root": null,
+                                                                                                        "rules": null,
+                                                                                                        "styles": {
+                                                                                                            "flex-direction": "row",
+                                                                                                            "flex-wrap": "wrap",
+                                                                                                            "align-items": "center",
+                                                                                                            "gap": "8px"
+                                                                                                        },
+                                                                                                        "type": "flex"
+                                                                                                    },
+                                                                                                    "version": "3.1.0"
+                                                                                                }
+                                                                                            }
+                                                                                        }
+                                                                                    ],
+                                                                                    "layout": {
+                                                                                        "default": {
+                                                                                            "children": null,
+                                                                                            "items": [
+                                                                                                {
+                                                                                                    "element_id": "daily_relaxed_row",
+                                                                                                    "styles": {}
+                                                                                                }
+                                                                                            ],
+                                                                                            "root": null,
+                                                                                            "rules": null,
+                                                                                            "styles": {
+                                                                                                "flex-direction": "column",
+                                                                                                "gap": "4px"
+                                                                                            },
+                                                                                            "type": "flex"
+                                                                                        },
+                                                                                        "version": "3.1.0"
+                                                                                    }
+                                                                                }
+                                                                            }
+                                                                        ],
+                                                                        "layout": {
+                                                                            "default": {
+                                                                                "children": null,
+                                                                                "items": [
+                                                                                    {
+                                                                                        "element_id": "daily_relaxed_heading",
+                                                                                        "styles": {}
+                                                                                    },
+                                                                                    {
+                                                                                        "element_id": "daily_relaxed_rows",
+                                                                                        "styles": {}
+                                                                                    }
+                                                                                ],
+                                                                                "root": null,
+                                                                                "rules": null,
+                                                                                "styles": {
+                                                                                    "flex-direction": "column",
+                                                                                    "gap": "4px"
+                                                                                },
+                                                                                "type": "flex"
+                                                                            },
+                                                                            "version": "3.1.0"
+                                                                        }
+                                                                    }
+                                                                }
+                                                            ],
+                                                            "layout": {
+                                                                "default": {
+                                                                    "children": null,
+                                                                    "items": [
+                                                                        {
+                                                                            "element_id": "daily_standard",
+                                                                            "styles": {}
+                                                                        },
+                                                                        {
+                                                                            "element_id": "daily_relaxed",
+                                                                            "styles": {}
+                                                                        }
+                                                                    ],
+                                                                    "root": null,
+                                                                    "rules": null,
+                                                                    "styles": {
+                                                                        "flex-direction": "row",
+                                                                        "flex-wrap": "wrap",
+                                                                        "align-items": "flex-start",
+                                                                        "gap": "8px"
+                                                                    },
+                                                                    "type": "flex"
+                                                                },
+                                                                "version": "3.1.0"
+                                                            }
+                                                        }
+                                                    },
+                                                    {
+                                                        "definition": {
+                                                            "id": "4335ba6dca80378f7ba7a67cd6667bec",
+                                                            "type": "MACROPONENT"
+                                                        },
+                                                        "elementId": "daily_played",
+                                                        "elementLabel": "Daily played",
+                                                        "eventMappings": [],
+                                                        "isHidden": {
+                                                            "type": "JSON_LITERAL",
+                                                            "value": null
+                                                        },
+                                                        "preset": null,
+                                                        "propertyValues": {
+                                                            "tag": {
+                                                                "type": "JSON_LITERAL",
+                                                                "value": "p"
+                                                            },
+                                                            "text": {
+                                                                "type": "STATE_BINDING",
+                                                                "binding": {
+                                                                    "address": [
+                                                                        "daily",
+                                                                        "played"
+                                                                    ]
+                                                                }
+                                                            },
+                                                            "css": {
+                                                                "type": "JSON_LITERAL",
+                                                                "value": "p { margin: 0; font-size: 14px; line-height: 1.4; font-variant-numeric: tabular-nums;  }"
+                                                            }
+                                                        },
+                                                        "slot": null,
+                                                        "styles": null
+                                                    },
+                                                    {
+                                                        "definition": {
+                                                            "id": "4335ba6dca80378f7ba7a67cd6667bec",
+                                                            "type": "MACROPONENT"
+                                                        },
+                                                        "elementId": "daily_next",
+                                                        "elementLabel": "Daily next",
+                                                        "eventMappings": [],
+                                                        "isHidden": {
+                                                            "type": "JSON_LITERAL",
+                                                            "value": null
+                                                        },
+                                                        "preset": null,
+                                                        "propertyValues": {
+                                                            "tag": {
+                                                                "type": "JSON_LITERAL",
+                                                                "value": "p"
+                                                            },
+                                                            "text": {
+                                                                "type": "STATE_BINDING",
+                                                                "binding": {
+                                                                    "address": [
+                                                                        "daily",
+                                                                        "next"
+                                                                    ]
+                                                                }
+                                                            },
+                                                            "css": {
+                                                                "type": "JSON_LITERAL",
+                                                                "value": "p { margin: 0; font-size: 14px; line-height: 1.4; font-variant-numeric: tabular-nums;  }"
+                                                            }
+                                                        },
+                                                        "slot": null,
+                                                        "styles": null
+                                                    }
+                                                ],
+                                                "layout": {
+                                                    "default": {
+                                                        "children": null,
+                                                        "items": [
+                                                            {
+                                                                "element_id": "daily_boards",
+                                                                "styles": {}
+                                                            },
+                                                            {
+                                                                "element_id": "daily_played",
+                                                                "styles": {}
+                                                            },
+                                                            {
+                                                                "element_id": "daily_next",
+                                                                "styles": {}
+                                                            }
+                                                        ],
+                                                        "root": null,
+                                                        "rules": null,
+                                                        "styles": {
+                                                            "flex-direction": "column",
+                                                            "gap": "12px"
+                                                        },
+                                                        "type": "flex"
+                                                    },
+                                                    "version": "3.1.0"
+                                                }
+                                            }
+                                        }
+                                    ],
+                                    "layout": {
+                                        "default": {
+                                            "children": null,
+                                            "items": [
+                                                {
+                                                    "element_id": "daily_cheer_list",
+                                                    "styles": {}
+                                                },
+                                                {
+                                                    "element_id": "daily_words",
+                                                    "styles": {}
+                                                },
+                                                {
+                                                    "element_id": "daily_side",
+                                                    "styles": {}
+                                                }
+                                            ],
+                                            "root": null,
+                                            "rules": null,
+                                            "styles": {
+                                                "flex-direction": "row",
+                                                "flex-wrap": "wrap",
+                                                "align-items": "flex-start",
+                                                "gap": "8px"
+                                            },
+                                            "type": "flex"
+                                        },
+                                        "version": "3.1.0"
+                                    }
+                                }
+                            }
+                        ],
+                        "layout": {
+                            "default": {
+                                "children": null,
+                                "items": [
+                                    {
+                                        "element_id": "daily_split",
+                                        "styles": {}
+                                    }
+                                ],
+                                "root": null,
+                                "rules": null,
+                                "styles": {
+                                    "flex-direction": "column",
+                                    "gap": "12px"
+                                },
+                                "type": "flex"
+                            },
+                            "version": "3.1.0"
+                        }
                     }
                 },
                 {
@@ -12286,6 +15810,10 @@ Record({
                             "styles": {}
                         },
                         {
+                            "element_id": "daily_part",
+                            "styles": {}
+                        },
+                        {
                             "element_id": "lobby_modes",
                             "styles": {}
                         },
@@ -13547,6 +17075,92 @@ Record({
     },
     {
         "definition": {
+            "id": "637fc6a75b230010b913cbd59b81c779",
+            "type": "MACROPONENT"
+        },
+        "elementId": "end_daily",
+        "elementLabel": "End daily",
+        "eventMappings": [
+            {
+                "eventMappingId": "end_daily_confirm_clicked",
+                "isConfiguration": false,
+                "offRowStorageId": null,
+                "sourceEventApiName": "sn_canvas_chrome.NOW_CONFIRM_DESTROY_MODAL#CONFIRM_CLICKED",
+                "sourceEventCorrelationId": null,
+                "sourceEventDefinition": {
+                    "apiName": "sn_canvas_chrome.NOW_CONFIRM_DESTROY_MODAL#CONFIRM_CLICKED",
+                    "id": null,
+                    "type": "UXEVENT"
+                },
+                "sourceEventSysId": null,
+                "targets": [
+                    {
+                        "broker": null,
+                        "clientScript": {
+                            "payload": {
+                                "type": "JSON_LITERAL",
+                                "value": {}
+                            },
+                            "sysId": "17ff6414527d2cf3b5bc8614db526d70"
+                        },
+                        "conditional": null,
+                        "declarativeAction": null,
+                        "event": null,
+                        "operation": null,
+                        "targetId": "end_daily_confirm_clicked_1",
+                        "type": "CLIENT_SCRIPT"
+                    }
+                ]
+            }
+        ],
+        "isHidden": {
+            "type": "JSON_LITERAL",
+            "value": null
+        },
+        "preset": null,
+        "propertyValues": {
+            "headerLabel": {
+                "type": "TRANSLATION_LITERAL",
+                "value": {
+                    "code": null,
+                    "comment": "",
+                    "message": "End your ranked try?"
+                }
+            },
+            "size": {
+                "type": "JSON_LITERAL",
+                "value": "sm"
+            },
+            "content": {
+                "type": "TRANSLATION_LITERAL",
+                "value": {
+                    "code": null,
+                    "comment": "",
+                    "message": "Your place of today stays empty. The day still counts for your streak, and practice opens."
+                }
+            },
+            "primaryButtonLabel": {
+                "type": "TRANSLATION_LITERAL",
+                "value": {
+                    "code": null,
+                    "comment": "",
+                    "message": "End it"
+                }
+            },
+            "secondaryButtonLabel": {
+                "type": "TRANSLATION_LITERAL",
+                "value": {
+                    "code": null,
+                    "comment": "",
+                    "message": "Keep it"
+                }
+            }
+        },
+        "slot": null,
+        "styles": null
+    },
+    {
+        "definition": {
             "id": "05d8b1515b230010b913cbd59b81c71a",
             "type": "MACROPONENT"
         },
@@ -13862,6 +17476,250 @@ Record({
             }
         ],
         "readEvaluationMode": "EXPLICIT"
+    },
+    {
+        "definition": {
+            "id": "7538e761a56c1f13a067f6a1193368b8",
+            "type": "REST"
+        },
+        "elementId": "daily",
+        "elementLabel": "daily",
+        "inputValues": {},
+        "eventMappings": [
+            {
+                "eventMappingId": "daily_data_fetch_succeeded",
+                "isConfiguration": false,
+                "offRowStorageId": null,
+                "sourceEventApiName": "sn_uxf.DATA_FETCH_SUCCEEDED",
+                "sourceEventCorrelationId": null,
+                "sourceEventDefinition": {
+                    "apiName": "sn_uxf.DATA_FETCH_SUCCEEDED",
+                    "id": null,
+                    "type": "UXEVENT"
+                },
+                "sourceEventSysId": null,
+                "targets": [
+                    {
+                        "broker": null,
+                        "clientScript": {
+                            "payload": {
+                                "type": "JSON_LITERAL",
+                                "value": {}
+                            },
+                            "sysId": "17ff6414527d2cf3b5bc8614db526d70"
+                        },
+                        "conditional": null,
+                        "declarativeAction": null,
+                        "event": null,
+                        "operation": null,
+                        "targetId": "daily_data_fetch_succeeded_1",
+                        "type": "CLIENT_SCRIPT"
+                    }
+                ]
+            }
+        ],
+        "readEvaluationMode": "EAGER"
+    },
+    {
+        "definition": {
+            "id": "bba46ec077223010f5025df90f5a9920",
+            "type": "CLIENT_STATE"
+        },
+        "elementId": "daily_watcher",
+        "elementLabel": "daily_watcher",
+        "inputValues": {
+            "table": {
+                "type": "JSON_LITERAL",
+                "value": "x_906694_opsfloor_score"
+            },
+            "filterConditions": {
+                "type": "JSON_LITERAL",
+                "value": "score>=0"
+            },
+            "subscribe": {
+                "type": "JSON_LITERAL",
+                "value": true
+            }
+        },
+        "eventMappings": [
+            {
+                "eventMappingId": "daily_watcher_message_received",
+                "isConfiguration": false,
+                "offRowStorageId": null,
+                "sourceEventApiName": "sn_record_watcher.RECORD_WATCHER#MESSAGE_RECEIVED",
+                "sourceEventCorrelationId": null,
+                "sourceEventDefinition": {
+                    "apiName": "sn_record_watcher.RECORD_WATCHER#MESSAGE_RECEIVED",
+                    "id": null,
+                    "type": "UXEVENT"
+                },
+                "sourceEventSysId": null,
+                "targets": [
+                    {
+                        "broker": null,
+                        "clientScript": null,
+                        "conditional": null,
+                        "declarativeAction": null,
+                        "event": null,
+                        "operation": {
+                            "dataBrokerId": "7538e761a56c1f13a067f6a1193368b8",
+                            "operationName": "REFRESH",
+                            "parentResourceId": "daily",
+                            "payload": {
+                                "type": "JSON_LITERAL",
+                                "value": {}
+                            }
+                        },
+                        "targetId": "daily_watcher_message_received_1",
+                        "type": "DATABROKER_OP"
+                    }
+                ]
+            }
+        ],
+        "readEvaluationMode": "EAGER"
+    },
+    {
+        "definition": {
+            "id": "c28ddaf9793a6947fa47719787e24030",
+            "type": "TRANSFORM"
+        },
+        "elementId": "daily_note",
+        "elementLabel": "daily_note",
+        "inputValues": {
+            "run_id": {
+                "type": "JSON_LITERAL",
+                "value": ""
+            },
+            "note": {
+                "type": "JSON_LITERAL",
+                "value": "left"
+            },
+            "round": {
+                "type": "JSON_LITERAL",
+                "value": 0
+            }
+        },
+        "eventMappings": [
+            {
+                "eventMappingId": "daily_note_data_op_succeeded",
+                "isConfiguration": false,
+                "offRowStorageId": null,
+                "sourceEventApiName": "sn_uxf.DATA_OP_SUCCEEDED",
+                "sourceEventCorrelationId": null,
+                "sourceEventDefinition": {
+                    "apiName": "sn_uxf.DATA_OP_SUCCEEDED",
+                    "id": null,
+                    "type": "UXEVENT"
+                },
+                "sourceEventSysId": null,
+                "targets": [
+                    {
+                        "broker": null,
+                        "clientScript": null,
+                        "conditional": null,
+                        "declarativeAction": null,
+                        "event": null,
+                        "operation": {
+                            "dataBrokerId": "7538e761a56c1f13a067f6a1193368b8",
+                            "operationName": "REFRESH",
+                            "parentResourceId": "daily",
+                            "payload": {
+                                "type": "JSON_LITERAL",
+                                "value": {}
+                            }
+                        },
+                        "targetId": "daily_note_data_op_succeeded_1",
+                        "type": "DATABROKER_OP"
+                    }
+                ]
+            },
+            {
+                "eventMappingId": "daily_note_data_op_failed",
+                "isConfiguration": false,
+                "offRowStorageId": null,
+                "sourceEventApiName": "sn_uxf.DATA_OP_FAILED",
+                "sourceEventCorrelationId": null,
+                "sourceEventDefinition": {
+                    "apiName": "sn_uxf.DATA_OP_FAILED",
+                    "id": null,
+                    "type": "UXEVENT"
+                },
+                "sourceEventSysId": null,
+                "targets": [
+                    {
+                        "broker": null,
+                        "clientScript": null,
+                        "conditional": null,
+                        "declarativeAction": null,
+                        "event": null,
+                        "operation": {
+                            "dataBrokerId": "7538e761a56c1f13a067f6a1193368b8",
+                            "operationName": "REFRESH",
+                            "parentResourceId": "daily",
+                            "payload": {
+                                "type": "JSON_LITERAL",
+                                "value": {}
+                            }
+                        },
+                        "targetId": "daily_note_data_op_failed_1",
+                        "type": "DATABROKER_OP"
+                    }
+                ]
+            }
+        ],
+        "readEvaluationMode": "EXPLICIT"
+    },
+    {
+        "definition": {
+            "id": "83114bc453231010c495ddeeff7b12d9",
+            "type": "COMPOSITE"
+        },
+        "elementId": "motion",
+        "elementLabel": "motion",
+        "inputValues": {
+            "preferences": {
+                "type": "JSON_LITERAL",
+                "value": "glide.polaris.animation_disabled"
+            },
+            "includeRoles": {
+                "type": "JSON_LITERAL",
+                "value": false
+            }
+        },
+        "eventMappings": [
+            {
+                "eventMappingId": "motion_data_fetch_succeeded",
+                "isConfiguration": false,
+                "offRowStorageId": null,
+                "sourceEventApiName": "sn_uxf.DATA_FETCH_SUCCEEDED",
+                "sourceEventCorrelationId": null,
+                "sourceEventDefinition": {
+                    "apiName": "sn_uxf.DATA_FETCH_SUCCEEDED",
+                    "id": null,
+                    "type": "UXEVENT"
+                },
+                "sourceEventSysId": null,
+                "targets": [
+                    {
+                        "broker": null,
+                        "clientScript": {
+                            "payload": {
+                                "type": "JSON_LITERAL",
+                                "value": {}
+                            },
+                            "sysId": "17ff6414527d2cf3b5bc8614db526d70"
+                        },
+                        "conditional": null,
+                        "declarativeAction": null,
+                        "event": null,
+                        "operation": null,
+                        "targetId": "motion_data_fetch_succeeded_1",
+                        "type": "CLIENT_SCRIPT"
+                    }
+                ]
+            }
+        ],
+        "readEvaluationMode": "EAGER"
     },
     {
         "definition": {
@@ -14355,6 +18213,18 @@ Record({
         "comment": ""
     },
     {
+        "message": "End it",
+        "comment": ""
+    },
+    {
+        "message": "End my ranked try",
+        "comment": ""
+    },
+    {
+        "message": "End your ranked try?",
+        "comment": ""
+    },
+    {
         "message": "Fix a PROBLEM to quiet the queue for 2 seconds.",
         "comment": ""
     },
@@ -14376,6 +18246,10 @@ Record({
     },
     {
         "message": "It is DNS: many tickets land on DNS, and DNS pays 3 times.",
+        "comment": ""
+    },
+    {
+        "message": "Keep it",
         "comment": ""
     },
     {
@@ -14408,6 +18282,10 @@ Record({
     },
     {
         "message": "Name of the plan",
+        "comment": ""
+    },
+    {
+        "message": "New here? Play one normal shift first. This one counts only once a day.",
         "comment": ""
     },
     {
@@ -14480,6 +18358,10 @@ Record({
     },
     {
         "message": "Settings",
+        "comment": ""
+    },
+    {
+        "message": "Shift of the day",
         "comment": ""
     },
     {
@@ -14568,6 +18450,10 @@ Record({
     },
     {
         "message": "Your latest shifts",
+        "comment": ""
+    },
+    {
+        "message": "Your place of today stays empty. The day still counts for your streak, and practice opens.",
         "comment": ""
     },
     {
@@ -14808,6 +18694,46 @@ Record({
         "name": "plans_again",
         "shape": "",
         "valueType": "boolean"
+    },
+    {
+        "description": null,
+        "fieldType": "json",
+        "initialValue": {
+            "type": "JSON_LITERAL",
+            "value": {
+                "is_known": false,
+                "plan": "",
+                "mode": "runbook",
+                "is_open": false,
+                "name": "",
+                "line": "",
+                "game": "",
+                "own": "",
+                "streak": "",
+                "button": "",
+                "standard": [],
+                "relaxed": [],
+                "played": "",
+                "next": "",
+                "days": []
+            }
+        },
+        "label": "daily",
+        "name": "daily",
+        "shape": "",
+        "valueType": "json"
+    },
+    {
+        "description": null,
+        "fieldType": "json",
+        "initialValue": {
+            "type": "JSON_LITERAL",
+            "value": []
+        },
+        "label": "cheer",
+        "name": "cheer",
+        "shape": "",
+        "valueType": "json"
     }
 ]`,
         style_config: `{}`,
@@ -14836,7 +18762,7 @@ Record({
         if (!active || !api.state.was_away) return;
         const seen = api.state.seen + 1;
         api.setState('seen', () => seen);
-        ['my_numbers', 'plan_cards', 'preferences', 'today_count', 'ready_count'].forEach((key) => { if (api.data[key]) api.data[key].refresh(); });
+        ['daily', 'my_numbers', 'plan_cards', 'preferences', 'today_count', 'ready_count'].forEach((key) => { if (api.data[key]) api.data[key].refresh(); });
         load({ mode, pace, seen: String(seen) }); // the same address would not read again
         return;
     }
@@ -14862,6 +18788,11 @@ Record({
         script: `function handler({ api, event, helpers, imports }) {
     // One press on Play opens the floor and starts the run: \`go\` is the moment of this press, and the floor uses it once.
     // A saved plan opens without a start, because its notice about practice has a button of its own.
+    if (event.elementId === 'play_daily') {
+        const { mode, plan } = api.state.daily;
+        api.emit('NAV_ITEM_SELECTED', { route: 'shift', fields: { mode }, params: { pace: api.state.pace, plan, go: String(Date.now()) } });
+        return;
+    }
     const mode = { play_runbook: 'runbook', play_live_queue: 'live_queue' }[event.elementId];
     const plan = mode ? null : event.context.item.value;
     api.emit('NAV_ITEM_SELECTED', plan
@@ -15195,6 +19126,69 @@ Record({
         script: `function handler({ api, event, helpers, imports }) {
     // The Rules window has closed. The focus goes back to the button that opened it.
     helpers.timing.setTimeout(() => helpers.focus('lobby_rules'), 100);
+}
+`,
+        script_api_version: '2.0.0',
+        target: 'macroponent',
+        type: 'default',
+    },
+})
+
+Record({
+    $id: Now.ID['17ff6414527d2cf3b5bc8614db526d70'],
+    table: 'sys_ux_client_script',
+    data: {
+        includes: 'beb4f5fd8e1da096317844db38240533',
+        macroponent: '46905345b555bc1a3474ac91e4812774',
+        name: 'daily_show',
+        required_translations: `[]`,
+        script: `function handler({ api, event, helpers, imports }) {
+    // The shift of the day in the Lobby, in High scores and on the Wallboard: turns the answer of the server into words.
+    // In the Lobby it also ends an open ranked try, after the question.
+    if (event.elementId === 'end_daily') {
+        api.data.daily_note.execute({ run_id: '', note: 'left', round: 0 });
+        return;
+    }
+    const { num } = imports['x_906694_opsfloor.floor_text']();
+    const answer = api.data.daily.output || {};
+    const day = answer.result || answer;
+    if (!day.plan || !day.mine) return;
+    const MODES = { runbook: 'Runbook', live_queue: 'Live Queue' };
+    const PACES = { standard: 'Standard', relaxed: 'Relaxed' };
+    const { boards, mine, names, next } = day;
+    const count = (n, one, more) => \`\${num(n)} \${n === 1 ? one : more}\`;
+    const points = (n) => count(n, 'point', 'points');
+
+    const own = {
+        none: 'You have one ranked try, at the pace chosen in the Lobby. After it you can practice as often as you like.',
+        open: \`Your ranked try has been open since \${mine.started}, Denver time. Go on in its tab. If that tab is gone, end the try here, and practice opens.\`,
+        ended: 'Your ranked try of today is over. You can practice on this board as often as you like.',
+        saved: \`You have \${points(mine.points)}: place \${mine.place} of \${mine.of}, \${PACES[mine.pace]}. Practice is open.\`,
+    }[mine.state];
+    const others = names.length > 6 ? \`\${names.slice(0, 6).join(', ')} and \${names.length - 6} more\` : names.join(', ');
+    const streak = day.streak > 1 ? \`\${day.streak} shifts of the day in a row. Weekends off do not count against you.\`
+        : day.days_played > 0 ? \`\${count(day.days_played, 'shift of the day', 'shifts of the day')} played.\` : '';
+    // The three best of a pace. An empty pace shows nothing.
+    const rows = (pace) => boards[pace].top.map((one, i) => ({ id: \`\${pace}\${i}\`, who: \`\${one.place}. \${one.player}\`, points: num(one.points) }));
+
+    api.setState('daily', () => ({
+        is_known: true, plan: day.plan, mode: day.mode, is_open: mine.state === 'open', name: day.name, line: day.line,
+        game: \`Today: \${MODES[day.mode]}. Everybody gets the same board.\`, own, streak,
+        button: mine.state === 'none' ? \`Play \${day.name}\` : 'Practice this board',
+        standard: rows('standard'), relaxed: rows('relaxed'),
+        played: names.length ? \`Played today: \${others}.\` : 'Nobody has played it yet. You can be the first.',
+        next: \`Next: \${next.name}, \${MODES[next.mode]}. It opens at midnight, Denver time.\`,
+        days: day.my_days.map((one) => ({ id: one.day, what: \`\${one.day}, \${one.name}\`, how: \`\${MODES[one.mode]}, \${PACES[one.pace]}\`,
+            points: one.points === null ? 'Played, no score' : points(one.points), sys_id: one.score })),
+    }));
+
+    // Only the Lobby has a picture: the calendar with the tick, while the ranked try of today is saved. It plays when it comes into
+    // the page and then stays as the sign "done". A player who wants less motion has none. The words of the card say the same.
+    if (!api.state.cheer) return;
+    const switches = api.data.motion.result; // not there yet: this script runs again when it comes
+    const isCalm = !switches || (switches.preferences || []).some((one) => one && one.name === 'glide.polaris.animation_disabled' && String(one.value) === 'true');
+    const isDone = mine.state === 'saved' && !isCalm;
+    if (isDone !== api.state.cheer.length > 0) api.setState('cheer', () => (isDone ? [{ name: 'daily' }] : []));
 }
 `,
         script_api_version: '2.0.0',

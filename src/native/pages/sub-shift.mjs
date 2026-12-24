@@ -3,6 +3,7 @@ import {
     box, button, collection, concat, equal, input, inside, item, lit, node, on, page, payload, prop, repeat, row, run, setState, source, spare, state,
     text, viewport, words,
 } from '../kit.mjs';
+import { cheerPart } from '../cheer.js';
 import { FRAME, column, heading, line, not, paragraph, relayed, toParent, type, when } from '../shift-page.js';
 
 const MODES = [
@@ -85,23 +86,30 @@ const handover = ({ mode, name, order, handover: from }) => {
     const ready = spare('C_shift', from + 3);
     return [...relays.flatMap((r) => r.rows), ...page(pageName, {
         collection: 'Ops Floor Handover', props: [input('mode', { mandatory: true }), FACTS], parent: SHIFT(name), dispatched: links.dispatched,
-        first: { sheet: FIRST_SHEET, score: [{ label: '0' }], round: 0 },
+        first: { sheet: FIRST_SHEET, score: [{ label: '0' }], round: 0, cheer: [], cheered: '' },
         events: { MACROPONENT_READY: [run(ready)], MACROPONENT_PROPERTY_CHANGED: [run(ready)] },
         scripts: [{ name: ready, label: 'handover_ready', code: source('scripts/sub-shift/handover_ready.js'), includes: ['floor_text'] }],
         screen: { ...links.screen, order, screen_condition: `mode=${mode}` },
         // The order is fixed: score, grade, save, next action, lesson, and the long part last.
         body: [part('handover_root', [
             heading('handover_heading', sheet('heading'), '2'),
-            line('handover_score_line', [
-                node('handover_score', 'Carousel text', { items: state('score'), announceLabel: lit('none'), css: lit('* { font-size: 40px; font-weight: 700; line-height: 1.2; font-variant-numeric: tabular-nums; }') }),
-                text('handover_stamp', 'p', words('NEW BEST'), when(sheet('calm'), lit(STAMP), lit(POP)), { isHidden: not(sheet('is_best')) }),
-            ], { css: { gap: '16px' } }),
-            line('handover_result_line', [
-                node('handover_result', 'Highlighted value', { label: sheet('result', 'label'), color: sheet('result', 'color'), icon: sheet('result', 'icon'), variant: lit('tertiary'),
-                    tooltipContent: sheet('result', 'about') }),
-                node('handover_stars', 'Star rating', { rating: sheet('stars', 'rating'), stars: lit(5), size: lit('sm'), readOnly: lit(true), ariaLabel: sheet('stars', 'about') }),
-            ]),
-            paragraph('handover_grade', sheet('grade')),
+            // The picture stands beside the words. Its place is there from the start, also when no picture comes, and the row has the
+            // height of a run with NEW BEST. So Play again does not move away from a player who is about to press it.
+            line('handover_top', [
+                column('handover_words', [
+                    line('handover_score_line', [
+                        node('handover_score', 'Carousel text', { items: state('score'), announceLabel: lit('none'), css: lit('* { font-size: 40px; font-weight: 700; line-height: 1.2; font-variant-numeric: tabular-nums; }') }),
+                        text('handover_stamp', 'p', words('NEW BEST'), when(sheet('calm'), lit(STAMP), lit(POP)), { isHidden: not(sheet('is_best')) }),
+                    ], { css: { gap: '4px 16px' } }),
+                    line('handover_result_line', [
+                        node('handover_result', 'Highlighted value', { label: sheet('result', 'label'), color: sheet('result', 'color'), icon: sheet('result', 'icon'), variant: lit('tertiary'),
+                            tooltipContent: sheet('result', 'about') }),
+                        node('handover_stars', 'Star rating', { rating: sheet('stars', 'rating'), stars: lit(5), size: lit('sm'), readOnly: lit(true), ariaLabel: sheet('stars', 'about') }),
+                    ]),
+                    paragraph('handover_grade', sheet('grade')),
+                ], { css: { flex: '1 0 160px', 'min-width': '0' } }),
+                box('handover_picture', [cheerPart('handover_cheer', 160)], { css: { flex: '0 1 160px', 'min-width': '0' }, isHidden: sheet('calm') }),
+            ], { align: 'flex-start', css: { 'flex-wrap': 'nowrap', gap: '16px', 'min-height': '192px' } }),
             node('handover_save', 'Confirmation message', { header: sheet('save'), headerLevel: lit('3'), headerStyle: lit('header-tertiary'), icon: sheet('look', 'icon'),
                 iconStatus: sheet('look', 'status'), caption: words(''), moreInfo: lit(''), primaryActionLabel: lit(''), secondaryActionLabel: lit('') }),
             line('handover_actions', [

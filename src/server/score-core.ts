@@ -9,8 +9,9 @@ export type Answer =
     | { ok: true; status: number; data: any }
     | { ok: false; status: number; code: string; message: string; seed?: number }
 
-const RUN_TABLE = 'x_906694_opsfloor_run'
+export const RUN_TABLE = 'x_906694_opsfloor_run'
 const SCORE_TABLE = 'x_906694_opsfloor_score'
+export const DAILY_TABLE = 'x_906694_opsfloor_daily'
 const PLAN_TABLE = 'x_906694_opsfloor_plan'
 const ID = /^[0-9a-f]{32}$/
 const MAX_SEED = 2147483646
@@ -23,6 +24,10 @@ const ERRORS: Record<string, { status: number; message: string }> = {
     run_expired: { status: 409, message: 'This run is too old to save.' },
     implausible: { status: 422, message: 'This score does not fit the rules.' },
     save_failed: { status: 500, message: 'The score could not be saved.' },
+    daily_over: { status: 409, message: 'This shift of the day is over. The new one is in the Lobby.' },
+    daily_starting: { status: 409, message: 'Your ranked try has just started. If no board opened, wait ten seconds and press Start again.' },
+    daily_open: { status: 409, message: 'Your ranked try is still open. Finish it, or end it in the Lobby. Practice opens after that.' },
+    daily_used: { status: 409, message: 'Your ranked try of today is done.' },
 }
 
 export function failure(code: string): Answer {
@@ -47,18 +52,11 @@ export function startRunCore(input: { mode: unknown; pace: unknown; plan?: unkno
         const runId = String(gs.generateGUID())
         const seed = 1 + Math.floor(Math.random() * MAX_SEED)
 
-        const run: any = new GlideRecord(RUN_TABLE as any)
-        run.initialize()
-        run.setValue('run_id', runId)
-        run.setValue('player', player)
-        run.setValue('mode', mode)
-        run.setValue('pace', pace)
-        run.setValue('seed', seed)
-        run.setValue('started_at', new GlideDateTime().getValue())
+        const values: Record<string, unknown> = { run_id: runId, player, mode, pace, seed, started_at: new GlideDateTime().getValue() }
         if (plan) {
-            run.setValue('plan', plan)
+            values.plan = plan
         }
-        if (!run.insert()) {
+        if (!insertRow(RUN_TABLE, values)) {
             gs.error('Ops Floor: a run row could not be inserted.')
             return failure('save_failed')
         }
@@ -132,7 +130,7 @@ export function saveScoreCore(runId: string, body: any, facts?: unknown): Answer
             Object.assign(values, factValues(mode, body, facts))
         }
 
-        if (insertScore(values)) {
+        if (insertRow(SCORE_TABLE, values)) {
             const row = findScore(runId)
             if (row) {
                 if (plan) {
@@ -278,26 +276,36 @@ function factValues(mode: string, body: any, facts: any): Record<string, unknown
     return values
 }
 
-function nowMs(): number {
+export function nowMs(): number {
     return new GlideDateTime().getNumericValue()
 }
 
 /**
  * One open run for each player and mode, so that a paused run on the other board can still be saved.
- * Saved runs answer from the score table, so nothing is lost.
+ * Saved runs answer from the score table, so nothing is lost. The ranked try of the day stays too, or a practice run
+ * could cost the player its score.
  */
 function deleteOtherRuns(player: string, mode: string, runId: string): void {
     const others: any = new GlideRecord(RUN_TABLE as any)
     others.addQuery('player', player)
     others.addQuery('mode', mode)
     others.addQuery('run_id', '!=', runId)
+    const ranked: any = new GlideRecord(DAILY_TABLE as any)
+    ranked.addQuery('player', player)
+    ranked.addQuery('state', 'IN', 'issued,playing')
+    ranked.orderByDesc('day')
+    ranked.setLimit(2) // around midnight there can be two
+    ranked.query()
+    while (ranked.next()) {
+        others.addQuery('run_id', '!=', String(ranked.getValue('run_id')))
+    }
     others.deleteMultiple()
 }
 
-/** False when the row was refused, for example by the unique index on run_id. */
-function insertScore(values: Record<string, unknown>): boolean {
+/** False when the row was refused, for example by a unique index: on run_id of a run and a score, on claim of a ranked try. */
+export function insertRow(table: string, values: Record<string, unknown>): boolean {
     try {
-        const row: any = new GlideRecord(SCORE_TABLE as any)
+        const row: any = new GlideRecord(table as any)
         row.initialize()
         for (const name of Object.keys(values)) {
             row.setValue(name, values[name])
@@ -308,7 +316,7 @@ function insertScore(values: Record<string, unknown>): boolean {
     }
 }
 
-function findScore(runId: string): any {
+export function findScore(runId: string): any {
     const row: any = new GlideRecord(SCORE_TABLE as any)
     row.addQuery('run_id', runId)
     row.setLimit(1)
@@ -347,7 +355,7 @@ function scoreAnswer(status: number, duplicate: boolean, row: any): Answer {
     }
 }
 
-function bestScore(player: string, mode: string, pace: string, version: number): number | null {
+export function bestScore(player: string, mode: string, pace: string, version: number): number | null {
     return firstScore(player, mode, pace, version, 'score')
 }
 

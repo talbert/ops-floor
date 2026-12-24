@@ -259,7 +259,8 @@
       "plan_cards": "4e125b17086e9186dfeae379160421dd"
     },
     "sys_ws_operation": {
-      "GET /numbers": "a8061207b340519a9a6a2e1cd7443839"
+      "GET /numbers": "a8061207b340519a9a6a2e1cd7443839",
+      "GET /animations/{name}": "80fb343a696a282bd355b004e0dbe85d"
     },
     "sys_security_acl": {
       "broker start_run": "6627fc51955b92d1851d956449b4332f",

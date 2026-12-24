@@ -4,6 +4,7 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { gzipSync } from 'node:zlib';
 import { SCOPE, call, collection, concat, data, id, item, lit, node, page, repeat, row, spare, words } from '../kit.mjs';
+import { DAY, dailyBoard, dailyRead, dailyScript, day, readAgain } from '../daily-parts.js';
 import { SEASON } from '../player-parts.js';
 import { column, either, heading, line, not, paragraph, resource, type } from '../shift-page.js';
 import { property } from './shell.mjs';
@@ -156,7 +157,7 @@ const READS = [
 ];
 /** Hears each new shift, and then reads the four lists again. */
 const watcher = resource('score_watcher', WATCHER, 'CLIENT_STATE', { table: lit(SCORE), filterConditions: lit('scoreISNOTEMPTY'), subscribe: lit(true) }, {
-    eager: true, targets: { 'sn_record_watcher.RECORD_WATCHER#MESSAGE_RECEIVED': READS.map((r) => call(r.elementId, r.definition.id, 'REFRESH')) } });
+    eager: true, targets: { 'sn_record_watcher.RECORD_WATCHER#MESSAGE_RECEIVED': [...READS.map((r) => call(r.elementId, r.definition.id, 'REFRESH')), readAgain()] } });
 
 const link = (elementId, label, href, more) => node(elementId, 'Text link', { label, href, opensWindow: lit(false), underlined: lit(true), variant: lit('primary') }, more);
 const sheet = (sysId) => concat(lit(`${GAME}/record/${SCORE}/`), sysId);
@@ -182,12 +183,24 @@ const board = (key, name) => column(`${key}_board`, [
     paragraph(`${key}_none`, 'No shifts yet.', type(16), { isHidden: unlessEmpty(`${key}_top`) }),
 ], { css: { flex: '1 1 320px', 'min-width': '0' } });
 
+/** The shift of the day. Its script has the only state of this page. */
+const dayScript = dailyScript(spare(OWNER, 44));
+const LARGE = type(28, 'font-weight: 700;');
+const today = column('daily_part', [
+    heading('daily_heading', 'Shift of the day', '2'),
+    big('daily_name', day('name')), paragraph('daily_line', day('line'), type(16)), paragraph('daily_game', day('game'), type(16)),
+    line('daily_boards', [dailyBoard('standard', 'Standard', { css: LARGE }), dailyBoard('relaxed', 'Relaxed', { css: LARGE })],
+        { align: 'flex-start', css: { gap: '32px' } }),
+    paragraph('daily_none', 'Nobody has played it yet.', type(16), { isHidden: either(not(not(day('standard', 0))), not(not(day('relaxed', 0)))) }),
+], { isHidden: not(day('is_known')), css: { 'border-top': `1px solid ${RULE}`, padding: '24px 0 0' } });
+
 const noLatest = not(latest('_row_data', 'uniqueValue'));
 const wall = page(NAME, {
-    collection: NAME, app: APP, screen: { parent_macroponent: PORTAL_SHELL }, resources: [...READS, watcher],
+    collection: NAME, app: APP, screen: { parent_macroponent: PORTAL_SHELL }, resources: [...READS, watcher, ...dailyRead(dayScript.run)], scripts: dayScript.rows, first: { daily: DAY },
     body: [column('wall_root', [
         heading('wall_heading', 'Best shifts', '1'),
         line('wall_boards', [board('runbook', 'Runbook'), board('live_queue', 'Live Queue')], { align: 'flex-start', css: { gap: '32px' } }),
+        today,
         line('wall_facts', [
             column('week_fact', [
                 heading('week_heading', 'Shifts this week', '2'),

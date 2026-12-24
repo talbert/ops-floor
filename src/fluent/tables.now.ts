@@ -3,6 +3,7 @@ import {
     BooleanColumn,
     BusinessRule,
     ChoiceColumn,
+    DateColumn,
     DateTimeColumn,
     GenericColumn,
     IntegerColumn,
@@ -16,7 +17,8 @@ import { guardPlan } from '../server/plan-rules'
 // A choice column needs `dropdown`. Without it the platform shows the value, such as live_queue, and not its label.
 // A plan always has a mode, a pace and a state, so its lists have no empty line.
 
-// One row for each run id that the server issues. Only the score core on the server uses this table.
+// One row for each run id that the server issues, and one with no player for the seed of each day (run id day-2026-12-24).
+// Only the server code uses this table.
 export const x_906694_opsfloor_run = Table({
     name: 'x_906694_opsfloor_run',
     label: 'Ops Floor Run',
@@ -34,7 +36,7 @@ export const x_906694_opsfloor_run = Table({
             default: 'javascript:global.getNextObjNumberPadded();',
         }),
         run_id: StringColumn({ label: 'Run id', maxLength: 32, mandatory: true, readOnly: true, unique: true }),
-        player: ReferenceColumn({ label: 'Player', referenceTable: 'sys_user', mandatory: true, readOnly: true }),
+        player: ReferenceColumn({ label: 'Player', referenceTable: 'sys_user', readOnly: true }),
         mode: ChoiceColumn({
             label: 'Mode',
             dropdown: 'dropdown_with_none',
@@ -142,6 +144,55 @@ export const x_906694_opsfloor_score = Table({
                 directory: { label: 'Directory', sequence: 11 },
             },
         }),
+    },
+})
+
+// One row for each ranked try of the shift of the day. The unique index on claim (day and player) refuses a second try.
+// Only the server code and an admin read it. The pages ask GET /daily, which tells nobody about a try of somebody else with no score.
+export const x_906694_opsfloor_daily = Table({
+    name: 'x_906694_opsfloor_daily',
+    label: 'Ops Floor Daily Shift',
+    display: 'number',
+    accessibleFrom: 'package_private',
+    actions: { read: false, create: false, update: false, delete: false },
+    allowWebServiceAccess: false,
+    createAccessControls: false,
+    autoNumber: { prefix: 'OFD', number: 1000, numberOfDigits: 7 },
+    schema: {
+        number: StringColumn({
+            label: 'Number',
+            maxLength: 40,
+            readOnly: true,
+            default: 'javascript:global.getNextObjNumberPadded();',
+        }),
+        claim: StringColumn({ label: 'Day and player', maxLength: 43, mandatory: true, readOnly: true, unique: true }),
+        day: DateColumn({ label: 'Day', readOnly: true }),
+        name: StringColumn({ label: 'Name of the day', maxLength: 40, readOnly: true }),
+        player: ReferenceColumn({ label: 'Player', referenceTable: 'sys_user', readOnly: true }),
+        mode: ChoiceColumn({
+            label: 'Mode',
+            dropdown: 'dropdown_with_none',
+            choices: { runbook: { label: 'Runbook', sequence: 0 }, live_queue: { label: 'Live Queue', sequence: 1 } },
+        }),
+        pace: ChoiceColumn({
+            label: 'Pace',
+            dropdown: 'dropdown_with_none',
+            choices: { standard: { label: 'Standard', sequence: 0 }, relaxed: { label: 'Relaxed', sequence: 1 } },
+        }),
+        state: ChoiceColumn({
+            label: 'State',
+            dropdown: 'dropdown_with_none',
+            choices: {
+                issued: { label: 'Given out', sequence: 0 },
+                playing: { label: 'Open', sequence: 1 },
+                saved: { label: 'Saved', sequence: 2 },
+                left: { label: 'Ended without a score', sequence: 3 },
+            },
+        }),
+        points: IntegerColumn({ label: 'Points' }),
+        score: ReferenceColumn({ label: 'Score sheet', referenceTable: 'x_906694_opsfloor_score', readOnly: true }),
+        run_id: StringColumn({ label: 'Run id', maxLength: 32, readOnly: true }),
+        started_at: DateTimeColumn({ label: 'Started at', readOnly: true }),
     },
 })
 

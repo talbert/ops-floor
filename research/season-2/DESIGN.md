@@ -439,7 +439,7 @@ Guesses from bots, rules and drawings. Nothing here was seen in a browser or pla
 ## 11. Left out, and why
 
 - **Names of rivals in a run.** It needs one more read and a list of people, and it says "behind" to most players. Own best and grades do the job.
-- **Animation part with a badge.** It needs a new public route for one second of joy. The stamp in css does the same.
+- **Animation part with a badge.** Left out at first. It came back as a small extra: four pictures, one route behind the player role, one part on Handover. See fact 6 in `LIVE-FACTS.md`.
 - **Season button on High scores.** Old scores stay in the lists of all shifts.
 - **Shift of the day.** The best reason to come back tomorrow, and first in line next time. It needs a unique key for player, day and mode on the server, so that two starts at one moment cannot give two tries.
 - **Unlocks, more modes, music in a loop.** Later, when real players have played this.
