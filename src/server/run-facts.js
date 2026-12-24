@@ -58,7 +58,10 @@ export function checkFacts({ mode, body, facts }) {
     return mode === 'runbook' ? checkRunbook(body, facts) : checkLiveQueue(body, facts)
 }
 
-/** One change more is counted below, because the last change pays double. The points at risk after clean runs of 3, 4, ... up to `length` steps in one change. */
+/**
+ * The points at risk after clean runs of 3, 4, ... up to `length` steps in one change.
+ * The last change pays double, so the checks below count one change more than there were.
+ */
 function mostAtRisk(length) {
     let points = 0
     for (let steps = 3; steps <= length; steps += 1) {

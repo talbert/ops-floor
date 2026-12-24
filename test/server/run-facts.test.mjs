@@ -4,25 +4,9 @@ import { NUMBER_FACTS, SERVICES, checkFacts } from '../../src/server/run-facts.j
 import { SQUARES } from '../../src/client/game/squares.js'
 import { toScoreBody } from '../../src/client/game/api.js'
 import {
-    MODES, PACES, playCarefulQueue, playMixed, playPerfectQueue, playRandom, playRunbook, start,
+    MODES, PACES, playCarefulQueue, playMixed, playPerfectQueue, playRandom, playRunbook, start, toFacts,
 } from '../engine/helpers.mjs'
 
-/** The facts of an engine result, as the Shift page sends them. */
-function toFacts({ runbook, live }) {
-    return {
-        changes_closed: runbook?.changesClosed ?? 0,
-        changes_failed: runbook?.changesFailed ?? 0,
-        lost_by_adding: runbook?.lostByAdding ?? 0,
-        backouts_saved: runbook?.backoutsSaved ?? 0,
-        tickets_closed: live?.closed ?? 0,
-        tickets_lapsed: live?.lapsed ?? 0,
-        holds_pressed: live?.holdsPressed ?? 0,
-        problems_fixed: live?.problemsFixed ?? 0,
-        problems_escalated: live?.problemsEscalated ?? 0,
-        best_streak: live?.bestStreak ?? 0,
-        worst_service: live && live.worstSquare !== null ? SQUARES[live.worstSquare].code : '',
-    }
-}
 const check = (result, change = {}) =>
     checkFacts({ mode: result.mode, body: toScoreBody(result), facts: { ...toFacts(result), ...change } })
 const none = Object.fromEntries([...NUMBER_FACTS.map((name) => [name, 0]), ['worst_service', '']])
@@ -76,8 +60,8 @@ test('a wrong shape is refused', () => {
 })
 
 test('runbook facts that do not fit the score are refused', () => {
-    // Two changes closed at 3 and 4 steps, three failed, one of them backed out after 6 steps: 30 + 40 + 250 = 320.
-    const body = { score: 320, best_length: 6, end_reason: 'three_failed' }
+    // Two changes closed at 3 and 4 steps, three failed, one of them backed out after 3 to 6 steps: 30 + 80 + 250 = 360.
+    const body = { score: 360, best_length: 6, end_reason: 'three_failed' }
     const facts = { ...none, changes_closed: 2, changes_failed: 3, lost_by_adding: 250, backouts_saved: 250 }
     const rule = (change, other = {}) => checkFacts({ mode: 'runbook', body: { ...body, ...other }, facts: { ...facts, ...change } }).rule
     assert.equal(rule({}), undefined)
@@ -87,21 +71,23 @@ test('runbook facts that do not fit the score are refused', () => {
     assert.equal(rule({ changes_closed: 4 }), 'changes')
     assert.equal(rule({ changes_failed: 3, changes_closed: 3 }, { end_reason: 'all_changes_used' }), 'changes')
     assert.equal(rule({ backouts_saved: 251 }), 'back_outs')
-    // Three changes with 500 points each at risk is the most that a longest runbook of 6 steps allows.
-    assert.equal(rule({ lost_by_adding: 1250 }), undefined)
-    assert.equal(rule({ lost_by_adding: 1251 }), 'back_outs')
+    // 500 points at risk is the most for a longest runbook of 6 steps, and double in the last change: 4 x 500 for 3 changes.
+    assert.equal(rule({ lost_by_adding: 1750 }), undefined)
+    assert.equal(rule({ lost_by_adding: 1751 }), 'back_outs')
     assert.equal(rule({}, { score: 309 }), 'score')
-    assert.equal(rule({}, { score: 1251 }), 'score')
+    assert.equal(rule({}, { score: 250 + 3 * 500 }), undefined)
+    assert.equal(rule({}, { score: 250 + 3 * 500 + 1 }), 'score')
 })
 
 test('live queue facts that do not fit the score are refused', () => {
-    const body = { score: 5000, hours_finished: 4, budget_left: 0, end_reason: 'budget_spent' }
+    const body = { score: 5000, hours_finished: 5, budget_left: 0, end_reason: 'budget_spent' }
     const facts = { ...none, tickets_closed: 40, tickets_lapsed: 4, holds_pressed: 2, problems_fixed: 1, problems_escalated: 1, best_streak: 12, worst_service: 'dns' }
     const rule = (change, other = {}) => checkFacts({ mode: 'live_queue', body: { ...body, ...other }, facts: { ...facts, ...change } }).rule
     assert.equal(rule({}), undefined)
     assert.equal(rule({ changes_closed: 1 }), 'other_mode')
-    assert.equal(rule({ tickets_closed: 81 }), 'tickets')
-    assert.equal(rule({ tickets_lapsed: 8 }), 'losses')
+    assert.equal(rule({ tickets_closed: 135 }, { score: 20000 }), undefined)
+    assert.equal(rule({ tickets_closed: 136 }, { score: 20000 }), 'tickets')
+    assert.equal(rule({ tickets_lapsed: 9 }), 'losses')
     assert.equal(rule({ tickets_lapsed: 0 }), 'losses')
     assert.equal(rule({ problems_fixed: 2 }), 'problems')
     assert.equal(rule({ tickets_closed: 0, best_streak: 0 }), 'problems')
@@ -110,8 +96,9 @@ test('live queue facts that do not fit the score are refused', () => {
     assert.equal(rule({ worst_service: '' }), 'worst_service')
     assert.equal(rule({}, { score: 1949 }), 'score')
     const whole = { score: 40000, hours_finished: 8, budget_left: 5, end_reason: 'shift_complete' }
-    const clean = { tickets_closed: 120, tickets_lapsed: 0, holds_pressed: 0, problems_fixed: 5, problems_escalated: 0, best_streak: 120, worst_service: '' }
+    const clean = { tickets_closed: 120, tickets_lapsed: 0, holds_pressed: 0, problems_fixed: 4, problems_escalated: 0, best_streak: 120, worst_service: '' }
     assert.equal(rule(clean, whole), undefined)
+    assert.equal(rule({ ...clean, problems_fixed: 5 }, whole), 'problems')
     assert.equal(rule({ ...clean, best_streak: 119 }, whole), 'best_streak')
     assert.equal(rule({ ...clean, worst_service: 'dns' }, whole), 'worst_service')
     assert.equal(rule(clean, { ...whole, budget_left: 4 }), 'losses', 'no loss leaves the whole budget')
@@ -120,18 +107,25 @@ test('live queue facts that do not fit the score are refused', () => {
 test('live queue: the most points and the marks, at the limit and one past it', () => {
     const rule = (facts, body) => checkFacts({ mode: 'live_queue', body: { hours_finished: 8, budget_left: 5, end_reason: 'shift_complete', ...body },
         facts: { ...none, ...facts } }).rule
-    // Nothing closed and nothing lost: 8 clean hours, the shift and 5 marks.
-    assert.equal(rule({}, { score: 3600 }), undefined)
-    assert.equal(rule({}, { score: 3601 }), 'score')
-    assert.equal(rule({}, { score: 72000 }), 'score')
-    // 26 in a row: 9 once, 15 twice, 2 three times.
+    // Nothing closed and nothing lost: 8 clean hours, the shift, 5 marks and the most that HOLD squares pay in patch night.
+    assert.equal(rule({}, { score: 26600 }), undefined)
+    assert.equal(rule({}, { score: 26601 }), 'score')
+    assert.equal(rule({}, { score: 175000 }), 'score')
+    // 26 in a row: 9 once, 15 twice, 2 three times. A ticket pays 300 at most, and three times that on DNS.
     const row = { tickets_closed: 26, best_streak: 26 }
-    assert.equal(rule(row, { score: 45 * 300 + 3600 }), undefined)
-    assert.equal(rule(row, { score: 45 * 300 + 3601 }), 'score')
-    // The same tickets in rows of 10 at most, with one loss: 11 + 11 + 6, and 7 clean hours.
+    assert.equal(rule(row, { score: 45 * 900 + 26600 }), undefined)
+    assert.equal(rule(row, { score: 45 * 900 + 26601 }), 'score')
+    // The same tickets with one loss and no streak above 10. A miss costs one level, so 17 can count twice. 7 clean hours.
     const lost = { ...row, best_streak: 10, tickets_lapsed: 1, worst_service: 'dns' }
-    assert.equal(rule(lost, { score: 28 * 300 + 3400 }), undefined)
-    assert.equal(rule(lost, { score: 28 * 300 + 3401 }), 'score')
+    assert.equal(rule(lost, { score: 43 * 900 + 26400 }), undefined)
+    assert.equal(rule(lost, { score: 43 * 900 + 26401 }), 'score')
+    // Before hour 4 there is no special hour: no triple points and no pay for a HOLD.
+    const short = { tickets_closed: 10, best_streak: 10, tickets_lapsed: 5, worst_service: 'dns' }
+    const ended = { budget_left: 0, end_reason: 'budget_spent' }
+    assert.equal(rule(short, { ...ended, hours_finished: 2, score: 11 * 300 + 400 }), undefined)
+    assert.equal(rule(short, { ...ended, hours_finished: 2, score: 11 * 300 + 401 }), 'score')
+    assert.equal(rule(short, { ...ended, hours_finished: 3, score: 11 * 900 + 15600 }), undefined)
+    assert.equal(rule(short, { ...ended, hours_finished: 3, score: 11 * 900 + 15601 }), 'score')
     // One lapse costs 2 marks at most. Twelve losses with 7 clean hours leave no mark.
     assert.equal(rule(lost, { score: 5000, budget_left: 3 }), undefined)
     assert.equal(rule(lost, { score: 5000, budget_left: 2 }), 'losses')

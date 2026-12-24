@@ -1,6 +1,6 @@
 import { gs, GlideAggregate, GlideDateTime, GlideRecord } from '@servicenow/glide'
 import { NUMBER_FACTS, checkFacts } from './run-facts.js'
-import { MAX_RUN_AGE_MS, checkResult, isScoreBody, isStartBody } from './score-rules.js'
+import { ENGINE_VERSION, MAX_RUN_AGE_MS, checkResult, isScoreBody, isStartBody } from './score-rules.js'
 
 // The one place that reads and writes runs and scores. The REST routes and the data brokers both call it, so
 // both doors have the same checks. The player always comes from the session, never from the input.
@@ -64,7 +64,7 @@ export function startRunCore(input: { mode: unknown; pace: unknown; plan?: unkno
         }
         deleteOtherRuns(player, String(mode), runId)
 
-        const best = bestScore(player, String(mode), String(pace))
+        const best = bestScore(player, String(mode), String(pace), ENGINE_VERSION)
         return { ok: true, status: 201, data: { run_id: runId, mode, pace, seed, best } }
     } catch (e) {
         gs.error('Ops Floor: start a run failed. ' + e)
@@ -102,7 +102,7 @@ export function saveScoreCore(runId: string, body: any, facts?: unknown): Answer
         }
         const mode = String(run.getValue('mode'))
         const pace = String(run.getValue('pace'))
-        const plan = run.getValue('plan')
+        const plan = sharedPlan(run.getValue('plan'))
         const elapsedMs = nowMs() - new GlideDateTime(run.getValue('started_at')).getNumericValue()
         if (elapsedMs > MAX_RUN_AGE_MS) {
             return failure('run_expired')
@@ -126,7 +126,7 @@ export function saveScoreCore(runId: string, body: any, facts?: unknown): Answer
             engine_version: body.engine_version,
         }
         if (plan) {
-            values.plan = String(plan)
+            values.plan = plan
         }
         if (facts !== undefined) {
             Object.assign(values, factValues(mode, body, facts))
@@ -136,7 +136,7 @@ export function saveScoreCore(runId: string, body: any, facts?: unknown): Answer
             const row = findScore(runId)
             if (row) {
                 if (plan) {
-                    markPlayed(String(plan))
+                    markPlayed(plan)
                 }
                 return scoreAnswer(201, false, row)
             }
@@ -155,7 +155,10 @@ export function saveScoreCore(runId: string, body: any, facts?: unknown): Answer
     }
 }
 
-/** The player's own numbers: shifts, best and latest score for each mode and pace, and shifts this week. */
+/**
+ * The player's own numbers: shifts, best and latest score for each mode and pace, and shifts this week.
+ * Shifts count every season. Best and latest are of this season, because the points of two seasons do not compare.
+ */
 export function myNumbersCore(): Answer {
     try {
         const player = gs.getUserID()
@@ -172,17 +175,19 @@ export function myNumbersCore(): Answer {
         groups.addAggregate('MAX', 'score')
         groups.groupBy('mode')
         groups.groupBy('pace')
+        groups.groupBy('engine_version')
         groups.query()
         while (groups.next()) {
             const mode = String(groups.getValue('mode'))
             const pace = String(groups.getValue('pace'))
             const count = Number(groups.getAggregate('COUNT'))
             shifts += count
-            if (modes[mode] && modes[mode][pace]) {
-                modes[mode][pace] = {
-                    shifts: count,
-                    best: Number(groups.getAggregate('MAX', 'score')),
-                    latest: firstScore(player, mode, pace, 'sys_created_on'),
+            const numbers = modes[mode] && modes[mode][pace]
+            if (numbers) {
+                numbers.shifts += count
+                if (Number(groups.getValue('engine_version')) === ENGINE_VERSION) {
+                    numbers.best = Number(groups.getAggregate('MAX', 'score'))
+                    numbers.latest = firstScore(player, mode, pace, ENGINE_VERSION, 'sys_created_on')
                 }
             }
         }
@@ -221,6 +226,22 @@ function refusePlan(planId: unknown, mode: string, player: string): Answer | nul
     // The player could have learned a fixed seed, so such a run never counts. The page plays it as a practice run.
     const seed = plan.getValue('seed')
     return seed ? (Object.assign(failure('practice_plan'), { seed: Number(seed) }) as Answer) : null
+}
+
+/**
+ * The plan when every player may see it, or an empty text. Every player can read a score, and the row shows the name
+ * of its plan, so the score of a draft has no plan.
+ */
+function sharedPlan(planId: unknown): string {
+    if (!planId) {
+        return ''
+    }
+    const plan: any = new GlideRecord(PLAN_TABLE as any)
+    plan.addQuery('sys_id', String(planId))
+    plan.addQuery('state', 'IN', 'ready,played')
+    plan.setLimit(1)
+    plan.query()
+    return plan.next() ? String(planId) : ''
 }
 
 /**
@@ -308,7 +329,9 @@ function scoreAnswer(status: number, duplicate: boolean, row: any): Answer {
     const mode = String(row.getValue('mode'))
     const pace = String(row.getValue('pace'))
     const score = Number(row.getValue('score'))
-    const best = bestScore(String(row.getValue('player')), mode, pace)
+    // A repeat can answer with a row of an older season. That row stands among its own.
+    const version = Number(row.getValue('engine_version'))
+    const best = bestScore(String(row.getValue('player')), mode, pace, version)
     return {
         ok: true,
         status,
@@ -319,31 +342,33 @@ function scoreAnswer(status: number, duplicate: boolean, row: any): Answer {
             score,
             best,
             is_best: score === best,
-            rank: 1 + countHigher(mode, pace, score),
+            rank: 1 + countHigher(mode, pace, version, score),
         },
     }
 }
 
-function bestScore(player: string, mode: string, pace: string): number | null {
-    return firstScore(player, mode, pace, 'score')
+function bestScore(player: string, mode: string, pace: string, version: number): number | null {
+    return firstScore(player, mode, pace, version, 'score')
 }
 
 /** The score of the player's row with the highest value in this field, or null. */
-function firstScore(player: string, mode: string, pace: string, field: string): number | null {
+function firstScore(player: string, mode: string, pace: string, version: number, field: string): number | null {
     const row: any = new GlideRecord(SCORE_TABLE as any)
     row.addQuery('player', player)
     row.addQuery('mode', mode)
     row.addQuery('pace', pace)
+    row.addQuery('engine_version', version)
     row.orderByDesc(field)
     row.setLimit(1)
     row.query()
     return row.next() ? Number(row.getValue('score')) : null
 }
 
-function countHigher(mode: string, pace: string, score: number): number {
+function countHigher(mode: string, pace: string, version: number, score: number): number {
     const rows: any = new GlideAggregate(SCORE_TABLE as any)
     rows.addQuery('mode', mode)
     rows.addQuery('pace', pace)
+    rows.addQuery('engine_version', version)
     rows.addQuery('score', '>', score)
     rows.addAggregate('COUNT')
     rows.query()

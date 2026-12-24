@@ -40,7 +40,7 @@ const start = (input) => run('Ops Floor Start run', { mode: 'runbook', pace: 'st
 const save = (runId, score, more) => run('Ops Floor Save score', { run_id: runId, score, round: 1, ...more })
 const good = (change = {}) => ({
     score: 850, duration_ms: 94000, end_reason: 'three_failed', best_length: 7,
-    hours_finished: 0, budget_left: 0, engine_version: 1, ...change,
+    hours_finished: 0, budget_left: 0, engine_version: 2, ...change,
 })
 const facts = (change = {}) => ({
     ...Object.fromEntries(NUMBER_FACTS.map((fact) => [fact, 0])),
@@ -197,7 +197,7 @@ test('save: the errors of the contract', () => {
     refused(save(runId, null), 'invalid_body')
     refused(save('', good()), 'run_not_found')
     refused(save('f'.repeat(32), good()), 'run_not_found')
-    refused(save(runId, good({ score: 2101 })), 'implausible')
+    refused(save(runId, good({ score: 5561 })), 'implausible')
     db.user = 'user-b'
     refused(save(runId, good()), 'run_not_found')
     db.user = 'user-a'
@@ -259,12 +259,32 @@ test('plan: a played plan can be played again, by its owner and by others', () =
     assert.match(security, /condition: 'stateINready,played\^ORownerDYNAMIC/)
 })
 
-test('plan: a draft stays a draft after the owner played it, so others still cannot read it', () => {
+test('plan: a draft stays a draft after the owner played it, and its score does not name it', () => {
     const draft = plan({ state: 'draft', owner: 'user-a' })
     assert.equal(save(started({ plan: draft.sys_id }), good()).ok, true)
+    assert.equal(db.runs[0].plan, draft.sys_id)
+    assert.equal(db.scores.length, 1)
+    assert.equal('plan' in db.scores[0], false, 'every player can read a score, and with it the name of its plan')
     assert.equal(draft.state, 'draft')
     db.user = 'user-c'
     refused(start({ plan: draft.sys_id }), 'plan_not_found')
+})
+
+test('plan: the state at the save decides if the score names the plan', () => {
+    for (const [state, isNamed] of [['ready', true], ['played', true], ['draft', false], ['retired', false]]) {
+        resetDb()
+        const own = plan({ state: 'draft', owner: 'user-a' })
+        const runId = started({ plan: own.sys_id })
+        own.state = state
+        assert.equal(save(runId, good()).ok, true)
+        assert.equal('plan' in db.scores[0], isNamed, state)
+    }
+    // A plan that is gone costs only the reference.
+    resetDb()
+    const runId = started({ plan: plan().sys_id })
+    db.plans = []
+    assert.equal(save(runId, good()).ok, true)
+    assert.equal('plan' in db.scores[0], false)
 })
 
 test('a run in one mode does not end the run of the other mode', () => {
@@ -310,9 +330,11 @@ test('plan: a plan that cannot be changed does not cost the score, and a retired
     assert.equal(ready.state, 'retired')
 })
 
+/** A stored score of this season, or of another one. */
+const add = (player, mode, pace, score, daysAgo, engine_version = 2) =>
+    db.scores.push({ run_id: 'r' + db.scores.length, player, mode, pace, score, engine_version, sys_created_on: toText(db.now - daysAgo * 86400000) })
+
 test('numbers: only the own scores, by mode and pace', () => {
-    const add = (player, mode, pace, score, daysAgo) =>
-        db.scores.push({ run_id: 'r' + db.scores.length, player, mode, pace, score, sys_created_on: toText(db.now - daysAgo * 86400000) })
     const none = { shifts: 0, best: null, latest: null }
     assert.deepEqual(call(api.myNumbers), {
         status: 200,
@@ -330,6 +352,19 @@ test('numbers: only the own scores, by mode and pace', () => {
             live_queue: { standard: none, relaxed: { shifts: 1, best: 0, latest: 0 } },
         },
     })
+})
+
+test('numbers: shifts count every season, best and latest only this one', () => {
+    add('user-a', 'runbook', 'standard', 9000, 1, 1)
+    add('user-a', 'runbook', 'standard', 700, 3)
+    add('user-a', 'runbook', 'standard', 500, 2)
+    add('user-a', 'live_queue', 'standard', 40000, 0, 1)
+    const { shifts, shifts_this_week, modes } = call(api.myNumbers).body
+    assert.deepEqual([shifts, shifts_this_week], [4, 2])
+    assert.deepEqual(modes.runbook.standard, { shifts: 3, best: 700, latest: 500 })
+    assert.deepEqual(modes.live_queue.standard, { shifts: 1, best: null, latest: null })
+    db.scores.reverse() // the order of the groups makes no difference
+    assert.deepEqual(call(api.myNumbers).body.modes, modes)
 })
 
 /** A plan row before it is written. */

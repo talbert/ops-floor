@@ -15,27 +15,27 @@ const runbook = (change = {}) => ({
     best_length: 0,
     hours_finished: 0,
     budget_left: 0,
-    engine_version: 1,
+    engine_version: 2,
     ...change,
 })
 const complete = (factor, change = {}) => ({
-    score: 47000,
+    score: 113000,
     duration_ms: 120000 * factor,
     end_reason: 'shift_complete',
     best_length: 0,
     hours_finished: 8,
     budget_left: 5,
-    engine_version: 1,
+    engine_version: 2,
     ...change,
 })
 const spent = (hours, factor, change = {}) => ({
     score: 0,
-    duration_ms: Math.max(hours * 15000, 7000) * factor,
+    duration_ms: Math.max(hours * 15000, 9000) * factor,
     end_reason: 'budget_spent',
     best_length: 0,
     hours_finished: hours,
     budget_left: 0,
-    engine_version: 1,
+    engine_version: 2,
     ...change,
 })
 
@@ -45,22 +45,22 @@ const fails = (rule, ...args) => assert.deepEqual(run(...args), { ok: false, rul
 
 const RUNBOOK_TABLE = [
     [0, 0, 0],
-    [3, 30, 3],
-    [4, 150, 7],
-    [5, 450, 12],
-    [6, 1050, 17],
-    [7, 2100, 23],
-    [8, 3700, 30],
-    [9, 5860, 36],
-    [10, 8560, 43],
-    [11, 11750, 50],
-    [12, 15350, 58],
-    [13, 19250, 66],
-    [14, 23450, 73],
-    [15, 27950, 81],
-    [16, 32750, 89],
+    [3, 60, 2],
+    [4, 380, 5],
+    [5, 1430, 8],
+    [6, 3110, 11],
+    [7, 5560, 14],
+    [8, 8360, 18],
+    [9, 11510, 22],
+    [10, 15010, 26],
+    [11, 18860, 31],
+    [12, 23060, 36],
+    [13, 27610, 41],
+    [14, 32510, 47],
+    [15, 37760, 53],
+    [16, 43360, 59],
 ]
-const LIVE_QUEUE_TABLE = [2500, 7000, 17000, 26000, 35000, 46000, 55000, 72000]
+const LIVE_QUEUE_TABLE = [3500, 10500, 26000, 53000, 75000, 92000, 120000, 160000]
 
 test('start body: exact fields and known values only', () => {
     assert.equal(isStartBody({ mode: 'runbook', pace: 'standard' }), true)
@@ -114,8 +114,8 @@ for (const [pace, factor] of PACES) {
     })
 
     test(`${pace}: engine version and negative values`, () => {
-        fails('engine_version', 'runbook', pace, runbook({ engine_version: 0 }))
-        fails('engine_version', 'runbook', pace, runbook({ engine_version: 2 }))
+        fails('engine_version', 'runbook', pace, runbook({ engine_version: 3 }))
+        fails('engine_version', 'runbook', pace, runbook({ engine_version: 1 }))
         for (const field of ['score', 'duration_ms', 'best_length', 'hours_finished', 'budget_left']) {
             fails('negative', 'runbook', pace, runbook({ [field]: -1 }))
         }
@@ -123,7 +123,7 @@ for (const [pace, factor] of PACES) {
 
     test(`${pace}: runbook score and time for every length`, () => {
         for (const [length, score, seconds] of RUNBOOK_TABLE) {
-            const shortest = Math.max(seconds, 16.5) * 1000 * factor // 16.5 s: three failed changes
+            const shortest = Math.max(seconds, 13.5) * 1000 * factor // 13.5 s: three failed changes
             const body = runbook({ best_length: length, score, duration_ms: shortest })
             passes('runbook', pace, body)
             fails('score', 'runbook', pace, { ...body, score: score + 1 })
@@ -137,8 +137,8 @@ for (const [pace, factor] of PACES) {
     })
 
     test(`${pace}: runbook end reasons and fields of the other mode`, () => {
-        passes('runbook', pace, runbook({ end_reason: 'all_changes_used', duration_ms: 36000 * factor }))
-        fails('duration', 'runbook', pace, runbook({ end_reason: 'all_changes_used', duration_ms: 36000 * factor - 1 }))
+        passes('runbook', pace, runbook({ end_reason: 'all_changes_used', duration_ms: 26000 * factor }))
+        fails('duration', 'runbook', pace, runbook({ end_reason: 'all_changes_used', duration_ms: 26000 * factor - 1 }))
         fails('end_reason', 'runbook', pace, runbook({ end_reason: 'shift_complete' }))
         fails('end_reason', 'runbook', pace, runbook({ end_reason: 'budget_spent' }))
         fails('hours_finished', 'runbook', pace, runbook({ hours_finished: 1 }))
@@ -146,8 +146,8 @@ for (const [pace, factor] of PACES) {
     })
 
     test(`${pace}: a complete shift`, () => {
-        passes('live_queue', pace, complete(factor, { score: 72000 }))
-        fails('score', 'live_queue', pace, complete(factor, { score: 72001 }))
+        passes('live_queue', pace, complete(factor, { score: 175000 }))
+        fails('score', 'live_queue', pace, complete(factor, { score: 175001 }))
         passes('live_queue', pace, complete(factor, { budget_left: 1 }))
         fails('budget_left', 'live_queue', pace, complete(factor, { budget_left: 0 }))
         fails('budget_left', 'live_queue', pace, complete(factor, { budget_left: 6 }))
@@ -160,7 +160,7 @@ for (const [pace, factor] of PACES) {
 
     test(`${pace}: a spent error budget, for every hour`, () => {
         LIVE_QUEUE_TABLE.forEach((score, hours) => {
-            const from = Math.max(hours * 15000, 7000) * factor
+            const from = Math.max(hours * 15000, 9000) * factor
             const to = (hours + 1) * 15000 * factor
             passes('live_queue', pace, spent(hours, factor, { score }))
             passes('live_queue', pace, spent(hours, factor, { duration_ms: to }))

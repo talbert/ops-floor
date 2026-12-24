@@ -3,6 +3,7 @@ import * as engine from '../../src/client/game/engine/index.js';
 import * as runbookMode from '../../src/client/game/engine/runbook.js';
 import * as liveQueueMode from '../../src/client/game/engine/live-queue.js';
 import { nextRandom } from '../../src/client/game/engine/rng.js';
+import { SQUARES } from '../../src/client/game/squares.js';
 
 export const PACES = ['standard', 'relaxed'];
 export const MODES = ['runbook', 'live_queue'];
@@ -158,6 +159,23 @@ export function replay({ mode, pace, seed, actions, end, gap }) {
   walkTo(end);
   run.advance(end);
   return run;
+}
+
+/** The facts of an engine result, as the Shift page sends them. */
+export function toFacts({ runbook, live }) {
+  return {
+    changes_closed: runbook?.changesClosed ?? 0,
+    changes_failed: runbook?.changesFailed ?? 0,
+    lost_by_adding: runbook?.lostByAdding ?? 0,
+    backouts_saved: runbook?.backoutsSaved ?? 0,
+    tickets_closed: live?.closed ?? 0,
+    tickets_lapsed: live?.lapsed ?? 0,
+    holds_pressed: live?.holdsPressed ?? 0,
+    problems_fixed: live?.problemsFixed ?? 0,
+    problems_escalated: live?.problemsEscalated ?? 0,
+    best_streak: live?.bestStreak ?? 0,
+    worst_service: live && live.worstSquare !== null ? SQUARES[live.worstSquare].code : '',
+  };
 }
 
 export function deepFreeze(value) {
