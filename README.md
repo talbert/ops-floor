@@ -105,7 +105,7 @@ The Wallboard has its own address, `/x/906694/ops-floor-wallboard/wall`.
 
 Use a user with only the player role, then a lead. Each line says what to press and what must happen.
 
-1. **Lobby.** Turn sound off and choose another look for a lit square. Press "Play Runbook". The run starts by itself after a short count. It has no sound and shows the new look, and the button says "Sound: off". Reload the page: the board waits, and nothing starts. "Shifts this week" shows a number, and not a message about permission. It also stands on Stats.
+1. **Lobby.** Turn sound off and choose another look for a lit square. Press "Play Runbook". The run starts by itself after a short count. It has no sound and shows the new look, and the button says "Sound: off". Wait until 15 seconds after the press and reload the page: the board waits, and nothing starts. "Shifts this week" shows a number, and not a message about permission. It also stands on Stats.
 2. **Start.** On the waiting board, press "Start the shift". A wait sign with "Stop waiting" stands in the place of the board until the run starts.
 3. **Pause.** The window says Paused and shows the rules of this mode. Resume counts down. Leave run asks first, in the same window.
 4. **End of a run.** Handover shows the score, one to five stars with a grade and the points to the next one, and if the score is saved. A new best has the stamp NEW BEST. Then come Play again, which starts with no count, a lesson and a caller. The message "Score saved" has a link that opens the score sheet. Open "More about this shift": the Timeline has one bar for each hour or change. The arrow beside Play again holds Change mode.

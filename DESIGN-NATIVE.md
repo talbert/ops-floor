@@ -103,8 +103,8 @@ One state value named `game` holds the whole run. One timer moves it. Nothing el
 `schedule(g)` clears the old timer and sets the next one for the earliest of three times:
 
 1. the next due time of the engine (`nextDueAt` of the mode),
-2. the next moment when a time block goes out, moved up to the next 100 ms so that several squares share a write,
-3. the end of a 400 ms mark.
+2. the end of a 400 ms mark,
+3. the next second, when a status line waits.
 
 There is no frame loop and no fixed tick. While a run waits for a choice, nothing is due and nothing is written.
 
@@ -155,7 +155,7 @@ function press(square, now) {
 
 ### How many writes
 
-Measured offline with the real engine: 200 Live Queue runs at Standard pace, a player who presses every 220 ms, time blocks and marks counted.
+Measured offline with the real engine: 200 Live Queue runs at Standard pace, a player who presses every 220 ms, marks counted. The time was then drawn as four blocks. Now the css moves one bar, so the time costs no write.
 
 | | Writes a second |
 |---|---|
@@ -166,43 +166,48 @@ Measured offline with the real engine: 200 Live Queue runs at Standard pace, a p
 | Runbook, mean | 3.1 |
 | Runbook, worst second | 5 |
 
-The Runbook rows leave out the time line, which adds at most 3 writes for each press.
-
 One write changes about one square. `floor_view` makes a new `squares` list for it, and keeps the old object of each square that did not change.
 
 This is fast enough (probe P2). At 10 writes a second for 60 seconds, 600 of 600 writes were on screen within 50 ms: median 10 ms, 95 of 100 within 17 ms, longest 22 ms. Lights planned at 280 ms stood 269 to 292 ms. So `game.view` stays one value.
 
 ## 4. What the board binds to
 
-`floor_view.draw(g, now)` makes `game.view`. All values are ready to show. No node on the board has a script or a formula with more than one comparison.
+`floor_view.draw(g)` makes `game.view`. All values are ready to show. No node on the board has a script or a formula with more than one comparison.
 
 | Key | Type | Holds |
 |---|---|---|
 | `screen` | text | `ready`, `starting`, `playing`, `paused`, `counting`, `over` or `fault` |
 | `squares` | list of 12 `{ square, css, text, name }` | The squares in board order. `square` is its number, 0 to 11, and never changes. `name` is the spoken name: "DNS, major, 2 presses left". |
-| `head` | list of `{ label, value }` | The top bar: Change, Failed, Steps, At risk, Kept, Next. Or Hour, Error budget, Streak, Score, and QUIET. |
-| `time` | text | Runbook only: the four blocks of the press time |
+| `head` | list of `{ label, value }` | The top bar. Runbook: Failed, Steps, At risk, Kept, Next. Live Queue: Error budget, Score, and Queue while it is quiet. |
+| `progress` | `{ steps, now }` or `{ label, value, max }` | The changes of Runbook, or the hours of Live Queue |
+| `time` | css text | Runbook only: the bar of the time for this press |
+| `frame` | `{ text, css }` | Over the board: the banner, the frame and LAST MARK |
+| `combo` | `{ text, css }` | Live Queue only: the multiplier and the streak |
+| `choice` | `{ open, keep, next, keepName, nextName }` | Runbook only: the two cards, each with `text` and `css`, and their spoken names |
+| `chase` | `{ text, value, max, name }` | The next goal and the bar on the way to it |
+| `caller` | list with one `{ label }` | Runbook only: a line from a caller |
 | `line` | text | The status line |
 | `step` | text | Runbook only: "1, DNS", for a screen reader |
-| `choice` | `{ open, keep, next }` | Runbook only: the two choices and their notes |
-| `count` | text | `3`, `2`, `1` or empty |
-| `tone` | list | `sources` of the audio player: one address. Empty, `[]`, until the first tone. Changed only when a tone must play, and never set back to empty. |
+| `count` | text | `3`, `2`, `1`, a word such as `Watch`, or empty |
+| `tone`, `alarm` | list | `sources` of the two audio players: one address. Empty, `[]`, until the first tone. Changed only when a tone must play, and never set back to empty. |
+
+A value stays the same object while nothing in it changed. Else its part draws again.
 
 Address form in a binding: `["game", "view", "line"]`. The Repeater reads `["game", "view", "squares"]`. The card and the text inside it read the item: `{"type":"REPEATER_ITEM_BINDING","binding":{"address":["css"],"category":"value"}}`.
 
-The text of a square is two or three short lines: the letter and the service name, the state word with the presses left, and the time blocks. Every ticket and every miss has a word, never only a color:
+The text of a square is one or two short lines: the name of the service, and the word of its state. The css draws the letter, a sign for the kind, one dot for each press that is left, and the bar of the time. Every ticket and every miss has a word, never only a color:
 
-| State | Ground and ink | Words |
+| State | Ground, outline and sign | Word |
 |---|---|---|
-| idle | paper, ink, 1 px rule | |
-| lit | the color of its column, or the look that the player chose | no word, but the step is also spoken and can be shown as text |
-| incident | paper, ink, 2 px rule | INCIDENT |
-| major | paper, ink, 4 px rule | MAJOR, 2 left |
-| problem | surface, ink, 4 px double rule | PROBLEM, 4 left |
-| hold | surface, muted ink, 1 px dashed rule | HOLD |
-| last time block | accent rule and accent ink for the whole square, because a square has one text | LATE |
-| wrong, missed | alarm rule and alarm ink | WRONG, MISSED |
-| right, after a miss | paper, ink, 4 px ink rule | THIS ONE |
+| idle | paper, thin gray outline, a small drawing of the service | |
+| lit | the color of its column, or the look that the player chose, and a large drawing | no word, but the step is also spoken and can be shown as text |
+| incident | blue, triangle | INCIDENT |
+| major | orange, star | MAJOR |
+| problem | violet, double outline, target | PROBLEM |
+| hold | gray, dashed outline, a barrier and no bar | HOLD |
+| wrong | dark red, cross | WRONG |
+| missed | light red | MISSED |
+| right, after a miss | green, tick | THIS ONE |
 
 ## 5. The Shift page
 
@@ -256,7 +261,7 @@ overlays
 - The Repeater has its grid in `overrides.layout`: type `grid`, `grid-template-columns` `repeat(4, minmax(0, 1fr))`, a gap of 8 px, and `version` `3.1.0`.
 - **A click on a card does not give it focus.** Enter and Space work on a square only after Tab. After a mouse click the script puts focus back on the key pad (section 10).
 - **The page declares a property named `screen`** (JSON). Without it the page never hears `isActive`.
-- The side menu of the shell draws a moment after the page and moves the page by 46 px. So a run starts only after a press on a Play button, here or in the Lobby, and the count covers the move. The Lobby puts the moment of its press in the address as `go`. The page uses each `go` once, and only in the first 15 seconds, so a reload or an old link starts nothing.
+- The side menu of the shell draws a moment after the page and moves the page by 46 px. So a run starts only after a press on a Play button, here or in the Lobby, and the count covers the move. The Lobby puts the moment of its press in the address as `go`. The page uses each `go` once, and only in the first 15 seconds, so an old link starts nothing. The page forgets the used `go` in a reload, so a reload in these 15 seconds starts a new run.
 - **No text may be cut off in a square.** By its code, a Stylized text that is taller than its box can take keyboard focus, and the card under it then ignores the mouse press. So the text always fits, also at 390 px and with "Service Desk". In probe P3 the card was the only Tab stop. A real phone is not tested yet.
 - The css of a square is one rule. The component puts its own prefix only before the first selector. The probe squares used `white-space: pre-line` for the lines of the text, and `margin: 0 -1rem` to reach the edge of the card.
 - **The page reads the settings of the Lobby** before the first board is drawn, and again when the player comes back to its tab. Sound and Show each step save the same setting.
@@ -278,7 +283,7 @@ The order on Handover is fixed: score, grade, save, next action, lesson. The fol
 
 One job for each page, one primary button, and filters in one place.
 
-**Lobby** (`floor`). Two Template cards, one for each mode, with the rules in one line and the own best with its grade. Under each card a large primary button, **Play Runbook** and **Play Live Queue**: one press opens the board and starts the run. Radio buttons for the pace of both games. Under it: your five latest shifts (List - Simple), top three (embedded page), ready plans (Template cards, fed by our composite broker `plan_cards`), the saved chart "Shifts this week". A folded "Settings" part: Toggle for sound, Toggle for "Say each step", Checkbox "Skip the practice notice next time", Color selector with four safe looks for a lit square. A folded "Save as a plan" part: name (Input), note (Textarea), Save. A Message shows when the player has no scores. A line says whose name the score will carry. The lead variant puts today's numbers and a link to Shift desk on top. The numbers, the plans and the lists are read again when the player comes back to the tab.
+**Lobby** (`floor`). Two Template cards, one for each mode, with the rules in one line and the own best with its grade. Under each card a large primary button, **Play Runbook** and **Play Live Queue**: one press opens the board and starts the run. Radio buttons for the pace of both games. Under it: your five latest shifts (List - Simple), top three (embedded page), ready plans (Template cards, fed by our composite broker `plan_cards`), the saved chart "Shifts this week". A folded "Settings" part: Toggle for sound, Toggle "Show each step in words", Checkbox "Skip the practice notice next time", Color selector with four safe looks for a lit square. A folded "Save as a plan" part: name (Input), note (Textarea), Save. A Message shows when the player has no scores. A line says whose name the score will carry. The lead variant puts today's numbers and a link to Shift desk on top. The numbers, the plans and the lists are read again when the player comes back to the tab.
 
 **High scores** (`scores`). Tabs:
 
@@ -436,6 +441,7 @@ The API name is the scope and the name: `x_906694_opsfloor.OPSFLOOR_SHIFT#SAY`. 
 | The save ends | Handover puts the focus on Play again, or on Save again, after one second |
 | `save_score` answers | `shift_saved` or `shift_save_failed`, if the round fits: write `save`, load Handover's facts again, show an alert, tell the shell that the page is clean |
 | `mode` in the address changes | The shell opens the other board. The run on this one is paused, because the player left. |
+| `go` in the address changes | `shift_ready`: with a new `go` and no open run, a run starts a moment later with the pace and the plan of the address. |
 | `pace` or `plan` in the address changes | `shift_ready`: with no open run, draw a new empty board and load Briefing. An open run or a score that is not saved stays, a notice says so, and the next start takes the new pace and plan. |
 | Anything throws | `floor_control` sends FAULT. The clock stops. The board never freezes. |
 
@@ -448,8 +454,8 @@ A running game marks the page as dirty, and the shell shows a dot on its tab (pr
 | `floor_engine` | the files in `src/client/game/engine/` | `createRun, advance, press, choose, view, result, nextDueAt, ENGINE_VERSION` |
 | `floor_text` | `text.js` and the names in `squares.js` | all words, `statusFor`, `endFacts`, `lesson` |
 | `floor_sound` | `sound.js` (`tonesFor`) and a tone builder | `sourcesFor(events)`: tones as data addresses |
-| `floor_view` | new, `src/native/includes/floor-view.js` | `draw(g, now)`, `empty(mode, pace)`, `nextBlockAt(g)` |
-| `floor_control` | new, `src/native/includes/floor-control.js` | `ready, planned, start, issued, practice, press, key, padLeft, choose, refocus, pause, resume, leave` |
+| `floor_view` | new, `src/native/includes/floor-view.js` | `draw(g)` |
+| `floor_control` | new, `src/native/includes/floor-control.js` | `ready, look, calmed, planned, start, issued, practice, press, key, padLeft, choose, refocus, pause, resume, leave` |
 
 - Every include has the form `function include({ imports }, api, helpers) { ... return { ... }; }`, `script_api_version` 2.0.0, access `package_private`, and an `api_name` that we write: `x_906694_opsfloor.floor_engine`.
 - `scripts/build-includes.mjs` writes the code of the first three from the game files, with the bundler the project has. No one edits the output. A test compares it with the source, so the two games cannot drift apart.
@@ -552,7 +558,7 @@ One action configuration holds them all, and one form layout for each table. Wri
 - **Color** comes from the color names of the platform, so light, dark and high contrast all work: `rgb(var(--now-color_text--primary, 0,0,0))` for ink, `--now-color_background--primary` for paper, `--now-color_background--secondary` for surface. The accent and the alarm use the closest names of the theme. Each has the value of the design system as its fallback.
 - **Shape:** radius 0, rules of 1 px, no shadow (`hideShadow` on every card), no gradient. Spacing 4, 8, 12, 16, 24, 32. Text 12, 14, 16, 20, 28, regular and bold only, figures of equal width.
 - **A lit square has one color for each column** (`column`), so its place is easier to remember. The other looks are plain dark, blue and green. Focus is a 2 px ink line with a 2 px gap, so it never looks like a lit square.
-- **Red** is only for a miss and a lost budget mark. The **accent** is only for the last time block, and for one mark in a chart.
+- **Red** is only for a miss, a lost budget mark and the last mark. The **accent** is only for one mark in a chart. On the board each kind of ticket has a ground of its own.
 - **Windows:** the safe action first, and each button is named by its verb.
 - **Motion only on the board and the score**, only as an answer to a press or a ticket, never in a loop, and off for a player who wants less. Two switches count: "reduce motion" of the computer, and "no motion" in the preferences of the platform (`glide.polaris.animation_disabled`). No Animation component.
 - Stock parts keep their own round corners where they give no setting. We do not fight them with style tricks. Probe P22 lists which ones look wrong, and those are swapped for a plainer part.
@@ -583,12 +589,12 @@ At 390 px a square is about 90 px wide. Test with the longest name, "Service Des
 
 - Each square is a button with a full name: "DNS, major, 2 presses left".
 - One polite status line, at most one message each 1000 ms, the most important first. Losses are urgent. A line that must wait goes out with the next write of the board, so it needs no timer.
-- In Runbook each step is spoken as "1, DNS". The Toggle "Say each step" also shows it as text.
+- In Runbook each step is spoken as "1, DNS". The setting "Show each step in words" also shows it as text.
 - A Heading cannot take the focus: by its code it draws a plain heading with no Tab stop. So when the save has ended, the end of the run and the score with the save line are spoken, and one second later the focus goes to Play again, or to Save again after a failure. The second is there so that a last press on the board does not start a new run.
 - A button that goes away never keeps the focus. Leave run, Stay and a fault each put it on the next button.
 - `DESIGN.md` says it openly: with a screen reader, play Runbook at Relaxed pace. Live Queue needs quick sight and hands. The Access tab says so too.
 
-**Sound.** One Audio player in a hidden Container of 1 by 1 px, with `autoplay` on and `loop` off, so that no controls show. `floor_sound` makes the tones of `DESIGN.md` section 8 as short WAV data addresses, once, when the page opens. A tone plays when `game.view.tone` changes, in the same write as the board. The tone starts 8 to 23 ms later (probe P6). The player plays its first source as soon as the page loads, so `sources` starts as an empty list. The same address sent again plays nothing, so each tone has two addresses with a different length of silence at the end, and `floor_sound` takes them in turn. Nobody has listened to the tones yet. Sound is never the only sign of anything. The game is complete without it.
+**Sound.** Two Audio players in a hidden Container of 1 by 1 px, one for the tones of a loss, so that no other tone cuts them off, with `autoplay` on and `loop` off, so that no controls show. `floor_sound` makes the tones of `DESIGN.md` section 8 as short WAV data addresses, once, when the page opens. A tone plays when `game.view.tone` or `game.view.alarm` changes, in the same write as the board. The tone starts 8 to 23 ms later (probe P6). The player plays its first source as soon as the page loads, so `sources` starts as an empty list. The same address sent again plays nothing, so each tone has two addresses with a different length of silence at the end, and `floor_sound` takes them in turn. Nobody has listened to the tones yet. Sound is never the only sign of anything. The game is complete without it.
 
 ## 15. Who may do what
 
@@ -1364,7 +1370,7 @@ How to read it:
 | F-EDT-222 | Select | used | High scores | Whose shifts and from when: everybody, only mine, today, this week. | P22 |
 | F-EDT-223 | Dropdown | rejected |  | Select and the quick filters pick the score list. A menu of actions is the wrong part for a choice. |  |
 | F-EDT-224 | Typeahead | used | How to play | Find a service in the service guide. | P22 |
-| F-EDT-225 | Toggle | used | Lobby | Sound and "Say each step" on or off. | P22 |
+| F-EDT-225 | Toggle | used | Lobby | Sound and "Show each step in words" on or off. | P22 |
 | F-EDT-226 | Radio buttons | used | Lobby | Pace of both games: Standard or Relaxed. | P22 |
 | F-EDT-227 | Search input | rejected |  | A plain Input on High scores opens the search page, and the Typeahead on the guide finds a service. |  |
 | F-EDT-228 | Date-Time | used | High scores | Show scores from one date. | P22 |
@@ -1472,7 +1478,7 @@ How to read it:
 | F-EDT-464d | Appointment calendar | rejected |  | Made to book real appointments with its own data. |  |
 | F-EDT-464e | Carousel text | used | Shift, Handover | A line from a caller, and the score that rolls once. It has one item, so it never turns by itself. |  |
 | F-EDT-464f | Catalog browse | rejected |  | Shows the real service catalog and real order paths. |  |
-| F-EDT-464g | Color picker | used | Theme check | A lead tries a color for a lit square next to the safe looks. Nothing is stored, and players keep the Color selector. | P22 |
+| F-EDT-464g | Color picker | used | Theme check | A lead tries a color for a lit square next to the three dark looks. Nothing is stored, and players keep the Color selector. | P22 |
 | F-EDT-464h | Color selector | used | Lobby | Four safe looks for a lit square. | P22 |
 | F-EDT-464i | Digital signature | rejected |  | A signature that is not stored would teach people to sign for nothing. |  |
 | F-EDT-464j | Feedback | used | How to play | "Was this rule clear?" No opens a worked example. Nothing is stored. | P22 |
@@ -1543,7 +1549,7 @@ How to read it:
 | F-EDT-294 | Now Assist skill | rejected |  | Needs an AI licence and a skill, and would send play data to it. The game works without it. |  |
 | F-EDT-295 | Data visualization data resource | rejected |  | Each chart brings its own data settings. |  |
 | F-EDT-466 | Look Up User | rejected |  | The Contact card reads the player by itself. |  |
-| F-EDT-467 | Look Up User Preferences | used | Lobby | Remembers sound, pace and "Say each step". | P22 |
+| F-EDT-467 | Look Up User Preferences | used | Lobby | Remembers the sound, the steps in words, the look of a lit square, and which rules the player knows. On the board also the switch against motion. | P22 |
 | F-EDT-468 | Look Up Properties | rejected |  | The game has no season name in a property. An open season is a page variant. |  |
 | F-EDT-468b | Look Up Scope | used | Shift desk | Tells a lead if the application picker is on Ops Floor. It does not give the version, so the page has that as text. | P16 |
 | F-EDT-468c | Look Up Table Extensions | rejected |  | The game tables have no child tables, so the result is empty of use. |  |

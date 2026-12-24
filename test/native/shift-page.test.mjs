@@ -1021,6 +1021,13 @@ test('Play in the Lobby with another pace: one run with the new pace, in both or
         assert.deepEqual(calls(page, 'start_run').map((c) => c.pace), ['relaxed'], order.join());
         assert.equal(page.state.game.pace, 'relaxed');
     }
+    // Nobody has proved that the shell does so. It may also write and tell one value after the other, `go` first.
+    const page = open('shift', { mode: 'live_queue' }, {}, GOOD);
+    page.change('go', String(page.now()));
+    page.change('pace', 'relaxed');
+    until(page, 'playing');
+    assert.deepEqual(calls(page, 'start_run').map((c) => c.pace), ['relaxed']);
+    assert.equal(page.seen.notices.some(([name]) => name === 'ADD_NOTIFICATIONS'), false, 'no word about an open shift');
 });
 
 test('Play in the Lobby never drops an open run, nor a score that is not saved', () => {

@@ -142,7 +142,7 @@ const stats = tab('stats', 'Stats', 'analytics-center-outline', [
             enableSameDay: lit(true) }, { eventMappings: ['VALUE_START_SET', 'VALUE_END_SET'].map((e) => on('stats_days', `sn_date_time.NOW_DATE_TIME_INTERVAL#${e}`, run('scores_stats'))) }),
     ], { align: 'flex-end', css: { gap: '16px' } }),
     // A press changes the filters of the first tab. The drill-down of the platform would open a second list with other tools.
-    note('stats_note', 'A press on a chart opens its shifts in the first tab. The two modes count points in their own way, so each mode has its own score charts.'),
+    note('stats_note', 'A press on a chart opens its shifts in the first tab. That tab holds this season only, and the charts that count shifts hold all of them. The two modes count points in their own way, so each mode has its own score charts.'),
     pair('stats_numbers', [...best, ...averages, column('week_chart_box', [weekChart(run('scores_chart'))], { css: { ...FRAME, flex: '1 1 200px', 'min-width': '0' } })]),
     pair('stats_shifts', [
         chart('shifts_by_day', 'Column', 'Shifts each day', all, measure('COUNT', 'Shifts'), { ...each('date'), extensionType: lit('bar'), showLegend: lit(false) }),

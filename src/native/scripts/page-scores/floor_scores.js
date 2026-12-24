@@ -114,7 +114,7 @@ function include({ imports }, api, helpers) {
         const paces = Object.values(modes).filter(Boolean);
         const own = (results || []).filter((row) => field(row, 'mode') === mode);
         const version = api.state.season.split('=')[1];
-        const scores = own.filter((row) => field(row, 'engine_version') === version).map((row) => Number(field(row, 'score'))).filter((n) => n >= 0);
+        const scores = own.filter((row) => String(field(row, 'engine_version')) === version).map((row) => Number(field(row, 'score'))).filter((n) => n >= 0);
         const shifts = paces.length ? paces.reduce((sum, one) => sum + Number(one.shifts || 0), 0) : own.length;
         const best = Math.max(0, ...scores, ...paces.map((one) => Number(one.best || 0)));
         const average = scores.length ? Math.round(scores.reduce((sum, n) => sum + n, 0) / scores.length) : 0;

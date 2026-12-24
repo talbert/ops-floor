@@ -142,7 +142,8 @@ function include({ imports }, api, helpers) {
 
     /**
      * The address has another pace, plan or `go`. Only the player drops an open run or a score that is not saved. The new
-     * values can come one by one: a new pace with an unused `go` waits for the event of `go`, and the start reads the address.
+     * values can come one by one and in any order: a new pace with an unused `go` waits for the event of `go`, and the start
+     * comes a moment after `go`, as an event of the page, so that it reads the whole address.
      */
     function moved(name) {
         const { game, save } = api.state;
@@ -151,7 +152,7 @@ function include({ imports }, api, helpers) {
         const pressed = freshGo();
         if (!pressed && next.pace === game.pace && next.plan === game.plan) return;
         if (!isOn() && !['saving', 'failed'].includes(save.state)) {
-            if (pressed) start();
+            if (pressed) helpers.timing.setTimeout(() => api.emit('OPSFLOOR_BRIEFING#START_REQUESTED', {}), 50);
             else leave();
             return;
         }

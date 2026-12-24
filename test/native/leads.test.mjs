@@ -274,6 +274,20 @@ test('Theme check paints the picked color and counts its contrast', async () => 
     assert.equal(p.api.state.tried.color, '#FFFF00', 'only a color of six letters goes into the style');
 });
 
+test('Theme check compares with the dark looks that the Lobby offers now', async () => {
+    const { records } = await import('../../src/native/pages/page-lobby.mjs');
+    const offered = JSON.stringify(of('sys_ux_macroponent', records)[0].fields);
+    const shown = nodes(json(of('sys_ux_macroponent', theme)[0].fields.composition));
+    const byId = (name) => JSON.stringify(shown.find((n) => n.elementId === name).propertyValues);
+    const looks = shown.map((n) => /^look_(\w+)_square$/.exec(n.elementId)?.[1]).filter((name) => name && name !== 'tried');
+    assert.deepEqual(looks, ['plain', 'blue', 'green']);
+    for (const look of looks) {
+        const [, label, hex] = new RegExp(`"id":"${look}","label":"(.*?)","hex":"(.*?)"`).exec(offered.replaceAll('\\"', '"'));
+        assert.ok(byId(`look_${look}_square`).includes(hex), `${look} has another color in the Lobby`);
+        assert.ok(byId(`look_${look}_name`).includes(label), `${look} has another name in the Lobby`);
+    }
+});
+
 // ---- what a filter may tell ----
 
 test('a player sorts and filters plans by plain columns only, so a count tells nothing about the drafts of others', () => {
