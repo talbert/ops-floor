@@ -1,0 +1,157 @@
+# Ops Floor
+
+A browser game about IT service management, for a ServiceNow instance. Follow the runbook from memory, or clear the live queue before time runs out. For fun only.
+
+`DESIGN.md` is the contract: rules, numbers, screens, data and checks.
+
+## Parts
+
+| Part | Where |
+|---|---|
+| Game rules, with no screen and no network | `src/client/game/engine` |
+| Game page: screen, keys, sound, calls to the server | `src/client/game` |
+| Score API and its checks | `src/server` |
+| Tables, role, access rules, API, UI Page, experience | `src/fluent` |
+
+The game is a UI Page. The Play page of the experience shows it in a frame. High scores and How to play are native UI Builder pages.
+
+| Address | Page |
+|---|---|
+| `/x/906694/ops-floor/play` | Play |
+| `/x/906694/ops-floor/scores` | High scores |
+| `/x/906694/ops-floor/how-to-play` | How to play |
+| `/x_906694_opsfloor_game.do` | The game alone, with no frame |
+
+The scope `x_906694_opsfloor` holds the company code 906694. The SDK refuses to install it on an instance with another company code.
+
+## Run it locally
+
+You need Node.js and a browser. You need no instance and no `npm install`.
+
+```sh
+npm run local
+```
+
+This writes `test/client/harness/play.html`. Open that file from disk. A list above the game sets how the stand-in server answers: save, fail once, always fail, refuse the score, too old, signed out, no run id, or no answer. Scores stay in the tab.
+
+`play.html` is a copy of the game. Run `npm run local` again after a change in `src/client/game`. The local page does not load the platform style sheet, so also look at the game on the instance.
+
+## Test and build
+
+These steps run offline after `npm install`. They need no instance.
+
+```sh
+npm install
+npm test
+npx now-sdk build 2>&1 | tee build.log
+grep -n ERROR build.log
+npm run check-build
+ls dist/app/author_elective_update/
+```
+
+- `grep` must print nothing. The exit code of the build is not enough.
+- `npm run check-build` must end with "Build is good". It takes the game script out of the built package, checks that the UI Page loads it, and plays whole runs with it.
+- The last folder holds the five choice lists of the tables. A file with a `DELETE` action there means that the install will delete a row.
+- `npm test` needs a Node.js version that runs TypeScript files and has `registerHooks` in `node:module`. Node 26 works.
+- Keep `scopeId` in `now.config.json` and the file `src/fluent/generated/keys.ts`. They hold the ids of this app. A new `scopeId` makes a second app.
+
+**Escaping.** The UI Page goes through Jelly, which reads it as XML. The game code is not in that page. The build puts the script and the CSS in one `sys_ux_lib_asset` record, and the page only links to it. So `<` and `&` are safe in the game code. Keep `src/client/game/index.html` free of inline scripts and styles.
+
+The page JSON in `src/fluent/page-*.now.ts` is text. After an edit, check the built pages with the tools of the UI Builder transpiler prompt, version 1.9:
+
+```sh
+python3 -I prompt/tools/xml_to_records.py dist/app/update/ -o built.json
+python3 -I prompt/tools/check_page.py built.json
+```
+
+One warning is expected: CP10 for the frame component `f0df29af8cbd7a633f5989a7d00bf192`. It is not in the tool's catalogue. Check that it is on the target.
+
+## Install
+
+`now-sdk` uses your default alias when a command has no `-a`. First run `npx now-sdk auth --list`. If the default is not the instance you want, add `-a` and the name of your alias to every `query` and `install` command below.
+
+1. Check that the names are free. Each query must return no row on a first install.
+
+   ```sh
+   npx now-sdk query sys_scope -q "scope=x_906694_opsfloor" -f sys_id,name,scope
+   npx now-sdk query sys_app -q "scope=x_906694_opsfloor^ORname=Ops Floor" -f sys_id,name,scope
+   npx now-sdk query sys_ux_page_registry -q "path=ops-floor" -f sys_id,title,path
+   npx now-sdk query sys_security_acl -q "nameSTARTSWITHx.906694.ops-floor" -f sys_id,name
+   ```
+
+2. Install.
+
+   ```sh
+   npx now-sdk install 2>&1 | tee install.log
+   ```
+
+3. Look for dropped rows. "Installation completed" is not proof.
+
+   ```sh
+   npx now-sdk query syslog -q "messageLIKEDuplicate entry^sys_created_onRELATIVEGT@minute@ago@15" -f sys_created_on,source,message
+   ```
+
+4. Give players the role `x_906694_opsfloor.player`.
+
+## Check after the install
+
+1. **One row for each run.** Send the same score request twice at the same moment. `x_906694_opsfloor_score` must hold one row for that `run_id`, and the second answer must say `"duplicate": true`. Also check that the database has a unique index on `run_id`.
+2. **Side icons.** The experience shows Play, High scores and How to play.
+3. **The frame.** The game opens on the first page, takes keys after Start, and plays sound.
+4. **Access.** A user with only the player role can open all three pages, save a score and see player names. A user without it cannot open the experience, the `.do` address or the API.
+5. **The role.** `sys_user_role_contains` links the player role to the platform's own `canvas_user`, `8536f54bc713330072b211d4d8c26080`.
+6. **Errors.** An error answer has the form `{ "result": { "error": { "code": "...", "message": "..." } } }`.
+7. **Scores page.** With no rows, each list says "No scores yet. Be the first." After a save, Refresh shows the new score.
+8. **Workspaces menu.** Ops Floor is in the menu. Reload the page, or sign in again, if it is missing.
+
+## Play test by hand
+
+Do this first in `play.html`, then on the instance in the Play page. Tests in Node cannot see, hear or feel any of it.
+
+**Look**
+
+1. Start screen: two modes, two paces, the rules, Start. The chosen boxes are black.
+2. Play screen in a window 720 px wide or more: it fits in 660 px with no scrolling. In the Play page, the frame may add its own header. Check that the bottom bar still shows.
+3. At 390 px wide: four columns, no cut names, no sideways scrolling.
+4. Dark mode: all words, pictures and marks are easy to read.
+5. The focus outline looks different from a lit square.
+
+**Runbook**
+
+6. Watch 3 steps and repeat them. The screen offers Close the change and Add a step.
+7. Press 1. At risk moves to Kept.
+8. In the next change, repeat the steps, press 2, then press a wrong square. WRONG and THIS ONE show.
+9. Back out, last step first. Half of At risk moves to Kept, and Failed goes up by 1.
+10. Wait and press nothing. The time runs out and the change fails.
+11. Fail three changes. The End screen shows a score, three facts and one lesson.
+
+**Live Queue**
+
+12. Press an INCIDENT once, a MAJOR three times and a PROBLEM five times. Each one leaves.
+13. After a PROBLEM is fixed, QUIET shows and new tickets stop for 3 seconds.
+14. Press a HOLD. WRONG shows and one budget mark goes out.
+15. Let a ticket run out. The word LATE comes first, then MISSED.
+16. Press an empty square. Input stops for a moment, and no budget is lost.
+17. Finish one shift, and lose one. Each has its own heading.
+
+**Input and sound**
+
+18. Play one run with the letter keys, one with the arrow keys and Space, one with the mouse, and one by touch. One press never counts twice.
+19. Esc pauses and hides the board. Resume counts 3, 2, 1. A click outside the window or frame also pauses.
+20. M turns the sound off and on. The setting is still there after a reload.
+21. With reduced motion on in the system settings, a closed ticket does not flash.
+22. With a screen reader, play Runbook in Relaxed pace. It says each step.
+
+**Saving**
+
+23. After a run, "Score saved." shows with your best and your rank. On the instance, the High scores page shows it after Refresh.
+24. In `play.html`, choose "Save fails once, then works". The reason shows, and Save again works.
+25. In `play.html`, choose "No run id: practice run". The game still plays and says that it will not save.
+
+**Balance**
+
+26. Two people who did not build the game play both modes. Then tune `src/client/game/engine/config.js`. If a number changes, also work out the limits in `src/server/score-rules.js` again.
+
+## Limits
+
+The browser works out the score. The server refuses impossible scores and double saves. It cannot stop a careful cheat.

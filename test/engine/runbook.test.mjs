@@ -1,0 +1,298 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { PACES, factor, start, pressAll, wrongSquare, playRunbook } from './helpers.mjs';
+
+const LENGTHS = Array.from({ length: 14 }, (_, i) => i + 3);
+const LIT = [600, 575, 550, 525, 500, 475, 450, 425, 400, 375, 350, 325, 300, 280];
+const GAP = [200, 195, 190, 185, 180, 175, 170, 165, 160, 155, 150, 145, 140, 135];
+const PRESS = [3000, 2900, 2800, 2700, 2600, 2500, 2400, 2300, 2200, 2100, 2000, 1900, 1800, 1700];
+const HIGHEST = [30, 150, 450, 1050, 2100, 3700, 5860, 8560, 11750, 15350, 19250, 23450, 27950, 32750];
+const SHORTEST_S = [3, 7, 12, 17, 23, 30, 36, 43, 50, 58, 66, 73, 81, 89];
+
+const types = (events) => events.map((event) => event.type);
+
+/** Clean runs in change 1 up to `length`, then stops at the choice. */
+function cleanTo(run, length) {
+  for (;;) {
+    run.until('your_turn');
+    pressAll(run);
+    if (run.state.runbook.steps.length >= length) return run;
+    run.choose('extend', run.state.t + 400);
+  }
+}
+
+test('playback times, press time and points of every length, both paces', () => {
+  for (const pace of PACES) {
+    const f = factor(pace);
+    const run = start('runbook', pace, 3);
+    let startAt = 0;
+    let atRisk = 0;
+    LENGTHS.forEach((n, i) => {
+      const lit = Math.round(LIT[i] * f);
+      const gap = Math.round(GAP[i] * f);
+      const turn = run.until('your_turn');
+      const from = run.events.findLastIndex((event) => event.type === 'playback_started');
+      const played = run.events.slice(from);
+      let at = startAt + 800 * f;
+      const { steps } = run.state.runbook;
+      const expected = [{ type: 'playback_started', at, length: n }];
+      steps.forEach((square, index) => {
+        expected.push({ type: 'step_lit', at, square, index, length: n, ms: lit });
+        expected.push({ type: 'step_unlit', at: at + lit, square, index });
+        at += lit + gap;
+      });
+      expected.push({ type: 'your_turn', at: at + 300 * f, length: n, kind: 'forward' });
+      assert.deepEqual(played, expected);
+
+      const limit = Math.round(PRESS[i] * f);
+      assert.equal(run.state.runbook.dueAt, turn.at + limit);
+      const first = run.press(steps[0], turn.at + limit - 1);
+      assert.deepEqual(first, [{ type: 'press_ok', at: turn.at + limit - 1, square: steps[0], index: 0, length: n }]);
+      assert.equal(run.state.runbook.dueAt, turn.at + 2 * limit - 1); // the clock starts again
+      steps.slice(1).forEach((square) => run.press(square, run.state.t));
+      const multiplier = Math.min(5, i + 1);
+      const points = 10 * n * multiplier;
+      atRisk += points;
+      const clean = run.events.findLast((event) => event.type === 'run_clean');
+      assert.deepEqual(clean, { type: 'run_clean', at: run.state.t, length: n, points, atRisk, multiplier });
+      if (n < 16) {
+        const nextPoints = 10 * (n + 1) * Math.min(5, i + 2);
+        assert.deepEqual(run.events.at(-1), {
+          type: 'choice_open', at: run.state.t, atRisk, nextLength: n + 1, nextPoints });
+        assert.equal(run.view().runbook.nextPoints, nextPoints);
+        startAt = run.state.t + 400;
+        run.choose('extend', startAt);
+      }
+    });
+    // 16 steps: closes by itself.
+    assert.deepEqual(run.events.at(-1), {
+      type: 'change_closed', at: run.state.t, change: 1, gained: atRisk, kept: atRisk, auto: true });
+    assert.equal(run.view().phase, 'gap');
+  }
+});
+
+test('change 1 gives 30, 80, 150, 240, 350', () => {
+  const run = cleanTo(start('runbook'), 7);
+  const points = run.events.filter((e) => e.type === 'run_clean').map((e) => e.points);
+  assert.deepEqual(points, [30, 80, 150, 240, 350]);
+  assert.equal(run.view().runbook.atRisk, 850);
+});
+
+test('changes start with 3 to 8 steps, 1200 apart, and the run ends after 6', () => {
+  for (const pace of PACES) {
+    const run = playRunbook(start('runbook', pace, 11), { goal: () => 0 });
+    const started = run.events.filter((e) => e.type === 'change_started');
+    assert.deepEqual(started.map((e) => [e.change, e.length]), [[1, 3], [2, 4], [3, 5], [4, 6], [5, 7], [6, 8]]);
+    assert.equal(started[0].at, 0);
+    const closed = run.events.filter((e) => e.type === 'change_closed');
+    closed.slice(0, 5).forEach((e, i) => assert.equal(started[i + 1].at - e.at, 1200 * factor(pace)));
+    assert.deepEqual(run.events.at(-1), {
+      type: 'run_ended', at: closed[5].at, endReason: 'all_changes_used', score: 330 });
+    const result = run.result();
+    assert.equal(result.bestLength, 8);
+    assert.deepEqual(result.runbook, { changesClosed: 6, changesFailed: 0, lostByAdding: 0, backoutsSaved: 0 });
+  }
+});
+
+test('the same square never comes twice in a row, and all squares come up', () => {
+  const count = Array(12).fill(0);
+  for (let seed = 1; seed <= 300; seed += 1) {
+    const run = playRunbook(start('runbook', 'standard', seed), { goal: () => 10 });
+    const lit = run.events.filter((e) => e.type === 'step_lit');
+    lit.forEach((e, i) => {
+      if (e.index > 0) assert.notEqual(e.square, lit[i - 1].square);
+      count[e.square] += 1;
+    });
+  }
+  const expected = count.reduce((a, b) => a + b) / 12;
+  count.forEach((n) => assert.ok(Math.abs(n - expected) < expected * 0.1, String(count)));
+});
+
+test('adding a step keeps the old steps', () => {
+  const run = cleanTo(start('runbook'), 3);
+  const before = run.state.runbook.steps;
+  run.choose('extend', run.state.t + 400);
+  assert.equal(run.view().phase, 'lead');
+  assert.deepEqual(run.state.runbook.steps.slice(0, 3), before);
+  assert.equal(run.state.runbook.steps.length, 4);
+});
+
+test('a press exactly at the limit is too late', () => {
+  for (const pace of PACES) {
+    const run = start('runbook', pace);
+    const { at } = run.until('your_turn');
+    const correct = run.state.runbook.steps[0];
+    const limit = 3000 * factor(pace);
+    assert.deepEqual(run.press(correct, at + limit), [
+      { type: 'press_wrong', at: at + limit, square: null, correct, cause: 'timeout' }]);
+  }
+});
+
+test('presses and choices outside their phases do nothing', () => {
+  const run = start('runbook');
+  run.advance(0);
+  assert.deepEqual(run.press(0, 100), []);
+  assert.deepEqual(run.choose('close', 200), []);
+  run.advance(900);
+  assert.equal(run.view().phase, 'playback');
+  assert.equal(run.view().acceptsPress, false);
+  assert.deepEqual(run.press(0, 910), []);
+  run.advance(3300);
+  assert.equal(run.view().phase, 'ready');
+  assert.deepEqual(run.press(0, 3310), []);
+  run.until('your_turn');
+  assert.deepEqual(run.choose('close', run.state.t), []);
+  run.press(wrongSquare(run), run.state.t);
+  assert.deepEqual(run.press(0, run.state.t + 1), []);
+});
+
+test('the choice ignores input for 400 in both paces, then waits without a limit', () => {
+  for (const pace of PACES) {
+    const run = cleanTo(start('runbook', pace), 3);
+    const at = run.state.t;
+    assert.deepEqual(run.choose('close', at + 399), []);
+    assert.deepEqual(run.choose('other', at + 400), []);
+    assert.deepEqual(run.advance(at + 3600000), []);
+    assert.equal(run.view().phase, 'choice');
+    assert.deepEqual(types(run.choose('close', at + 3600000)), ['change_closed']);
+    const other = cleanTo(start('runbook', pace), 3);
+    assert.deepEqual(types(other.choose('close', at + 400)), ['change_closed']);
+  }
+});
+
+test('with nothing at risk a miss fails the change after 1000, with no back out', () => {
+  for (const pace of PACES) {
+    const run = start('runbook', pace);
+    const { at } = run.until('your_turn');
+    const square = wrongSquare(run);
+    const correct = run.state.runbook.steps[0];
+    assert.deepEqual(run.press(square, at + 10), [
+      { type: 'press_wrong', at: at + 10, square, correct, cause: 'wrong' }]);
+    const view = run.view();
+    assert.equal(view.phase, 'reveal');
+    assert.equal(view.squares[square].state, 'wrong');
+    assert.equal(view.squares[correct].state, 'right');
+    const end = at + 10 + 1000 * factor(pace);
+    assert.deepEqual(run.advance(end - 1), []);
+    assert.deepEqual(run.advance(end), [
+      { type: 'change_failed', at: end, change: 1, saved: 0, lost: 0, failed: 1 }]);
+  }
+});
+
+/** Fails the attempt that follows a clean run of `length`, and stops when the back out opens. */
+function toBackout(pace, length) {
+  const run = cleanTo(start('runbook', pace, 21), length);
+  const clean = run.state.runbook.steps;
+  run.choose('extend', run.state.t + 400);
+  run.until('your_turn');
+  run.press(wrongSquare(run), run.state.t);
+  const missAt = run.state.t;
+  const started = run.until('backout_started');
+  const turn = run.until('your_turn');
+  return { run, clean, missAt, started, turn };
+}
+
+test('back out: times, order, and half of the points saved', () => {
+  for (const pace of PACES) {
+    const f = factor(pace);
+    const { run, clean, missAt, started, turn } = toBackout(pace, 5);
+    assert.deepEqual(started, { type: 'backout_started', at: missAt + 1000 * f, length: 5, atRisk: 260 });
+    assert.deepEqual(turn, { type: 'your_turn', at: started.at + 1500 * f, length: 5, kind: 'backout' });
+    const limit = 3800 * f; // 2800 for 5 steps, plus 1000
+    assert.equal(run.state.runbook.dueAt, turn.at + limit);
+    assert.equal(run.view().phase, 'backout_input');
+    assert.equal(run.view().runbook.length, 5);
+    run.press(clean[4], turn.at + limit - 1);
+    assert.equal(run.state.runbook.dueAt, turn.at + 2 * limit - 1);
+    let out;
+    for (const square of [...clean].reverse().slice(1)) out = run.press(square, run.state.t);
+    assert.deepEqual(out.at(-1), {
+      type: 'change_failed', at: run.state.t, change: 1, saved: 130, lost: 130, failed: 1 });
+    assert.equal(run.view().score, 130);
+    assert.equal(run.state.runbook.bestLength, 5);
+    assert.deepEqual([run.state.runbook.lostByAdding, run.state.runbook.backoutsSaved], [130, 130]);
+  }
+});
+
+test('back out: half is rounded down', () => {
+  // The points of the rules are all even multiples of 10, so set an odd number by hand.
+  const { run } = toBackout('standard', 3);
+  run.state = structuredClone(run.state);
+  run.state.runbook.atRisk = 31;
+  const failed = pressAll(run).at(-1);
+  assert.deepEqual([failed.saved, failed.lost], [15, 16]);
+});
+
+test('back out: a wrong press or a timeout loses everything at risk', () => {
+  for (const fail of [
+    (run) => run.press(wrongSquare(run), run.state.t),
+    (run, turn) => run.press(run.state.runbook.target[0], turn.at + 4000), // exactly at the limit
+  ]) {
+    const { run, turn } = toBackout('standard', 3);
+    assert.deepEqual(types(fail(run, turn)), ['press_wrong']);
+    const at = run.state.t + 1000;
+    assert.deepEqual(run.next(), [{ type: 'change_failed', at, change: 1, saved: 0, lost: 30, failed: 1 }]);
+    assert.equal(run.view().score, 0);
+    assert.equal(run.state.runbook.lostByAdding, 30);
+  }
+});
+
+test('the third failed change ends the run at once', () => {
+  const run = start('runbook');
+  run.advance(9e6);
+  assert.deepEqual(run.events.slice(-2).map((e) => e.type), ['change_failed', 'run_ended']);
+  const result = run.result();
+  assert.equal(result.endReason, 'three_failed');
+  assert.deepEqual([result.score, result.bestLength, result.runbook.changesFailed], [0, 0, 3]);
+});
+
+test('a third failure on change 6 counts as three_failed', () => {
+  const run = start('runbook');
+  playRunbook(run, {
+    goal: () => 0, canPress: () => run.state.runbook.change <= 3,
+  });
+  assert.equal(run.state.runbook.change, 6);
+  assert.equal(run.result().endReason, 'three_failed');
+});
+
+test('the press clock shows 4 blocks that go out one by one', () => {
+  const run = start('runbook');
+  const { at } = run.until('your_turn');
+  const blocks = (ms) => run.view(at + ms).runbook.blocks;
+  assert.deepEqual([0, 749, 750, 1499, 1500, 2250, 2999].map(blocks), [4, 4, 3, 3, 2, 1, 1]);
+  assert.equal(blocks(3000), null);
+});
+
+test('View has the agreed shape', () => {
+  const run = start('runbook', 'relaxed', 2);
+  const view = run.view(1300);
+  assert.deepEqual(Object.keys(view).sort(), ['acceptsPress', 'live', 'mode', 'pace', 'phase', 'runbook',
+    'score', 'squares', 't']);
+  assert.deepEqual(view.runbook, { change: 1, changes: 6, failed: 0, maxFailed: 3, length: 3, done: 0,
+    kept: 0, atRisk: 0, multiplier: 1, nextPoints: null, blocks: null });
+  assert.equal(view.live, null);
+  assert.equal(view.squares.length, 12);
+  assert.deepEqual(view.squares.map((s) => s.state).filter((s) => s !== 'idle'), ['lit']);
+});
+
+test('the highest score for each best length is exactly the table of the score API', () => {
+  LENGTHS.forEach((longest, i) => {
+    const run = playRunbook(start('runbook', 'standard', 7), {
+      goal: () => longest, canPress: (length) => length <= longest });
+    assert.equal(run.result().score, HIGHEST[i]);
+    assert.equal(run.result().bestLength, longest);
+  });
+});
+
+test('no play reaches a length sooner than the shortest time of the score API', () => {
+  for (const pace of PACES) {
+    LENGTHS.forEach((longest, i) => {
+      for (let from = 1; from <= Math.min(6, longest - 2); from += 1) {
+        const run = playRunbook(start('runbook', pace, 7), {
+          goal: (change) => (change < from ? 0 : longest) });
+        const reached = run.events.find((e) => e.type === 'run_clean' && e.length === longest);
+        assert.ok(reached.at >= SHORTEST_S[i] * 1000 * factor(pace), `${longest} from change ${from}: ${reached.at}`);
+      }
+    });
+  }
+});

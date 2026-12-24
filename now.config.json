@@ -1,0 +1,6 @@
+{
+    "scope": "x_906694_opsfloor",
+    "scopeId": "7fc419f54fb84823b81a84288b24a315",
+    "name": "Ops Floor",
+    "tsconfigPath": "./src/server/tsconfig.json"
+}
