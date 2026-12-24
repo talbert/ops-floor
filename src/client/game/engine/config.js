@@ -148,9 +148,14 @@ export const isLastChange = (change) => change === RUNBOOK.changes;
 /** The rule of a special change, or an empty one. */
 export const changeRule = (special) => RUNBOOK.special[special] || {};
 
-export function runPoints(length, change, special = null) {
+/** What each step of a clean run pays in this change, in times: by the length, and by the rule of the change. */
+export function payMultiplier(length, change, special = null) {
   const factor = isLastChange(change) ? RUNBOOK.lastChangeFactor : changeRule(special).factor || 1;
-  return RUNBOOK.pointsPerStep * length * runMultiplier(length) * factor;
+  return runMultiplier(length) * factor;
+}
+
+export function runPoints(length, change, special = null) {
+  return RUNBOOK.pointsPerStep * length * payMultiplier(length, change, special);
 }
 
 /** The first length of change 1 to 6. */

@@ -111,7 +111,7 @@ function rules(page) {
         const [first, second] = text.split('\n');
         assert.ok(name.startsWith(first.replace(/ x[23]$/, '')), 'the name keeps its line');
         if (/incident|major|problem|hold/.test(square.state)) assert.equal(second, square.state.toUpperCase());
-        const pays = seen.live?.hotSquare === i ? seen.live.hotFactor : 1;
+        const pays = seen.live?.hotSquare === i && square.state !== 'hold' ? seen.live.hotFactor : 1;
         assert.equal(/ x\d$/.exec(first)?.[0] ?? ' x1', ` x${pays}`);
         assert.equal(/, pays (double|triple)$/.exec(name)?.[1], { 2: 'double', 3: 'triple' }[pays]);
         // One dot for each press that is left. The bar ends with the ticket.
@@ -1100,6 +1100,94 @@ test('after a pause the rule of the hour is there again', () => {
     assert.equal(page.view.line, SPECIAL[page.game.run.live.special].text);
 });
 
+/** Plays to the start of this hour. */
+const toHour = (page, hour) => shift(page, { wait: 120, until: () => page.game.run.live.hour === hour });
+/** The first seed whose specials fit. */
+const seedWith = (mode, fits) => { for (let seed = 1; ; seed += 1) if (fits((({ runbook, live }) => runbook ?? live)(engine.createRun({ mode, pace: 'standard', seed })).specials)) return seed; };
+
+test('after a pause the line says all the rules of the hour again: the new kind of ticket too, with a busy service and without one', () => {
+    const NEW = { 2: 'New: HOLD is planned maintenance. Do not press.', 3: 'New: a MAJOR needs 3 presses.', 5: 'New: fix a PROBLEM to quiet the queue.' };
+    for (const [hour, busy] of [[2, false], [2, true], [3, false], [3, true], [5, false]]) for (const wait of [0, 500, 1100]) {
+        const page = openPage({ mode: 'live_queue' });
+        page.begin(seedWith('live_queue', (specials) => Boolean(specials[hour]) === busy));
+        toHour(page, hour);
+        const rules = busy ? `${NEW[hour]} ${SPECIAL[page.game.run.live.special].text}` : NEW[hour];
+        page.wait(wait);
+        page.call('pause');
+        page.call('resume');
+        page.wait(3000);
+        assert.equal(page.view.screen, 'playing');
+        assert.equal(page.view.line, rules, `hour ${hour}, pause after ${wait} ms`);
+        assert.equal(page.game.rank, RANK.rule, 'no joke may cover it');
+        assert.equal(page.events('SAY').at(-1).payload.text, rules);
+    }
+});
+
+test('a rule that still waits for its turn is not lost in a pause', () => {
+    let waited = 0;
+    for (let seed = 1; seed <= 40 && waited < 3; seed += 1) {
+        const page = openPage({ mode: 'live_queue' });
+        page.begin(seed);
+        // An empty press just before hour 3 takes the line, so the rule has to wait.
+        shift(page, { wait: 120, until: () => page.game.run.t > 29300 });
+        const { live } = page.game.run;
+        page.press([...Array(12).keys()].find((i) => live.leftAt[i] === null && !live.tickets.some((one) => one.square === i)) ?? 0);
+        while (page.view.screen === 'playing' && page.game.run.live.hour < 3) page.wait(5);
+        if (page.view.screen !== 'playing' || page.game.waiting?.rank !== RANK.rule) continue;
+        waited += 1;
+        const { text: rules } = page.game.waiting;
+        assert.match(rules, /^New: a MAJOR needs 3 presses\./);
+        page.wait(300);
+        page.call('pause');
+        page.call('resume');
+        page.wait(3000);
+        assert.equal(page.view.line, rules, `seed ${seed}`);
+    }
+    assert.equal(waited, 3);
+});
+
+test('a HOLD that stands there when patch night begins pays what the line promises', () => {
+    let paid = 0;
+    for (let seed = 1; seed <= 60 && paid < 3; seed += 1) {
+        const page = openPage({ mode: 'live_queue', plain: true });
+        page.begin(seed);
+        const [hour] = Object.entries(page.game.run.live.specials).find(([, name]) => name === 'patch_night') ?? [];
+        if (!hour) continue;
+        toHour(page, Number(hour));
+        const hold = page.view.screen === 'playing' && page.game.run.live.tickets.find((one) => one.kind === 'hold');
+        if (!hold) continue;
+        // A new grade of the same moment has its second first.
+        assert.ok([page.view.line, page.game.waiting?.text].includes(SPECIAL.patch_night.text), page.view.line);
+        while (page.game.run.live.tickets.some((one) => one.id === hold.id)) page.wait(5);
+        const { points } = page.history().events.find((e) => e.type === 'hold_cleared' && e.id === hold.id);
+        assert.equal(points, 100 * Number(/^x(\d)/.exec(page.view.combo.text)[1]));
+        assert.match(page.view.squares[hold.square].css, new RegExp(`content: '\\+${points}'`));
+        paid += 1;
+    }
+    assert.equal(paid, 3);
+});
+
+test('the number Next in the bar and the card of the choice agree, in every special change and in the last change', () => {
+    const met = new Set();
+    for (const special of ['rollback', 'copy_paste', 'undocumented', 'emergency']) {
+        const page = openPage({ mode: 'runbook', plain: true });
+        page.begin(seedWith('runbook', (specials) => specials[2] === special));
+        while (page.view.screen === 'playing') {
+            const { phase, change, steps, atRisk, special: now } = page.game.run.runbook;
+            if (phase === 'input') { page.press(target(page)); page.wait(100); } else if (!page.view.choice.open) page.wait(20);
+            else {
+                const next = page.view.head.find((item) => item.label === 'Next').value;
+                const more = Number(/TRY FOR ([\d,]+)/.exec(page.view.choice.next.text)[1].replaceAll(',', '')) - atRisk;
+                assert.equal(next, `x${more / (10 * (steps.length + 1))}`, `${now}, change ${change}, ${steps.length + 1} steps`);
+                met.add(`${change === 6 ? 'last' : now} ${steps.length + 1} ${next}`);
+                page.wait(410);
+                page.choose(steps.length < 8 ? 'extend' : 'close');
+            }
+        }
+    }
+    for (const seen of ['null 5 x3', 'emergency 5 x6', 'emergency 7 x10', 'copy_paste 5 x1.5', 'copy_paste 7 x2.5', 'rollback 5 x3', 'undocumented 5 x3', 'last 6 x8']) assert.ok(met.has(seen), seen);
+});
+
 test('what rises from a square: the points, the step, or why nothing happened', () => {
     const rises = (page, square) => /p::after \{ content: '([^']*)'; position: absolute; left: 8px; top/.exec(page.view.squares[square].css)?.[1];
     const page = openPage({ mode: 'live_queue' });
@@ -1138,7 +1226,7 @@ test('the look of a lit square: four colors for four columns, and any old name r
     for (const lit of ['plain', 'blue', 'green']) assert.equal(new Set(grounds(lit)).size, 1, lit);
 });
 
-test('DNS pays triple: its outline is at least 3 px, empty or with a ticket on it', () => {
+test('DNS pays triple: its outline is at least 3 px, empty or with a ticket to press on it', () => {
     const page = openPage({ mode: 'live_queue' });
     page.begin(5);
     const { game } = page;
@@ -1150,8 +1238,27 @@ test('DNS pays triple: its outline is at least 3 px, empty or with a ticket on i
     const ticket = (id, square, kind) => ({ id, square, kind, left: 1, limitMs: 2800, closesAt: 2800, escalated: false, pays: 0 });
     assert.deepEqual(drawnWith([]).slice(4, 7), [1, 3, 1]);
     assert.deepEqual(drawnWith([ticket(1, 4, 'incident'), ticket(2, 5, 'incident')]).slice(4, 7), [2, 3, 1]);
-    assert.equal(drawnWith([ticket(1, 5, 'hold')])[5], 3);
     assert.equal(drawnWith([ticket(1, 5, 'major')])[5], 5);
+});
+
+test('a HOLD on the service that pays more does not say that it pays, and the mark comes back when it leaves', () => {
+    const page = openPage({ mode: 'live_queue' });
+    page.begin(5);
+    const { game } = page;
+    const on = (special, square, kind) => {
+        const tickets = kind ? [{ id: 1, square, kind, left: kind === 'hold' ? 0 : 1, limitMs: 1800, closesAt: 1800, escalated: false, pays: 0 }] : [];
+        page.state.game = { ...game, run: { ...game.run, live: { ...game.run.live, special, tickets } } };
+        page.call('look', page.game.lit === 'blue' ? 'green' : 'blue');
+        return page.view.squares[square];
+    };
+    for (const [special, square, name, mark, label] of [['dns', 5, 'DNS', 'x3', 'pays triple'], ['mail_storm', 1, 'Email', 'x2', 'pays double'],
+        ['payday', 2, 'Payroll', 'x2', 'pays double'], ['reset_day', 7, 'Sign-in', 'x2', 'pays double']]) {
+        const hold = on(special, square, 'hold');
+        assert.deepEqual([hold.text, hold.name], [`${name}\nHOLD`, `${name}, hold, do not press`]);
+        assert.equal(hold.css, on(null, square, 'hold').css, 'it looks like any other HOLD');
+        assert.deepEqual([on(special, square, 'incident').text, on(special, square, 'incident').name], [`${name} ${mark}\nINCIDENT`, `${name}, incident, 1 press left, ${label}`]);
+        assert.deepEqual([on(special, square, null).text, on(special, square, null).name], [`${name} ${mark}`, `${name}, idle, ${label}`]);
+    }
 });
 
 test('high contrast: signs and bars keep a ground, and the ring of a good answer stays empty', () => {

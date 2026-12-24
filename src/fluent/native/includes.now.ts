@@ -168,9 +168,14 @@ const isLastChange = (change) => change === RUNBOOK.changes;
 /** The rule of a special change, or an empty one. */
 const changeRule = (special) => RUNBOOK.special[special] || {};
 
-function runPoints(length, change, special = null) {
+/** What each step of a clean run pays in this change, in times: by the length, and by the rule of the change. */
+function payMultiplier(length, change, special = null) {
   const factor = isLastChange(change) ? RUNBOOK.lastChangeFactor : changeRule(special).factor || 1;
-  return RUNBOOK.pointsPerStep * length * runMultiplier(length) * factor;
+  return runMultiplier(length) * factor;
+}
+
+function runPoints(length, change, special = null) {
+  return RUNBOOK.pointsPerStep * length * payMultiplier(length, change, special);
 }
 
 /** The first length of change 1 to 6. */
@@ -222,7 +227,7 @@ function ticketPoints(kind, leftMs, limitMs) {
   return base + Math.floor((speed * leftMs) / limitMs);
 }
 
-return { ENGINE_VERSION, SQUARES, MODES, PACE_FACTOR, RUNBOOK, LIVE, paced, litMs, gapMs, pressMs, backoutPressMs, runMultiplier, isLastChange, changeRule, runPoints, startLength, ticketLimitMs, nextTicketMs, boardLimit, streakStep, streakAfterLoss, streakMultiplier, ticketPoints };
+return { ENGINE_VERSION, SQUARES, MODES, PACE_FACTOR, RUNBOOK, LIVE, paced, litMs, gapMs, pressMs, backoutPressMs, runMultiplier, isLastChange, changeRule, payMultiplier, runPoints, startLength, ticketLimitMs, nextTicketMs, boardLimit, streakStep, streakAfterLoss, streakMultiplier, ticketPoints };
 })();
 const module3 = (() => {
 /**
@@ -262,8 +267,8 @@ const module1 = (() => {
  * index.js always hands them its own copy.
  */
 const {
-  RUNBOOK, SQUARES, paced, litMs, gapMs, pressMs, backoutPressMs, runMultiplier, runPoints, startLength, isLastChange,
-  changeRule,
+  RUNBOOK, SQUARES, paced, litMs, gapMs, pressMs, backoutPressMs, runMultiplier, payMultiplier, runPoints, startLength,
+  isLastChange, changeRule,
 } = module2;
 const { drawIndex, streamOf } = module3;
 
@@ -548,10 +553,14 @@ function score(s) {
 /** From a miss to the start of the next change. This change can have no clean run any more. */
 const LOST_PHASES = ['reveal', 'backout_lead', 'backout_input', 'gap'];
 
-/** The length of the next run that can be clean. After the last change there is none, so the length stays. */
-function nextRunLength(r) {
-  if (LOST_PHASES.includes(r.phase) && !isLastChange(r.change)) return startLength(r.change + 1, specialOf(r, r.change + 1));
-  return r.steps.length + (r.phase === 'choice' ? 1 : 0);
+/** What the next run that can be clean pays, in times. After the last change there is none, so the number stays. */
+function nextMultiplier(r) {
+  if (LOST_PHASES.includes(r.phase) && !isLastChange(r.change)) {
+    const next = r.change + 1;
+    const special = specialOf(r, next);
+    return payMultiplier(startLength(next, special), next, special);
+  }
+  return payMultiplier(r.steps.length + (r.phase === 'choice' ? 1 : 0), r.change, r.special);
 }
 
 function view(s, idleSquare, blocksLeft) {
@@ -576,7 +585,7 @@ function view(s, idleSquare, blocksLeft) {
       done: r.done,
       kept: r.kept,
       atRisk: r.atRisk,
-      multiplier: runMultiplier(nextRunLength(r)),
+      multiplier: nextMultiplier(r),
       nextPoints: r.phase === 'choice' ? runPoints(r.steps.length + 1, r.change, r.special) : null,
       saves: ruleOf(r).noBackOut ? 0 : Math.floor(r.atRisk * RUNBOOK.backoutShare), // what a good back out keeps
       special: r.special,
@@ -712,6 +721,9 @@ function startHour(s, at, emit) {
   const last = q.hour === LIVE.hours;
   // Time to read the name of the hour.
   if (q.special || last) q.nextTicketAt = Math.max(q.nextTicketAt, at + paced(s.pace, LIVE.breathMs));
+  // The rule of patch night holds for each HOLD on the board, also for one that came before it.
+  const { holdPoints } = ruleOf(q);
+  if (holdPoints) for (const ticket of q.tickets.filter((one) => one.kind === 'hold')) ticket.pays = holdPoints;
   if (ruleOf(q).clearHolds) for (const ticket of q.tickets.filter((one) => one.kind === 'hold')) lapse(s, ticket, at, emit);
   emit('hour_started', at, { hour: q.hour, special: q.special, last, newKind: LIVE.newKindByHour[q.hour - 1] });
 }
@@ -926,6 +938,7 @@ function view(s, idleSquare, blocksLeft) {
       hotSquare: ruleOf(q).hotSquare === undefined ? null : ruleOf(q).hotSquare,
       hotFactor: ruleOf(q).hotFactor || 1,
       last: q.hour === LIVE.hours,
+      newKind: LIVE.newKindByHour[q.hour - 1] || null,
       quiet: q.phase === 'running' && q.quietUntil !== null,
     },
   };
@@ -1463,6 +1476,13 @@ const NEW_KIND = {
   problem: 'New: fix a PROBLEM to quiet the queue.',
 };
 
+/**
+ * The rules of an hour of Live Queue, or an empty text. A new kind of ticket is always announced, and a busy hour can come with it.
+ * @param {any} hour The event hour_started, or View.live
+ */
+const hourRules = ({ newKind, special, last }) => (
+  [NEW_KIND[newKind], special ? SPECIAL[special].text : last && LAST.live_queue.text].filter(Boolean).join(' '));
+
 /** The back out covers the last clean runbook, so the newest step is not in it. @param {number} length */
 const backoutHow = (length) => \`Leave out the newest step. Press the other \${length}, last one first.\`;
 
@@ -1472,8 +1492,8 @@ const cleanRun = (atRisk, nextPoints) => \`Clean run. Keep \${num(atRisk)}, or t
 /** What to do now, worked out from the view. For the moment after a pause. @param {any} view */
 function nowStatus(view) {
   const r = view.runbook;
-  // In Live Queue only the rule of this hour, because the board says the rest.
-  if (!r) return view.live.special ? SPECIAL[view.live.special].text : view.live.last ? LAST.live_queue.text : '';
+  // In Live Queue only the rules of this hour, because the board says the rest.
+  if (!r) return hourRules(view.live);
   switch (view.phase) {
     case 'input':
       return \`\${r.special === 'rollback' ? 'Your turn, in reverse.' : 'Your turn.'} \${r.done} of \${count(r.length, 'step')} done.\`;
@@ -1483,7 +1503,8 @@ function nowStatus(view) {
     case 'choice':
       return cleanRun(r.atRisk, r.nextPoints);
     default:
-      return r.special ? SPECIAL[r.special].text : 'Watch the steps.';
+      if (r.special) return SPECIAL[r.special].text;
+      return r.last ? LAST.runbook.text : 'Watch the steps.';
   }
 }
 
@@ -1531,9 +1552,8 @@ function statusForOne(e, all, fall) {
       if (e.saved > 0) return say(RANK.loss, \`Back out done. \${count(e.saved, 'point')} saved. The change failed.\`);
       return say(RANK.loss, e.lost > 0 ? \`Change failed. \${count(e.lost, 'point')} lost.\` : 'Change failed.');
     case 'hour_started': {
-      // A new kind of ticket is always announced, and a busy hour can come with it.
-      const rules = [NEW_KIND[e.newKind], e.special ? SPECIAL[e.special].text : e.last && LAST.live_queue.text].filter(Boolean);
-      if (rules.length > 0) return say(RANK.rule, rules.join(' '));
+      const rules = hourRules(e);
+      if (rules) return say(RANK.rule, rules);
       const clean = all.find((x) => x.type === 'hour_clean' && x.hour === e.hour - 1);
       return say(RANK.hour, clean
         ? \`Hour \${e.hour}. The last hour had no loss: \${num(clean.points)} points.\`
@@ -2175,7 +2195,8 @@ Record({
     function square(i, model, mark, ticket, seen, g) {
         const quiet = mark && mark.quiet;
         const state = mark && !quiet ? mark.state : model.state;
-        const hot = Boolean(seen.live) && g.screen === 'playing' && seen.live.hotSquare === i;
+        // A HOLD can stand on the service that pays more. Nobody should press it, so it does not say that it pays.
+        const hot = Boolean(seen.live) && g.screen === 'playing' && seen.live.hotSquare === i && state !== 'hold';
         const runs = ticket && ticket.kind !== 'hold';
         const word = text.STATE_WORD[state];
         const name = hot ? \`\${text.NAMES[i]} \${text.HOT[seen.live.hotFactor].mark}\` : text.NAMES[i];

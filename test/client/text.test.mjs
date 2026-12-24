@@ -147,6 +147,20 @@ test('after a pause Live Queue says the rule of the hour again', () => {
   assert.equal(nowStatus({ runbook: null, live: { special: 'monday', last: false } }), SPECIAL.monday.text);
   assert.equal(nowStatus({ runbook: null, live: { special: null, last: true } }), LAST.live_queue.text);
   assert.equal(nowStatus({ runbook: null, live: { special: null, last: false } }), '');
+  // The same words as at the start of the hour, in all the hours that there can be.
+  const plans = [[1, null], [2, null], [3, null], [5, null], [8, null], ...[2, 3].flatMap((hour) => Object.keys(LIVE.busy).map((name) => [hour, name])),
+    ...LIVE.specialHours.flatMap((hour) => Object.keys(LIVE.special).map((name) => [hour, name]))];
+  for (const [hour, special] of plans) {
+    const facts = { hour, special, last: hour === LIVE.hours, newKind: LIVE.newKindByHour[hour - 1] };
+    const start = statusFor([{ type: 'hour_started', ...facts }]);
+    assert.equal(nowStatus({ runbook: null, live: facts }), start.rank === RANK.rule ? start.text : '', `hour ${hour}, ${special}`);
+  }
+  assert.equal(nowStatus({ runbook: null, live: { special: null, last: false, newKind: 'major' } }), 'New: a MAJOR needs 3 presses.');
+});
+
+test('after a pause the last change of Runbook says again that it pays double', () => {
+  assert.equal(nowStatus({ phase: 'lead', runbook: { special: null, last: true } }), LAST.runbook.text);
+  assert.equal(nowStatus({ phase: 'lead', runbook: { special: null, last: false } }), 'Watch the steps.');
 });
 
 test('jokes: one when a ticket closes, but never over a rule, fresh news or a big ticket', () => {

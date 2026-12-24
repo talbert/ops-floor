@@ -212,6 +212,13 @@ const NEW_KIND = {
   problem: 'New: fix a PROBLEM to quiet the queue.',
 };
 
+/**
+ * The rules of an hour of Live Queue, or an empty text. A new kind of ticket is always announced, and a busy hour can come with it.
+ * @param {any} hour The event hour_started, or View.live
+ */
+const hourRules = ({ newKind, special, last }) => (
+  [NEW_KIND[newKind], special ? SPECIAL[special].text : last && LAST.live_queue.text].filter(Boolean).join(' '));
+
 /** The back out covers the last clean runbook, so the newest step is not in it. @param {number} length */
 const backoutHow = (length) => `Leave out the newest step. Press the other ${length}, last one first.`;
 
@@ -221,8 +228,8 @@ const cleanRun = (atRisk, nextPoints) => `Clean run. Keep ${num(atRisk)}, or try
 /** What to do now, worked out from the view. For the moment after a pause. @param {any} view */
 export function nowStatus(view) {
   const r = view.runbook;
-  // In Live Queue only the rule of this hour, because the board says the rest.
-  if (!r) return view.live.special ? SPECIAL[view.live.special].text : view.live.last ? LAST.live_queue.text : '';
+  // In Live Queue only the rules of this hour, because the board says the rest.
+  if (!r) return hourRules(view.live);
   switch (view.phase) {
     case 'input':
       return `${r.special === 'rollback' ? 'Your turn, in reverse.' : 'Your turn.'} ${r.done} of ${count(r.length, 'step')} done.`;
@@ -232,7 +239,8 @@ export function nowStatus(view) {
     case 'choice':
       return cleanRun(r.atRisk, r.nextPoints);
     default:
-      return r.special ? SPECIAL[r.special].text : 'Watch the steps.';
+      if (r.special) return SPECIAL[r.special].text;
+      return r.last ? LAST.runbook.text : 'Watch the steps.';
   }
 }
 
@@ -280,9 +288,8 @@ function statusForOne(e, all, fall) {
       if (e.saved > 0) return say(RANK.loss, `Back out done. ${count(e.saved, 'point')} saved. The change failed.`);
       return say(RANK.loss, e.lost > 0 ? `Change failed. ${count(e.lost, 'point')} lost.` : 'Change failed.');
     case 'hour_started': {
-      // A new kind of ticket is always announced, and a busy hour can come with it.
-      const rules = [NEW_KIND[e.newKind], e.special ? SPECIAL[e.special].text : e.last && LAST.live_queue.text].filter(Boolean);
-      if (rules.length > 0) return say(RANK.rule, rules.join(' '));
+      const rules = hourRules(e);
+      if (rules) return say(RANK.rule, rules);
       const clean = all.find((x) => x.type === 'hour_clean' && x.hour === e.hour - 1);
       return say(RANK.hour, clean
         ? `Hour ${e.hour}. The last hour had no loss: ${num(clean.points)} points.`

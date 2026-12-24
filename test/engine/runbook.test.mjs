@@ -119,7 +119,7 @@ test('the last change pays double, and the choice says so', () => {
   }
   const { atRisk, nextPoints, saves, last, multiplier } = run.view().runbook;
   assert.deepEqual({ atRisk, nextPoints, saves, last, multiplier },
-    { atRisk: 300, nextPoints: 480, saves: 150, last: true, multiplier: 4 });
+    { atRisk: 300, nextPoints: 480, saves: 150, last: true, multiplier: 8 });
   run.choose('extend', run.state.t + 400);
   run.until('your_turn');
   pressAll(run);
@@ -158,7 +158,34 @@ test('after a miss, the multiplier in the view is that of the next change, becau
     else last.next();
   }
   last.press(wrongSquare(last), last.state.t);
-  assert.deepEqual([last.view().phase, last.view().runbook.multiplier], ['reveal', 3]);
+  assert.deepEqual([last.view().phase, last.view().runbook.multiplier], ['reveal', 6]);
+});
+
+test('the multiplier in the view is what the next run truly pays, in every special change and in the last change', () => {
+  const pays = {};
+  for (const special of [null, ...Object.keys(RUNBOOK.special)]) for (const pace of PACES) {
+    const run = withSpecials(start('runbook', pace), special ? { 2: special } : {});
+    let said = 1; // what the view said before this run began
+    while (!run.over()) {
+      const { phase, change, steps } = run.state.runbook;
+      const { multiplier, nextPoints } = run.view().runbook;
+      if (phase === 'choice') {
+        assert.equal(nextPoints, 10 * (steps.length + 1) * multiplier, `${special}, change ${change}, ${steps.length + 1} steps`);
+        said = multiplier;
+        if (change === 2) (pays[special] ??= {})[steps.length + 1] = multiplier;
+        run.choose(steps.length < 9 ? 'extend' : 'close', run.state.t + 400);
+      } else if (phase === 'gap') {
+        said = multiplier; // for the first run of the next change
+        run.next();
+      } else if (phase === 'input') {
+        assert.equal(multiplier, said, 'it stays until the run is over');
+        const clean = pressAll(run).find((e) => e.type === 'run_clean');
+        assert.equal(clean.points, 10 * steps.length * said, `${special}, change ${change}, ${steps.length} steps`);
+      } else run.next();
+    }
+  }
+  assert.deepEqual([pays.null[5], pays.rollback[5], pays.undocumented[5], pays.emergency[5], pays.copy_paste[5]], [3, 3, 3, 6, 1.5]);
+  assert.deepEqual([pays.null[7], pays.emergency[7], pays.copy_paste[7]], [5, 10, 2.5]);
 });
 
 test('a new change plays all its steps at the normal speed', () => {
