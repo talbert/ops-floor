@@ -1,5 +1,5 @@
 // How to play: the tabs of the guide collection, a guide to the twelve services, and a sound check.
-import { SCREEN, collection, input, page, spare, viewport } from '../kit.mjs';
+import { SCREEN, collection, input, onPhone, page, spare, viewport } from '../kit.mjs';
 import {
     FRAME, NARROW, PAGE, SERVICES, WIDE, button, change, column, heading, lit, line, node, note, on, pair, panel, paragraph, point, scriptsOf, state, words,
 } from '../player-parts.js';
@@ -43,10 +43,10 @@ const services = column('services_part', [
                 nodeMacroponent: lit('b6e01a3f88f6f797ce96442b4776bc5e'), clusterMacroponent: lit('9d0731b824d3492d84b0279a186fe78a'), nodeShape: lit('rectangle'), layout: lit('hierarchical-topdown'),
                 nodeSpacing: lit(120), fitToScreen: lit(true), reduceMotion: lit(true), disableMinimap: lit(true), disableNodesContextMenu: lit(true) },
             { styles: { default: { height: '440px', width: '100%' } }, eventMappings: [on('service_map', 'sn_node_map.SN_NODE_MAP#ELEMENT_SELECTED', heard)] }),
-        ], { css: { ...WIDE, ...FRAME } }),
+        ], { css: { ...WIDE, ...FRAME }, isHidden: onPhone(lit(null), lit(true)) }),
     ]),
     panel('service_card', [
-        paragraph('service_none', 'Pick a service in the list, the tree or the map.', undefined, { isHidden: state('has_word') }),
+        paragraph('service_none', onPhone(words('Pick a service in the list, the tree or the map.'), words('Pick a service in the list or the tree.')), undefined, { isHidden: state('has_word') }),
         line('service_about', [
             node('service_picture', 'Image', { src: state('about', 'picture'), alt: state('about', 'name'), fit: lit('contain'), position: lit('center center'), width: lit(64), height: lit(64) }),
             column('service_words', [heading('service_name', state('about', 'name'), '3'), paragraph('service_job', state('about', 'job')), note('service_key', state('about', 'key')),

@@ -51,6 +51,11 @@ export const list = (...container) => ({ type: 'LIST_CONTAINER', container });
 export const concat = (...values) => ({ type: 'CLIENT_TRANSFORM', transform: { operator: 'CONCAT', operands: list(...values) } });
 export const compare = (left, operator, right) => ({ type: 'BINARY', operation: { left, operator, right } });
 export const equal = (left, right) => compare(left, 'EQUAL', right);
+/**
+ * One value for a wide page and one from 640 px down, the one break that page() makes. It also fits `isHidden`.
+ * `default` and `queries` stand inside `value`. Without that key the server stops, and the page is white with no message.
+ */
+export const onPhone = (wide, narrow) => ({ type: 'CLIENT_RESPONSIVE_QUERY', value: { default: wide, queries: [{ queryId: 'custom_ff_1', value: narrow }] } });
 /** A value from a script of the same page, in a row with the type "transform". The script only reads: it gets no setState and no emit. */
 export const scripted = (script) => ({ type: 'CLIENT_TRANSFORM_SCRIPT',
     script: { apiVersion: '2.0.0', controllerElementId: null, inlineScript: null, scriptSysId: /^[0-9a-f]{32}$/.test(script) ? script : id('sys_ux_client_script', script), target: null } });

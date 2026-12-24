@@ -860,8 +860,22 @@ Record({
                                             "elementLabel": "Services map part",
                                             "eventMappings": [],
                                             "isHidden": {
-                                                "type": "JSON_LITERAL",
-                                                "value": null
+                                                "type": "CLIENT_RESPONSIVE_QUERY",
+                                                "value": {
+                                                    "default": {
+                                                        "type": "JSON_LITERAL",
+                                                        "value": null
+                                                    },
+                                                    "queries": [
+                                                        {
+                                                            "queryId": "custom_ff_1",
+                                                            "value": {
+                                                                "type": "JSON_LITERAL",
+                                                                "value": true
+                                                            }
+                                                        }
+                                                    ]
+                                                }
                                             },
                                             "preset": null,
                                             "propertyValues": {},
@@ -1259,11 +1273,29 @@ Record({
                                                     "value": "p"
                                                 },
                                                 "text": {
-                                                    "type": "TRANSLATION_LITERAL",
+                                                    "type": "CLIENT_RESPONSIVE_QUERY",
                                                     "value": {
-                                                        "code": null,
-                                                        "comment": "",
-                                                        "message": "Pick a service in the list, the tree or the map."
+                                                        "default": {
+                                                            "type": "TRANSLATION_LITERAL",
+                                                            "value": {
+                                                                "code": null,
+                                                                "comment": "",
+                                                                "message": "Pick a service in the list, the tree or the map."
+                                                            }
+                                                        },
+                                                        "queries": [
+                                                            {
+                                                                "queryId": "custom_ff_1",
+                                                                "value": {
+                                                                    "type": "TRANSLATION_LITERAL",
+                                                                    "value": {
+                                                                        "code": null,
+                                                                        "comment": "",
+                                                                        "message": "Pick a service in the list or the tree."
+                                                                    }
+                                                                }
+                                                            }
+                                                        ]
                                                     }
                                                 },
                                                 "css": {
@@ -2291,6 +2323,10 @@ Record({
     },
     {
         "message": "Ops Floor guide",
+        "comment": ""
+    },
+    {
+        "message": "Pick a service in the list or the tree.",
         "comment": ""
     },
     {

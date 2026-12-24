@@ -35,7 +35,7 @@ function each(tree, visit) {
 const pageOf = (name) => PAGES.find((r) => r.sys_id === ids.records.sys_ux_macroponent[name]);
 
 /** Opens a page. `server` holds the rows that its reads give. */
-function open(name, { props = {}, server = {} } = {}) {
+function open(name, { props = {}, server = {}, width = 1280 } = {}) {
     const row = pageOf(name);
     const { fields: page } = row;
     const screen = of('sys_ux_screen').find((r) => r.fields.macroponent === row.sys_id);
@@ -66,6 +66,11 @@ function open(name, { props = {}, server = {} } = {}) {
             case 'UNARY': return !value(v.operation.operand, scope);
             case 'BINARY': return { EQUAL: (a, b) => a === b, OR: (a, b) => Boolean(a || b) }[v.operation.operator](value(v.operation.left, scope), value(v.operation.right, scope));
             case 'CLIENT_TRANSFORM': return { IF: () => (parts[0] ? parts[1] : parts[2]), CONCAT: () => parts.join('') }[v.transform.operator]();
+            case 'CLIENT_RESPONSIVE_QUERY': {
+                assert.deepEqual([Object.keys(v), Object.keys(v.value)], [['type', 'value'], ['default', 'queries']], 'the server stops at any other shape');
+                const query = v.value.queries.find(({ queryId }) => { assert.ok(queryId in page.form_factors, queryId); return width <= page.form_factors[queryId]['max-width']; });
+                return value(query ? query.value : v.value.default, scope);
+            }
             case 'CLIENT_TRANSFORM_SCRIPT': return byScript(v.script, scope);
             default: throw new Error(`no such value: ${JSON.stringify(v)}`);
         }
@@ -723,6 +728,15 @@ test('How to play: the three ways to pick a service show the same words', () => 
     assert.equal(page.state.word, 'payroll');
     page.fire('service_map', { node: null, edge: { id: 'power_network' } });
     assert.equal(page.state.word, 'payroll');
+});
+
+test('How to play: a phone has no map of the services, and no word about one', () => {
+    const at = (width) => { const page = open('Ops Floor How to play', { width }); return [page.shows('services_map_part'), page.read('service_none', 'text')]; };
+    assert.deepEqual(at(1280), [true, 'Pick a service in the list, the tree or the map.']);
+    assert.deepEqual(at(641), at(1280));
+    assert.deepEqual(at(640), [false, 'Pick a service in the list or the tree.']);
+    const { required_translations: texts } = pageOf('Ops Floor How to play').fields;
+    assert.ok(texts.some(({ message }) => message === 'Pick a service in the list or the tree.'), 'both texts can be translated');
 });
 
 test('How to play: each service has its words, and nothing needs itself', () => {
