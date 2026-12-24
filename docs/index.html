@@ -727,7 +727,7 @@ function storage() {
 
 /** @type {any} */ (window).opsFloorFetch = createBrowserFetch({
   storage: storage(),
-  newId: () => Array.from(random(), (n) => n.toString(16).padStart(8, '0')).join(''),
+  newId: () => [...random()].map((n) => n.toString(16).padStart(8, '0')).join(''),
   newSeed: () => 1 + (random()[0] % 2147483646),
 });
 
@@ -1167,7 +1167,7 @@ function score(s) {
 
 function view(s, idleSquare, blocksLeft) {
   const r = s.runbook;
-  const squares = Array.from({ length: SQUARES }, idleSquare);
+  const squares = [...Array(SQUARES)].map(() => idleSquare());
   if (r.phase === 'playback' && r.lit) squares[r.steps[r.playIndex]].state = 'lit';
   if (r.phase === 'reveal') {
     squares[r.right].state = 'right';
@@ -1223,7 +1223,8 @@ const {
 } = module3;
 const { drawIndex } = module4;
 
-const perSquare = (value) => Array.from({ length: SQUARES }, () => value);
+// Not Array.from: ServiceNow loads Prototype on UI Pages, and its Array.from ignores the function.
+const perSquare = (value) => [...Array(SQUARES)].map(() => value);
 
 function create(pace) {
   return {
@@ -1474,7 +1475,7 @@ function score(s) {
 
 function view(s, idleSquare, blocksLeft) {
   const q = s.live;
-  const squares = Array.from({ length: SQUARES }, idleSquare);
+  const squares = [...Array(SQUARES)].map(() => idleSquare());
   for (const { square, kind, left, limitMs, closesAt } of q.tickets) {
     squares[square] = {
       state: kind,
@@ -2646,7 +2647,7 @@ function createView(root, on) {
     const word = el('b', 'of-word');
     head.append(el('span', 'of-key', square.keyLabel), word);
     const dots = el('span', 'of-dots');
-    const dotList = Array.from({ length: MAX_DOTS }, () => {
+    const dotList = [...Array(MAX_DOTS)].map(() => {
       const dot = svg('svg', { class: 'of-dot', viewBox: '0 0 8 8', 'aria-hidden': 'true' });
       dot.append(svg('circle', { cx: 4, cy: 4, r: 3.5 }));
       return dot;

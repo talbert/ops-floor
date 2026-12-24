@@ -66,6 +66,14 @@ python3 -I prompt/tools/check_page.py built.json
 
 One warning is expected: CP10 for the frame component `f0df29af8cbd7a633f5989a7d00bf192`. It is not in the tool's catalogue. Check that it is on the target.
 
+## Play without an instance
+
+`npm run web` writes `docs/index.html`, the whole game in one file for GitHub Pages or any web server. Scores stay in the player's browser.
+
+The app also has the page `x_906694_opsfloor_public.do`, the same game with scores in the browser and no call to the instance. It needs a login until an admin adds a `sys_public` row for `x_906694_opsfloor_public`.
+
+ServiceNow loads the Prototype library on UI Pages. It replaces `Array.from` with a version that ignores the mapping function, so the client code does not use `Array.from`. The test page breaks it in the same way.
+
 ## Install
 
 `now-sdk` uses your default alias when a command has no `-a`. First run `npx now-sdk auth --list`. If the default is not the instance you want, add `-a` and the name of your alias to every `query` and `install` command below.

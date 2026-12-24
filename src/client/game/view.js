@@ -156,7 +156,7 @@ export function createView(root, on) {
     const word = el('b', 'of-word');
     head.append(el('span', 'of-key', square.keyLabel), word);
     const dots = el('span', 'of-dots');
-    const dotList = Array.from({ length: MAX_DOTS }, () => {
+    const dotList = [...Array(MAX_DOTS)].map(() => {
       const dot = svg('svg', { class: 'of-dot', viewBox: '0 0 8 8', 'aria-hidden': 'true' });
       dot.append(svg('circle', { cx: 4, cy: 4, r: 3.5 }));
       return dot;

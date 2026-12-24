@@ -256,7 +256,7 @@ export function score(s) {
 
 export function view(s, idleSquare, blocksLeft) {
   const r = s.runbook;
-  const squares = Array.from({ length: SQUARES }, idleSquare);
+  const squares = [...Array(SQUARES)].map(() => idleSquare());
   if (r.phase === 'playback' && r.lit) squares[r.steps[r.playIndex]].state = 'lit';
   if (r.phase === 'reveal') {
     squares[r.right].state = 'right';

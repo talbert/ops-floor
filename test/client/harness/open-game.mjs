@@ -32,7 +32,13 @@ export function open({ answer = 'normal', storage, reduced = false, fetch } = {}
     getItem: (key) => (game.store.has(key) ? game.store.get(key) : null),
     setItem: (key, value) => game.store.set(key, value),
   };
-  vm.runInNewContext(CODE, {
+  // ServiceNow loads Prototype on UI Pages. Its Array.from ignores the second argument.
+  vm.runInNewContext(`Array.from = (list) => {
+    const out = [];
+    for (let i = 0; i < list.length; i += 1) out[i] = list[i];
+    return out;
+  };
+${CODE}`, {
     document, window, localStorage, crypto, AbortController,
     console: { error: (e) => game.errors.push(e) },
     performance: { now: () => game.now },

@@ -7,7 +7,8 @@ import {
 } from './config.js';
 import { drawIndex } from './rng.js';
 
-const perSquare = (value) => Array.from({ length: SQUARES }, () => value);
+// Not Array.from: ServiceNow loads Prototype on UI Pages, and its Array.from ignores the function.
+const perSquare = (value) => [...Array(SQUARES)].map(() => value);
 
 export function create(pace) {
   return {
@@ -258,7 +259,7 @@ export function score(s) {
 
 export function view(s, idleSquare, blocksLeft) {
   const q = s.live;
-  const squares = Array.from({ length: SQUARES }, idleSquare);
+  const squares = [...Array(SQUARES)].map(() => idleSquare());
   for (const { square, kind, left, limitMs, closesAt } of q.tickets) {
     squares[square] = {
       state: kind,

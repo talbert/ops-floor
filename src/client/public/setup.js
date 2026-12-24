@@ -14,6 +14,6 @@ function storage() {
 
 /** @type {any} */ (window).opsFloorFetch = createBrowserFetch({
   storage: storage(),
-  newId: () => Array.from(random(), (n) => n.toString(16).padStart(8, '0')).join(''),
+  newId: () => [...random()].map((n) => n.toString(16).padStart(8, '0')).join(''),
   newSeed: () => 1 + (random()[0] % 2147483646),
 });
