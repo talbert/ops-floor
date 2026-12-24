@@ -35,7 +35,7 @@ function each(tree, visit) {
 const pageOf = (name) => PAGES.find((r) => r.sys_id === ids.records.sys_ux_macroponent[name]);
 
 /** Opens a page. `server` holds the rows that its reads give. */
-function open(name, { props = {}, server = {} } = {}) {
+function open(name, { props = {}, server = {}, width = 1280 } = {}) {
     const row = pageOf(name);
     const { fields: page } = row;
     const screen = of('sys_ux_screen').find((r) => r.fields.macroponent === row.sys_id);
@@ -66,9 +66,36 @@ function open(name, { props = {}, server = {} } = {}) {
             case 'UNARY': return !value(v.operation.operand, scope);
             case 'BINARY': return { EQUAL: (a, b) => a === b, OR: (a, b) => Boolean(a || b) }[v.operation.operator](value(v.operation.left, scope), value(v.operation.right, scope));
             case 'CLIENT_TRANSFORM': return { IF: () => (parts[0] ? parts[1] : parts[2]), CONCAT: () => parts.join('') }[v.transform.operator]();
+            case 'CLIENT_RESPONSIVE_QUERY': {
+                assert.deepEqual([Object.keys(v), Object.keys(v.value)], [['type', 'value'], ['default', 'queries']], 'the server stops at any other shape');
+                const query = v.value.queries.find(({ queryId }) => { assert.ok(queryId in page.form_factors, queryId); return width <= page.form_factors[queryId]['max-width']; });
+                return value(query ? query.value : v.value.default, scope);
+            }
+            case 'CLIENT_TRANSFORM_SCRIPT': return byScript(v.script, scope);
             default: throw new Error(`no such value: ${JSON.stringify(v)}`);
         }
     };
+
+    /** A script that gives a value. It gets the state and the data to read, and nothing to write with. */
+    function byScript({ scriptSysId, inlineScript }, scope) {
+        if (inlineScript) {
+            const asked = new Function(`"use strict"; return (${inlineScript});`)();
+            assert.equal(asked.name, 'evaluateEvent');
+            return asked({ api: { state: structuredClone(state), context: { props, session } }, event: { payload: scope.payload } });
+        }
+        const { fields: made } = of('sys_ux_client_script').find((r) => r.sys_id === scriptSysId);
+        assert.deepEqual([made.type, made.macroponent, made.includes], ['transform', row.sys_id, undefined], made.name);
+        const helpers = { translateSync: (message, ...values) => {
+            assert.ok(made.required_translations.some((one) => one.message === message), `${made.name} does not list: ${message}`);
+            return message.replace(/\{(\d)\}/g, (_, i) => { assert.equal(typeof values[i], 'string'); return values[i]; });
+        } };
+        const readOnly = structuredClone({ state, props, data: JSON.parse(JSON.stringify(data)) });
+        const api = { state: readOnly.state, data: readOnly.data, context: { props: readOnly.props, session } };
+        const before = JSON.stringify(readOnly);
+        const answer = new Function(`"use strict"; return (${made.script});`)()({ api, helpers });
+        assert.equal(JSON.stringify(readOnly), before, `${made.name} writes`);
+        return answer;
+    }
 
     function send(name_, payload) {
         const bare = name_.replace(/^[a-z_0-9]+\./, '');
@@ -174,6 +201,7 @@ test('every handler names an event of its part, a script of its page, a state an
             if (v.type === 'DATA_OUTPUT_BINDING') assert.ok(resources.includes(first), `${page.name}: no resource ${first}`);
             if (v.type === 'CONTEXT_BINDING' && v.binding.category === 'props') assert.ok(inputs.includes(first), `${page.name}: no input ${first}`);
             if (v.type === 'CLIENT_SCRIPT') { assert.ok(own.includes(v.clientScript.sysId), `${page.name}: a script of another page`); used.add(v.clientScript.sysId); }
+            if (v.type === 'CLIENT_TRANSFORM_SCRIPT' && !v.script.inlineScript) { assert.ok(own.includes(v.script.scriptSysId), `${page.name}: a value script of another page`); used.add(v.script.scriptSysId); }
         });
         assert.deepEqual(own.filter((script) => !used.has(script)), [], `${page.name} has a script that nothing runs`);
         for (const node of nodesOf(page.composition)) {
@@ -208,17 +236,25 @@ test('texts are plain, and the scripts use only what the page runtime gives them
     const files = ['player-parts.js', 'daily-parts.js', 'rules-text.js', ...['page-lobby', 'page-scores', 'page-guide', 'collections'].map((f) => `pages/${f}.mjs`)]
         .map((f) => readFileSync(new URL(`../../src/native/${f}`, import.meta.url), 'utf8'));
     const code = of('sys_ux_client_script').map((r) => r.fields.script);
+    const values = of('sys_ux_client_script').filter((r) => r.fields.type === 'transform').map((r) => r.fields.script);
     const own = [...files, ...code, readFileSync(new URL('../../src/native/scripts/page-scores/floor_scores.js', import.meta.url), 'utf8')].join('\n');
     assert.doesNotMatch(own, /[\u2013\u2014\u{1F300}-\u{1FAFF}]/u);
     for (const text of code) {
-        assert.match(text, /^function handler\(\{ api, event, helpers, imports \}\) \{/);
+        assert.match(text, values.includes(text) ? /^function evaluateProperty\(\{ api, helpers \}\) \{/ : /^function handler\(\{ api, event, helpers, imports \}\) \{/);
         const bare = text.replace(/\/\/ .*$/gm, ''); // without the comments
         assert.doesNotMatch(bare, /\b(window|document|fetch|localStorage)\b|(?<!helpers\.timing\.)setTimeout/);
     }
     each(RECORDS.map((r) => r.fields.composition), (v) => { if (v.type === 'TRANSLATION_LITERAL') assert.doesNotMatch(v.value.message, /\$\{|\{\d/); });
-    const folders = ['page-lobby', 'page-scores', 'page-guide', 'page-top-three', 'daily'].flatMap((f) => readdirSync(new URL(`../../src/native/scripts/${f}/`, import.meta.url)));
-    const used = new Set([...of('sys_ux_client_script'), ...of('sys_ux_client_script_include')].map((r) => `${r.fields.name}.js`));
-    assert.deepEqual(folders.filter((f) => !used.has(f)), [], 'a script file that no page uses');
+    const root = new URL('../../src/native/scripts/', import.meta.url);
+    const folders = ['page-lobby', 'page-scores', 'page-guide', 'page-top-three', 'daily'].flatMap((f) => readdirSync(new URL(`${f}/`, root)).map((name) => `${f}/${name}`));
+    const used = [...of('sys_ux_client_script'), ...of('sys_ux_client_script_include')].map((r) => r.fields.script);
+    each(PAGES.map((r) => r.fields.composition), (v) => {
+        if (v.type !== 'CLIENT_TRANSFORM_SCRIPT' || !v.script.inlineScript) return;
+        assert.match(v.script.inlineScript, /^function evaluateEvent\(\{ api, event \}\) \{/);
+        used.push(v.script.inlineScript);
+    });
+    const unused = folders.filter((f) => !used.includes(readFileSync(new URL(f, root), 'utf8')));
+    assert.deepEqual(unused, [], 'a script file that no page uses');
 });
 
 // ---- the Lobby ----
@@ -544,8 +580,20 @@ test('High scores: cards, pages, an empty list and a fault', () => {
 
     page.answer('high_scores', { results: [] });
     assert.deepEqual([page.shows('score_empty'), page.shows('score_area')], [true, false]);
+    // Play opens the board of the filters: an empty list asks for its first score.
+    const before = Date.now();
     page.fire('score_empty', { action: { id: 'play' } });
-    assert.equal(page.seen.shell.at(-1).route, 'floor');
+    const { route, fields, params: { go, ...params } } = page.seen.shell.at(-1);
+    assert.deepEqual([route, fields, params], ['shift', { mode: 'runbook' }, { pace: 'relaxed' }]);
+    assert.ok(Number(go) >= before && Number(go) <= Date.now(), 'the board uses a press only in its first seconds');
+    page.fire('pace_filter', { value: ['all'] });
+    page.fire('race_button');
+    assert.equal(page.seen.shell.at(-1).params.pace, 'standard');
+    page.fire('mode_filter', { value: ['all'] });
+    page.fire('score_empty', { action: { id: 'play' } });
+    assert.deepEqual([page.seen.shell.at(-1).route, page.seen.shell.at(-1).params], ['floor', {}], 'both modes are no board');
+    page.fire('clear_filters');
+    page.fire('mode_filter', { value: ['runbook'] });
     page.answer('high_scores', {}, { event: 'DATA_FETCH_FAILED' });
     assert.equal(page.shows('score_fault'), true);
     page.fire('again_button');
@@ -555,6 +603,32 @@ test('High scores: cards, pages, an empty list and a fault', () => {
     assert.deepEqual([page.shows('score_cards_area'), page.shows('score_list')], [false, true]);
     page.fire('score_list', { sys_id: 'e'.repeat(32) });
     assert.equal(page.seen.shell.at(-1).fields.sysId, 'e'.repeat(32));
+});
+
+test('High scores: a line says how far the first place is, only while the list shows it', () => {
+    const page = open('Ops Floor High scores');
+    const line = () => (page.shows('race_line') ? page.read('race_text', 'text') : null);
+    assert.equal(line(), null, 'nothing before the scores are here');
+    page.answer('high_scores', { results: [SCORE('a'.repeat(32)), SCORE('b'.repeat(32), { score: 90 })] });
+    assert.equal(line(), 'First place has 1,491 points. You have no score here yet.');
+    page.answer('my_numbers', { output: { result: { modes: { runbook: { standard: { shifts: 3, best: 1240 }, relaxed: { shifts: 0, best: null } }, live_queue: {} } } } });
+    assert.equal(line(), 'First place has 1,491 points. Your best is 1,240. 251 to go.');
+    page.answer('my_numbers', { output: { result: { modes: { runbook: { standard: { shifts: 4, best: 1491 } } } } } });
+    assert.equal(line(), 'First place is yours, with 1,491 points.');
+    page.fire('pace_filter', { value: ['relaxed'] });
+    assert.equal(line(), null, 'the old list is not the first place of the new filter');
+    page.answer('high_scores', { results: [SCORE('c'.repeat(32), { score: 700, pace: ['relaxed', 'Relaxed'] })] });
+    assert.equal(line(), 'First place has 700 points. You have no score here yet.');
+    // The top row of each of these is not the first place of a board.
+    for (const [elementId, payload, back] of [['score_pages', { value: 1 }, ['score_pages', { value: 0 }]], ['place_filter', { value: 'mine' }, ['place_filter', { value: 'all' }]],
+        ['mode_filter', { value: ['all'] }, ['mode_filter', { value: ['runbook'] }]], ['quick_filter', { value: [{ worst_service: [{ value: 'dns' }] }] }, ['quick_filter', { value: [] }]]]) {
+        page.fire(elementId, payload);
+        page.answer('high_scores', { results: [SCORE('d'.repeat(32), { score: 5 })] });
+        assert.equal(line(), null, elementId);
+        page.fire(...back);
+        page.answer('high_scores', { results: [SCORE('c'.repeat(32), { score: 700 })] });
+        assert.ok(line(), `${elementId}, taken away again`);
+    }
 });
 
 test('High scores: a control that says the same again starts nothing', () => {
@@ -714,6 +788,15 @@ test('How to play: the three ways to pick a service show the same words', () => 
     assert.equal(page.state.word, 'payroll');
 });
 
+test('How to play: a phone has no map of the services, and no word about one', () => {
+    const at = (width) => { const page = open('Ops Floor How to play', { width }); return [page.shows('services_map_part'), page.read('service_none', 'text')]; };
+    assert.deepEqual(at(1280), [true, 'Pick a service in the list, the tree or the map.']);
+    assert.deepEqual(at(641), at(1280));
+    assert.deepEqual(at(640), [false, 'Pick a service in the list or the tree.']);
+    const { required_translations: texts } = pageOf('Ops Floor How to play').fields;
+    assert.ok(texts.some(({ message }) => message === 'Pick a service in the list or the tree.'), 'both texts can be translated');
+});
+
 test('How to play: each service has its words, and nothing needs itself', () => {
     const codes = Object.keys(ABOUT);
     assert.equal(codes.length, 12);
@@ -746,11 +829,17 @@ test('The guide pages: the stepper, the example and the word help', () => {
     own.internal_event_mappings.MACROPONENT_READY = [];
     pageOf('Ops Floor Guide Live Queue').fields.internal_event_mappings.MACROPONENT_READY = [];
     const page = open('Ops Floor Guide Runbook');
-    assert.deepEqual([page.shows('step_watch'), page.shows('step_choose'), page.shows('example')], [true, false, false]);
+    assert.deepEqual([page.shows('step_watch'), page.shows('step_choose')], [true, false]);
+    // The example is in the page all the time. The part Collapse opens it, and keeps it from a screen reader while it is shut.
+    const example = () => [page.read('example', 'expanded'), page.read('example', 'ariaHidden')];
+    assert.deepEqual(example(), [false, 'true']);
     page.fire('change_steps', { value: 'choose', item: {} });
     assert.deepEqual([page.shows('step_watch'), page.shows('step_choose')], [false, true]);
     page.fire('clear_answer', { button: 'THUMBS_DOWN', isSelected: true });
-    assert.equal(page.shows('example'), true);
+    assert.deepEqual(example(), [true, 'false']);
+    assert.deepEqual(page.node('example').overrides.composition.map((n) => n.elementId), ['example_part']);
+    page.fire('clear_answer', { button: 'THUMBS_UP', isSelected: true });
+    assert.deepEqual(example(), [false, 'true']);
     const queue = open('Ops Floor Guide Live Queue');
     queue.fire('budget_help');
     assert.equal(queue.seen.popovers[0].popoverElementId, "[component-id$='budget_word']");

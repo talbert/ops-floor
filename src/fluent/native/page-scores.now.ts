@@ -2214,6 +2214,163 @@ Record({
                                                 "id": "d356d14b6e293a3020a244b63d278d8f",
                                                 "type": "MACROPONENT"
                                             },
+                                            "elementId": "race_line",
+                                            "elementLabel": "Race line",
+                                            "eventMappings": [],
+                                            "isHidden": {
+                                                "type": "CLIENT_TRANSFORM_SCRIPT",
+                                                "script": {
+                                                    "apiVersion": "2.0.0",
+                                                    "controllerElementId": null,
+                                                    "inlineScript": null,
+                                                    "scriptSysId": "5c4e5e06e8cb7dee86f889f49f67ce8a",
+                                                    "target": null
+                                                }
+                                            },
+                                            "preset": null,
+                                            "propertyValues": {},
+                                            "slot": null,
+                                            "styles": null,
+                                            "overrides": {
+                                                "composition": [
+                                                    {
+                                                        "definition": {
+                                                            "id": "4335ba6dca80378f7ba7a67cd6667bec",
+                                                            "type": "MACROPONENT"
+                                                        },
+                                                        "elementId": "race_text",
+                                                        "elementLabel": "Race text",
+                                                        "eventMappings": [],
+                                                        "isHidden": {
+                                                            "type": "JSON_LITERAL",
+                                                            "value": null
+                                                        },
+                                                        "preset": null,
+                                                        "propertyValues": {
+                                                            "tag": {
+                                                                "type": "JSON_LITERAL",
+                                                                "value": "p"
+                                                            },
+                                                            "text": {
+                                                                "type": "CLIENT_TRANSFORM_SCRIPT",
+                                                                "script": {
+                                                                    "apiVersion": "2.0.0",
+                                                                    "controllerElementId": null,
+                                                                    "inlineScript": null,
+                                                                    "scriptSysId": "1042ea39ff0fef13cf94eb604b31564e",
+                                                                    "target": null
+                                                                }
+                                                            },
+                                                            "css": {
+                                                                "type": "JSON_LITERAL",
+                                                                "value": "p { margin: 0; font-size: 16px; line-height: 1.4; font-variant-numeric: tabular-nums; font-weight: 700; }"
+                                                            }
+                                                        },
+                                                        "slot": null,
+                                                        "styles": null
+                                                    },
+                                                    {
+                                                        "definition": {
+                                                            "id": "d37ce8abca89d02905fed903c8e34d8e",
+                                                            "type": "MACROPONENT"
+                                                        },
+                                                        "elementId": "race_button",
+                                                        "elementLabel": "Race button",
+                                                        "eventMappings": [
+                                                            {
+                                                                "eventMappingId": "race_button_clicked",
+                                                                "isConfiguration": false,
+                                                                "offRowStorageId": null,
+                                                                "sourceEventApiName": "sn_button.NOW_BUTTON#CLICKED",
+                                                                "sourceEventCorrelationId": null,
+                                                                "sourceEventDefinition": {
+                                                                    "apiName": "sn_button.NOW_BUTTON#CLICKED",
+                                                                    "id": null,
+                                                                    "type": "UXEVENT"
+                                                                },
+                                                                "sourceEventSysId": null,
+                                                                "targets": [
+                                                                    {
+                                                                        "broker": null,
+                                                                        "clientScript": null,
+                                                                        "conditional": null,
+                                                                        "declarativeAction": null,
+                                                                        "event": {
+                                                                            "apiName": "x_906694_opsfloor.NAV_ITEM_SELECTED_RELAY_7dc7227a36d927845bbed6e5168a59c0",
+                                                                            "sysId": "c67e4ac5a87a68308ceadae1fd25fac2",
+                                                                            "payload": {
+                                                                                "type": "CLIENT_TRANSFORM_SCRIPT",
+                                                                                "script": {
+                                                                                    "apiVersion": "1.0.0",
+                                                                                    "controllerElementId": null,
+                                                                                    "inlineScript": "function evaluateEvent({ api, event }) {\\n    // Where Play leads from the list: the board of its filters, and one press starts the run as in the Lobby. With both modes\\n    // in the list there is no one board, so the Lobby opens. With both paces the run has the standard one.\\n    const { mode, pace } = api.state.filters;\\n    const to = { external: null, multiInstField: null, navigationOptions: null, passiveNavigation: null, redirect: null, targetRoute: null, title: null };\\n    if (mode === 'all') return { ...to, route: 'floor', fields: {}, params: {} };\\n    return { ...to, route: 'shift', fields: { mode }, params: { pace: pace === 'relaxed' ? 'relaxed' : 'standard', go: String(Date.now()) } };\\n}\\n",
+                                                                                    "scriptSysId": null,
+                                                                                    "target": null
+                                                                                }
+                                                                            }
+                                                                        },
+                                                                        "operation": null,
+                                                                        "targetId": "race_button_clicked_1",
+                                                                        "type": "EVENT"
+                                                                    }
+                                                                ]
+                                                            }
+                                                        ],
+                                                        "isHidden": {
+                                                            "type": "JSON_LITERAL",
+                                                            "value": null
+                                                        },
+                                                        "preset": null,
+                                                        "propertyValues": {
+                                                            "label": {
+                                                                "type": "TRANSLATION_LITERAL",
+                                                                "value": {
+                                                                    "code": null,
+                                                                    "comment": "",
+                                                                    "message": "Play this board"
+                                                                }
+                                                            },
+                                                            "variant": {
+                                                                "type": "JSON_LITERAL",
+                                                                "value": "secondary"
+                                                            }
+                                                        },
+                                                        "slot": null,
+                                                        "styles": null
+                                                    }
+                                                ],
+                                                "layout": {
+                                                    "default": {
+                                                        "children": null,
+                                                        "items": [
+                                                            {
+                                                                "element_id": "race_text",
+                                                                "styles": {}
+                                                            },
+                                                            {
+                                                                "element_id": "race_button",
+                                                                "styles": {}
+                                                            }
+                                                        ],
+                                                        "root": null,
+                                                        "rules": null,
+                                                        "styles": {
+                                                            "flex-direction": "row",
+                                                            "flex-wrap": "wrap",
+                                                            "align-items": "center",
+                                                            "gap": "8px"
+                                                        },
+                                                        "type": "flex"
+                                                    },
+                                                    "version": "3.1.0"
+                                                }
+                                            }
+                                        },
+                                        {
+                                            "definition": {
+                                                "id": "d356d14b6e293a3020a244b63d278d8f",
+                                                "type": "MACROPONENT"
+                                            },
                                             "elementId": "news_line",
                                             "elementLabel": "News line",
                                             "eventMappings": [],
@@ -2599,18 +2756,13 @@ Record({
                                                                 "apiName": "x_906694_opsfloor.NAV_ITEM_SELECTED_RELAY_7dc7227a36d927845bbed6e5168a59c0",
                                                                 "sysId": "c67e4ac5a87a68308ceadae1fd25fac2",
                                                                 "payload": {
-                                                                    "type": "JSON_LITERAL",
-                                                                    "value": {
-                                                                        "external": null,
-                                                                        "fields": null,
-                                                                        "multiInstField": null,
-                                                                        "navigationOptions": null,
-                                                                        "params": null,
-                                                                        "passiveNavigation": null,
-                                                                        "redirect": null,
-                                                                        "route": "floor",
-                                                                        "targetRoute": null,
-                                                                        "title": null
+                                                                    "type": "CLIENT_TRANSFORM_SCRIPT",
+                                                                    "script": {
+                                                                        "apiVersion": "1.0.0",
+                                                                        "controllerElementId": null,
+                                                                        "inlineScript": "function evaluateEvent({ api, event }) {\\n    // Where Play leads from the list: the board of its filters, and one press starts the run as in the Lobby. With both modes\\n    // in the list there is no one board, so the Lobby opens. With both paces the run has the standard one.\\n    const { mode, pace } = api.state.filters;\\n    const to = { external: null, multiInstField: null, navigationOptions: null, passiveNavigation: null, redirect: null, targetRoute: null, title: null };\\n    if (mode === 'all') return { ...to, route: 'floor', fields: {}, params: {} };\\n    return { ...to, route: 'shift', fields: { mode }, params: { pace: pace === 'relaxed' ? 'relaxed' : 'standard', go: String(Date.now()) } };\\n}\\n",
+                                                                        "scriptSysId": null,
+                                                                        "target": null
                                                                     }
                                                                 }
                                                             },
@@ -3237,6 +3389,10 @@ Record({
                                                 },
                                                 {
                                                     "element_id": "used_line",
+                                                    "styles": {}
+                                                },
+                                                {
+                                                    "element_id": "race_line",
                                                     "styles": {}
                                                 },
                                                 {
@@ -11172,6 +11328,10 @@ Record({
         "comment": ""
     },
     {
+        "message": "Play this board",
+        "comment": ""
+    },
+    {
         "message": "Refresh",
         "comment": ""
     },
@@ -12002,6 +12162,68 @@ Record({
         script_api_version: '2.0.0',
         target: 'macroponent',
         type: 'default',
+    },
+})
+
+Record({
+    $id: Now.ID['1042ea39ff0fef13cf94eb604b31564e'],
+    table: 'sys_ux_client_script',
+    data: {
+        macroponent: '7dc7227a36d927845bbed6e5168a59c0',
+        name: 'race_text/text',
+        required_translations: `[
+    {
+        "message": "First place has {0} points. You have no score here yet.",
+        "comment": ""
+    },
+    {
+        "message": "First place is yours, with {0} points.",
+        "comment": ""
+    },
+    {
+        "message": "First place has {0} points. Your best is {1}. {2} to go.",
+        "comment": ""
+    }
+]`,
+        script: `function evaluateProperty({ api, helpers }) {
+    // How far the player is from the first place of this list. The list and the own numbers come at two moments, and this text
+    // is right after each of them. It only reads.
+    const { mode, pace } = api.state.filters;
+    const { results } = api.data.high_scores;
+    const first = Number(results && results[0] && results[0].score && results[0].score.value) || 0;
+    const answer = api.data.my_numbers.output || {};
+    const { modes } = answer.result || answer;
+    const best = Number(modes && modes[mode] && modes[mode][pace] && modes[mode][pace].best) || 0;
+    const points = (value) => value.toLocaleString('en-US');
+    if (!best) return helpers.translateSync('First place has {0} points. You have no score here yet.', points(first));
+    if (best >= first) return helpers.translateSync('First place is yours, with {0} points.', points(best));
+    return helpers.translateSync('First place has {0} points. Your best is {1}. {2} to go.', points(first), points(best), points(first - best));
+}
+`,
+        script_api_version: '2.0.0',
+        target: 'macroponent',
+        type: 'transform',
+    },
+})
+
+Record({
+    $id: Now.ID['5c4e5e06e8cb7dee86f889f49f67ce8a'],
+    table: 'sys_ux_client_script',
+    data: {
+        macroponent: '7dc7227a36d927845bbed6e5168a59c0',
+        name: 'race_line/isHidden',
+        required_translations: `[]`,
+        script: `function evaluateProperty({ api, helpers }) {
+    // Yes hides the line about the first place. The top row is the first place only when the scores are here, on page one, and
+    // the list has a mode, a pace and no other filter. Each filter in use has its pill.
+    const { status, page_number: page, pills } = api.state;
+    const used = (pills || []).map((one) => one.pillValue).join();
+    return status !== 'ready' || page !== 0 || used !== 'mode,pace';
+}
+`,
+        script_api_version: '2.0.0',
+        target: 'macroponent',
+        type: 'transform',
     },
 })
 

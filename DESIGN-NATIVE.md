@@ -2,15 +2,15 @@
 
 This is the design of Ops Floor as pages made only of UI Builder parts. `DESIGN.md` still holds the rules, the times, the scoring, the words and the lessons. This file does not repeat them. When the two disagree, `DESIGN.md` wins on rules, and this file wins on pages, records and access.
 
-Status: a design, with the first round of experiments done. The clock, the speed of the board, a card as a square, leaving the page and the timing of the sound passed in a real browser on 2026-12-24. The key pad works, with one fault that has an answer still to be tested. The numbers are in `research/probe-results.md`. Section 17 lists all experiments and their state.
+Status: built, and the first game that a player meets since 2026-12-24. Three play rounds in a real browser are done. What passed and what nobody has tested yet stands in `research/probe-results.md`. Section 17 lists the experiments and their state.
 
 ## 1. What we build
 
-- Both modes, **Runbook** and **Live Queue**, on native pages: no frame, no UI Page, no component of our own, no raw HTML.
+- Both modes, **Runbook** and **Live Queue**, on native pages: no frame, no UI Page, no component of our own, no raw HTML. The look of the squares is css of our own in a stock text part (section 4).
 - The rules run in the browser, in a client script include made from the tested engine files. The framed game and the native game use the same source files, so there is one set of rules.
 - Scores go to the tables we have, through the same server checks. One row for each run id. The player comes from the session.
 - The board page stays light. The rich features sit on the lobby, the end of a shift, the score pages, the records, the help and the pages for leads.
-- The framed game and the public page stay as they are until the native game has passed its play test. Then the native lobby becomes the landing page (section 19).
+- The native Lobby is the landing page since 2026-12-24 (section 19). The framed page and two UI Pages stay installed for one more release, as the way back. No native page uses them.
 
 ### What changes for the player
 
@@ -18,17 +18,20 @@ Status: a design, with the first round of experiments done. The clock, the speed
 |---|---|---|
 | A square reacts when the mouse goes down | It reacts when the mouse button goes up | The card sends only a click |
 | Keys work anywhere in the frame | Keys work while the **key pad** field has focus. Start, Resume and a mouse click on a square put focus there. | A page cannot listen to plain keys |
-| Esc pauses | P pauses, or the Pause button. Alt+P if probe P18 passes. | A field does not pass Esc on |
+| Esc pauses | P pauses, or the Pause button, or Alt+P. | A field does not pass Esc on |
 | Arrow keys move over the board | Tab moves over the board. Enter or Space presses. | A card has no arrow key support |
 | A closed ticket flashes for 120 ms | No flash. The square goes empty at once. | `DESIGN.md` says "may". The flash costs one extra write for each press: 3.9 writes a second instead of 2.9. |
 | Leaving the window pauses the game | Leaving the page for another page of the game pauses it. A hidden browser tab does not. | A page script cannot see the window |
 
-Rules, times, points and checks do not change. `engine_version` stays 1.
+Both games use the same rules, times, points and checks. A change of the points starts a new season: `engine_version` is 2 now (section 6).
 
 ### What is new
 
 | New | Why |
 |---|---|
+| The **shift of the day** (section 6) | One board for everybody and one ranked try, so there is a reason to come back tomorrow. |
+| **Celebration pictures** (section 6) | A new grade or a best score is a moment. It gets one short picture. |
+| Table **Shift of the day** (`x_906694_opsfloor_daily`) | One row for each ranked try. |
 | Table **Shift plan** (`x_906694_opsfloor_plan`) | A saved mode and pace that a player can name, share and play again. It gives the record page, lists, form buttons and activity stream a real job. |
 | Role **lead** (`x_906694_opsfloor.lead`), which contains `player` | Opens Shift desk and may retire plans. |
 | Fact columns on the score table | Charts of problems, streaks and costly services need them. |
@@ -213,9 +216,18 @@ The text of a square is one or two short lines: the name of the service, and the
 | missed | light red | MISSED |
 | right, after a miss | green, tick | THIS ONE |
 
+**The css of the squares.** No native part has a letter in its corner, a sign, press dots and a bar of time in one place. So the card and its text are stock parts, and the drawing is css of our own in the `css` property of Stylized text. `squareCss()` in `src/native/includes/floor-view.js` writes it, about 2,600 characters and 18 blocks for a quiet square:
+
+- The first block styles the text of the square. The component puts its own prefix only before the first selector, so the rules that must win stand there.
+- The key letter, the drawing of the service, the sign and the press dots are pictures in css: masks, clip paths and gradients on `::before`, `::after` and the boxes around the text. No file is loaded.
+- The bar of time and the shake after a miss are css animations. The bar has a name of its own for each ticket, so a new ticket starts a new bar. With less motion the bar goes down in four steps, and nothing shakes.
+- Two more rules serve a window below 760 px and the forced colors of the computer.
+
+Why not twelve sets of native parts: one write now changes the sign, the words and the bar of a square together, and probe P2 measured that speed. The price: the later blocks trust the component to keep its css inside its own box. A platform upgrade could change that (section 20).
+
 ## 5. The Shift page
 
-Two variants, Runbook and Live Queue, made by one function in the source, `shiftPage(board)`. They differ only in the choice cards, the bar of the time over the board and the caller (Runbook), and the streak (Live Queue). Page settings: full page loading, auto reflow off, no scroll of the body, breakpoints at 1024 and 640 px.
+Two variants, Runbook and Live Queue, made by one function in the source, `shiftPage(board)`. They differ only in the choice cards, the bar of the time over the board and the caller (Runbook), and the streak (Live Queue). Page settings: auto reflow off, no scroll of the body, one breakpoint at 640 px, which hides the key pad. The side area goes under the board when there is no room beside it, because the row wraps.
 
 ```
 shift_root                Container, region "Ops Floor" (the shell has the main region)
@@ -270,7 +282,7 @@ overlays
 - **The page declares a property named `screen`** (JSON). Without it the page never hears `isActive`.
 - The side menu of the shell draws a moment after the page and moves the page by 46 px. So a run starts only after a press on a Play button, here or in the Lobby, and the count covers the move. The Lobby puts the moment of its press in the address as `go`. The page uses each `go` once, and only in the first 15 seconds, so an old link starts nothing. The page forgets the used `go` in a reload, so a reload in these 15 seconds starts a new run.
 - **No text may be cut off in a square.** By its code, a Stylized text that is taller than its box can take keyboard focus, and the card under it then ignores the mouse press. So the text always fits, also at 390 px and with "Service Desk". In probe P3 the card was the only Tab stop. A real phone is not tested yet.
-- The css of a square is one rule. The component puts its own prefix only before the first selector. The probe squares used `white-space: pre-line` for the lines of the text, and `margin: 0 -1rem` to reach the edge of the card.
+- The css of a square is a small style sheet (section 4). The probe squares used `white-space: pre-line` for the lines of the text, and `margin: 0 -1rem` to reach the edge of the card.
 - **The page reads the settings of the Lobby** before the first board is drawn, and again when the player comes back to its tab. Sound and Show each step save the same setting.
 - **Pause is a plain Button.** A Button circular is 60 px high, and the board would then be higher than 650 px.
 - **One window at a time.** The shell shows one window, so Leave run asks inside the Paused window.
@@ -292,7 +304,7 @@ One job for each page, one primary button, and filters in one place.
 
 **Lobby** (`floor`). Two Template cards, one for each mode, with the rules in one line and the own best with its grade. Under each card a large button, **Play Runbook** and **Play Live Queue**: one press opens the board and starts the run. **Only one button is primary.** A new player, with no saved shift, sees **Play your first shift**, a normal game of Runbook, and the shift of the day is a quiet line under the cards. A known player sees the shift of the day first, with the words "This is your one ranked try of today" under its button. When that try is used, the button of the chosen mode is the primary one. Radio buttons for the pace of both games. Under it: your five latest shifts (List - Simple), top three (embedded page), ready plans (Template cards, fed by our composite broker `plan_cards`), the saved chart "Shifts this week". A folded "Settings" part: Toggle for sound, Toggle "Show each step in words", Checkbox "Skip the practice notice next time", Color selector with four safe looks for a lit square. A folded "Save as a plan" part: name (Input), note (Textarea), Save. A Message shows when the player has no scores. A line says whose name the score will carry. The lead variant puts today's numbers and a link to Shift desk on top. The numbers, the plans and the lists are read again when the player comes back to the tab.
 
-**High scores** (`scores`). Tabs:
+**High scores** (`scores`). A line above the cards says how far the first place is: "First place has 1,491 points. Your best is 1,240. 251 to go." It shows only on page one of a list with a mode, a pace and no other filter, because only then the top card is the first place. **Play this board** beside it starts that board. Tabs:
 
 - **High scores.** Three Grouped buttons in one row (mode, pace, cards or list), and a Pill list that shows the filters in use. A folded "More filters" part holds the list picker, quick filters, a date and the number of a shift. Below: cards or a list, with Pagination. The cards are a Repeater and not a Data set, because they follow filters that change while the page is open. A row opens the score sheet. Empty state with a Play button. Above the filters stands the field **Find a shift or a plan** (Input): Enter or its button opens the search page of the game.
 - **My shifts.** Contact card and picture, three overview tiles (shifts, best, average) that change the list below, a month calendar.
@@ -302,7 +314,7 @@ All filters write one state value, `filters`. One script, `scores_query`, turns 
 
 **Seasons.** The points of version 1 and version 2 of the engine cannot stand side by side. So each list and chart of points (High scores, Top three, the Wallboard, the four best lists of the Logbook, "my best", the dashboard) reads one season only, with the constant `SEASON` of `player-parts.js`. The lists of all shifts, the calendar and the charts that count shifts keep both.
 
-**Debrief** (`debrief`). Left panel: list menu. Middle: the list, 50 shifts at most, from the **Record list** bundle. Right: the picked shift as a form, from the **Form** bundle. Its controller reads the picked row, not the address. A bar at the bottom: "2 shifts picked. Compare." Compare shows two shifts side by side with the Comparator, against your best or against another shift. The List selector picks the facts. The shift log can float in a small window. Its heading names the shift, and its Close button uses the close event of the window.
+**Debrief** (`debrief`). Left panel: list menu. Middle: the list, 50 shifts at most, from the **Record list** bundle. Right: the picked shift as a form, from the **Form** bundle. Its controller reads the picked row, not the address. A bar at the bottom: "2 shifts picked. Compare." Compare shows two shifts side by side with the Comparator, against your best or against another shift. The List selector picks the facts. The lesson can float in a small window.
 
 **Logbook** (`list`). The stock list page. Lists: My shifts, Latest shifts; Best standard and Best relaxed for each mode; My plans, Ready plans; All plans (leads). Latest shifts are grouped by end reason, and My shifts scroll without pages. The best-score lists are plain: no check boxes, no count, no colors. The plan lists wrap long names and mark the word DNS. Leads cannot save or share All plans. End reason in words with a color. No New, Edit or Delete on score lists.
 
@@ -317,9 +329,27 @@ All filters write one state value, `filters`. One script, `scores_query`, turns 
 
 **Search results** (`search`). Finds shifts and shift plans. A press opens the record page. Players come here from the field on High scores, which opens `search/<id of the search view>/params/search-term/<word>`. The search in the header is not for players: the platform shows its results on a page of its own and refuses a user with only the player role. The header opens our page only when the instance is set to use the page of the workspace. We do not change that setting, because it is for the whole instance.
 
-**How to play** (`how-to-play`). Tabs from the guide collection. Pictures of the services, a key map as a 4 by 3 grid, a Carousel through one change, a service guide as a tree and as a map, a Checklist, questions and answers, word help in popovers, a sound check, and "Was this rule clear?".
+**How to play** (`how-to-play`). Tabs from the guide collection. Pictures of the services, a key map as a 4 by 3 grid, a Carousel through one change, a service guide as a tree and as a map, a Checklist, questions and answers, word help in popovers, a sound check, and "Was this rule clear?". The answer No opens a worked example, with the part Collapse. Below 640 px the map of the services is not there, because its words would be too small, and the text beside it does not name it.
 
 **Theme check** (`theme-check`). Our copy of the stock preview page.
+
+### The shift of the day
+
+Every player gets the same board once a day: the same seed, a mode and a name. The two games take turns, and 35 names follow each other. The day is the day in Denver. Standard and Relaxed have a list of scores each.
+
+- **One ranked try for each player and day.** After it, the same board stays open for practice, and nothing is saved.
+- A shift that was opened and left counts as the try. A start whose answer never came is given again. A player who left the board can end the try on the Lobby. A Confirm and destroy window asks first.
+- A run of days in a row counts as a streak. A weekend does not break it.
+
+Where it shows: a card on the **Lobby**, a tab **Shift of the day** on High scores with the last 31 days of the player, a block on the **Wallboard**, and the place of the day on **Handover** after the save. Each list reads the day again when a new score comes in. Section 8 has the data.
+
+### The celebration pictures
+
+After a save, Handover and the Lobby can show one small picture that moves once: a new grade, a best score, the shift of the day, or a complete shift. Only the first one that fits shows.
+
+- The player is the stock part **Animation**. It stands in a Repeater with one item or none, because the part reads its file only once.
+- The four drawings are original. The server makes them as Lottie files, and a route of the app sends them (section 8).
+- With less motion there is no picture. If the file does not come, the place stays empty and the words say it all.
 
 ## 7. State on each page
 
@@ -365,6 +395,8 @@ The REST routes keep their addresses, requests, answers and status codes. They b
 | `start_run` | Transform, changes data | `mode`, `pace`, `plan`, `round` | when called | `{ ok, round, data: { run_id, seed, best } }` |
 | `save_score` | Transform, changes data | `run_id`, `score` (JSON), `facts` (JSON), `round` | when called | `{ ok, round, data: { duplicate, number, sys_id, score, best, is_best, rank } }` |
 | `my_numbers` | REST, `GET /api/x_906694_opsfloor/game/numbers` | none | when the page opens | shifts, best and latest score for each mode and pace, shifts this week |
+| `daily` | REST, `GET /api/x_906694_opsfloor/game/daily` | none | when the page opens, and after a new score | the shift of today, its best scores, the player's own try, streak and last days |
+| `daily_note` | Transform, changes data | what happened: opened or left | when called | the state of the try |
 | `compare_shifts` | GraphQL | an encoded query with two sys_ids | when called | two shifts with player and plan |
 | `plan_rows` | GraphQL | an encoded query | inside `plan_cards` | the plans of the query |
 | `plan_filter` | Scriptlet | `plans`, `mode`, `pace` | inside `plan_cards` | the plans, those that fit the choice first |
@@ -381,6 +413,18 @@ The REST routes keep their addresses, requests, answers and status codes. They b
 - The page waits 10 seconds for an answer. After that a start becomes a practice run, and a save shows "The score was not saved." with **Save again**. Save again sends the same run id and the same numbers.
 - A new start deletes the player's older run rows of the same mode, and no others. So a paused run on the other board can still be saved. For the same reason, Play again during a save waits until the score is saved, and then starts by itself. If the save fails, nothing starts.
 - `DATA_OP_FAILED` does not name its round. It counts only while a save is out, so it can never mark a new run.
+
+### The shift of the day
+
+- `src/server/daily-core.ts` holds the core, and `daily-rules.js` the name, the mode and the streak of a day.
+- The first start of a day draws the seed and keeps it in a row of the run table, with the run id `day-<date>`. No player can read that row, so nobody sees the board before the start.
+- A start asks `start_run` with the plan `daily-<date>`. It writes one row in `x_906694_opsfloor_daily` with the state `issued`. The states after that are `playing`, `saved` and `left`.
+- **Two unique indexes** decide, not a look before the insert: one on `claim`, the day and the player, and one on `run_id`. So two starts at the same moment give one try.
+- The answer of `save_score` also has the place of the day, the number of players and the streak.
+
+### The celebration pictures
+
+`GET /api/x_906694_opsfloor/game/animations/<name>` sends one Lottie file. The names are `grade`, `best`, `shift_done` and `daily`, and any other name gets an error. `src/server/animations.js` draws them, so no file comes from outside. The route needs the role player and reads no table. The browser keeps a file for one day. The part Animation takes only an address, which is why this is a route and not a value in the page.
 
 ### The save stays safe
 
@@ -407,7 +451,7 @@ Every choice column has a `dropdown` setting. Without it the platform shows the 
 
 ### Data on the pages
 
-Rich pages use look-ups, Aggregation, the EVAM resource for cards, Record Watcher, user and preference look-ups, the season name (`x_906694_opsfloor.season_name`), and the chart resources. The Shift page has only `start_run`, `save_score`, `my_numbers` and the preferences. Every list reads with the rights of the player.
+Rich pages use look-ups, Aggregation, the EVAM resource for cards, Record Watcher, user and preference look-ups, and the chart resources. The number of the season is a constant in the source, not a setting. The Shift page has only `start_run`, `save_score`, `daily_note`, one look-up for a plan, and the preferences. Every list reads with the rights of the player.
 
 ## 9. Events, handlers and scripts of the Shift page
 
@@ -506,7 +550,7 @@ The letters follow the letter on the key, not the place on the keyboard. On a Fr
 
 **Without the key pad:** Tab goes to each square, Enter or Space presses it. The same 110 ms rule covers a held Enter. It does not cover a mouse click, because a mouse does not repeat by itself.
 
-**Commands with Alt** come last (probe P18): Alt+P pause, Alt+1 close the change, Alt+2 add a step. They are never needed. Never use Alt+Q or Alt+0. Check the deny list first. Install one row at a time and check after each row that the shortcut help of the shell still opens. A bad row could stop shortcuts for every user, so the row is switched off at the first sign of trouble.
+**Commands with Alt** work since 2026-12-24 (probe P18): Alt+P pause, Alt+1 close the change, Alt+2 add a step. They are never needed. Never use Alt+Q or Alt+0. For a new key, check the deny list first. Install one row at a time and check after each row that the shortcut help of the shell still opens. A bad row could stop shortcuts for every user, so the row is switched off at the first sign of trouble.
 
 What the runtime does with them: the type `page_level` keeps the keys inside the pages that name the shortcut in `keyboard_shortcuts`. On another page the key press goes on untouched. But the entry shows in the shortcut help of every page, and nobody can give the same keys to another shortcut. So before an install on another instance, look for Alt+P, Alt+1 and Alt+2 in `sys_ux_keyboard_shortcut` and in `sys_ux_user_override`.
 
@@ -567,16 +611,16 @@ One action configuration holds them all, and one form layout for each table. Wri
 - **A lit square has one color for each column** (`column`), so its place is easier to remember. The other looks are plain dark, blue and green. Focus is a 2 px ink line with a 2 px gap, so it never looks like a lit square.
 - **Red** is only for a miss, a lost budget mark and the last mark. The **accent** is only for one mark in a chart. On the board each kind of ticket has a ground of its own.
 - **Windows:** the safe action first, and each button is named by its verb.
-- **Motion only on the board and the score**, only as an answer to a press or a ticket, never in a loop, and off for a player who wants less. Two switches count: "reduce motion" of the computer, and "no motion" in the preferences of the platform (`glide.polaris.animation_disabled`). No Animation component.
+- **Motion only on the board and the score**, only as an answer to a press or a ticket, never in a loop, and off for a player who wants less. Two switches count: "reduce motion" of the computer, and "no motion" in the preferences of the platform (`glide.polaris.animation_disabled`). The Animation part plays one picture, once, after a save, and never with less motion.
 - Stock parts keep their own round corners where they give no setting. We do not fight them with style tricks. Probe P22 lists which ones look wrong, and those are swapped for a plainer part.
 
 **The Wallboard** takes the full theme: the exact token values, radius 0, our logo in the header, the footer "For fun only", our error pages. Source Sans 3 ships only if its open license text ships with it. The fallback is Segoe UI, then sans-serif. It has one light look for everybody: the platform gives a theme to an audience and not to a dark mode, and a screen on a wall has no mode of its own.
 
 ## 13. Words and translations
 
-- Every text on a page is a translatable text with a key. Scripts list their texts in `required_translations` and read them before Start is on.
-- The game include takes its words from `floor_text`. The page gives it the translated words at the start, so no text is looked up during a run.
-- Only English ships. A second language needs message rows and no change to a page.
+- Every text on a page is a translatable text with a key. The scripts of Shift desk, High scores and Theme check that translate list their texts in `required_translations`.
+- The game itself takes its words from the include `floor_text`, which holds them in English. So no text is looked up during a run, and these words cannot be translated yet.
+- Only English ships. A second language needs message rows for the pages, and a second `floor_text` for the game.
 - Numbers use `toLocaleString('en-US')`, as now.
 - The words in code, tables and ITSM (incident, major, problem, hold) stay the same on every page.
 
@@ -586,9 +630,10 @@ One action configuration holds them all, and one form layout for each table. Wri
 
 | Width | Board page |
 |---|---|
-| from 1024 px | board and side area next to each other, squares 128 px high, all of Play in 660 px |
-| 640 to 1023 px | side area under the board, hidden during play |
-| below 640 px | squares at least 64 by 64 px in the same 4 by 3 grid, 4 px gaps, top bar in two lines, the key pad hidden |
+| wide | board and side area next to each other, all of Play in 660 px |
+| no room for both | the side area goes under the board, because the row wraps. No breakpoint does this. |
+| below 760 px | smaller words, letters and pictures in the squares, by a rule in the css of the board |
+| 640 px and less | the key pad is hidden. This is the only breakpoint of a page. How to play also hides its map here. |
 
 At 390 px a square is about 90 px wide. Test with the longest name, "Service Desk". Tables become cards, columns become one stack, and the panels on Debrief become steps.
 
@@ -650,7 +695,7 @@ Small experiments on the developer instance, in this order. Each one is a throwa
 
 **Second run of P3 and P4.** It needs no page of its own. H does it on the first install of the Shift page, before anybody builds on it: click each of the twelve squares, by mouse and by touch; type, leave the field, look for the red line, come back, type again; go to a square with Tab, press Enter twice, and see that the focus stays on the square; hold a key; paste a word.
 
-All other probes in the table are still to do.
+**Later rounds.** P7, P8, P10, P12, P16, P17, P18 and P22 have a result in `research/probe-results.md`, most of them good. P13 stayed white as a page: one of its parts used a value with a wrong shape. Its parts are now built one by one, each with a look in the browser. The rest have no result of their own. The three play rounds show which of their pages work, and list what nobody has tested.
 
 | Probe | Smallest experiment | Passes when | Fallback |
 |---|---|---|---|
@@ -851,29 +896,34 @@ pause()   resume()   leave({ pace, plan })
 - **The record page is a copy.** A platform upgrade improves the stock page and not ours.
 - **A playbook must be activated by hand** after each install that changes it. Until then the Prepare tab is hidden, and a plan works without it.
 - **Facts come from the browser.** The server can check their limits, not their truth. Charts are for fun, and the score check stays the strict one.
-- **Shortcuts can harm others.** That is why they are last and can be left out.
+- **Shortcuts can harm others.** They work and stay inside our pages, but look again at the help list of the shell after an upgrade.
+- **The squares depend on css inside a stock part** (section 4). An upgrade of Stylized text could cut it, or let it out onto the page. Look at one lit square of each kind first.
+- **A value for one breakpoint has one right shape.** With a wrong one the server stops and the page is white, with no message. Only `onPhone()` in `kit.mjs` writes it, and a test checks the shape.
+- **The pictures after a save need a route of ours.** If it fails, there is no picture and nothing else changes.
 - **More tables and roles mean more access rules.** Test each role by itself, not only as admin.
 - **One runtime version was read.** Run P1 to P4 again after a platform upgrade.
 
 ## Appendix. Feature table
 
-Every row of the four feature maps, in map order: 1,336 rows, **724 used**, **0 for the next round** and **612 rejected**.
+Every row of the four feature maps, in map order: 1,336 rows, **680 used**, **0 for the next round** and **656 rejected**.
 
 | Map | Used | Next round | Rejected | Rows |
 |---|---|---|---|---|
-| Experience, pages, routes, variants, sub-pages | 113 | 0 | 152 | 265 |
-| Editor, components, data, state, events, texts | 366 | 0 | 225 | 591 |
-| Workspaces, lists, records, actions, dashboards, themes | 223 | 0 | 224 | 447 |
-| Keyboard, sound, live display | 20 | 0 | 13 | 33 |
-| All | 724 | 0 | 612 | 1,336 |
+| Experience, pages, routes, variants, sub-pages | 109 | 0 | 156 | 265 |
+| Editor, components, data, state, events, texts | 342 | 0 | 249 | 591 |
+| Workspaces, lists, records, actions, dashboards, themes | 208 | 0 | 239 | 447 |
+| Keyboard, sound, live display | 21 | 0 | 12 | 33 |
+| All | 680 | 0 | 656 | 1,336 |
 
 How to read it:
 
 - **Id** is the number in the feature catalogue (chapter 17 of the monograph). The catalogue gives some numbers to more than one feature, so the second and later ones have a letter. Rows with no number there have `M` and the place in the map, or a name from the map such as `HANDLER-1`.
-- **Probe** names the experiment of section 17 for a row. 406 used rows have one, and 36 of these name P1 to P6. For the other 314, the map names a test or a tested pattern. The results are in `research/probe-results.md`.
+- **Probe** names the experiment of section 17 for a row. 365 used rows have one, and 32 of these name P1 to P6. For the other 315, the map names a test or a tested pattern. The results are in `research/probe-results.md`.
 - Some features appear in two maps, because two readers met them. Both rows stay, so that the table can be checked against the maps.
-- "Used" means that the source builds it. The test `test/native/features.test.mjs` looks for each used component on a page. "Used" does not say that a person has seen it work: section 17 and the probe results say that. "Next" is planned and not built: the menus for all users and the shortcut keys.
-- About four in ten rejected rows are tools and limits of the editor, settings of the whole instance, or parts for building components of our own.
+- "Used" means that the source builds it. It does not say that a person has seen it work: section 17 and the probe results say that. "Next" is planned and not built. No row waits there now.
+- **The test** `test/native/features.test.mjs` knows the stored form of 408 of the 1,336 rows, and 317 of these are used. A used one must have its form on each page that the row names. A rejected one must have it nowhere. No test checks the other rows.
+- **Theme check shows samples of four parts that the table rejects**: Alert, Loader, Dropdown and Button circular. A lead looks at their colors there. No page for players has them.
+- Many rejected rows are tools and limits of the editor, settings of the whole instance, or parts for building components of our own.
 
 ### Experience, pages, routes, variants, sub-pages
 
@@ -921,7 +971,7 @@ How to read it:
 | F-EXP-010 | App shell: UXR Base Experience Shell | used | Shell | It is the app shell value of the game's two page collections. | P12 |
 | F-EXP-011 | App shell: Workspace App Shell | used | Shell | Side icons, and tabs for score sheets and plans. |  |
 | F-EXP-012 | App shell cannot change later | rejected |  | A limit, not a feature. |  |
-| F-EXP-013 | Landing path | used | Shell | Opens the lobby at floor after the switch. Until then it opens the framed play page. |  |
+| F-EXP-013 | Landing path | used | Shell | Opens the Lobby, at floor. |  |
 | F-EXP-014 | Landing path with no matching page | rejected |  | A failure case, not a feature. |  |
 | F-EXP-015 | Roles | used | Shell | Only people with the player role can open the game. |  |
 | F-EXP-016 | Name of the route ACL | used | Shell | One name guards every page of the game. |  |
@@ -954,7 +1004,7 @@ How to read it:
 | F-SET-013 | General: title | used | Shell | Title 'Ops Floor'. |  |
 | F-SET-014 | General: description | used | Shell | One line in the settings that says what the game is. |  |
 | F-SET-015 | General: URL path | used | Shell | Path ops-floor. |  |
-| F-SET-016 | Landing path setting | used | Shell | Players land in the lobby after the switch. |  |
+| F-SET-016 | Landing path setting | used | Shell | Players land in the Lobby. |  |
 | F-SET-017 | Roles and access controls | used | Shell | Player role on all pages, lead role on Shift desk. |  |
 | F-SET-018 | Side effect of opening an experience | rejected |  | A side effect to avoid, not a feature. |  |
 | F-SET-019 | Advanced settings | rejected |  | A link to the platform record for the author. |  |
@@ -989,12 +1039,12 @@ How to read it:
 | F-PAGE-009 | Page URL path | used | All pages | Paths: floor, shift, scores, debrief, list, record, home, how-to-play, shift-desk, theme-check, search. |  |
 | F-PAGE-010 | Page type | used | All pages | Record for the score sheet, List for the Logbook, Dashboard for Ops review. | P21 |
 | F-PAGE-011 | First variant | used | All pages | Each page has a default variant that anyone with the role can see. |  |
-| F-PAGE-012 | Build responsive | used | All pages | Below 640 px the side area goes under the board and the squares get smaller. |  |
+| F-PAGE-012 | Build responsive | used | All pages | Rows wrap, so the side area goes under the board when there is no room beside it. Below 640 px the key pad hides. |  |
 | F-PAGE-013 | Build without responsive | used | Theme check | The theme-check page and one-column guide pages need no breakpoints. |  |
 | F-PAGE-014 | Empty page at run time | rejected |  | A failure text of the platform that players should never see. |  |
 | F-PAGE-015 | Page settings: General | used | All pages | Name, path and parameters of each page. |  |
 | F-PAGE-016 | Delete a page | rejected |  | The builder's delete leaves orphan rows. The SDK removes them properly. |  |
-| F-PAGE-017 | Landing page name | used | All pages | The lobby route and landing_path are both floor after the switch. |  |
+| F-PAGE-017 | Landing page name | used | All pages | The route of the Lobby and landing_path are both floor. |  |
 | F-PAGE-018 | Record page must use the path record | used | Record | The path record/{table}/{sysId} shows one score or plan. |  |
 | F-PAGE-019 | Simple list page must use the path simple-list | used | Simple list | A click on a chart opens the shifts behind that bar. | P15 |
 | F-PAGE-020 | Platform Analytics pages | used | Ops review | The dashboard of scores and problems. | P15 |
@@ -1003,8 +1053,8 @@ How to read it:
 | F-PAGE-023 | Use a page across experiences | rejected |  | The Wallboard links to the guide page of the game, so one page is enough. |  |
 | F-PAGE-024 | Add a page from another experience | rejected |  | The Wallboard links to the guide page of the game, so one page is enough. |  |
 | F-PAGE-025 | Restrict a variant across experiences | rejected |  | It acts between the variants of a shared page. The shared guide page has one variant, so nothing would change. |  |
-| F-PAGE-026 | Disable auto reflow for one page | used | Shift | The board keeps four squares across at all widths, because the page has its own breakpoints. | P13 |
-| F-PAGE-027 | Performance settings | used | Shift | Full page loading for the Shift page, so no run starts on a half-drawn board. |  |
+| F-PAGE-026 | Disable auto reflow for one page | used | Shift | The board keeps four squares across at all widths, because its own css sets the sizes. | P13 |
+| F-PAGE-027 | Performance settings | rejected |  | The count before a run covers the time that the page needs to draw. So the page keeps the stock setting. |  |
 | F-PAGE-028 | Update layout | rejected |  | Only for pages with an old layout. The game has none. |  |
 | F-PAGE-029 | Page vanishes from the list | used | Shift | Briefing and Handover sit under the Shift page, not in the main list of pages. | P11 |
 | F-PAGE-030 | What 'Copy contents of the page' writes | used | Record | Lists the rows that the copied score sheet must hold. |  |
@@ -1080,14 +1130,14 @@ How to read it:
 | F-SUB-006 | Sub-page properties | used | Handover | Gets the facts of the run as one property. | P11 |
 | F-SUB-007 | Load a sub-page | used | Shift | Page ready loads Briefing. Run end loads Handover. |  |
 | F-SUB-008 | Hide a sub-page tab | used | How to play | The tab "Next season" ships inactive, for rules that are not live yet. | P12 |
-| F-SUB-009 | Inherited data resources | used | Handover | Shows the player's best score from the look-up of the board page. | P11 |
+| F-SUB-009 | Inherited data resources | rejected |  | The board gives Handover all facts as one property. So one change of the save changes the whole page at once. |  |
 | F-SUB-010 | Sub-page by records | used | Handover | All sub-pages are written as rows in Fluent. |  |
 | F-SUB-011 | Nested sub-pages | used | Handover | Handover has a small viewport of its own for the shift log. |  |
 | F-SUB-012 | Limit: one sub-route in a viewport modal | rejected |  | A limit. The design respects it. |  |
 | F-PC-001 | Create a page collection | used | How to play | "Ops Floor guide" holds the How to play pages. "Ops Floor help" holds the pages for the Paused window. |  |
 | F-PC-002 | Component of the collection | used | How to play | Tabs for the guide. Type viewport for the pause help. |  |
-| F-PC-003 | Controller of the collection | used | How to play | The guide pages read the lesson controller to mark the rules of the last mode played. | P17 |
-| F-PC-004 | Several controllers | used | How to play | One dependency with the key opsfloor links a collection page to a controller of its host page. | P12 |
+| F-PC-003 | Controller of the collection | rejected |  | The guide says the same to everybody, so it has no data to share. The page of the rules gets the mode as a parameter. |  |
+| F-PC-004 | Several controllers | rejected |  | The collections have no controller, so there is nothing to link. |  |
 | F-PC-005 | App shell of the collection | used | How to play | UXR Base Experience Shell on both collections. | P12 |
 | F-PC-006 | Add a page to a collection | used | How to play | Runbook, Live Queue, Keys, Pace, Access, What is true. |  |
 | F-PC-007 | Warning in the editor | rejected |  | It is a screen or tool for authors. It leaves nothing on a page that a player opens. |  |
@@ -1114,7 +1164,7 @@ How to read it:
 | F-PRV-011 | Test a variant as another user | rejected |  | A test method. An admin alone cannot check the player view. |  |
 | F-PRV-012 | Preview limits | rejected |  | It is a limit of the editor, not a feature that a page can use. |  |
 | F-PRV-013 | Preview width | rejected |  | It is a screen or tool for authors. It leaves nothing on a page that a player opens. |  |
-| F-PRV-014 | Breakpoints in the stage | used | All pages | Three sizes: board with the side area, board over the side area at 1024 px, small squares at 640 px. | P13 |
+| F-PRV-014 | Breakpoints in the stage | used | All pages | Two sizes: wide, and 640 px or less. | P13 |
 | F-PRV-015 | Empty variant at run time | rejected |  | It is a failure to avoid, not a feature. |  |
 | F-SAVE-001 | Save | rejected |  | It is a screen or tool for authors. It leaves nothing on a page that a player opens. |  |
 | F-SAVE-002 | Save with the keyboard | rejected |  | It is a screen or tool for authors. It leaves nothing on a page that a player opens. |  |
@@ -1160,8 +1210,8 @@ How to read it:
 | F-EDT-009 | Open URL path | rejected |  | It is a part of the editor. It leaves nothing on a page that a player opens. |  |
 | F-EDT-010 | Stage width | rejected |  | Editor tool only. Good for checking the small layout. |  |
 | F-EDT-011 | URL parameter test values | rejected |  | Only an author sees it. UI Builder adds this row by itself. |  |
-| F-EDT-012 | Responsive page: breakpoint selector | used | All pages | Lobby, Shift, High scores and How to play change layout on a narrow window. |  |
-| F-EDT-013 | Custom breakpoint | used | All pages | One break at 640 px for the board and one at 1024 px for the side area. |  |
+| F-EDT-012 | Responsive page: breakpoint selector | used | All pages | How to play hides its map on a narrow window. The boards hide the key pad there. Other pages wrap their rows. |  |
+| F-EDT-013 | Custom breakpoint | used | All pages | One break, at 640 px, on every page. |  |
 | F-EDT-014 | Value cascade between breakpoints | used | All pages | Small screens keep the desktop value unless the game sets another one. |  |
 | F-EDT-015 | Auto reflow page | used | How to play, Shift | On for How to play, off for the Shift page. | P13 |
 | F-EDT-016 | Show hidden components on the stage | rejected |  | It is a part of the editor. It leaves nothing on a page that a player opens. |  |
@@ -1229,20 +1279,20 @@ How to read it:
 | F-EDT-078 | Custom CSS value | used | Shift | Exact board widths and heights. | P2 |
 | F-EDT-079 | Theme variable in a style | used | All pages | Colours that follow the light or dark theme. | P13 |
 | F-EDT-080 | View and edit CSS | rejected |  | It is a part of the editor. It leaves nothing on a page that a player opens. |  |
-| F-EDT-081 | Background image | rejected |  | Words over a picture are harder to read, and the design system allows no decoration. |  |
-| F-EDT-082 | Style class | rejected |  | The part Highlighted value shows kept or lost with a word, an icon and a color. |  |
+| F-EDT-081 | Background image | rejected |  | Not tried. The picture behind the words of a square comes from the css of its text, so it changes with the look of the square. |  |
+| F-EDT-082 | Style class | rejected |  | Not tried alone. It stood on probe page P13, which stayed white because of another part. One function in the source writes the repeated css. |  |
 | F-EDT-083 | Body styles | used | All pages | Page background and padding. | P13 |
 | F-EDT-084 | CSS property of a component | used | All pages | Figures of equal width for the score, by css on Stylized text. | P13 |
 | F-EDT-085 | Copy styles by hand | rejected |  | Editor action only. Source shares the styles. |  |
 | F-EDT-086 | Component always visible | used | Shift | The board and the top bar. | P2 |
-| F-EDT-087 | Hide component with a fixed value | used | Shift | A check panel for makers ships hidden. | P22 |
+| F-EDT-087 | Hide component with a fixed value | rejected |  | Nothing on a page is hidden for good. A part that nobody can see is left out of the page. |  |
 | F-EDT-088 | Hide component with a binding | used | Shift | Hides the countdown until Resume is pressed. |  |
 | F-EDT-089 | Hide component with a formula | used | Shift | Shows Briefing, board, Paused or End by comparing game.view.screen. |  |
-| F-EDT-090 | Hide component with a script | used | Shift | Shows the at-risk note only when several facts are true. | P1 |
+| F-EDT-090 | Hide component with a script | used | High scores | Shows the line about the first place only on page one of a list that has a mode, a pace and no other filter. |  |
 | F-EDT-091 | Test value for visibility | rejected |  | It is a part of the editor. It leaves nothing on a page that a player opens. |  |
-| F-EDT-092 | Visibility for one breakpoint | used | Shift | Hides the side area on a narrow window during play. |  |
+| F-EDT-092 | Visibility for one breakpoint | used | How to play | Hides the map of the services below 640 px, where its words are too small. The tree says the same. |  |
 | F-EDT-093 | Hidden component still loads | used | Shift | The 3-2-1 text is ready before Resume is pressed. | P2 |
-| F-EDT-094 | Conditional renderer | rejected |  | Both modes send their facts as one list to the same part, so there is nothing to switch. |  |
+| F-EDT-094 | Conditional renderer | used | Debrief | Chooses what the small floating window shows. | P13 |
 | F-EDT-095 | Static property value | used | Shift | Fixed sizes, variants and icons. |  |
 | F-EDT-096 | Choice, toggle and number properties | used | All pages | The size of a card, a button and a window. | P13 |
 | F-EDT-097 | Translatable text property | used | All pages | All labels and button text. |  |
@@ -1254,7 +1304,7 @@ How to read it:
 | F-EDT-103 | Bind to the session | used | High scores | Shows the player name and filters My shifts. |  |
 | F-EDT-104 | Bind to a data resource | used | High scores | Score lists, one score, and the rules. |  |
 | F-EDT-105 | Bind to a client state parameter | used | Shift | Score, streak and the list of squares. |  |
-| F-EDT-106 | Bind to another component | used | High scores | Read the chosen score tab to set the heading above the list. | P22 |
+| F-EDT-106 | Bind to another component | rejected |  | Scripts read the shared values too, so these stand in the state of the page. A script cannot read the property of another part. |  |
 | F-EDT-107 | Bind to the event payload | used | Shift | Sends the typed letter to a script. A square is named by the item of the Repeater, not by its element id. | P1 |
 | F-EDT-108 | Bind to the repeater item | used | Shift, High scores | The css, text and spoken name of each square. Player, score and mode of each score card. |  |
 | F-EDT-109 | Current value in the dialog | used | Shift, High scores, How to play | Name, score and mode of each card. The board uses it too. | P22 |
@@ -1268,15 +1318,15 @@ How to read it:
 | F-EDT-117 | Formula: comparison and logic | used | Shift | Compare the screen state and the error budget. |  |
 | F-EDT-118 | Formula: NOT | used | Shift | Turn Start off until the page is ready. |  |
 | F-EDT-119 | Formula in a formula | used | Handover | The line "Kept" or "Lost" with its points. | P22 |
-| F-EDT-120 | Scripted property | used | Shift | Builds the item lists of the Stepper and the Timeline. |  |
-| F-EDT-121 | Limits of a scripted property | used | Shift | Display scripts only read. The game include does every write. | P1 |
+| F-EDT-120 | Scripted property | used | High scores | The line "First place has 1,491 points. Your best is 1,240. 251 to go." |  |
+| F-EDT-121 | Limits of a scripted property | used | High scores | The two scripts of that line only read. They get no way to write. |  |
 | F-EDT-122 | JSON editor of a property | used | High scores | Item lists for the Pill list and the Grouped buttons. | P22 |
 | F-EDT-123 | Schema view | rejected |  | It is a part of the editor. It leaves nothing on a page that a player opens. |  |
 | F-EDT-124 | Condition builder with a bound value | used | High scores | Filter scores by the chosen mode and pace. |  |
 | F-EDT-125 | Saved filter | rejected |  | It helps a maker in the editor. The query on the page is the same, so nothing on screen changes. |  |
 | F-EDT-126 | Icon picker and custom icon | used | How to play | One stock icon beside each service in the service guide. |  |
 | F-EDT-127 | Image from db_image, a URL or an upload | used | How to play | Our own drawings on How to play and the lobby. |  |
-| F-EDT-418 | Property value for one breakpoint | used | All pages | Smaller headings and buttons on a narrow window. |  |
+| F-EDT-418 | Property value for one breakpoint | used | How to play | A phone reads "Pick a service in the list or the tree." A wide page also names the map. |  |
 | F-EDT-128 | Preset banner | rejected |  | It is a part of the editor. It leaves nothing on a page that a player opens. |  |
 | F-EDT-129 | Pick a preset when you add a component | used | Record | Record title preset on the score detail page. |  |
 | F-EDT-130 | No preset | used | All pages | All game controls have preset null. | P1 |
@@ -1285,7 +1335,7 @@ How to read it:
 | F-EDT-133 | Override a preset property | used | Record | Change the heading size over the preset. |  |
 | F-EDT-134 | Reset to the preset value | rejected |  | It is a part of the editor. It leaves nothing on a page that a player opens. |  |
 | F-EDT-135 | Remove the preset | rejected |  | It is a part of the editor. It leaves nothing on a page that a player opens. |  |
-| F-EDT-136 | Disable an event mapping of a preset | used | Score sheet | Stops the preset event that opens a player preview. | P14 |
+| F-EDT-136 | Disable an event mapping of a preset | rejected |  | A press on a player opens the stock preview, which helps the reader. So no event of a preset is switched off. |  |
 | F-EDT-137 | Bundle: Form | used | Debrief | The picked shift as a form with its controller, in one bundle. A test recorded the shape. | P16 |
 | F-EDT-138 | Bundle: Record list | used | Debrief | The list of shifts with its controller and windows, in one bundle. A test recorded the shape. | P16 |
 | F-EDT-139 | Remove the preset of one bundle member | rejected |  | It is a part of the editor. It leaves nothing on a page that a player opens. |  |
@@ -1295,9 +1345,9 @@ How to read it:
 | F-EDT-141 | Add a repeater | used | Shift, High scores, How to play | The twelve squares of the board. Score cards, service list and plan rows. |  |
 | F-EDT-142 | Bind the data array | used | High scores | The rows of a look-up feed the cards. |  |
 | F-EDT-143 | Bind a child to the item | used | High scores | Player, score and date on each card. |  |
-| F-EDT-144 | Use the item in a script | used | High scores | Builds the spoken label of a card. | P22 |
+| F-EDT-144 | Use the item in a script | rejected |  | A script reads the item from the event of a press. The words of a card are ready in the item, so no script stands inside a card. |  |
 | F-EDT-145 | Use the item in a handler | used | High scores | Knows which card was pressed. |  |
-| F-EDT-146 | Nested repeater | used | How to play | Service rows, each with its list of facts. |  |
+| F-EDT-146 | Nested repeater | rejected |  | No list on a page holds a second list. |  |
 | F-EDT-147 | Enable styles on a repeater | used | How to play | Space between the service rows. | P22 |
 | F-EDT-148 | Repeater as a grid | used | Shift, How to play | The board and the key map, each as a 4 by 3 grid. Probe P2 drew it. |  |
 | F-EDT-149 | Repeater on the stage | rejected |  | It is a part of the editor. It leaves nothing on a page that a player opens. |  |
@@ -1312,9 +1362,9 @@ How to read it:
 | F-EDT-158 | Add a Tabs component | used | High scores | Tabs High scores, My shifts and Stats. |  |
 | F-EDT-159 | Add a tab from an empty container | used | High scores | One container per score tab. |  |
 | F-EDT-160 | Tab label, ID, icon and order | used | High scores | Named, ordered tabs with icons. |  |
-| F-EDT-161 | Hide a tab | used | High scores | Hides My shifts when the player has none. | P22 |
+| F-EDT-161 | Hide a tab | used | Shift plan | A new plan has no tab Prepare before its first save, and Record history only for people who may read it. | P22 |
 | F-EDT-162 | Tab of a page collection | used | How to play | All guide tabs come from the page collection. | P12 |
-| F-EDT-163 | Repeater tabs | used | High scores | One tab for each mode and pace. | P12 |
+| F-EDT-163 | Repeater tabs | rejected |  | The tabs of High scores hold four different things, so there is no list to repeat. |  |
 | F-EDT-164 | Related list tabs | used | Shift plan | Shifts played from this plan. | P14 |
 | F-EDT-165 | Tab set properties | used | High scores | Tab size, position and spoken label. |  |
 | F-EDT-166 | Replace with viewport tabs | rejected |  | One-way editor change for old tabs. New tabs are written directly. |  |
@@ -1332,12 +1382,12 @@ How to read it:
 | F-EDT-178 | Modal size | used | Lobby, Shift | Small alert, medium Paused window, wide Rules window. | P22 |
 | F-EDT-179 | Defer modal content loading | used | Lobby | The Rules window loads when it opens. | P22 |
 | F-EDT-180 | Resizable modal | used | Lobby | The player can resize the Rules window. | P22 |
-| F-EDT-181 | Prevent default button action | used | Lobby | The confirm window stays open while a plan is saved. | P10 |
+| F-EDT-181 | Prevent default button action | rejected |  | The windows close on a press, and a notice says what happened. No window has to stay open. |  |
 | F-EDT-182 | Hide padding, hide close button | used | Shift | The Paused window has no close button, so the player picks Resume or Leave run. | P10 |
 | F-EDT-183 | Modal closed event | used | Lobby | Closing the Rules window puts focus back on Start. | P22 |
 | F-EDT-184 | Open a modal from a script | used | Shift | The clock include opens the Paused window. |  |
 | F-EDT-185 | Add a popover | used | How to play | Explains one ITSM word. | P10 |
-| F-EDT-186 | Add a modeless dialog | used | Debrief | The shift log floats while the player compares two shifts. | P10 |
+| F-EDT-186 | Add a modeless dialog | used | Debrief | The lesson of a shift floats while the player reads the list. | P10 |
 | F-EDT-187 | Legacy viewport modal | rejected |  | It failed in a test and is old. |  |
 | F-EDT-188 | Container | used | All pages | All page areas, with region names for screen readers. |  |
 | F-EDT-189 | Resizable panes | used | Debrief | List on one side, picked shift on the other. | P22 |
@@ -1347,7 +1397,7 @@ How to read it:
 | F-EDT-193 | Tabs | used | High scores | High scores page sections. |  |
 | F-EDT-194 | Viewport | used | Shift | The side area of the board. |  |
 | F-EDT-195 | Repeater | used | Shift, High scores | The board, score cards and plan rows. |  |
-| F-EDT-196 | Conditional renderer | rejected |  | Both modes send their facts as one list to the same part, so there is nothing to switch. |  |
+| F-EDT-196 | Conditional renderer | used | Debrief | Chooses what the small floating window shows. | P13 |
 | F-EDT-197 | Contextual sidebar | used | Score sheet | Holds the Lesson and Rules tabs. | P14 |
 | F-EDT-198 | Heading | used | All pages | Page and panel titles. |  |
 | F-EDT-199 | Stylized text | used | All pages | Score, clock and feedback text. |  |
@@ -1357,7 +1407,7 @@ How to read it:
 | F-EDT-203 | Highlighted value | used | Handover, How to play | How far the shift came, or PRACTICE, and the kinds of tickets. | P22 |
 | F-EDT-204 | Document display | rejected |  | It shows an HTML document, which the game must not use. |  |
 | F-EDT-205 | Image | used | How to play | Help pictures with alternative text. | P22 |
-| F-EDT-206 | Icon | rejected |  | Highlighted value and Badge show the same sign with a word beside it. |  |
+| F-EDT-206 | Icon | rejected |  | The css of a square draws its sign, so one write changes the sign, the words and the bar together. Twelve more parts were not measured. |  |
 | F-EDT-207 | Avatar | used | Top three | The picture or the initials of each of the three best players, beside the name. |  |
 | F-EDT-208 | Illustration | rejected |  | The Empty state part brings its own picture. |  |
 | F-EDT-426 | Custom illustration | rejected |  | An Image part shows our own drawings, and it takes a text for screen readers. |  |
@@ -1389,14 +1439,14 @@ How to read it:
 | F-EDT-234 | Now Code Editor | used | Shift desk | Shows the numbers of the rules, read only. | P22 |
 | F-EDT-235 | List | used | Shift desk, Score sheet | All shifts under the filter, and the other shifts of a player. |  |
 | F-EDT-236 | List: bound fixed filter | used | High scores | Keeps the list to one mode and one pace. | P22 |
-| F-EDT-237 | List: Refresh requested | used | High scores | Loads the list again on request. | P22 |
+| F-EDT-237 | List: Refresh requested | used | Lobby | The five latest shifts load again when the player comes back to the page. | P22 |
 | F-EDT-238 | List: column dot-walk | used | Logbook | Shows the name of the plan behind a shift. | P22 |
 | F-EDT-239 | List - Simple | used | Lobby | The player's five latest shifts. | P22 |
 | F-EDT-240 | Record list and Presentational list | used | Debrief | The picked shifts as plain rows. | P22 |
 | F-EDT-241 | List menu | used | Debrief | Pick a list of shifts at the left. | P16 |
 | F-EDT-242 | Data set | used | High scores | The six newest shifts of the player as cards. The main list follows live filters and its own paging, so it is a Repeater. |  |
 | F-EDT-243 | Form | used | Record | Read-only score detail. |  |
-| F-EDT-244 | Form with a Glide Form data resource | used | Debrief | A second form for the other shift. | P16 |
+| F-EDT-244 | Form with a Glide Form data resource | rejected |  | The Comparator shows two shifts side by side. A second form would say the same again. |  |
 | F-EDT-245 | Edit form view | rejected |  | Editor link only. The form view is an app record. |  |
 | F-EDT-246 | Action bar | used | Record | Play this mode action on the score detail page. | P14 |
 | F-EDT-247 | Ribbon | used | Score sheet | The stock customer card shows who played the shift. | P14 |
@@ -1480,7 +1530,7 @@ How to read it:
 | F-EDT-462b | Legacy Contextual sidebar | rejected |  | Old internal part. The current sidebar replaces it. |  |
 | F-EDT-462c | Record List Header | used | Logbook, Debrief | Comes with the stock Record list: its title, its count and its buttons. |  |
 | F-EDT-464 | Activity Timer | rejected |  | It writes time to a record and a user, and its state cannot be set from the game clock. |  |
-| F-EDT-464b | Animated Icon | rejected |  | The design system allows no decoration that moves. |  |
+| F-EDT-464b | Animated Icon | rejected |  | Not tried. A moving sign beside a word that never moves would say nothing new, and the Animation part has the one picture that moves. |  |
 | F-EDT-464c | Animation | used | Handover, Lobby | One original picture after the save: a new grade, a best score, the shift of the day or a complete shift. It plays once, and with less motion it is not there. |  |
 | F-EDT-464d | Appointment calendar | rejected |  | Made to book real appointments with its own data. |  |
 | F-EDT-464e | Carousel text | used | Shift, Handover | A line from a caller, and the score that rolls once. It has one item, so it never turns by itself. |  |
@@ -1517,8 +1567,8 @@ How to read it:
 | F-EDT-465k | Product component: CAB Meeting | rejected |  | It needs real change meetings. A text event in the game can hold the idea. |  |
 | F-EDT-465l | Product components: other product toolbox rows | rejected |  | Analytics center, usage funnel, schedule, share dialog and similar parts need their own product data. |  |
 | F-EDT-465m | Component Data Broker rows | rejected |  | They are data rows, not visual parts. Form and Record Watcher are used through their data features. |  |
-| M2-369 | Collapse component | used | How to play | Open or close one How to play answer. | P22 |
-| M2-370 | Message component | used | Shift | The feedback line above the board, with a word and an icon. | P22 |
+| M2-369 | Collapse component | used | How to play | Opens a worked example after the answer "No" to "Was this rule clear?". | P22 |
+| M2-370 | Message component | used | Lobby | Says that the player has no scores yet. | P22 |
 | F-EDT-260 | Add a data resource | used | All pages | Scores, plans, rules and player data. |  |
 | F-EDT-261 | Data picker groups | rejected |  | It is a part of the editor. It leaves nothing on a page that a player opens. |  |
 | F-EDT-262 | Data resource label and ID | used | All pages | Clear ids such as high_scores. | P13 |
@@ -1529,24 +1579,24 @@ How to read it:
 | F-EDT-267 | Preview of the output | rejected |  | It is a part of the editor. It leaves nothing on a page that a player opens. |  |
 | F-EDT-268 | Events tab of a data resource | used | High scores | Says when the list has loaded or failed. |  |
 | F-EDT-269 | Usage tab of a data resource | rejected |  | It is a part of the editor. It leaves nothing on a page that a player opens. |  |
-| F-EDT-270 | Refresh from a handler | used | High scores | Refresh scores button. |  |
-| F-EDT-271 | Execute from a handler | used | Shift | Starts a counted run on the server. | P8 |
+| F-EDT-270 | Refresh from a handler | used | Lobby, High scores, Wallboard | A new result of the shift of the day reads the day again. The Wallboard also reads its lists again. |  |
+| F-EDT-271 | Execute from a handler | rejected |  | Each start and each save carries the number of its round, so a script calls them. |  |
 | F-EDT-272 | Refresh or execute from a script | used | Shift | The end of a run sends the score for checking. | P7 |
 | F-EDT-273 | Delete a data resource | rejected |  | It is a part of the editor. It leaves nothing on a page that a player opens. |  |
-| F-EDT-274 | Inherited data resources | used | Handover | Reads the player data of the parent page. | P11 |
-| F-EDT-275 | Dependencies between resources | used | Handover | The rank loads only after the save gives a score number. | P22 |
+| F-EDT-274 | Inherited data resources | rejected |  | The board gives Handover all facts as one property. So one change of the save changes the whole page at once. |  |
+| F-EDT-275 | Dependencies between resources | rejected |  | No data resource needs another one. A script asks for the second one when the first has come. |  |
 | F-EDT-276 | Cache per data resource | rejected |  | The texts of the guide ship with the page, so there is nothing to keep. |  |
-| F-EDT-277 | Look up a single record | used | Debrief | Reads one score. | P16 |
+| F-EDT-277 | Look up a single record | rejected |  | The look-up of many rows also reads one shift by its id, so all pages read in one way. |  |
 | F-EDT-278 | Look up multiple records | used | High scores | Top ten and My shifts. |  |
 | F-EDT-279 | Create Record | used | Lobby | "Save as a plan" makes a Shift plan row. Never a score or a run. | P22 |
 | F-EDT-280 | Update Record | used | Lobby | "Mark ready" on the player's own plan. Never a score or a run. | P22 |
 | F-EDT-281 | Delete Record | used | Lobby | Deletes the player's own draft plan. Never a score or a run. | P22 |
 | F-EDT-282 | Update or delete multiple records | used | Shift desk | Retire all played plans; delete my drafts. Both ask first. | P16 |
 | F-EDT-283 | Aggregation query | used | High scores | Number of runs and average score. |  |
-| F-EDT-284 | GlideRecord Query | used | Shift desk | Reads the last ten shifts of all players. | P16 |
+| F-EDT-284 | GlideRecord Query | rejected |  | The collection query on Shift desk reads the last ten shifts. A query for one row has no job there. |  |
 | F-EDT-285 | GlideRecord Collection Query | used | Shift desk | The last ten shifts of all players. | P16 |
-| F-EDT-286 | Glide Form | used | Debrief | Data for the second form. | P16 |
-| F-EDT-287 | Glide Form operations | used | Debrief | Loads the form again for another shift. | P16 |
+| F-EDT-286 | Glide Form | rejected |  | The stock Form controller reads the record. This resource would do the same job a second time. |  |
+| F-EDT-287 | Glide Form operations | rejected |  | The page has no Glide Form resource. The Form controller loads and saves. |  |
 | F-EDT-288 | Record Watcher | used | High scores | A new high score shows on an open High scores page. | P22 |
 | F-EDT-289 | EVAM data resource | used | High scores | Feeds the score cards. |  |
 | F-EDT-290 | Fetch EVAM metadata, Fetch EVAM data, Bind data to component properties | rejected |  | These steps belong to stock card definitions. Our composite reads the rows and puts the best fit first. |  |
@@ -1565,7 +1615,7 @@ How to read it:
 | F-EDT-469b | DateConverter | rejected |  | The filter language takes the days as the player picked them. |  |
 | F-EDT-470 | Data Driven Items | rejected |  | The mode and the pace have texts of their own, longer than the labels of the choice list. |  |
 | F-EDT-470b | Data Driven Tabs Transform | rejected |  | The game has two fixed modes, and two buttons show them. |  |
-| F-EDT-471 | Search EVAM Data Resource | used | Search | Gives the hits to the Search results part. | P20 |
+| F-EDT-471 | Search EVAM Data Resource | rejected |  | The stock search part finds the hits by itself, from the search set-up of the page. |  |
 | F-EDT-472 | Agent Assist Search Prefetch | rejected |  | Made only for Agent assist on a support record. |  |
 | F-EDT-473 | Table route map, Build route map | rejected |  | All score rows open one record route, which is known. |  |
 | F-EDT-474 | Proxy broker: Service Catalog Glide Form | rejected |  | It is for real catalog orders. |  |
@@ -1590,7 +1640,7 @@ How to read it:
 | F-EDT-305 | Type Boolean | used | Lobby | "Rules open" and "Skip the practice notice". |  |
 | F-EDT-306 | Type JSON | used | Shift | The game value: run, view, round and timer. |  |
 | F-EDT-307 | No type | rejected |  | A clear type prevents errors and every game value has one. |  |
-| F-EDT-308 | Bound initial value | used | High scores | The score list starts from the mode in the address. | P22 |
+| F-EDT-308 | Bound initial value | rejected |  | The first value is read once, but the shell keeps the page alive. So a script reads the address each time and checks it. |  |
 | F-EDT-309 | Label stays at the default | rejected |  | Editor effect only. Source writes good labels. |  |
 | F-EDT-310 | Create a parameter inside a handler | rejected |  | It is a part of the editor. It leaves nothing on a page that a player opens. |  |
 | F-EDT-311 | Read the parameter | used | Shift | Reads the save state. The clock uses only the value inside the update function. |  |
@@ -1598,12 +1648,12 @@ How to read it:
 | F-EDT-313 | State persistence | used | High scores | Keeps the score filter in the address. |  |
 | F-EDT-314 | Add a client script | used | Shift | The scripts of section 9: start, press, key, pause and end. |  |
 | F-EDT-315 | Default script body | rejected |  | Editor starter text only. The game writes the full body. |  |
-| F-EDT-316 | Async script | used | Shift | Waits for the page texts before Start is on. | P1 |
+| F-EDT-316 | Async script | used | Shift desk, Theme check | Waits for the translated words of a notice. |  |
 | F-EDT-317 | Script reads the event | used | Shift | Read the pressed square, key or server answer. |  |
 | F-EDT-318 | Script reads context | used | Shift | Read mode, pace and player. | P1 |
 | F-EDT-319 | Script emits an event | used | Shift | Tells the page that a run ended. |  |
 | F-EDT-320 | Script uses helpers | used | Shift | Timer, focus, windows and links. | P1 |
-| F-EDT-321 | Translated text in a script | used | Shift | The page texts are read once, before Start is on. | P1 |
+| F-EDT-321 | Translated text in a script | used | Shift desk, High scores, Theme check | The notices of Shift desk, the line about the first place, and the words about a color. | P1 |
 | F-EDT-322 | Add a script include to a script | used | Shift | Use the engine in each game script. |  |
 | F-EDT-323 | Create a client script include | used | Shift | Rules, texts, drawing and clock in four includes. |  |
 | F-EDT-324 | Use a script as a handler | used | Shift | Press a square or Start. |  |
@@ -1613,27 +1663,27 @@ How to read it:
 | F-EDT-328 | AI summary of a client script | rejected |  | Editor help only. It needs an AI licence. |  |
 | F-EDT-329 | Add an event mapping on a component | used | Shift | Button, card, tab, input and toggle actions. |  |
 | F-EDT-330 | Only mapped events are listed | rejected |  | It is a part of the editor. It leaves nothing on a page that a player opens. |  |
-| F-EDT-331 | Several handlers on one event | used | Shift | Start clears state, starts the run and moves focus. |  |
+| F-EDT-331 | Several handlers on one event | used | Shift | Page ready loads Briefing, and then a script reads the settings. |  |
 | F-EDT-332 | Add handler picker | rejected |  | Editor picker only. The handlers have their own rows. |  |
 | F-EDT-485 | Handler configuration panels | rejected |  | It is a part of the editor. It leaves nothing on a page that a player opens. |  |
 | F-EDT-333 | Delete a mapping or a handler | rejected |  | It is a part of the editor. It leaves nothing on a page that a player opens. |  |
-| F-EDT-334 | Handler payload: static | used | Shift | Clears the save state before a new run. |  |
-| F-EDT-335 | Handler payload: bound | used | Lobby | Sets the pace from the chosen option. |  |
-| F-EDT-336 | Handler payload: script | used | Shift | Makes the start payload from mode and pace. |  |
-| F-EDT-337 | Conditional handler | used | Shift | Opens the Leave window only while a run is on. |  |
+| F-EDT-334 | Handler payload: static | used | Shift | Page ready loads Briefing with the mode of the board. |  |
+| F-EDT-335 | Handler payload: bound | used | High scores | The pressed button decides between cards and a list. |  |
+| F-EDT-336 | Handler payload: script | used | High scores | "Play this board" sends the mode and the pace of the filters, and the moment of the press. |  |
+| F-EDT-337 | Conditional handler | used | Shift | The rules load into the Paused window only when that window opens. |  |
 | F-EDT-338 | Event mapping on a declarative action | used | Score sheet | "Play this mode" in the action bar. | P14 |
 | F-EDT-339 | Read-only mappings of a preset | rejected |  | Editor view only. The preset still brings the mapping. |  |
 | F-EDT-340 | AI event configuration | rejected |  | Editor help only and it needs an AI licence. |  |
-| F-EDT-341 | Update client state parameter | used | High scores | Sets the chosen score list. |  |
-| F-EDT-342 | Update client state parameter with a script | used | High scores | Sets the query of the chosen score list. |  |
+| F-EDT-341 | Update client state parameter | used | High scores | Sets cards or a list, and the words to find. |  |
+| F-EDT-342 | Update client state parameter with a script | rejected |  | A script that changes a filter changes more than one value at once. So it is a page script and not the payload of one update. |  |
 | F-EDT-343 | Execute client script | used | Shift | Send each press to the engine. |  |
-| F-EDT-344 | Data resource operation | used | Shift | Start, Save and Refresh. |  |
+| F-EDT-344 | Data resource operation | used | Lobby, High scores, Wallboard | Refresh, after a message of the Record Watcher. |  |
 | F-EDT-345 | Open page or URL | used | Lobby | Go to the shift, High scores or How to play. |  |
-| F-EDT-346 | Link to destination: payload | used | Lobby | Sends the chosen mode and pace. |  |
-| F-EDT-347 | Link to destination: script | used | High scores | Opens High scores with the filter of the last run. |  |
-| F-EDT-348 | Link to destination: new tab and sub-navigation | used | Shift | Opens How to play in a new tab during a pause. |  |
-| F-EDT-349 | Open or close modal dialog | used | Shift | Opens and closes the Paused, Leave and Rules windows. |  |
-| F-EDT-350 | Add alert notifications | used | Handover | Score saved, or save failed with a next step. |  |
+| F-EDT-346 | Link to destination: payload | used | Shift | The page "No such shift" opens a board with a mode and a pace. |  |
+| F-EDT-347 | Link to destination: script | used | High scores | "Play this board" opens the board of the filters, or the Lobby when the list shows both modes. |  |
+| F-EDT-348 | Link to destination: new tab and sub-navigation | rejected |  | The links on Shift desk open a new tab by their own setting. A player needs no second tab of the game. |  |
+| F-EDT-349 | Open or close modal dialog | used | Shift | Opens and closes the Paused window. |  |
+| F-EDT-350 | Add alert notifications | used | Shift | Score saved, or save failed with a next step. |  |
 | F-EDT-351 | Remove alert notification, Clear alert notification | used | Shift | Clear old messages when a new run starts. |  |
 | F-EDT-352 | Set loading state | rejected |  | It locks the whole page, and then nobody can press Stop waiting. The wait sign stands in the place of the board. |  |
 | F-EDT-353 | Open popover | used | How to play | Explain one ITSM word. |  |
@@ -1648,10 +1698,10 @@ How to read it:
 | F-EDT-362 | Dispatch a page event to the parent | used | Briefing | Briefing tells the board that Start was pressed. |  |
 | F-EDT-363 | Controller operation | used | Record | Loads the score sheet again. | P14 |
 | F-EDT-364 | Apply PAR filters | rejected |  | The charts take their filter from the state of the page, so one choice changes them all. |  |
-| F-EDT-476 | Open, Update, Minimize, Close and Dirty modeless dialog | used | Debrief | Opens, shrinks and closes the floating shift log. | P10 |
-| F-EDT-477 | Inside a dialog: Close dialog, Set dirty state, Set heading | used | Debrief | The floating shift log: heading with the shift number, Close, and a mark while a note is not saved. | P10 |
+| F-EDT-476 | Open, Update, Minimize, Close and Dirty modeless dialog | used | Debrief | Opens the lesson in the small window. The buttons of the window itself shrink and close it. | P10 |
+| F-EDT-477 | Inside a dialog: Close dialog, Set dirty state, Set heading | rejected |  | The window holds a lesson to read. Nothing in it needs a save, and its title does not change. |  |
 | F-EDT-478 | Measure interaction time | rejected |  | The result goes to a platform log that no player sees. The speed probe uses it once. |  |
-| F-EDT-479 | Page title update requested | used | Shift | Browser title shows Paused or Shift ended. | P1 |
+| F-EDT-479 | Page title update requested | rejected |  | The scripts name each tab with `helpers.screen.updateStatus`, which works. A second writer of the same title would only disagree with it. |  |
 | F-EDT-479b | Open Utility Menu | rejected |  | It opens the menu of the shell header. A game item there would show for every user. |  |
 | F-EDT-479c | Add History Entry | rejected |  | The score has its own list and its own record page. |  |
 | F-EDT-479d | Viewport selected | rejected |  | The guide opens at the topic of its address. |  |
@@ -1660,13 +1710,13 @@ How to read it:
 | HANDLER-1 | ARIA live update handler | used | Shift | Speaks the next step, a miss or a major incident. |  |
 | HANDLER-2 | UI interaction handler | rejected |  | One test of this page handler saw nothing on screen, and the prompt forbids it (EVT-022). The list button of F-WSP-190 starts our interaction instead. |  |
 | HANDLER-3 | Refresh Polaris menu handler | rejected |  | The game does not change the shell menu, so it has nothing to refresh. |  |
-| HANDLER-4 | Content Items Selected handler | used | Score sheet | Tells the shell which score is open. | P21 |
+| HANDLER-4 | Content Items Selected handler | used | Debrief, Shift desk | Comes with the stock form: it tells the shell which record is open. | P21 |
 | F-EDT-365 | Page event mappings | used | Shift | Set-up, server answers and page events. |  |
 | F-EDT-366 | Page ready | used | Shift | Reads the settings, draws the empty board and sets focus. |  |
 | F-EDT-367 | Page property changed | used | Shift | Clears the board when the mode in the address changes. | P1 |
-| F-EDT-368 | Viewport route initialization | used | Shift | Loads Briefing when the side area is ready. |  |
+| F-EDT-368 | Viewport route initialization | rejected |  | Page ready asks for Briefing, and the viewport loads it. The event for a finished load does the rest. |  |
 | F-EDT-369 | Page notification record link clicked | used | Shift | The message "Score saved" links to the score sheet. | P10 |
-| F-EDT-370 | Page handler on a page-level event | used | Shift | A paused event also writes a line in the shift log. | P1 |
+| F-EDT-370 | Page handler on a page-level event | used | Shift | The event for a pause hides the board and opens the window. | P1 |
 | F-EDT-481 | Page event: loading status changed | rejected |  | The wait sign is bound to the state of the run, so it cannot stay on by mistake. |  |
 | F-EDT-481b | Page event: notifications updated | rejected |  | A handler that adds a message would fire itself again. No job is worth that loop. |  |
 | F-EDT-481c | Page event: notification action clicked | used | Shift | "Save again" on the message that a save failed. | P10 |
@@ -1676,7 +1726,7 @@ How to read it:
 | F-EDT-481g | Page event: page error occurred | rejected |  | The two game controllers catch their own faults, stop the clock and show one safe message. |  |
 | F-EDT-481h | Page event: popover error occurred | rejected |  | The guide shows the same words in the page when no popover opens. |  |
 | F-EDT-481i | Page event: page focused | rejected |  | The Shift page watches its own active property, which also tells when the tab changes. |  |
-| F-EDT-371 | Condition on a page handler | used | Shift | End run acts only while a run is on. | P1 |
+| F-EDT-371 | Condition on a page handler | used | Shift | The rules load only when the event says that the window opens. | P1 |
 | F-EDT-372 | Add a handled event | used | Shift | Paused, run over, say and fault. |  |
 | F-EDT-373 | Payload fields of an event | used | Shift | The round, a text, and whether it is urgent. | P1 |
 | F-EDT-374 | Handlers of a handled event | used | Shift | Run over sends the score and loads Handover. |  |
@@ -1688,29 +1738,29 @@ How to read it:
 | F-EDT-380 | Type of a page property | used | Handover | Text for the mode, JSON for the facts. | P11 |
 | F-EDT-381 | Read a page property | used | Shift | Choose the rules for the mode in the URL. |  |
 | F-EDT-382 | Input parameters of an embedded page | used | Lobby | The Top three page is placed on the lobby with a mode as input. | P12 |
-| F-EDT-383 | Root element configuration | used | Shift | Gives the page its main role and name. | P13 |
-| F-EDT-384 | Required system properties | used | Lobby | Reads the name of the season. | P16 |
+| F-EDT-383 | Root element configuration | used | Score sheet, Shift plan | The record page fills its tab with no space around it. | P13 |
+| F-EDT-384 | Required system properties | rejected |  | No page reads a setting of the instance. The season is a constant in the source. |  |
 | F-EDT-385 | Add a data controller | used | Record | Form controller for one score. |  |
 | F-EDT-386 | Controller inputs | used | Record | Score table and score id. |  |
-| F-EDT-387 | Controller inputs from the experience | used | Score sheet | Reads the action configuration from the experience. | P14 |
+| F-EDT-387 | Controller inputs from the experience | rejected |  | The pages name the action set by its row, so they show the same buttons in any experience. |  |
 | F-EDT-388 | Form controller preset | used | Record | Fills the form and the title of a score. |  |
 | F-EDT-389 | Is mapped to app Shell | used | Score sheet | The tab shows the number of the score. | P14 |
-| F-EDT-390 | Action layout | used | Score sheet, Shift plan | Order of the buttons. | P14 |
+| F-EDT-390 | Action layout | rejected |  | The platform finds the layout by the table of the record. So the page names none. |  |
 | F-EDT-391 | Other form controller switches | used | Record | Turn off form parts not needed on a read-only score. |  |
 | F-EDT-392 | Events of a controller | used | Record | Shows "Score not found" when the record cannot load. | P14 |
 | F-EDT-393 | Read controller output | used | Record | Show score fields in the header. |  |
 | F-EDT-394 | List controller | used | Debrief | Runs the list of shifts. | P16 |
 | F-EDT-395 | UI controller of a page template | rejected |  | A maker cannot add it by hand to a new page. |  |
 | F-EDT-396 | Controller rules | rejected |  | These are limits, not a feature that can be placed. |  |
-| F-EDT-397 | Inherited controller in a sub page | used | Score sheet | The Rules tab reads the mode of the open shift from the record controller. | P14 |
-| F-EDT-398 | Controller dependency map of an extension point | used | How to play | Links the guide collection to a controller of the host page. | P12 |
+| F-EDT-397 | Inherited controller in a sub page | rejected |  | The page of the rules takes the mode as a parameter. So one page serves the pause and the score sheet. |  |
+| F-EDT-398 | Controller dependency map of an extension point | rejected |  | Mode and record come as parameters. The guide says the same to everybody, so it needs no controller of its host page. |  |
 | F-EDT-399 | Custom controller | used | Debrief | The lesson controller. The game clock never uses it. | P17 |
 | F-EDT-482 | Other controllers in the picker | rejected |  | No other controller was found that fits our tables. The rest belong to other products. |  |
 | F-EDT-400 | Translatable property text | used | All pages | All fixed text on all pages. |  |
 | F-EDT-401 | Translatable tab label | used | High scores | High scores, My shifts and Stats. |  |
-| F-EDT-402 | Translation in a formula | used | Shift | The word "Hour" in the hour text. | P13 |
-| F-EDT-403 | Translation in a script | used | Shift | Feedback and screen reader text. | P1 |
-| F-EDT-404 | Where the translated strings live | used | All pages | English keys ship on pages and scripts, so a second language needs only message rows. |  |
+| F-EDT-402 | Translation in a formula | rejected |  | A formula joins texts that are translatable already. |  |
+| F-EDT-403 | Translation in a script | used | Shift desk, Theme check | The texts of the notices and of the contrast. | P1 |
+| F-EDT-404 | Where the translated strings live | used | All pages | The keys stand on the pages and on the scripts that translate. The words inside the game are only in English (section 13). |  |
 | F-EDT-405 | Save with the keyboard | rejected |  | It is a part of the editor. It leaves nothing on a page that a player opens. |  |
 | F-EDT-406 | Undo and redo with the keyboard | rejected |  | It is a part of the editor. It leaves nothing on a page that a player opens. |  |
 | F-EDT-407 | Duplicate with the keyboard | rejected |  | It is a part of the editor. It leaves nothing on a page that a player opens. |  |
@@ -1759,7 +1809,7 @@ How to read it:
 | F-WSP-012 | Minimum hand-built workspace | rejected |  | The experience exists already. We add rows to it. |  |
 | F-WSP-013 | Workspaces menu entry | used | Shell | Players find Ops Floor in the Workspaces menu. |  |
 | F-WSP-014 | Order of the Workspaces menu | rejected |  | The property sorts the menu for every user. |  |
-| F-WSP-015 | Landing path | used | Shell | Opens the lobby after the switch. |  |
+| F-WSP-015 | Landing path | used | Shell | Opens the Lobby. |  |
 | F-WSP-016 | Experience roles | used | Shell | The player role opens the game. |  |
 | F-WSP-017 | Experience settings view | rejected |  | An editor screen. It adds nothing for a player. |  |
 | F-WSP-018 | Edit a page from the running workspace | rejected |  | An admin shortcut with no record. |  |
@@ -1767,7 +1817,7 @@ How to read it:
 | F-WSP-020 | Migrate Agent Workspace changes | rejected |  | There is no old workspace to move. |  |
 | F-WSP-021 | Side navigation item | used | Shell | Icons: Play, High scores, Logbook, Debrief, Ops review, How to play. The entry of Shift desk is hidden and gives its tab a word and an icon. |  |
 | F-WSP-022 | Side navigation limit of seven | used | Shell | Seven entries at most. Shift desk has `show` false. | P21 |
-| F-WSP-023 | Side navigation group, order, badge, presence | used | Shell | How to play sits at the bottom. A badge marks Play. |  |
+| F-WSP-023 | Side navigation group, order, badge, presence | used | Shell | How to play sits at the bottom, and each icon has its order. No icon has a badge. |  |
 | F-WSP-024 | Edit chrome_toolbar by hand | used | Shell | Replaces the two default icons with ours. |  |
 | F-WSP-025 | chrome_toolbar type json | used | Shell | Makes the icons show. |  |
 | F-WSP-026 | Workspace tabs | used | Shell | Each shift record opens in its own tab. |  |
@@ -1780,7 +1830,7 @@ How to read it:
 | F-WSP-033 | Header switches | used | Shell | Search and bell in the game; a header menu on the Wallboard. |  |
 | F-WSP-034 | Footer | used | Wallboard | The footer says "For fun only". |  |
 | F-WSP-035 | Main area cache (chrome_main) | used | Shell | Keeps a paused run alive while the player reads another page. | P5 |
-| F-WSP-036 | Shell user preferences | used | Logbook | Loads the wrap text and row count choices. | P21 |
+| F-WSP-036 | Shell user preferences | rejected |  | The lists keep the stock choices for wrap and rows. The game adds no setting to load. |  |
 | F-WSP-037 | Utilities settings | rejected |  | UI Builder 30.1.12 has no such section. The same keys are in chrome_header. |  |
 | F-WSP-038 | Alert behaviour | used | Shell | "Score saved" goes away by itself. Errors stay. |  |
 | F-WSP-039 | Other shell page properties | rejected |  | The board fits below the header, so the header can stay. |  |
@@ -1858,7 +1908,7 @@ How to read it:
 | F-WSP-105 | Default view of the experience | used | Record | All forms use the ops_floor view. |  |
 | F-WSP-106 | Form layout from the workspace | rejected |  | An admin edit tool. Layout comes from source. |  |
 | F-WSP-107 | Related lists as tabs | used | Record | Other shifts by this player; shifts played from this plan. | P14 |
-| F-WSP-108 | Tab order and first tab | used | Record | Details first, then other shifts. | P14 |
+| F-WSP-108 | Tab order and first tab | rejected |  | Details stands first by itself, and the page sets the order of the other tabs. |  |
 | F-WSP-109 | Form header | used | Record | Shift number as the title of the record. |  |
 | F-WSP-110 | Header secondary fields | used | Record | Score, mode, pace and end reason under the title. | P14 |
 | F-WSP-111 | Header options | used | Record | Shows tags on a score sheet and hides the view switcher. | P14 |
@@ -1870,7 +1920,7 @@ How to read it:
 | F-WSP-117 | Side panel tab from a page collection | used | Score sheet | The Rules tab shows a page of the collection Ops Floor help. | P14 |
 | F-WSP-118 | Custom record tab by records | used | Score sheet | A Lesson tab: what went wrong and why. | P14 |
 | F-WSP-119 | Replace a shipped sidebar tab | rejected |  | It changes the side panel of another workspace. |  |
-| F-WSP-120 | Hide a sidebar tab | used | Score sheet | The Lesson tab shows for scores and not for plans. | P14 |
+| F-WSP-120 | Hide a sidebar tab | rejected |  | Scores and plans have a record page each, so each page has only its own tabs. |  |
 | F-WSP-121 | Attachments panel | used | Shift plan | Add a picture to a shift plan. | P14 |
 | F-WSP-122 | Templates panel | used | Shift plan | Ready plans: Monday morning, Patch night. | P14 |
 | F-WSP-123 | Agent Assist panel | rejected |  | It needs a search setup row and knowledge articles that the game does not have. |  |
@@ -1894,14 +1944,14 @@ How to read it:
 | F-WSP-141 | Sidebar discussion | rejected |  | It opens a real chat with real people through a shared setup. |  |
 | F-WSP-142 | Record controller override | rejected |  | One property that changes record pages everywhere. |  |
 | F-WSP-143 | Legacy record renderer | rejected |  | It works only in the old Agent Workspace, not in this shell. |  |
-| F-WSP-144 | Record tabs change by state | rejected |  | A behaviour of the major incident page. We hide tabs with F-WSP-120. |  |
+| F-WSP-144 | Record tabs change by state | rejected |  | A behaviour of the major incident page. A shift plan hides a tab by a condition on that tab. |  |
 | F-WSP-427 | Reference popover | used | Record | Preview the player from a shift. | P14 |
 | F-WSP-428 | Personalize form | used | Record | Players hide facts they do not need. |  |
 | F-WSP-429 | Legacy Configure page menu | rejected |  | It works only in the old Agent Workspace, not in this shell. |  |
 | F-WSP-430 | Playbook layouts and status tables | rejected |  | Shared stock tables with unknown fields. A playbook works without new rows here. |  |
 | F-WSP-145 | Search data configuration | used | Search | The search page finds shifts and plans. Players open it from High scores. | P20 |
 | F-WSP-146 | Search view configuration | used | Search | Sends results to our search page. | P20 |
-| F-WSP-147 | Search view settings | used | Search | Ten results a page, recent items for 7 days. | P20 |
+| F-WSP-147 | Search view settings | rejected |  | The game names a stock search view and keeps its settings. |  |
 | F-WSP-148 | Search application and sources | used | Search | Sources: shift plans, finished shifts. | P20 |
 | F-WSP-149 | Search results page | used | Search | A results page inside the game. | P20 |
 | F-WSP-150 | Search scope choice | used | Search | Search Ops Floor or everything. | P20 |
@@ -1949,7 +1999,7 @@ How to read it:
 | F-WSP-192 | Payload definition | used | Shift plan | Sends table and record id to the page. |  |
 | F-WSP-193 | Payload fields made on save | used | Shift plan | The payload fields of the Play button. |  |
 | F-WSP-194 | Payload mapping for a model | used | Shift plan | Ties the Play payload to the form. |  |
-| F-WSP-195 | Payload override on one action | used | Shift plan | Play relaxed reuses the Play payload with another pace. | P14 |
+| F-WSP-195 | Payload override on one action | rejected |  | Play relaxed has a payload of its own, so the two buttons share none. |  |
 | F-WSP-196 | Label with tokens | rejected |  | The button Compare works for one or two rows, and the list shows how many are ticked. |  |
 | F-WSP-197 | Record selection required | used | Logbook | Compare works only with rows picked. |  |
 | F-WSP-198 | Confirmation | used | Logbook | Asks before plans are retired. | P14 |
@@ -1982,17 +2032,17 @@ How to read it:
 | F-WSP-223 | Form action layout | used | Shift plan | Action bar of a plan and of a shift. |  |
 | F-WSP-224 | Layout item | used | Shift plan | Each game button. |  |
 | F-WSP-225 | Item placement on a layout | used | Shift plan | Order and style of the buttons. |  |
-| F-WSP-226 | Overflow menu | used | Shift plan | Copy plan sits under More actions. | P14 |
-| F-WSP-227 | Menu group | used | Shift plan | Drop-down Tools: Copy, Retire. | P14 |
-| F-WSP-228 | Split button | used | Handover | Play again, with Change mode in the arrow. The form header of a plan has two plain buttons. | P14 |
+| F-WSP-226 | Overflow menu | rejected |  | The menu More holds the two rare buttons. Nothing is left over. |  |
+| F-WSP-227 | Menu group | used | Shift plan | The menu More: Copy plan and Retire. | P14 |
+| F-WSP-228 | Split button | used | Shift plan | Play this shift, with Play relaxed in the arrow. | P14 |
 | F-WSP-229 | Upgrade Group | rejected |  | It cannot be undone, and nothing on the instance shows it working. |  |
 | F-WSP-230 | Only the listed items | used | Shift plan | Shows only game buttons and Save. |  |
 | F-WSP-231 | Hide a form action on one page | used | Shift plan | Removes Delete from the plan bar. | P14 |
-| F-WSP-232 | Layout on the Form controller | used | Shift plan | Our record page copy names the shift layout. | P14 |
+| F-WSP-232 | Layout on the Form controller | rejected |  | The platform finds the layout by the table of the record. So the page names none. |  |
 | F-WSP-233 | Layout by audience | rejected |  | The access condition of the action shows Retire to leads only. |  |
 | F-WSP-234 | Action bar component | used | Shift plan | Compare and Play this mode. | P14 |
 | F-WSP-235 | UI action as a workspace button | used | Shift plan | Copy plan. |  |
-| F-WSP-236 | UI action in the form menu | used | Shift plan | Copy plan in the form menu. | P14 |
+| F-WSP-236 | UI action in the form menu | rejected |  | Copy plan stands in the menu More of the same page. |  |
 | F-WSP-237 | Format for Configurable Workspace | used | Shift plan | Lets Copy plan show in a workspace. |  |
 | F-WSP-238 | Workspace client script | used | Shift plan | Copy plan runs client code. |  |
 | F-WSP-239 | Modals from a UI action | used | Shift plan | Asks for the name of the copy. | P14 |
@@ -2002,22 +2052,22 @@ How to read it:
 | F-WSP-243 | Source element ID | used | Shift plan | Names the action bar and the Debrief list as the source. |  |
 | F-WSP-244 | Target event | used | Shift plan | The event OPSFLOOR_RECORD#PLAY_REQUESTED. |  |
 | F-WSP-245 | Target payload mapping | used | Shift plan | Passes the plan id to the board. |  |
-| F-WSP-246 | Mapping to a controller | used | Debrief | Loads the list again after an action. | P16 |
+| F-WSP-246 | Mapping to a controller | rejected |  | A list button calls the page, and the steps of Mark ready draw the list again. So no mapping goes to a controller. |  |
 | F-WSP-247 | Custom page in the record page modal | rejected |  | The Rules tab of the score sheet shows the rules beside the record. |  |
 | F-WSP-248 | List action to a page event | used | Debrief | Debrief opens the picked shift; Compare gets several. |  |
-| F-WSP-249 | Card action to a page event | used | Lobby | Click a plan card to load it on the lobby. | P22 |
+| F-WSP-249 | Card action to a page event | rejected |  | The plan cards are Template cards with an event of their own. No card of a Data set has a button. |  |
 | F-WSP-250 | Mapping not active after save | rejected |  | A known problem, not a feature. |  |
 | F-WSP-251 | Domain and override fields | used | Shift plan | Keeps the mapping in the global domain. |  |
 | F-WSP-433 | Mappings copied with a page template | used | Debrief | New and Export work on our Debrief list. | P16 |
 | F-WSP-252 | View rule configuration | used | Record | Holds the form rules of the game. |  |
 | F-WSP-253 | Workspace view rule | used | Record | Runbook shifts and Live Queue shifts get different forms. |  |
 | F-WSP-254 | View for a new record | used | Record | Short form for a new plan. | P14 |
-| F-WSP-255 | Form options on a view rule | used | Record | Hides the section menu on short forms. | P14 |
+| F-WSP-255 | Form options on a view rule | rejected |  | The forms are short, so their menu of sections does no harm. |  |
 | F-WSP-256 | Experience restricted view rule | used | Record | Rules act only in Ops Floor. |  |
-| F-WSP-257 | First form section | used | Shift plan | Opens the part "Plan" first. | P14 |
+| F-WSP-257 | First form section | rejected |  | The form of a plan has one part, so there is nothing to choose. |  |
 | F-WSP-258 | Four ways to pick the form view | used | Record | Page property for the default, view rules by mode. | P14 |
 | F-WSP-259 | Workspace view record | used | Record | Views ops_floor, ops_floor_queue, ops_floor_new. |  |
-| F-WSP-260 | Modal form view | used | Shift plan | A quick edit of a plan in a modal. | P14 |
+| F-WSP-260 | Modal form view | rejected |  | A plan opens on its own page. A window with the same form would be a second place for one job. |  |
 | F-WSP-261 | Classic view rule | rejected |  | It changes the classic form, which is outside the game. |  |
 | F-WSP-262 | Legacy workspace view | rejected |  | It works only in the old Agent Workspace, not in this shell. |  |
 | F-WSP-263 | Next Experience on or off | rejected |  | Changes the shell for every user. |  |
@@ -2090,7 +2140,7 @@ How to read it:
 | F-WSP-329 | Logo asset | used | Wallboard | Ops Floor logo on the Wallboard. |  |
 | F-WSP-330 | Font asset on a theme | used | Wallboard | Source Sans 3 for the Wallboard, if the open font file may ship. | P19 |
 | F-WSP-331 | Font asset on a style | rejected |  | The theme holds the font files directly. |  |
-| F-WSP-332 | Asset URL | used | How to play | Image component shows the logo on How to play. |  |
+| F-WSP-332 | Asset URL | rejected |  | No page names a picture by an address. The Wallboard gets its logo and its font from the rows of its theme. |  |
 | F-WSP-333 | Custom empty-state images | rejected |  | The Wallboard says No shifts yet in words. |  |
 | F-WSP-334 | Theme hook catalogue | used | Shift | The list of color names for lit, right and wrong squares. | P2 |
 | F-WSP-335 | Theme Builder: create a theme | rejected |  | A tool for shell themes. Ours comes from source. |  |
@@ -2128,7 +2178,7 @@ How to read it:
 | F-WSP-366 | Move a component as an update set | rejected |  | It is for components that we build ourselves, and the owner wants none. |  |
 | F-WSP-367 | Component on a legacy landing page | rejected |  | No custom components, and an old page type. |  |
 | F-WSP-368 | Component cannot be read back | rejected |  | A limit of custom components, which we do not use. |  |
-| F-WSP-369 | Static assets from a Fluent project | used | Lobby, How to play | Our own pictures of the services. | P22 |
+| F-WSP-369 | Static assets from a Fluent project | rejected |  | The pictures are small drawings, made in script from the drawings of the game and kept inside the page. The app ships no picture files for its pages. |  |
 | F-WSP-435 | Forced deploy deletes rows | rejected |  | Dangerous: it would delete the game pages in this scope. |  |
 | F-WSP-436 | Computed component sys_ids | rejected |  | It is for components that we build ourselves, and the owner wants none. |  |
 | F-WSP-437 | Update set from a component project | rejected |  | It is for components that we build ourselves, and the owner wants none. |  |
@@ -2200,9 +2250,9 @@ How to read it:
 | M4-001 | Plain letter key as a UX keyboard shortcut (Q alone presses square 0) | rejected |  | The save rule and the browser code both need Alt, Ctrl or Cmd. The key pad does the job. |  |
 | M4-002 | sys_ux_keyboard_shortcut row with type page_level (modifier plus letter) | used | Shift | Three commands with Alt. Never a square. | P18 |
 | M4-003 | sys_ux_macroponent.keyboard_shortcuts on the game page | used | Shift | Ties the three command keys to the Shift page. | P18 |
-| M4-004 | sys_ux_keyboard_shortcut_definition | rejected |  | A definition only starts an action already registered in a component's own code, and it needs a component reference. The 62 rows point at platform components, and none has a 'press a square' action. The browser also stores shortcuts by definition id, so 12 shortcuts sharing one definition would overwrite each other. |  |
+| M4-004 | sys_ux_keyboard_shortcut_definition | used | Shift | Three definitions, one for each command. Each names the stock Button. | P18 |
 | M4-005 | Node triggers list of type SHORTCUT | rejected |  | A trigger only turns on an action that the component already registered. The game's buttons and cards register none. It cannot start a page script. Page-level shortcuts do not use it. |  |
-| M4-006 | sys_ux_keyboard_shortcut_applicability | rejected |  | It adds a second definition to a shortcut. The game uses no definitions, so there is nothing to link. |  |
+| M4-006 | sys_ux_keyboard_shortcut_applicability | rejected |  | Each shortcut has one definition, in its own row. A second one is not needed. |  |
 | M4-007 | sys_ux_keyboard_shortcut_deny_list and free keys | used | Shift | The check before any command key is chosen. | P18 |
 | M4-008 | Input URL component as a key pad for plain letters | used | Shift | The main way to press squares by keyboard. | P4 |
 | M4-009 | Input component as a key pad | rejected |  | It waits 250 ms before it sends a letter, too slow for Live Queue. It is the fallback of probe P4 for Runbook. |  |
@@ -2212,7 +2262,7 @@ How to read it:
 | M4-013 | Audio player: play a tone from an event | used | Shift | Plays the tone of a square. | P6 |
 | M4-014 | Audio player events | used | How to play | A sound check: "The tone started." | P6 |
 | M4-015 | Audio from a data address | used | Shift | Twelve short tones with no network wait. | P6 |
-| M4-016 | Audio from db_audio (native audio files) | rejected |  | The tones are media files of the app, which the Audio player plays. |  |
+| M4-016 | Audio from db_audio (native audio files) | rejected |  | Not tried. A script makes the tones as data addresses, so there is no file to load and no wait before the first tone. |  |
 | M4-017 | Audio from an attachment address | rejected |  | A player may have no right to read the record that holds the file. An app audio file has no such record. |  |
 | M4-018 | helpers.timing | used | Shift | The one clock. | P1 |
 | M4-019 | Progress bar | used | Shift | How many of the eight hours are done, on the Live Queue board. | P22 |

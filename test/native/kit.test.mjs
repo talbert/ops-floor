@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { readFileSync, readdirSync, existsSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { test } from 'node:test';
 import * as kit from '../../src/native/kit.mjs';
 
@@ -21,15 +21,17 @@ test('ids.installed holds rows that the present sources write', () => {
     for (const [name, id] of Object.entries(ids.installed)) assert.ok(code.includes(`Now.ID['${id}']`), name);
 });
 
-test('no two native files write the same row', () => {
-    const native = folder('src/fluent/native/');
+test('no two Fluent files write the same row, native or not', () => {
     const owner = new Map();
-    for (const f of existsSync(native) ? readdirSync(native).filter((name) => name.endsWith('.now.ts')) : []) {
-        for (const [, id] of readFileSync(new URL(f, native), 'utf8').matchAll(/\$id: Now\.ID\['([^']+)'\]/g)) {
-            assert.ok(!owner.has(id), `${id} is in ${f} and in ${owner.get(id)}`);
-            owner.set(id, f);
+    for (const path of ['src/fluent/', 'src/fluent/native/']) {
+        for (const f of readdirSync(folder(path)).filter((name) => name.endsWith('.now.ts'))) {
+            for (const [, id] of readFileSync(folder(path + f), 'utf8').matchAll(/\$id: Now\.ID\['([^']+)'\]/g)) {
+                assert.ok(!owner.has(id), `${id} is in ${path}${f} and in ${owner.get(id)}`);
+                owner.set(id, path + f);
+            }
         }
     }
+    assert.ok(owner.size > 500);
 });
 
 test('an unknown name stops the build', () => {

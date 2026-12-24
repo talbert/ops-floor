@@ -187,222 +187,6 @@
  },
  {
   "definition": {
-   "id": "d356d14b6e293a3020a244b63d278d8f",
-   "type": "MACROPONENT"
-  },
-  "elementId": "theme_page_header",
-  "elementLabel": "Page header",
-  "eventMappings": [],
-  "isHidden": {
-   "type": "JSON_LITERAL",
-   "value": null
-  },
-  "preset": null,
-  "propertyValues": {
-   "ariaRegionName": {
-    "type": "TRANSLATION_LITERAL",
-    "value": {
-     "code": null,
-     "comment": "",
-     "message": ""
-    }
-   },
-   "includeAriaHeading": {
-    "type": "JSON_LITERAL",
-    "value": false
-   },
-   "ariaRegionHeadingLevel": {
-    "type": "JSON_LITERAL",
-    "value": "1"
-   },
-   "type": {
-    "type": "JSON_LITERAL",
-    "value": "section"
-   },
-   "ariaRole": {
-    "type": "JSON_LITERAL",
-    "value": ""
-   },
-   "hideEmptyStateUi": {
-    "type": "JSON_LITERAL",
-    "value": true
-   }
-  },
-  "slot": null,
-  "styles": null,
-  "overrides": {
-   "composition": [
-    {
-     "definition": {
-      "id": "d356d14b6e293a3020a244b63d278d8f",
-      "type": "MACROPONENT"
-     },
-     "elementId": "theme_page_header_main",
-     "elementLabel": "Main",
-     "eventMappings": [],
-     "isHidden": {
-      "type": "JSON_LITERAL",
-      "value": null
-     },
-     "preset": null,
-     "propertyValues": {
-      "ariaRegionName": {
-       "type": "TRANSLATION_LITERAL",
-       "value": {
-        "code": null,
-        "comment": "",
-        "message": ""
-       }
-      },
-      "includeAriaHeading": {
-       "type": "JSON_LITERAL",
-       "value": false
-      },
-      "ariaRegionHeadingLevel": {
-       "type": "JSON_LITERAL",
-       "value": 1
-      },
-      "type": {
-       "type": "JSON_LITERAL",
-       "value": "section"
-      },
-      "ariaRole": {
-       "type": "JSON_LITERAL",
-       "value": ""
-      },
-      "hideEmptyStateUi": {
-       "type": "JSON_LITERAL",
-       "value": true
-      }
-     },
-     "slot": null,
-     "styles": null,
-     "overrides": {
-      "composition": [
-       {
-        "definition": {
-         "id": "4335ba6dca80378f7ba7a67cd6667bec",
-         "type": "MACROPONENT"
-        },
-        "elementId": "theme_stylized_text_1",
-        "elementLabel": "Page heading",
-        "eventMappings": [],
-        "isHidden": {
-         "type": "JSON_LITERAL",
-         "value": null
-        },
-        "preset": null,
-        "propertyValues": {
-         "text": {
-          "type": "TRANSLATION_LITERAL",
-          "value": {
-           "code": null,
-           "comment": "",
-           "message": "Theme check"
-          }
-         },
-         "tag": {
-          "type": "JSON_LITERAL",
-          "value": "div"
-         },
-         "css": {
-          "type": "JSON_LITERAL",
-          "value": "* {\n    margin: 0px;\n    padding: 0px;\n    font-weight: 500;\n    font-size: 3rem;\n    text-align: center;\n    line-height: 1.0416666667;\n    letter-spacing: .006em;\n    color: RGB(var(--now-color_text--primary));\n}"
-         }
-        },
-        "slot": null,
-        "styles": null
-       },
-       {
-        "definition": {
-         "id": "2d56f06d55f46bbd4e79b5e624beb940",
-         "type": "MACROPONENT"
-        },
-        "elementId": "theme_rich_text_2",
-        "elementLabel": "Page description",
-        "eventMappings": [],
-        "isHidden": {
-         "type": "JSON_LITERAL",
-         "value": null
-        },
-        "preset": null,
-        "propertyValues": {
-         "html": {
-          "type": "TRANSLATION_LITERAL",
-          "value": {
-           "code": null,
-           "comment": "",
-           "message": "<p style=\"text-align: center;\">Use this page to test your theme. <a href=\"/api/now/v1/context_doc_url/UIB-work-themes\" target=\"_blank\" rel=\"noopener\">Learn more about theming experiences</a>.</p>"
-          }
-         }
-        },
-        "slot": null,
-        "styles": null
-       }
-      ],
-      "layout": {
-       "default": {
-        "children": null,
-        "isInline": null,
-        "items": [
-         {
-          "rules": {},
-          "styles": {
-           "margin": "64px 0 0"
-          },
-          "element_id": "theme_stylized_text_1"
-         },
-         {
-          "rules": {},
-          "styles": {},
-          "element_id": "theme_rich_text_2"
-         }
-        ],
-        "root": null,
-        "rules": {},
-        "styles": {
-         "flex-direction": "column",
-         "display": "flex"
-        },
-        "templateId": null,
-        "type": "flex"
-       },
-       "version": "3.0.0"
-      }
-     }
-    }
-   ],
-   "layout": {
-    "default": {
-     "children": null,
-     "isInline": null,
-     "items": [
-      {
-       "rules": {},
-       "styles": {
-        "grid-area": "main"
-       },
-       "element_id": "theme_page_header_main"
-      }
-     ],
-     "root": null,
-     "rules": null,
-     "styles": {
-      "grid-template-rows": "auto",
-      "grid-template-columns": "1fr",
-      "grid-template-areas": "\"main\"",
-      "grid-gap": "1rem",
-      "height": "100%"
-     },
-     "templateId": "5832fd4d53c31010e6bcddeeff7b12db",
-     "type": "grid"
-    },
-    "version": "3.0.0"
-   }
-  }
- },
- {
-  "definition": {
    "id": "e772e788e32ce32b8daa2ac7b092d2c6",
    "type": "MACROPONENT"
   },
@@ -7398,10 +7182,10 @@
           },
           {
            "definition": {
-            "id": "2d56f06d55f46bbd4e79b5e624beb940",
+            "id": "4335ba6dca80378f7ba7a67cd6667bec",
             "type": "MACROPONENT"
            },
-           "elementId": "theme_rich_text_1",
+           "elementId": "theme_paragraph",
            "elementLabel": "Paragraph text",
            "eventMappings": [],
            "isHidden": {
@@ -7410,13 +7194,21 @@
            },
            "preset": null,
            "propertyValues": {
-            "html": {
+            "text": {
              "type": "TRANSLATION_LITERAL",
              "value": {
               "code": null,
               "comment": "",
-              "message": "<p>Paragraph text looks like this. The clock on the wall says 9:00. The first ticket comes in, and the board lights up.</p>"
+              "message": "Paragraph text looks like this. The clock on the wall says 9:00. The first ticket comes in, and the board lights up."
              }
+            },
+            "tag": {
+             "type": "JSON_LITERAL",
+             "value": "p"
+            },
+            "css": {
+             "type": "JSON_LITERAL",
+             "value": "p { margin: 0; color: rgb(var(--now-color_text--primary, 0, 0, 0)); font-size: 16px; line-height: 1.4; }"
             }
            },
            "slot": null,
@@ -8889,7 +8681,7 @@
              "styles": {}
             },
             {
-             "element_id": "theme_rich_text_1",
+             "element_id": "theme_paragraph",
              "styles": {}
             },
             {
