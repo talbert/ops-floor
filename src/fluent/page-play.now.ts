@@ -22,7 +22,7 @@ Record({
         order: 0,
         parent_macroponent: 'c276387cc331101080d6d3658940ddd2',
         route_type: 'play',
-        screen_type: '5665f442b1564d2ab74363f9e3b6e206',
+        screen_type: '87504548114f24850d647f3d670b12ca',
     },
 })
 

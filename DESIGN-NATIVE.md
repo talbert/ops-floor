@@ -825,7 +825,7 @@ pause()   resume()   leave({ pace, plan })
 
 ## Appendix. Feature table
 
-Every row of the four feature maps, in map order: 1,336 rows, **710 used**, **10 for the next round** and **616 rejected**.
+Every row of the four feature maps, in map order: 1,336 rows, **714 used**, **6 for the next round** and **616 rejected**.
 
 | Map | Used | Next round | Rejected | Rows |
 |---|---|---|---|---|
@@ -1816,7 +1816,7 @@ How to read it:
 | F-WSP-096 | Pin columns, gallery view | rejected |  | The column menu here has only Group by and Filter. |  |
 | F-WSP-097 | Back to group view | used | Logbook | Return from one end reason to all groups. | P14 |
 | F-WSP-098 | Record count limit | used | Debrief | Debrief list stops at 50 shifts. |  |
-| F-WSP-099 | Module that opens a UX list | next | Shell | A link to My shifts in the All menu. | P21 |
+| F-WSP-099 | Module that opens a UX list | used | Shell | A link to My shifts in the All menu. | P21 |
 | F-WSP-100 | Legacy list and category | rejected |  | It works only in the old Agent Workspace, not in this shell. |  |
 | F-WSP-426 | Fuzzy record count | rejected |  | The stock list pages still showed exact counts. |  |
 | F-WSP-101 | Record route | used | Record | Opens a finished shift or a plan. |  |
@@ -1993,7 +1993,7 @@ How to read it:
 | F-WSP-265 | User switch for Next Experience | rejected |  | It is a setting of the whole instance. It would act for every user. |  |
 | F-WSP-266 | Next Experience for one user | rejected |  | Never write a preference for a user. |  |
 | F-WSP-267 | Rollout by role or group | rejected |  | Writes preferences for many users. |  |
-| F-WSP-268 | All menu | next | Shell | An Ops Floor menu for players. |  |
+| F-WSP-268 | All menu | used | Shell | An Ops Floor menu for players. |  |
 | F-WSP-269 | Menu filter strictness | rejected |  | It is a setting of the whole instance. It would act for every user. |  |
 | F-WSP-270 | Filter across menus | rejected |  | A user preference of the shell. Nothing for the game to do. |  |
 | F-WSP-271 | Favorites menu | used | Shell | A star keeps the game one click away. | P21 |
@@ -2012,7 +2012,7 @@ How to read it:
 | F-WSP-284 | Menu state | rejected |  | It belongs to each user or to the shell. An app must not set it. |  |
 | F-WSP-285 | Contextual app pill | used | Shell | Shows Ops Floor in the header. | P21 |
 | F-WSP-286 | Edit the All menu in place | rejected |  | An edit tool. The menu comes from source. |  |
-| F-WSP-287 | Module with a UX route | next | Shell | The Play link in the All menu names the route. | P21 |
+| F-WSP-287 | Module with a UX route | used | Shell | The Play link in the All menu names the route. | P21 |
 | F-WSP-288 | Classic page inside the shell | rejected |  | It is a classic page in a frame, which the owner ruled out. |  |
 | F-WSP-289 | Client flags for the shell | rejected |  | For classic scripts. Our scripts run in UI Builder pages. |  |
 | F-WSP-290 | Scope and update set pickers | rejected |  | Admin tool of the shell. |  |
@@ -2134,7 +2134,7 @@ How to read it:
 | F-WSP-398 | Record() on UX tables | used | Shell | Every page, route, script and event of the game. |  |
 | F-WSP-399 | List() and Form() | used | Record | Form layouts for shifts and plans. | P14 |
 | F-WSP-400 | View and view rule records | used | Record | Three form views and two rules. | P14 |
-| F-WSP-401 | ApplicationMenu() and modules | next | Shell | All menu: Play, High scores, Logbook, My shifts, Ops review, Wallboard. |  |
+| F-WSP-401 | ApplicationMenu() and modules | used | Shell | All menu: Play, High scores, Logbook, My shifts, Ops review, Wallboard. |  |
 | F-WSP-402 | ATF Test() form UI | rejected |  | A test, not a part of the game, and test running is off on the instance. |  |
 | F-WSP-403 | Scope rules in now.config.json | rejected |  | A setting of the project, not a part of the game. |  |
 | F-WSP-404 | Command line of the SDK | rejected |  | A tool of the builders, not a part of the game. |  |

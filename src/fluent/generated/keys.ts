@@ -85,6 +85,10 @@ declare global {
                         table: 'sys_ux_client_script'
                         id: '05ead4b7b1ac7f688baa2ac38108bfa9'
                     }
+                    '05fae1d57ebcdf55d79dfae7a8cb3fe1': {
+                        table: 'sys_app_module'
+                        id: '05fae1d57ebcdf55d79dfae7a8cb3fe1'
+                    }
                     '0646e28b0b280a81fb4cdebbe77ed5a2': {
                         table: 'sys_declarative_action_payload_field'
                         id: '0646e28b0b280a81fb4cdebbe77ed5a2'
@@ -221,6 +225,10 @@ declare global {
                         table: 'sys_ux_client_script'
                         id: '1691f5ef1a68ce9fe0bbaf605f002c24'
                     }
+                    '17d8035e4e111a6fd185bf9c23367bcb': {
+                        table: 'sys_app_module'
+                        id: '17d8035e4e111a6fd185bf9c23367bcb'
+                    }
                     '187f9af3c3a04051d37760ee39eb590f': {
                         table: 'sys_ux_client_script'
                         id: '187f9af3c3a04051d37760ee39eb590f'
@@ -276,6 +284,10 @@ declare global {
                     '20a1fc09a557d7d9cd9a472ce64a0b34': {
                         table: 'sys_ux_m2m_action_assignment_action_config'
                         id: '20a1fc09a557d7d9cd9a472ce64a0b34'
+                    }
+                    '21489c5bc8dd50ed7288d3b2feba314c': {
+                        table: 'sys_app_module'
+                        id: '21489c5bc8dd50ed7288d3b2feba314c'
                     }
                     '21a58f5ec564041822da523fedc79a1a': {
                         table: 'sys_ux_app_route'
@@ -369,6 +381,10 @@ declare global {
                         table: 'sys_ux_screen'
                         id: '309a535d61aa65c0273349e469bcd92e'
                     }
+                    '309de21158cb76aad82a75591b5ad869': {
+                        table: 'sys_app_module'
+                        id: '309de21158cb76aad82a75591b5ad869'
+                    }
                     '31606873d2424864b28aa8009a221b75': {
                         table: 'sys_ux_screen_type'
                         id: '31606873d2424864b28aa8009a221b75'
@@ -452,6 +468,10 @@ declare global {
                     '3a553d877dea85d546d5815e7b24729c': {
                         table: 'sys_ux_screen_type'
                         id: '3a553d877dea85d546d5815e7b24729c'
+                    }
+                    '3b023c95854190f8c68349fa0fc4ade3': {
+                        table: 'sys_app_application'
+                        id: '3b023c95854190f8c68349fa0fc4ade3'
                     }
                     '3b18ee42770e571e37357a1c3f203472': {
                         table: 'sys_ux_app_route'
@@ -1345,6 +1365,10 @@ declare global {
                         table: 'sys_ux_client_script'
                         id: '9ae7b154fd1149c9f3f71b2630275d38'
                     }
+                    '9b19c31077f601338ab223a7e30da675': {
+                        table: 'sys_app_module'
+                        id: '9b19c31077f601338ab223a7e30da675'
+                    }
                     '9b416a2ae49889b73bf7cc20d5f584bb': {
                         table: 'sys_ux_client_script'
                         id: '9b416a2ae49889b73bf7cc20d5f584bb'
@@ -1440,6 +1464,10 @@ declare global {
                     a14fefd1584b3a06e1161fc360dfcf29: {
                         table: 'sys_security_acl'
                         id: 'a14fefd1584b3a06e1161fc360dfcf29'
+                    }
+                    a1b5dac9aa96927ac5444eaaadb11e72: {
+                        table: 'sys_app_module'
+                        id: 'a1b5dac9aa96927ac5444eaaadb11e72'
                     }
                     a1bf0e6f6dfe68d64bb766f1472b34e0: {
                         table: 'sys_declarative_action_assignment'
@@ -1596,6 +1624,10 @@ declare global {
                     ae0adc08fdb146968b070158f9c1a206: {
                         table: 'sys_security_acl'
                         id: 'ae0adc08fdb146968b070158f9c1a206'
+                    }
+                    ae746fb60a8e3e4a04087d65d2df983c: {
+                        table: 'sys_app_module'
+                        id: 'ae746fb60a8e3e4a04087d65d2df983c'
                     }
                     aee0826239da650685c745d5a88ff64a: {
                         table: 'par_dashboard_widget'
@@ -1840,6 +1872,10 @@ declare global {
                     c67e4ac5a87a68308ceadae1fd25fac2: {
                         table: 'sys_ux_event'
                         id: 'c67e4ac5a87a68308ceadae1fd25fac2'
+                    }
+                    c6a2dd4019aee224cdd38980c2fdbe7d: {
+                        table: 'sys_app_module'
+                        id: 'c6a2dd4019aee224cdd38980c2fdbe7d'
                     }
                     c724d2d8c3fe7cf96fafe9669fc5165b: {
                         table: 'sys_ux_screen'

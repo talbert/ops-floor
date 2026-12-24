@@ -19,10 +19,11 @@ Record({
         app_config: '80c58fa5df5447f1b3cba28068862cd7',
         interoperable: false,
         name: 'Ops Floor How to play',
+        optional_parameters: 'tab',
         order: 0,
         parent_macroponent: 'c276387cc331101080d6d3658940ddd2',
         route_type: 'how-to-play',
-        screen_type: '31606873d2424864b28aa8009a221b75',
+        screen_type: '7e78f9d8c362104b342b4ed72cecab18',
     },
 })
 

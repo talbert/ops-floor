@@ -19,10 +19,11 @@ Record({
         app_config: '80c58fa5df5447f1b3cba28068862cd7',
         interoperable: false,
         name: 'Ops Floor High scores',
+        optional_parameters: 'mode,pace,tab',
         order: 0,
         parent_macroponent: 'c276387cc331101080d6d3658940ddd2',
         route_type: 'scores',
-        screen_type: 'a76692da39c74597bfcd977bbe5d536e',
+        screen_type: '12addaaa3ff7c5f1116ca7a71e9ebb1a',
     },
 })
 

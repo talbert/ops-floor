@@ -11,7 +11,7 @@ Record({
         description: 'A browser game about IT service management',
         disable_auto_reflow: false,
         encode_query_string: false,
-        landing_path: 'play',
+        landing_path: 'floor',
         name: 'Ops Floor',
     },
 })
@@ -111,11 +111,6 @@ Record({
         "comment": ""
     },
     {
-        "message": "Play (new)",
-        "code": "",
-        "comment": ""
-    },
-    {
         "message": "High scores",
         "code": "",
         "comment": ""
@@ -152,27 +147,10 @@ Record({
         unique_name: 'x_906694_opsfloor.5400b0df4a9d479d88ab8e0693b95599.root.global.chrome_toolbar',
         value: `[
     {
-        "id": "play",
-        "label": {
-            "translatable": true,
-            "message": "Play"
-        },
-        "icon": "home-outline",
-        "routeInfo": {
-            "route": "play"
-        },
-        "group": "top",
-        "order": 50,
-        "badge": {},
-        "presence": {},
-        "availability": {},
-        "viewportInfo": {}
-    },
-    {
         "id": "floor",
         "label": {
             "translatable": true,
-            "message": "Play (new)"
+            "message": "Play"
         },
         "icon": "board-flexible-outline",
         "routeInfo": {
@@ -193,7 +171,7 @@ Record({
         },
         "icon": "list-outline",
         "routeInfo": {
-            "route": "scores-next"
+            "route": "scores"
         },
         "group": "top",
         "order": 200,
@@ -261,7 +239,7 @@ Record({
         },
         "icon": "document-outline",
         "routeInfo": {
-            "route": "guide-next"
+            "route": "how-to-play"
         },
         "group": "bottom",
         "order": 100,

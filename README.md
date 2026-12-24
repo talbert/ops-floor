@@ -14,14 +14,16 @@ A browser game about IT service management, for a ServiceNow instance. Follow th
 | Tables, role, access rules, API, UI Page, experience | `src/fluent` |
 | Native pages, in work: sources, ids and small builders | `src/native`, `src/fluent/native` |
 
-The game is a UI Page. The Play page of the experience shows it in a frame. High scores and How to play are native UI Builder pages.
+The game is a set of native UI Builder pages. The first version, one UI Page in a frame, is still installed. `npm run switch -- framed`, a build and an install bring it back.
 
 | Address | Page |
 |---|---|
-| `/x/906694/ops-floor/play` | Play |
+| `/x/906694/ops-floor/play` | Play: the native Lobby, also at `floor` |
 | `/x/906694/ops-floor/scores` | High scores |
 | `/x/906694/ops-floor/how-to-play` | How to play |
-| `/x_906694_opsfloor_game.do` | The game alone, with no frame |
+| `/x_906694_opsfloor_game.do` | The first version of the game, on its own |
+
+The All menu of the header has an Ops Floor menu with eight links (`src/fluent/menu.now.ts`). Shift desk shows only for leads.
 
 The scope `x_906694_opsfloor` holds the company code 906694. The SDK refuses to install it on an instance with another company code.
 
@@ -69,7 +71,7 @@ One warning is expected: CP10 for the frame component `f0df29af8cbd7a633f5989a7d
 
 ## Native pages
 
-The game is being rebuilt as native UI Builder pages. `DESIGN-NATIVE.md` is the contract, and its section 18 says who owns which file. A page is written in `src/native/pages/<name>.mjs`. A script makes the Fluent file from it:
+The game opens on these pages since 2026-12-24. `DESIGN-NATIVE.md` is the contract, and its section 18 says who owns which file. A page is written in `src/native/pages/<name>.mjs`. A script makes the Fluent file from it:
 
 ```sh
 npm run native -- pages page-lobby
@@ -80,13 +82,13 @@ npm run native -- build --to ../ops-floor-build --modules node_modules
 
 | Address under `/x/906694/ops-floor/` | Page |
 |---|---|
-| `floor` | Play (new): the Lobby |
+| `floor`, `play` | The Lobby |
 | `shift/runbook`, `shift/live_queue` | The two boards |
-| `scores-next` | High scores |
+| `scores`, `scores-next` | High scores |
 | `list`, `debrief` | Logbook, Debrief |
 | `record/<table>/<sys_id>` | Score sheet, shift plan |
 | `home` | Ops review, the dashboard |
-| `guide-next` | How to play |
+| `how-to-play`, `guide-next` | How to play |
 | `shift-desk`, `theme-check` | For leads |
 | `search` | Search results, from the search in the header |
 

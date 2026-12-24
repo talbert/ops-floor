@@ -1,6 +1,6 @@
 # Ops Floor: UI Builder features left out, and why
 
-The feature map has 1,336 rows. The game uses 710. Ten wait for the next round. 616 are left out. Many rows of the 616 are not real features: they are editor buttons, limits and known defects. Every row with its reason is in section "Feature table" of DESIGN-NATIVE.md.
+The feature map has 1,336 rows. The game uses 714. Six wait for the next round. 616 are left out. Many rows of the 616 are not real features: they are editor buttons, limits and known defects. Every row with its reason is in section "Feature table" of DESIGN-NATIVE.md.
 
 ## Could still be used
 
@@ -9,7 +9,7 @@ The feature map has 1,336 rows. The game uses 710. Ten wait for the next round. 
 | Kanban board | It showed no lanes in the browser test. The cause is open. Shift desk uses four columns of cards. |
 | Related content, Search facets | They showed nothing in the browser test. A Quick filter does the job of the facets. |
 | Buttons on playbook cards | One link would need its own action row and handler. |
-| Alt shortcuts and links in the All menu | Next round. A bad shortcut row could stop shortcuts for every user, so they go in last, one at a time. |
+| Alt shortcut keys (6 rows) | Next. A bad shortcut row could stop shortcuts for every user, so they go in last, one at a time, with a signed-in browser open. |
 
 ## Left out on purpose
 

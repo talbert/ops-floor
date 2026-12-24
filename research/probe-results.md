@@ -89,3 +89,8 @@ Bar, column, horizontal bar and donut draw. They showed only a title because the
 
 All eight faults of the second play are gone in the browser: labels, record page, High scores filters, Lobby services row, chart numbers, dashboard filter, search title, and the exception on the Shift page. A full Live Queue run saved 50,133 points. The Lobby settings Sound and Show each step reach the shift and survive a reload. The first load of a record page just after an install stayed white for more than 10 seconds, and was normal after that.
 Not tested: a user with only the player role, phone width, dark mode, sound by ear, touch, held key, screen reader, the playbook (still a draft), saving a plan, the native landing page switch.
+
+# The switch and the All menu (2026-12-24)
+
+The native pages took over: `landing_path` is `floor`, and `play`, `scores` and `how-to-play` open the native pages (read back from the instance). Then nine rows for the All menu went in. Read-back found one fault: a Role object in `roles` of a `Record()` on `sys_app_module` is stored as `[object Object]`, with no build error. Write the role name as text. In `ApplicationMenu()` the Role object works.
+Not seen in a browser yet: the landing page, the menu, and if `route` or `ux_list` on a link changes how it opens.
