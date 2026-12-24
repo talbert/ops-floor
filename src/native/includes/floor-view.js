@@ -41,7 +41,7 @@ function include({ imports }) {
     const ground = (paint, ink, width, kind = 'solid', inset = 0) => `background-color: ${paint}; box-shadow: 0 0 0 4px ${paint}; color: ${ink};`
         + ` outline: ${width}px ${kind} ${ink}; outline-offset: ${4 - width - inset}px;`;
     /** The answer to the mouse. An outline that is strong already stays as it is. */
-    const hover = (thin) => `${thin ? `@media (hover: hover) { div:hover p { outline-width: 3px; outline-offset: 1px; outline-color: ${INK}; } } ` : ''}div:active { translate: 0 1px; }`;
+    const hover = (line) => `${line ? `@media (hover: hover) { div:hover p { ${line} } } ` : ''}div:active { translate: 0 1px; }`;
 
     /** The same look with less motion, for a player who asked for it here or in the system. */
     const still = (calm, rules) => (calm ? rules : `@media (prefers-reduced-motion: reduce) { ${rules} }`);
@@ -101,7 +101,8 @@ function include({ imports }) {
             + ` ${ground(paint, ink, line, kind, inset)}${idle && !hot ? ` outline-color: ${FAINT};` : ''} border-radius: 0; text-indent: 32px;`
             + ` font-size: clamp(16px, 2.4vw, 26px); font-weight: 700; line-height: 1.2; font-variant-numeric: tabular-nums; }`,
         `div p::first-line { font-size: clamp(14px, 1.3vw, 15px); font-weight: ${idle && !hot ? 400 : 700}; line-height: 24px; }`,
-        FILL, hover(line < 3 && !inset),
+        // Under the mouse only a quiet gray line: a dark one looks like a lit square, or like DNS while it pays triple.
+        FILL, hover(line < 3 && !inset ? 'outline-width: 2px; outline-offset: 2px;' : ''),
         // The key of the square.
         `div::before { content: '${text.LETTERS[square]}'; position: absolute; z-index: 1; left: 8px; top: 6px; box-sizing: border-box; width: 24px; height: 24px;`
             + ` border: 1px solid ${idle ? FAINT : ink}; background-color: ${idle ? PAPER : ink}; color: ${idle ? INK : paint};`
@@ -211,8 +212,22 @@ function include({ imports }) {
     const BANNER_MS = 900;
     const NOTHING = { text: '', css: 'p { display: none; }' };
 
+    /** The board is hidden in a pause, so that nobody can study it. Before the first moment of a run there is nothing to study. */
+    const isHidden = (g) => g.screen === 'paused' || g.screen === 'starting' || (g.screen === 'counting' && g.run.t > 0);
+
+    /** The count before a run stands large over the empty board: 3, 2, 1 or "Watch". Each word has a second and moves once. */
+    function countOver(g) {
+        const name = `count${/^\d$/.test(g.count) ? g.count : 'Word'}`;
+        return { text: g.count, css: [`p { position: absolute; inset: 0; margin: 0; display: flex; align-items: center; justify-content: center; pointer-events: none;`
+            + ` font-size: 120px; font-weight: 700; line-height: 1; color: ${INK}; text-shadow: 3px 0 ${PAPER}, -3px 0 ${PAPER}, 0 3px ${PAPER}, 0 -3px ${PAPER};`
+            + ` animation: ${name} 240ms ease-out; }`,
+        `@keyframes ${name} { 0% { scale: 1.5; opacity: 0; } 100% { scale: 1; opacity: 1; } }`,
+        `${NARROW} { div p { font-size: 72px; } }`, still(g.calm, 'div p { animation: none; }')].join(' ') };
+    }
+
     /** The layer over the board: the banner is the text, the frame and the label LAST MARK are drawn by the css. */
     function frame(g, seen) {
+        if (g.screen === 'counting' && !isHidden(g)) return countOver(g);
         if (g.screen !== 'playing' && g.screen !== 'over') return NOTHING;
         const { kind, at, words, wordsAt } = g.frame;
         const last = g.screen === 'playing' && seen.live && seen.live.budget === 1;
@@ -277,7 +292,7 @@ function include({ imports }) {
         'div p::first-line { font-size: 18px; font-weight: 700; line-height: 26px; }',
         `div p::first-letter { padding: 0 6px; margin-right: 4px; border: 1px solid ${INK}; background-color: ${INK}; color: ${paint}; font-size: 14px; }`,
         `div p::before { ${sign(kind, INK, 'right: 6px; top: 4px;')} scale: .75; transform-origin: 100% 0; }`,
-        FILL, hover(true), strong('div p::before')].join(' ');
+        FILL, hover(`outline-width: 3px; outline-offset: 1px; outline-color: ${INK};`), strong('div p::before')].join(' ');
     }
     const [KEEP_CARD, NEXT_CARD] = [card('right', GREEN_1), card('major', ORANGE_1)];
 
@@ -352,6 +367,7 @@ function include({ imports }) {
         return {
             ...parts,
             screen: g.screen,
+            hidden: isHidden(g),
             squares: squares(g, seen),
             time: time(g, seen),
             line: g.line,

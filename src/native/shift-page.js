@@ -218,14 +218,14 @@ export function shiftPage({ mode, name, order, spares }) {
         line('wait_actions', [press('stop_waiting_button', 'Stop waiting', 'shift_practice', { variant: 'secondary' }),
             paragraph('wait_note', 'Then this is a practice run. Its score is not saved.', type(14))]),
     ], { isHidden: not(is('starting')) });
-    const covered = either(either(is('paused'), is('counting')), is('starting'));
+    const covered = seen('hidden');
 
     // Over the board: the frame, the banner and the last mark. It takes no press.
     const boardFrame = text('board_frame', 'p', seen('frame', 'text'), seen('frame', 'css'),
         { styles: { default: { position: 'absolute', inset: '0', 'z-index': '1', 'pointer-events': 'none' } } });
     // What the run is after, beside the board. The next grade or the own best, a bar on the way to it, and in Runbook a caller.
     const chase = column('chase', [
-        text('chase_goal', 'p', seen('chase', 'text'), type(28, 'font-weight: 700;')),
+        text('chase_goal', 'p', seen('chase', 'text'), type(22, 'font-weight: 700;')),
         node('chase_bar', 'Progress bar', { label: words(''), value: seen('chase', 'value'), max: seen('chase', 'max'), size: lit('sm'),
             configAria: map({ progressbar: map({ 'aria-label': seen('chase', 'name') }) }) }),
         ...(runbook ? [node('caller', 'Carousel text', { items: seen('caller'), announceLabel: lit('none'), css: lit('* { font-size: 16px; line-height: 1.4; }') })] : []),

@@ -504,7 +504,16 @@ test('pause hides the board; stay, resume and leave work; another page pauses th
     page.wait(1200);
     assert.equal(page.state.asking, false);
     page.click('page_resume_button');
-    assert.ok(page.shows('count') && !page.shows('services'));
+    assert.equal(page.state.game.run.t, 0, 'the pause came before the first moment of the run');
+    assert.ok(page.shows('services') && page.get('board_frame', 'text') === '3', 'there is nothing to study yet');
+    page.wait(3100);
+    page.wait(1000);
+    page.click('pause_button');
+    page.wait(1200);
+    page.closeWindow();
+    page.wait(1200);
+    page.click('page_resume_button');
+    assert.ok(page.shows('count') && !page.shows('services'), 'a count after a pause hides the tickets');
     assert.equal(page.get('count', 'label'), '3');
     page.wait(3100);
     assert.equal(page.state.game.screen, 'playing');

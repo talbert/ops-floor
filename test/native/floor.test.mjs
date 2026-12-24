@@ -288,7 +288,12 @@ test('pause stops the clock, hides the board, and resume counts 3, 2, 1', () => 
         page.call('resume');
         const from = page.now();
         const counts = [];
-        while (page.view.screen === 'counting') { counts.push(page.view.count); page.wait(1000); }
+        while (page.view.screen === 'counting') {
+            counts.push(page.view.count);
+            assert.equal(page.view.hidden, true, 'nobody can study the tickets while the count runs after a pause');
+            assert.equal(page.view.frame.text, '');
+            page.wait(1000);
+        }
         assert.deepEqual(counts, ['3', '2', '1']);
         assert.equal(page.view.count, '');
         assert.equal(page.view.screen, 'playing');
@@ -807,6 +812,8 @@ test('the count: 3 seconds in Live Queue, one second in Runbook, none for Play a
         while (page.view.screen === 'counting') {
             seen.push(page.view.count);
             assert.equal(page.view.line, line);
+            assert.equal(page.view.hidden, false, 'the empty board stands behind the first count');
+            assert.equal(page.view.frame.text, page.view.count);
             assert.ok(page.view.squares.every((s) => s.name.endsWith('idle')));
             assert.equal(page.game.run.t, 0);
             page.wait(page.next() - page.now());
