@@ -9,10 +9,10 @@ A browser game about IT service management, for a ServiceNow instance. Follow th
 | Part | Where |
 |---|---|
 | Game rules, with no screen and no network | `src/client/game/engine` |
-| Game page: screen, keys, sound, calls to the server | `src/client/game` |
+| First version of the game page: screen, keys, sound, calls to the server | `src/client/game` |
 | Score API and its checks | `src/server` |
 | Tables, role, access rules, API, UI Page, experience | `src/fluent` |
-| Native pages, in work: sources, ids and small builders | `src/native`, `src/fluent/native` |
+| Native pages, the game that players open: sources, ids and small builders | `src/native`, `src/fluent/native` |
 
 The game is a set of native UI Builder pages. The first version, one UI Page in a frame, is still installed. `npm run switch -- framed`, a build and an install bring it back.
 
@@ -97,11 +97,34 @@ The Wallboard has its own address, `/x/906694/ops-floor-wallboard/wall`.
 
 **XML files.** The SDK cannot write some rows: files of a theme, form actions with no UI action, options of a ribbon card. They stand as XML in `src/native/assets/metadata`, and `metadataDir` in `now.config.json` names that folder. Without that line the build leaves them out and says nothing. Two scripts write them: `node src/native/assets/make-theme-files.mjs` and `node src/native/scripts/actions/make-files.mjs`.
 
-**Warnings.** The page check gives 67 warnings and no error. They come from parts copied from stock pages (older node form, stock windows, controller calls) and from the frame of the old Play page. 28 of them say that a node lacks `isHidden`. That is on purpose: a node with any `isHidden`, also an empty one, turns off the hide rule of its preset.
+**Warnings.** The page check gives 71 warnings and no error. They come from parts copied from stock pages (older node form, stock windows, controller calls), from the frame of the old Play page, and from the two scripted properties of High scores. The tool does not know that kind of script (4 warnings). 28 of them say that a node lacks `isHidden`. That is on purpose: a node with any `isHidden`, also an empty one, turns off the hide rule of its preset.
 
 **Playbook.** After an install that changes it, open Workflow Studio, find the playbook "Ops Floor: prepare a shift" and activate it. Until then the Prepare tab has nothing to show.
 
-### Check the native pages
+**The feature table.** `DESIGN-NATIVE.md` ends with a table of all UI Builder features and what the game does with each. After a change of a row, run `node scripts/features.mjs`. It writes the totals into the table and into `LEFT-OUT.md`. The test `test/native/features.test.mjs` then looks for the features on the pages.
+
+### What brings a player back
+
+- **The shift of the day.** Everybody gets the same board, with a name of its own, and one ranked try. After that the board is open for practice. A new one starts at midnight in Denver. Days in a row make a streak, and a weekend does not break it. It stands on the Lobby, on a tab of High scores, on the Wallboard, and on Handover after the save. The rules are in `src/server/daily-rules.js`, and each try is a row of `x_906694_opsfloor_daily`.
+- **Celebrations.** After a save, one small picture moves once: for a new grade, a best score, the shift of the day or a complete shift. `src/server/animations.js` draws them. After a change of a drawing, raise `ANIMATION_VERSION` in that file, because browsers keep a picture for a day.
+- **Seasons.** A change of the points makes old scores unfair. So each score keeps the version of the engine, and every list of best scores reads one version. To start a new season, raise `ENGINE_VERSION` in `src/client/game/engine/config.js` and in `src/server/score-rules.js`, and `SEASON` in `src/fluent/native/lists.now.ts`. The tests fail when they do not agree. Old scores stay in Latest shifts and My shifts.
+
+### The short check
+
+Do these ten after each install, as a user with only the player role. The last one needs a lead. They take about 15 minutes. The long list below is for a release.
+
+1. Every page of the side icons opens, and none stays white. Open How to play once more in a window of 600 px: the map of the services is not there, and the page still draws.
+2. Lobby: press the Play button of the shift of the day. It carries the name of the day.
+3. Finish or lose the run. Handover says that the score is saved, and gives your place of the day. One small picture may move, once.
+4. Go back to the Lobby. The card shows your result, and the button now says that it is practice.
+5. High scores, tab "Shift of the day": your try stands there with today's date.
+6. High scores, first tab: the line says how far the first place is. "Play this board" starts that board.
+7. Play one Live Queue run with the letters and one Runbook run with the mouse. Alt+P pauses. You hear the tones.
+8. Turn on "reduce motion" in the system settings and finish a run: no picture moves, and nothing shakes.
+9. How to play, tab Runbook: answer No to "Was this rule clear?". An example opens under it. Yes closes it.
+10. As a lead: Theme check and Ops review show their texts, and Shift desk opens from the Lobby.
+
+### The long check
 
 Use a user with only the player role, then a lead. Each line says what to press and what must happen.
 
