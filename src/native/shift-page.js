@@ -111,7 +111,7 @@ const HELP_PLACE = { controllerDependencyMap: {}, name: 'Ops Floor help', sysId:
 const SCRIPTS = ['shift_ready', 'shift_start', 'shift_run_issued', 'shift_practice', 'shift_press', 'shift_key', 'shift_pad_left', 'shift_choice',
     'shift_pause', 'shift_resume', 'shift_leave', 'shift_active', 'shift_run_over', 'shift_save', 'shift_saved', 'shift_save_failed',
     'shift_settings', 'shift_fault'];
-const MORE_SCRIPTS = ['shift_say', 'shift_paused', 'shift_plan', 'shift_side', 'shift_window', 'shift_loaded', 'shift_notice']; // no names in ids.json: they take spare ids
+const MORE_SCRIPTS = ['shift_say', 'shift_paused', 'shift_plan', 'shift_side', 'shift_window', 'shift_loaded', 'shift_notice', 'shift_noted']; // no names in ids.json: they take spare ids
 
 /**
  * The commands with Alt. They work without the key pad, and only on a page that names the shortcut in keyboard_shortcuts.
@@ -317,7 +317,7 @@ export function shiftPage({ mode, name, order, spares }) {
         collection: 'Ops Floor Shift', body, overlays: [pausedWindow], props: [input('mode', { mandatory: true }), input('pace'), input('plan'), input('go'), SCREEN],
         first: {
             game,
-            ticket: { round: 0, run_id: '', best: null, before: null, practice: false, ranked: false },
+            ticket: { round: 0, run_id: '', best: null, before: null, practice: false, ranked: false, noted: false },
             save: { round: 0, state: 'none', attempt: 0, again: false, number: '', sys_id: '', rank: null, is_best: false, message: '' },
             settings: { muted: false, say_steps: false, skip_notice: false, lit: 'column', knows_runbook: false, knows_live_queue: false },
             settings_known: false, asking: false,
@@ -331,8 +331,8 @@ export function shiftPage({ mode, name, order, spares }) {
                 { targets: { [DONE]: [script('shift_run_issued')], [FAILED]: [script('shift_practice')] } }),
             resource('save_score', SAVE_SCORE, 'TRANSFORM', { run_id: lit(''), score: lit({}), facts: lit({}), round: lit(0) },
                 { targets: { [DONE]: [script('shift_saved')], [FAILED]: [script('shift_save_failed')] } }),
-            // Nobody waits for this answer. A lost note costs nothing: the save settles the try.
-            resource('daily_note', DAILY_NOTE, 'TRANSFORM', { run_id: lit(''), note: lit('opened'), round: lit(0) }),
+            // The run does not wait for this answer. While none comes, the page sends the note again.
+            resource('daily_note', DAILY_NOTE, 'TRANSFORM', { run_id: lit(''), note: lit('opened'), round: lit(0) }, { targets: { [DONE]: [script('shift_noted')] } }),
             // Only for the words before the start: a plan with a fixed seed is for practice. The server decides at the start.
             resource('plan_row', LOOK_UP, 'COMPOSITE', { table: lit(`${SCOPE}_plan`), encodedQuery: concat(lit('sys_id='), prop('plan')),
                 returnFields: lit('name,seed'), orderBy: lit(''), sortType: lit('asc'), limit: lit('1'), offset: lit(null), queryCategory: lit(''),

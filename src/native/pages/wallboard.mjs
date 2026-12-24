@@ -191,7 +191,7 @@ const today = column('daily_part', [
     big('daily_name', day('name')), paragraph('daily_line', day('line'), type(16)), paragraph('daily_game', day('game'), type(16)),
     line('daily_boards', [dailyBoard('standard', 'Standard', { css: LARGE }), dailyBoard('relaxed', 'Relaxed', { css: LARGE })],
         { align: 'flex-start', css: { gap: '32px' } }),
-    paragraph('daily_none', 'Nobody has played it yet.', type(16), { isHidden: either(not(not(day('standard', 0))), not(not(day('relaxed', 0)))) }),
+    paragraph('daily_none', 'Nobody has a score yet.', type(16), { isHidden: either(not(not(day('standard', 0))), not(not(day('relaxed', 0)))) }),
 ], { isHidden: not(day('is_known')), css: { 'border-top': `1px solid ${RULE}`, padding: '24px 0 0' } });
 
 const noLatest = not(latest('_row_data', 'uniqueValue'));

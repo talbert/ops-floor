@@ -4,7 +4,7 @@ import test, { beforeEach } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { call, db, resetDb } from './glide-stand-in.mjs'
-import { NAMES, clockOf, dayOf, dayOfPlan, nextDay, shiftOf, streakOf } from '../../src/server/daily-rules.js'
+import { NAMES, clockOf, dayOf, dayOfPlan, msToNextDay, nextDay, shiftOf, streakOf } from '../../src/server/daily-rules.js'
 
 const api = await import('../../src/server/score-api.ts')
 const { REISSUE_AFTER_MS } = await import('../../src/server/daily-core.ts')
@@ -49,6 +49,13 @@ test('the day and the clock of Denver, each half hour of 10 years, as the browse
     for (let ms = Date.UTC(2026, 0, 1); ms < Date.UTC(2036, 0, 1); ms += HOUR / 2) {
         assert.equal(dayOf(ms), date.format(ms))
         assert.equal(clockOf(ms), time.format(ms).replace(/\s/g, ' '))
+    }
+})
+
+test('the time to the next day in Denver ends exactly at its first moment, also when the clock changes', () => {
+    for (let ms = Date.UTC(2026, 0, 1, 0, 7); ms < Date.UTC(2036, 0, 1); ms += 5 * HOUR) {
+        const next = ms + msToNextDay(ms)
+        assert.deepEqual([dayOf(next), dayOf(next - 1)], [nextDay(dayOf(ms)), dayOf(ms)])
     }
 })
 
@@ -264,10 +271,56 @@ test('a score whose second step is not written yet counts at once for everybody'
     assert.deepEqual(as('user-b', read).boards.standard.top, [{ place: 1, player: 'Name of user-a', points: 850 }])
 })
 
+/** Saves the score of a try, but the second write gets lost. */
+function saveHalf(runId, score) {
+    db.failUpdate = true
+    assert.equal(save(runId, score).ok, true)
+    db.failUpdate = false
+}
+
+test('a lost second step of a run over midnight, or of an older day, is put right too', () => {
+    db.now = Date.UTC(2026, 11, 18, 6, 59) // 23:59 in Denver
+    const over = start().data
+    note('opened', over.run_id)
+    db.now += 100000
+    saveHalf(over.run_id, 850)
+    const [day] = read().my_days
+    assert.deepEqual([day.day, day.points, day.score, day.is_open], ['2026-12-17', 850, db.scores[0].sys_id, false])
+    assert.equal(db.dailies[0].state, 'saved')
+
+    const noon = start({ mode: 'live_queue' }).data // the note "opened" got lost as well
+    db.now += 100000
+    db.failUpdate = true
+    assert.equal(api.saveScoreForPage({ run_id: noon.run_id, round: 1, score: { ...body(100), duration_ms: 40000, end_reason: 'budget_spent', best_length: 0, hours_finished: 2 } }).ok, true)
+    db.failUpdate = false
+    db.now += 72 * HOUR
+    assert.deepEqual(read().my_days.map((one) => one.points), [100, 850])
+    assert.equal(read().days_played, 2, 'the repair comes before the days are counted')
+})
+
+test('a place of the day counts a score whose second step got lost', () => {
+    const other = as('user-b', () => start()).data
+    db.now += 100000
+    as('user-b', () => saveHalf(other.run_id, 900))
+    const mine = start().data
+    db.now += 100000
+    assert.deepEqual([save(mine.run_id, 850).data.daily.place, db.dailies.map((row) => row.state)], [2, ['saved', 'saved']])
+})
+
+test('a try that cannot be put right does not close the Lobby', () => {
+    const { run_id: runId } = start().data
+    db.now += 100000
+    saveHalf(runId, 850)
+    db.failUpdate = true
+    assert.equal(read().name, 'It Was DNS')
+    assert.match(db.warnings.at(-1), /could not be put right/)
+})
+
 test('the player ends the try: no score can come, practice opens, the day still counts', () => {
     const { run_id: runId, seed } = start().data
     note('opened', runId)
     assert.equal(read().mine.state, 'open')
+    assert.equal(read().my_days[0].is_open, true)
     assert.equal(note('left').ok, true) // from the Lobby, which does not know the run id
     assert.equal(save(runId, 850).code, 'run_not_found')
     assert.equal(start().seed, seed)
@@ -275,6 +328,21 @@ test('the player ends the try: no score can come, practice opens, the day still 
     assert.deepEqual([seen.mine.state, seen.streak, seen.days_played], ['ended', 1, 1])
     assert.equal(note('opened', runId).ok, true)
     assert.equal(db.dailies[0].state, 'left', 'a late note changes nothing')
+})
+
+test('a Lobby of yesterday ends the try of yesterday, and not the one of today', () => {
+    db.now = Date.UTC(2026, 11, 18, 6, 55) // 23:55 in Denver
+    const old = start().data
+    note('opened', old.run_id)
+    const { plan } = read()
+    db.now += 10 * 60000
+    const { run_id: runId } = start().data
+    note('opened', runId)
+    assert.equal(note('left', plan).data.state, 'left')
+    assert.deepEqual(db.dailies.map((row) => [row.day, row.state]), [['2026-12-17', 'left'], ['2026-12-18', 'playing']])
+    assert.ok(db.runs.some((run) => run.run_id === runId), 'the run of today can still be saved')
+    assert.equal(note('left', 'daily-2026-12-01').code, 'run_not_found')
+    assert.equal(as('user-b', () => note('left', `daily-${today()}`)).code, 'run_not_found', 'only the own try')
 })
 
 test('a note works only on an own try, and cannot undo a saved one', () => {
@@ -347,6 +415,7 @@ test('the own days: newest first, a try with no score has no points, and nothing
     assert.deepEqual(days.map((one) => [one.day, one.name, one.mode, one.points]), [
         ['2026-12-18', 'The Temporary Fix', 'live_queue', null], ['2026-12-17', 'It Was DNS', 'runbook', 850]])
     assert.deepEqual([days[0].score, days[1].score], ['', db.scores[0].sys_id])
+    assert.deepEqual(days.map((one) => one.is_open), [false, false])
 })
 
 test('the framed game keeps its old answers', () => {

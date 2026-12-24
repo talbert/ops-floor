@@ -10,7 +10,7 @@ export type Answer =
     | { ok: false; status: number; code: string; message: string; seed?: number }
 
 export const RUN_TABLE = 'x_906694_opsfloor_run'
-const SCORE_TABLE = 'x_906694_opsfloor_score'
+export const SCORE_TABLE = 'x_906694_opsfloor_score'
 export const DAILY_TABLE = 'x_906694_opsfloor_daily'
 const PLAN_TABLE = 'x_906694_opsfloor_plan'
 const ID = /^[0-9a-f]{32}$/

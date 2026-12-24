@@ -198,4 +198,5 @@ test('the Wallboard shows the shift of the day, with a script of its own, and re
     const watcher = page.data.find((d) => d.elementId === 'score_watcher');
     assert.equal(watcher.eventMappings[0].targets.at(-1).operation.parentResourceId, 'daily');
     assert.match(JSON.stringify(page.composition), /"daily_standard_rows"/);
+    assert.doesNotMatch(JSON.stringify(page.composition), /Nobody has played/, 'the server tells nobody about a try without a score');
 });
