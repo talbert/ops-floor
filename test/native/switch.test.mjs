@@ -57,6 +57,7 @@ test('every icon and every entry of the plus menu opens a route that exists', ()
         assert.equal(new Set(icons.map((i) => i.label.message)).size, icons.length);
         for (const i of icons) assert.ok(routes.has(i.routeInfo.route), i.id);
     }
+    for (const state of ['framed', 'native']) assert.deepEqual(toolbar(state).filter((i) => i.show === false).map((i) => i.id), ['shiftDesk']);
     assert.equal(toolbar('framed')[0].routeInfo.route, 'play');
     assert.equal(toolbar('native')[0].routeInfo.route, 'floor');
 });

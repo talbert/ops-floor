@@ -37,12 +37,15 @@ test('every property holds the text that its type asks for', () => {
     assert.ok(Object.values(JSON.parse(byName.alert_auto_dismiss_config.value).alertTypes).every((a) => typeof a.enabled === 'boolean'));
 });
 
-test('the new toolbar has seven icons, each with a word and a known route', () => {
+test('the new toolbar has seven entries, each with a word and a known route, and no icon that refuses the player', () => {
     const { chrome_toolbar: bar, chrome_tab: tab, chrome_header: head } = JSON.parse(read('src/native/assets/shell-properties.json'));
     assert.equal(bar.value.length, 7);
     const routes = new Set([...Object.keys(ids.records.sys_ux_app_route), 'scores', 'how-to-play']);
     for (const icon of bar.value) assert.ok(icon.label.message && icon.icon && routes.has(icon.routeInfo.route), icon.id);
     for (const entry of tab.value.newTabMenu) assert.ok(routes.has(entry.routeInfo.route), entry.label.message);
+    // The Shift desk is for leads. The shell drew its icon for everybody, also with a role in `availability`, so the icon is away.
+    // The entry stays, because the tab of the page takes its word and its icon from it. Leads have a button in their Lobby.
+    assert.deepEqual(bar.value.filter((i) => i.show === false).map((i) => [i.id, i.availability.roles]), [['shiftDesk', [`${SCOPE}.lead`]]]);
     assert.deepEqual(bar.value.filter((i) => i.availability.roles).map((i) => i.id), ['shiftDesk']);
     assert.ok(head.value.privatePage.searchEnabled && head.value.privatePage.notificationsEnabled);
 });
@@ -155,7 +158,7 @@ function save(scores) {
         { eventQueue: (name, r, first, second) => sent.push([name, r.getUniqueValue(), first, second]) }, current);
     return sent;
 }
-const shift = (n, player, score, more = {}) => ({ sys_id: `s${n}`, player, score, mode: 'runbook', pace: 'standard', sys_created_on: `2026-01-01 00:00:0${n}`, ...more });
+const shift = (n, player, score, more = {}) => ({ sys_id: `s${n}`, player, score, mode: 'runbook', pace: 'standard', engine_version: '2', sys_created_on: `2026-01-01 00:00:0${n}`, ...more });
 
 test('the holder of the top score hears of it once, and nobody else', () => {
     assert.deepEqual(save([shift(1, 'ann', 500), shift(2, 'bo', 900), shift(3, 'cy', 1000)]), [[`${SCOPE}.score_beaten`, 's3', 'bo', 's2']]);
@@ -167,9 +170,11 @@ test('no notice for a first shift, a lower or an equal score, or an own record',
     assert.deepEqual(save([shift(1, 'ann', 500), shift(2, 'bo', 500)]), []);
     assert.deepEqual(save([shift(1, 'ann', 500), shift(2, 'ann', 900)]), []);
 });
-test('modes and pace do not mix, and equal tops go to the first one', () => {
+test('modes, paces and seasons do not mix, and equal tops go to the first one', () => {
     assert.deepEqual(save([shift(1, 'ann', 500, { mode: 'live_queue' }), shift(2, 'bo', 900)]), []);
     assert.deepEqual(save([shift(1, 'ann', 500, { pace: 'relaxed' }), shift(2, 'bo', 900)]), []);
+    assert.deepEqual(save([shift(1, 'ann', 500, { engine_version: '1' }), shift(2, 'bo', 900)]), [], 'a score of the old season is not beaten');
+    assert.equal(save([shift(1, 'ann', 9500, { engine_version: '1' }), shift(2, 'bo', 500), shift(3, 'cy', 900)])[0][2], 'bo', 'and it does not stand in the way');
     assert.equal(save([shift(1, 'ann', 500), shift(2, 'bo', 500), shift(3, 'cy', 900)])[0][2], 'ann');
 });
 test('a later, higher score that is already saved does not hide the notice', () => {

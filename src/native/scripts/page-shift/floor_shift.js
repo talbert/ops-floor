@@ -2,11 +2,14 @@ function include({ imports }, api, helpers) {
     // Everything of the Shift page outside the clock: the run id, the save, the sub-page beside the board and the messages.
     // The clock and the state `game` belong to floor_control.
     const control = imports['x_906694_opsfloor.floor_control'](api, helpers);
-    const { CODES, TEXT, apiReason, num } = imports['x_906694_opsfloor.floor_text']();
+    const { CALLERS, CODES, TEXT, apiReason, num } = imports['x_906694_opsfloor.floor_text']();
 
     const SCORE = 'x_906694_opsfloor_score';
     const PREFERENCE = 'x_906694_opsfloor.settings';
+    const NO_MOTION = 'glide.polaris.animation_disabled';
     const LIMIT_MS = 10000; // no answer in this time counts as no answer
+    const GO_MS = 15000; // a press on Play in the Lobby starts a run for this long, so a reload or an old link starts none
+    const LOOKS = ['column', 'plain', 'blue', 'green'];
     const MAX_SEED = 2147483646;
     const TABS = { runbook: { title: 'Runbook', icon: 'change-outline' }, live_queue: { title: 'Live Queue', icon: 'headset-outline' } };
     const NO_SAVE = { round: 0, state: 'none', attempt: 0, again: false, number: '', sys_id: '', rank: null, is_best: false, message: '' };
@@ -26,10 +29,22 @@ function include({ imports }, api, helpers) {
 
     // ---- the settings ----
 
-    /** The saved settings are here. Only values that the game knows are taken over. */
+    const rowsOf = (read) => ((read && read.result) || {}).preferences || [];
+    /** The platform has a switch against motion. Its value is the text `true`. */
+    const isCalm = () => rowsOf(api.data.motion).some((one) => one && one.name === NO_MOTION && String(one.value) === 'true');
+    const knows = (settings) => settings[`knows_${api.state.game.mode}`] === true;
+
+    /** One of the two reads is here: the settings of the game, or the switch against motion. */
     function loaded() {
+        const calm = isCalm();
+        if (calm !== Boolean(api.state.game.calm)) control.calmed(calm);
+        if (api.data.preferences.result) loadedSettings();
+    }
+
+    /** The saved settings are here. Only values that the game knows are taken over. */
+    function loadedSettings() {
         const { settings: old, settings_known: known, game } = api.state;
-        const found = ((api.data.preferences.result || {}).preferences || []).find((one) => one && one.name === PREFERENCE);
+        const found = rowsOf(api.data.preferences).find((one) => one && one.name === PREFERENCE);
         let saved = null;
         try {
             saved = JSON.parse((found && found.value) || 'null');
@@ -37,11 +52,15 @@ function include({ imports }, api, helpers) {
             // a value that somebody typed by hand
         }
         const settings = !saved || typeof saved !== 'object' ? old : { muted: saved.muted === true, say_steps: saved.say_steps === true,
-            skip_notice: saved.skip_notice === true, lit: ['ink', 'blue', 'green'].includes(saved.lit) ? saved.lit : 'ink' };
+            skip_notice: saved.skip_notice === true, lit: LOOKS.includes(saved.lit) ? saved.lit : 'column', // an old record says ink
+            knows_runbook: saved.knows_runbook === true, knows_live_queue: saved.knows_live_queue === true };
         api.setState('settings', () => settings);
         api.setState('settings_known', () => true);
         control.look(settings.lit);
-        if (!known) tellPractice(game.seed, settings);
+        if (known) return;
+        tellPractice(game.seed, settings);
+        // A press in the Lobby starts the run before the settings are here. A player who knows the rules needs none.
+        if (isOn() && knows(settings)) showBriefing(true, settings);
     }
 
     /** Turns one setting over, and saves all of them with the user. Before the old ones are here, a save would lose them. */
@@ -51,6 +70,8 @@ function include({ imports }, api, helpers) {
         api.setState('settings', () => next);
         if (known) api.data.save_settings.execute({ name: PREFERENCE, value: JSON.stringify(next) });
     }
+    /** After the first finished run of a mode, its rules make way for the chase. */
+    const learned = () => { if (!knows(api.state.settings)) setting(`knows_${api.state.game.mode}`); };
     const settingFailed = () => notify('opsfloor_setting', 'warning', 'circle-info-outline', 'Your setting was not saved. It counts until you close this page.');
 
     /** The notice before a run that is not saved. The player can turn it off here and in the Lobby. */
@@ -87,25 +108,52 @@ function include({ imports }, api, helpers) {
         return { pace: pace === 'relaxed' ? 'relaxed' : 'standard', plan: plan || '' };
     };
 
+    /** A press on Play in the Lobby: its moment stands in the address as `go`. It counts once, and only while it is new. */
+    function isFresh() {
+        const { go } = api.context.props;
+        const age = go ? Date.now() - Number(go) : -1;
+        return age >= 0 && age <= GO_MS && go !== api.state.go_used;
+    }
+    function freshGo() {
+        if (!isFresh()) return false;
+        const { go } = api.context.props;
+        api.setState('go_used', () => go);
+        return true;
+    }
+
     function open() {
         const next = address();
-        // The board belongs to one mode, so the mode comes from the first value of the state and not from the address.
-        control.ready({ mode: api.state.game.mode, ...next, lit: api.state.settings.lit });
         if (next.plan) api.data.plan_row.refresh();
-        focusSoon('start_button', 200);
+        if (freshGo()) {
+            // The first value of the state is the empty board of this mode, so the start needs no ready() before it. The
+            // start counts the rounds from the state that this script sees, and ready() would add one that it does not see.
+            if (isCalm()) control.calmed(true);
+            start();
+        } else {
+            // The board belongs to one mode, so the mode comes from the first value of the state and not from the address.
+            control.ready({ mode: api.state.game.mode, ...next, lit: api.state.settings.lit, calm: isCalm() });
+            focusSoon('start_button', 200);
+        }
         // The shell gives the tab the name of the collection. It can do so a moment after this script, so the name goes out twice.
         const nameTab = () => helpers.screen.updateStatus(TABS[api.state.game.mode]);
         nameTab();
         helpers.timing.setTimeout(nameTab, 100);
     }
 
-    /** The address has another pace or plan. Only the player drops an open run or a score that is not saved. */
-    function moved() {
+    /**
+     * The address has another pace, plan or `go`. Only the player drops an open run or a score that is not saved. The new
+     * values can come one by one and in any order: a new pace with an unused `go` waits for the event of `go`, and the start
+     * comes a moment after `go`, as an event of the page, so that it reads the whole address.
+     */
+    function moved(name) {
         const { game, save } = api.state;
         const next = address();
-        if (next.pace === game.pace && next.plan === game.plan) return;
+        if (name !== 'go' && isFresh()) return;
+        const pressed = freshGo();
+        if (!pressed && next.pace === game.pace && next.plan === game.plan) return;
         if (!isOn() && !['saving', 'failed'].includes(save.state)) {
-            leave();
+            if (pressed) helpers.timing.setTimeout(() => api.emit('OPSFLOOR_BRIEFING#START_REQUESTED', {}), 50);
+            else leave();
             return;
         }
         const words = isOn() ? 'A shift is still open here. Finish it or leave it. Then the new one can start.'
@@ -118,12 +166,14 @@ function include({ imports }, api, helpers) {
 
     const show = (route, params) => api.emit('MACROPONENT_VIEWPORT_LOAD_REQUESTED',
         { viewportElementId: 'side', route, fields: { mode: api.state.game.mode }, params });
-    /** While a run is on, the briefing has no button to start one. */
-    const showBriefing = (running) => show('briefing', { running: running ? 'yes' : 'no' });
+    /** While a run is on, the briefing has no button. After the first finished run it is not there at all: the chase has its place. */
+    const showBriefing = (running, settings = api.state.settings) => show('briefing', { running: !running ? 'no' : knows(settings) ? 'yes' : 'first' });
     function showHandover(save, best = api.state.ticket.best) {
-        const { round, result, log } = api.state.game;
+        const { round, pace, calm, run, view, result, log } = api.state.game;
         const { state, number, sys_id, rank, is_best, message } = save;
-        show('handover', { facts: { round, practice: state === 'practice', result, log, best,
+        // Nobody can read a caller while the tickets come, so Live Queue tells one at the end. Runbook keeps its last one.
+        const caller = api.state.game.mode === 'live_queue' ? CALLERS[run.seed % CALLERS.length] : view.caller[0].label;
+        show('handover', { facts: { round, pace, calm, caller, practice: state === 'practice', result, log, best,
             save: { state, number, sys_id, rank, is_best, message } } });
     }
 
@@ -165,7 +215,8 @@ function include({ imports }, api, helpers) {
         api.setState('ticket', ({ currentValue: t }) => (t.round === round && !t.run_id ? { ...t, practice: true } : t));
     }
 
-    function start() {
+    /** `again` is a press on Play again. It needs no count, unless the address has changed. */
+    function start({ again = false } = {}) {
         const { game, save: last } = api.state;
         // The server drops the last run at a new start, so the start waits for the save. The limit of the save ends the wait.
         if (last.state === 'saving') {
@@ -177,7 +228,7 @@ function include({ imports }, api, helpers) {
         const { mode } = game;
         const { pace, plan } = address();
         const seed = plan === game.plan ? game.seed : null;
-        const round = control.start({ pace, plan });
+        const round = control.start({ pace, plan, again: again && pace === game.pace && plan === game.plan });
         if (round === null) return; // a run is on
         api.setState('ticket', () => ({ round, run_id: '', best: null, practice: false }));
         api.setState('save', () => ({ ...NO_SAVE, round }));
@@ -236,6 +287,12 @@ function include({ imports }, api, helpers) {
         : { ...old, state: 'failed', again: false, message: `${TEXT.notSaved} ${reason}` });
     /** A failure that does not name its round. It counts only while a save is out, or it could mark a new run. */
     const failedNow = (reason) => change(api.state.game.round, (old) => (old.state === 'saving' ? failed(reason)(old) : old));
+
+    /** The clock has ended the run. */
+    function over() {
+        learned();
+        save();
+    }
 
     /** The run is over, or the player asks once more. The same run id and the same numbers go out: the server keeps one row. */
     function save() {
@@ -328,5 +385,5 @@ function include({ imports }, api, helpers) {
         focusSoon('start_button');
     }
 
-    return { loaded, setting, settingFailed, planned, noticePressed, control, say, markTab, focusSoon, showBriefing, open, moved, paused, showWindow, windowMoved, resume, ask, start, issued, practice, save, saved, saveFailed, leave };
+    return { loaded, setting, settingFailed, planned, noticePressed, control, say, markTab, focusSoon, showBriefing, open, moved, paused, showWindow, windowMoved, resume, ask, start, issued, practice, over, save, saved, saveFailed, leave };
 }

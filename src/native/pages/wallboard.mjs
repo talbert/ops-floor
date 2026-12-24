@@ -4,6 +4,7 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { gzipSync } from 'node:zlib';
 import { SCOPE, call, collection, concat, data, id, item, lit, node, page, repeat, row, spare, words } from '../kit.mjs';
+import { SEASON } from '../player-parts.js';
 import { column, either, heading, line, not, paragraph, resource, type } from '../shift-page.js';
 import { property } from './shell.mjs';
 
@@ -147,8 +148,8 @@ const read = (name, encodedQuery, orderBy, limit) => resource(name, LOOK_UP, 'CO
     returnFields: lit('player,mode,pace,score,sys_created_on'), orderBy: lit(orderBy), sortType: lit('desc'), limit: lit(limit), offset: lit(null),
     queryCategory: lit(''), returnFieldMetadata: lit(false) }, { eager: true });
 const READS = [
-    read('runbook_top', 'mode=runbook', 'score', '3'),
-    read('live_queue_top', 'mode=live_queue', 'score', '3'),
+    read('runbook_top', `mode=runbook${SEASON}`, 'score', '3'),
+    read('live_queue_top', `mode=live_queue${SEASON}`, 'score', '3'),
     read('latest', '', 'sys_created_on', '1'),
     resource('week', COUNT, 'GRAPHQL', { table: lit(SCORE), encodedQuery: lit(WEEK), groupBy: lit(''), orderBy: lit(''), having: lit(null), sumField: lit(null),
         maxField: lit(null), minField: lit(null), avgField: lit(null), queryCategory: lit(null), returnRowCount: lit(true) }, { eager: true }),

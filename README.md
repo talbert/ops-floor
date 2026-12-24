@@ -21,7 +21,8 @@ The game is a set of native UI Builder pages. The first version, one UI Page in 
 | `/x/906694/ops-floor/play` | Play: the native Lobby, also at `floor` |
 | `/x/906694/ops-floor/scores` | High scores |
 | `/x/906694/ops-floor/how-to-play` | How to play |
-| `/x_906694_opsfloor_game.do` | The first version of the game, on its own |
+| `/x_906694_opsfloor_game.do` | The first version of the game, on its own. Closed: it needs the role `x_906694_opsfloor.player` |
+| `/x_906694_opsfloor_public.do` | The same game with scores in the browser only. Open on purpose: it reads and writes nothing on the instance |
 
 The All menu of the header has an Ops Floor menu with eight links (`src/fluent/menu.now.ts`). Shift desk shows only for leads.
 
@@ -90,7 +91,7 @@ npm run native -- build --to ../ops-floor-build --modules node_modules
 | `home` | Ops review, the dashboard |
 | `how-to-play`, `guide-next` | How to play |
 | `shift-desk`, `theme-check` | For leads |
-| `search` | Search results, from the search in the header |
+| `search/<search view>/params/search-term/<word>` | Search results. Players open it from "Find a shift or a plan" on High scores |
 
 The Wallboard has its own address, `/x/906694/ops-floor-wallboard/wall`.
 
@@ -104,27 +105,27 @@ The Wallboard has its own address, `/x/906694/ops-floor-wallboard/wall`.
 
 Use a user with only the player role, then a lead. Each line says what to press and what must happen.
 
-1. **Lobby.** Turn sound off and choose another look for a lit square. Press "Go to the floor". The shift has no sound and shows the new look, and the button says "Sound: off". "Shifts this week" shows a number, and not a message about permission. It also stands on Stats.
-2. **Start.** Press "Start the shift". A wait sign with "Stop waiting" stands in the place of the board until the run starts.
+1. **Lobby.** Turn sound off and choose another look for a lit square. Press "Play Runbook". The run starts by itself after a short count. It has no sound and shows the new look, and the button says "Sound: off". Wait until 15 seconds after the press and reload the page: the board waits, and nothing starts. "Shifts this week" shows a number, and not a message about permission. It also stands on Stats.
+2. **Start.** On the waiting board, press "Start the shift". A wait sign with "Stop waiting" stands in the place of the board until the run starts.
 3. **Pause.** The window says Paused and shows the rules of this mode. Resume counts down. Leave run asks first, in the same window.
-4. **End of a run.** Handover shows KEPT, LOST or PRACTICE, one to five stars, the score, the best and the rank, and if the score is saved. The message "Score saved" has a link that opens the score sheet. Open "More about this shift": the Timeline has one bar for each hour or change. The arrow beside Play again holds Change mode.
+4. **End of a run.** Handover shows the score, one to five stars with a grade and the points to the next one, and if the score is saved. A new best has the stamp NEW BEST. Then come Play again, which starts with no count, a lesson and a caller. The message "Score saved" has a link that opens the score sheet. Open "More about this shift": the Timeline has one bar for each hour or change. The arrow beside Play again holds Change mode.
 5. **Back to the Lobby tab.** The latest shifts and the best three have the new score, with no reload.
 6. **High scores.** Mode, Pace and Show as stand in one row, with no cut names. On Stats, scores show no decimals, and each mode has its own score charts. Press a bar. The list opens with the filters of that bar.
 7. **Debrief.** Open a shift from the Logbook, go back, and open another. Debrief shows the second one. Tick two and press Compare. New ticks do not change the shown pair before the next press.
 8. **Logbook.** Latest shifts stand in groups by end reason. The best-score lists have no check boxes. Sort a list of plans by Mode: it sorts, and no message says that a part of the query was ignored. My shifts loads more rows as you scroll.
 9. **Score sheet.** The header shows four facts with words, such as Live Queue and not live_queue. None of them is a link. The card under them names the player. No warning stands on the page. The tab Rules shows the rules of the mode of that shift.
 10. **New plan.** The tab Templates holds Monday morning and Patch night. A press fills the form. After a save, the tab Prepare shows five cards.
-11. **Search.** Type the number of a shift, then the name of a plan. Each result has a title and opens its record page. The header shows results on the page of the platform, so also open the page of the game once, from `search/<id of the search view>/params/search-term/<word>`. If a word finds nothing but a number does, the text index is not built yet. Also check that `sys_ui_list.view` of both `text_search` lists is the stock view `0c029fc00a0a0b2c001aa3d4ed9f69e8`.
-12. **Shift desk** (lead). The buttons on the cards say the name of the plan to a screen reader. Retire asks first.
+11. **Search.** As a player, open High scores. Type the number of a shift in "Find a shift or a plan" and press Enter, then do it with the name of a plan. Each result has a title and opens its record page. The address is `search/97a574ea53c0130084acddeeff7b12a6/params/search-term/<word>`. Do not test with the search in the header: the platform shows its results on a page of its own and refuses players. If a word finds nothing but a number does, the text index is not built yet. Also check that `sys_ui_list.view` of both `text_search` lists is the stock view `0c029fc00a0a0b2c001aa3d4ed9f69e8`.
+12. **Shift desk** (lead). It has no side icon. Open it with "Open the Shift desk" in the Lobby. A player does not see that button. The buttons on the cards say the name of the plan to a screen reader. Retire asks first.
 13. **Wallboard.** Light for everybody. Its links open the scores and the guide of the game.
 
 ### The switch to the native game
 
-The game still opens on the framed page. The native pages have their own addresses and side icons. One command makes the native game the first page, and one puts it back:
+This is done: since 2026-12-24 the native Lobby is the first page. One command puts the framed game back, and one makes the native game the first page again:
 
 ```sh
-npm run switch -- native
 npm run switch -- framed
+npm run switch -- native
 ```
 
 It changes five installed rows and no other row: the first page, the side icons, and the page behind the addresses `play`, `scores` and `how-to-play`. Old links keep working. It adds and deletes nothing. Build and install after it. The framed page and its UI Page stay in the package for one more release, so that the way back stays open.
@@ -133,7 +134,7 @@ It changes five installed rows and no other row: the first page, the side icons,
 
 `npm run web` writes `docs/index.html`, the whole game in one file for GitHub Pages or any web server. Scores stay in the player's browser.
 
-The app also has the page `x_906694_opsfloor_public.do`, the same game with scores in the browser and no call to the instance. It needs a login until an admin adds a `sys_public` row for `x_906694_opsfloor_public`.
+The app also has the page `x_906694_opsfloor_public.do`, the same game with scores in the browser and no call to the instance. It is open on purpose: every signed-in user can play it, with no role of the game. An admin can also open it to people with no login, with a `sys_public` row for `x_906694_opsfloor_public`. The other address, `x_906694_opsfloor_game.do`, is closed to everybody without the player role, because it saves scores.
 
 ServiceNow loads the Prototype library on UI Pages. It replaces `Array.from` with a version that ignores the mapping function, so the client code does not use `Array.from`. The test page breaks it in the same way.
 
@@ -167,9 +168,9 @@ ServiceNow loads the Prototype library on UI Pages. It replaces `Array.from` wit
 ## Check after the install
 
 1. **One row for each run.** Send the same score request twice at the same moment. `x_906694_opsfloor_score` must hold one row for that `run_id`, and the second answer must say `"duplicate": true`. Also check that the database has a unique index on `run_id`.
-2. **Side icons.** Before the switch the experience shows Play, Play (new), High scores, Logbook, Debrief, Ops review and How to play. A lead also sees Shift desk.
-3. **The frame.** The game opens on the first page, takes keys after Start, and plays sound.
-4. **Access.** A user with only the player role can open all three pages, save a score and see player names. A user without it cannot open the experience, the `.do` address or the API.
+2. **Side icons.** Play, High scores, Logbook, Debrief, Ops review and How to play, for everybody. Shift desk has no icon, also not for leads. Their Lobby has a button for it. After `npm run switch -- framed`, Play (new) stands under Play.
+3. **The first page.** `/x/906694/ops-floor` opens the Lobby. One press on Play starts a run, the board takes keys, and it plays sound.
+4. **Access.** A user with only the player role can open all three pages, save a score and see player names. A user without it cannot open the experience, `x_906694_opsfloor_game.do` or the API. `x_906694_opsfloor_public.do` opens for that user, and that is right.
 5. **The role.** `sys_user_role_contains` links the player role to two roles of the platform: `canvas_user`, `8536f54bc713330072b211d4d8c26080`, and `template_read_global`, `1bc156f3771000101ecaff046910619e`.
 6. **Errors.** An error answer has the form `{ "result": { "error": { "code": "...", "message": "..." } } }`.
 7. **Scores page.** With no rows, each list says "No scores yet. Be the first." After a save, Refresh shows the new score.
@@ -199,7 +200,7 @@ Do this first in `play.html`, then on the instance in the Play page. Tests in No
 **Live Queue**
 
 12. Press an INCIDENT once, a MAJOR three times and a PROBLEM five times. Each one leaves.
-13. After a PROBLEM is fixed, QUIET shows and new tickets stop for 3 seconds.
+13. After a PROBLEM is fixed, QUIET shows and new tickets stop for 2 seconds.
 14. Press a HOLD. WRONG shows and one budget mark goes out.
 15. Let a ticket run out. The word LATE comes first, then MISSED.
 16. Press an empty square. Input stops for a moment, and no budget is lost.

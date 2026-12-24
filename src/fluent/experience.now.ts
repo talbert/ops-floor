@@ -260,6 +260,7 @@ Record({
         },
         "group": "bottom",
         "order": 200,
+        "show": false,
         "badge": {},
         "presence": {},
         "availability": {

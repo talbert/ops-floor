@@ -1,8 +1,18 @@
 function handler({ api, event, helpers, imports }) {
-    // How many shifts this player has saved. A player with none sees the welcome.
+    // How many shifts this player has saved, and the best score of each mode. A player with none sees the welcome.
+    const { GRADES, gradeOf, num } = imports['x_906694_opsfloor.floor_text']();
+    /** "Your best 2,391. Shift lead." for one pace, or what the mode is. */
+    const taglineOf = (bests, mode, pace) => {
+        const { best } = (bests[mode] || {})[pace] || {};
+        return best > 0 ? `Your best ${num(best)}. ${GRADES[gradeOf(mode, pace, best) - 1]}.` : api.state.short_lines[mode];
+    };
     const answer = api.data.my_numbers.output || api.data.my_numbers;
     const numbers = (answer && answer.result) || answer || {};
     const shifts = Number(numbers.shifts);
     if (numbers.shifts === undefined || numbers.shifts === null || !(shifts >= 0)) return;
     api.setState('numbers', () => ({ is_known: true, is_new: shifts === 0, shifts }));
+    const bests = numbers.modes || {};
+    const { pace } = api.state;
+    api.setState('bests', () => bests);
+    api.setState('taglines', () => ({ runbook: taglineOf(bests, 'runbook', pace), live_queue: taglineOf(bests, 'live_queue', pace) }));
 }

@@ -81,7 +81,8 @@ const resources = [
         returnFields: lit('number,player,mode,pace,score,sys_created_on'), orderBy: lit('sys_created_on'), sortType: lit('desc'), limit: lit('10'),
         offset: lit(null), queryCategory: lit(''), returnRowCount: lit(true), returnTableMetadata: lit(false), returnFieldMetadata: lit(false),
     }, { eager: true, targets: { [READ]: [script('desk_last')] } }),
-    resource('builder_check', '585971d1ff5032100856ffffffffff7f', 'TRANSFORM', { roleNames: lit('ui_builder_admin,admin') },
+    // The broker of the application picker runs only for an admin, so UI Builder administrators without admin do not see this part.
+    resource('builder_check', '585971d1ff5032100856ffffffffff7f', 'TRANSFORM', { roleNames: lit('admin') },
         { eager: true, targets: { [READ]: [script('desk_roles')] } }),
     resource('app_picker', 'd0106f40431211108b2b53c5abb8f2e5', 'TRANSFORM', {}),
 ];

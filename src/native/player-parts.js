@@ -1,4 +1,5 @@
 // The builders that the player pages share: Lobby, High scores, How to play and the pages of the two collections.
+import { ENGINE_VERSION } from '../client/game/engine/config.js';
 import { SQUARES } from '../client/game/squares.js';
 import { TEXT } from '../client/game/text.js';
 import {
@@ -8,6 +9,8 @@ import { FRAME, PREFERENCE, SAVE_PREFERENCE, column, heading, line, paragraph, p
 
 export const SCORES = `${SCOPE}_score`;
 export const PLANS = `${SCOPE}_plan`;
+/** Season 2 counts points in another way, so a best score is only compared with scores of the same engine. The scripts get it from a state. */
+export const SEASON = `^engine_version=${ENGINE_VERSION}`;
 export const ME = 'DYNAMIC90d1921e5f510100a9ad2572f2b477fe'; // the filter "is (dynamic) Me"
 export const MODES = { runbook: TEXT.modes.runbook.name, live_queue: TEXT.modes.live_queue.name };
 export const PACES = { standard: TEXT.paces.standard.name, relaxed: TEXT.paces.relaxed.name };
@@ -15,7 +18,7 @@ export const choices = (names) => Object.entries(names).map(([id, label]) => ({ 
 /** What a mode is, in one line. */
 export const MODE_LINE = {
     runbook: 'Watch the steps. Repeat them in order. Then close the change, or add a step to earn more.',
-    live_queue: 'Press each ticket once for each dot, before its time runs out. Leave HOLD alone.',
+    live_queue: 'Press each ticket before its bar of time runs out. Leave HOLD alone.',
 };
 
 // ---- data ----
@@ -90,8 +93,6 @@ export const group = (elementId, label, items, selected, ...targets) => node(ele
     { label: words(label), items: lit(items), select: lit('single'), selectedItems: list(selected), variant: lit('secondary-selection') },
     { eventMappings: [on(elementId, 'sn_grouped_button.NOW_GROUPED_BUTTON#SELECTED_ITEMS_SET', ...targets)],
         styles: { default: { flex: '0 1 auto', width: `${items.length * 112}px`, 'max-width': '100%' } } });
-export const pill = (elementId, label, more) => node(elementId, 'Highlighted value', { label, color: lit('low'), variant: lit('tertiary'), icon: lit(null),
-    tooltipContent: label }, more);
 /** A page uses the width of the window. Only a very wide window leaves space at the side. */
 export const PAGE = { padding: '16px', 'max-width': '1680px' };
 /** Two parts side by side. They stand under each other when the page is narrow. */

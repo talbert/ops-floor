@@ -38,15 +38,15 @@ const square = (color) => {
         + 'color: #FFFFFF; background-color: ', '; } p::first-line { font-size: 28px; }'];
     return typeof color === 'string' ? before + color + after : concat(lit(before), color, lit(after));
 };
-/** The safe looks of the Lobby, then the color of the picker. */
-const SAFE = [['ink', 'Ink', '#000000'], ['blue', 'Blue', '#003F6A'], ['green', 'Green', '#183E05']];
+/** The three dark looks of the Lobby, then the color of the picker. The look by column has black words, so it is no match for white ones. */
+const SAFE = [['plain', 'Plain dark', '#000000'], ['blue', 'Blue', '#003F6A'], ['green', 'Green', '#183E05']];
 const sample = (key, label, color) => column(`look_${key}`, [text(`look_${key}_square`, 'p', words('W\nDNS'), square(color)), paragraph(`look_${key}_name`, label, type(14))],
     { gap: '4px', css: { width: '160px' } });
 const PALETTE = [...SAFE.map(([, , value]) => value), FIRST, '#5B2A86', '#7A2E0E', '#0B5A5A', '#4A4A4A'];
 const event = (name) => `now-color-picker.NOW_COLOR_PICKER#${name}`;
 const looks = column('looks', [
     heading('looks_heading', 'A lit square', '2'),
-    paragraph('looks_text', 'Try a color and look at it beside the three safe looks. Players keep the safe looks: this page stores nothing.', type(16)),
+    paragraph('looks_text', 'Try a color and look at it beside the three dark looks of the Lobby. Players keep their looks: this page stores nothing.', type(16)),
     line('looks_row', [
         ...SAFE.map(([key, label, color]) => sample(key, label, color)), sample('tried', 'Your color', state('tried', 'color')),
         node('look_picker', 'Color picker', { includeTabs: lit(['swatches']), includeButtons: lit(['cancel', 'save']), palette: lit(PALETTE.map((value) => ({ value }))),

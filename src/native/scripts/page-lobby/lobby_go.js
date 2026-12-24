@@ -1,6 +1,9 @@
 function handler({ api, event, helpers, imports }) {
-    // Opens the floor with the choice of the player, or with a saved plan.
-    const plan = event.elementId === 'play_plan' ? event.context.item.value : null;
-    const { mode, pace } = plan || api.state;
-    api.emit('NAV_ITEM_SELECTED', { route: 'shift', fields: { mode }, params: plan ? { pace, plan: plan.sys_id } : { pace } });
+    // One press on Play opens the floor and starts the run: `go` is the moment of this press, and the floor uses it once.
+    // A saved plan opens without a start, because its notice about practice has a button of its own.
+    const mode = { play_runbook: 'runbook', play_live_queue: 'live_queue' }[event.elementId];
+    const plan = mode ? null : event.context.item.value;
+    api.emit('NAV_ITEM_SELECTED', plan
+        ? { route: 'shift', fields: { mode: plan.mode }, params: { pace: plan.pace, plan: plan.sys_id } }
+        : { route: 'shift', fields: { mode }, params: { pace: api.state.pace, go: String(Date.now()) } });
 }

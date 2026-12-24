@@ -36,6 +36,9 @@ function include({ imports }, api, helpers) {
         ...(isDay(to) ? [`sys_created_on<=javascript:gs.dateGenerate('${to}','end')`] : []),
     ];
 
+    /** Only scores of this season stand side by side. The page gives the text of the season. */
+    const inSeason = (parts) => (parts.length ? `${parts.join('^')}${api.state.season}` : api.state.season.slice(1));
+
     /** One encoded query for all filters. The rows and the true count both use it. */
     function query(filters) {
         const parts = [];
@@ -49,7 +52,7 @@ function include({ imports }, api, helpers) {
         if (filters.day) parts.push(onDay(filters.day));
         parts.push(...span(filters));
         if (filters.number) parts.push(`numberENDSWITH${filters.number}`);
-        return parts.join('^');
+        return inSeason(parts);
     }
 
     /** The filters in use. A press on a pill takes its filter away. */
@@ -105,12 +108,14 @@ function include({ imports }, api, helpers) {
         aria: { button: { 'aria-label': `Open the score sheet of ${shown(row, 'player')}, ${number(field(row, 'score'))} points` } },
     }));
 
-    /** Shifts, best and average of the player in one mode. The average uses the newest 100 shifts. */
+    /** All shifts of the player in one mode, and the best and the average of this season. The average uses the newest 100 shifts. */
     function mine(numbers, results, mode) {
         const modes = (numbers && numbers.modes && numbers.modes[mode]) || {};
         const paces = Object.values(modes).filter(Boolean);
-        const scores = (results || []).filter((row) => field(row, 'mode') === mode).map((row) => Number(field(row, 'score'))).filter((n) => n >= 0);
-        const shifts = paces.length ? paces.reduce((sum, one) => sum + Number(one.shifts || 0), 0) : scores.length;
+        const own = (results || []).filter((row) => field(row, 'mode') === mode);
+        const version = api.state.season.split('=')[1];
+        const scores = own.filter((row) => String(field(row, 'engine_version')) === version).map((row) => Number(field(row, 'score'))).filter((n) => n >= 0);
+        const shifts = paces.length ? paces.reduce((sum, one) => sum + Number(one.shifts || 0), 0) : own.length;
         const best = Math.max(0, ...scores, ...paces.map((one) => Number(one.best || 0)));
         const average = scores.length ? Math.round(scores.reduce((sum, n) => sum + n, 0) / scores.length) : 0;
         return { shifts: number(shifts), best: number(best), average: number(average), least: average, has_none: shifts === 0,
@@ -121,16 +126,18 @@ function include({ imports }, api, helpers) {
         const parts = [`mode=${mode}`];
         if (tile === 'average') parts.push(`score>=${Number(least) || 0}`);
         if (isDay(day)) parts.push(onDay(day));
-        return `${parts.join('^')}^ORDERBYDESC${tile === 'count' ? 'sys_created_on' : 'score'}`;
+        // The list of all shifts keeps the old season. The two lists by score do not.
+        return tile === 'count' ? `${parts.join('^')}^ORDERBYDESCsys_created_on` : `${inSeason(parts)}^ORDERBYDESCscore`;
     }
 
     /** The queries of the charts. A score is only compared inside one mode, so each mode has its own. */
     function statsQuery({ mode, from, to }) {
         const days = span({ from, to });
-        const join = (...parts) => [...parts, ...days].join('^');
+        const scoresOf = (...parts) => inSeason([...parts, ...days]);
         return {
-            all: MODES[mode] ? join(`mode=${mode}`) : join(), runbook: join('mode=runbook'), live_queue: join('mode=live_queue'),
-            my_runbook: join(ME, 'mode=runbook'), my_live_queue: join(ME, 'mode=live_queue'),
+            // The charts that only count shifts keep the old season.
+            all: [...(MODES[mode] ? [`mode=${mode}`] : []), ...days].join('^'), runbook: scoresOf('mode=runbook'), live_queue: scoresOf('mode=live_queue'),
+            my_runbook: scoresOf(ME, 'mode=runbook'), my_live_queue: scoresOf(ME, 'mode=live_queue'),
         };
     }
     /**

@@ -1,9 +1,10 @@
 // Tells a player, on the bell, that someone else now has the top score. Nobody else is told, and no email goes out.
 (function executeRule(current) {
-    // The best score before this one, of the same mode and pace. With equal scores, the first one holds the top.
+    // The best score before this one, of the same mode, pace and season. With equal scores, the first one holds the top.
     var top = new GlideRecord('x_906694_opsfloor_score');
     top.addQuery('mode', current.getValue('mode'));
     top.addQuery('pace', current.getValue('pace'));
+    top.addQuery('engine_version', current.getValue('engine_version'));
     top.addQuery('sys_id', '!=', current.getUniqueValue());
     top.addQuery('sys_created_on', '<=', current.getValue('sys_created_on'));
     top.orderByDesc('score');

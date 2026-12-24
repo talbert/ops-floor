@@ -45,7 +45,7 @@ RestApi({
             enforceAcl: [apiAcl],
             shortDescription: 'Saves the score of a finished run. A repeat returns the stored row.',
             requestExample:
-                '{ "score": 850, "duration_ms": 94000, "end_reason": "three_failed", "best_length": 7, "hours_finished": 0, "budget_left": 0, "engine_version": 1 }',
+                '{ "score": 850, "duration_ms": 94000, "end_reason": "three_failed", "best_length": 7, "hours_finished": 0, "budget_left": 0, "engine_version": 2 }',
         },
         {
             $id: Now.ID['a8061207b340519a9a6a2e1cd7443839'],

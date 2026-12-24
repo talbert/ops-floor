@@ -311,13 +311,76 @@ Acl({
 
 // Sorting a plan list, and filters such as "contains". The read rule of a player has a condition, so the wide rule of the
 // platform does not let a player sort by a column such as Mode or Pace. The rows that a player sees do not change.
+// There is one rule for each column that a list, the Lobby or the Shift desk sorts or filters by. The name and the handover
+// notes have none: they hold free text, and the count of a filter on them would tell what stands in the draft of somebody else.
+// So a player cannot sort by Name. A lead reads every plan with no condition, so for a lead the wide rule is enough.
 Acl({
     $id: Now.ID['1682f266593027c6d7b768dce56f8eec'],
     type: 'record',
     operation: 'query_range',
     localOrExisting: 'Existing',
     table: 'x_906694_opsfloor_plan',
-    field: '*',
+    field: 'mode',
+    roles: [player],
+})
+
+Acl({
+    $id: Now.ID['70791138054cc33e9da12a6f91963c98'],
+    type: 'record',
+    operation: 'query_range',
+    localOrExisting: 'Existing',
+    table: 'x_906694_opsfloor_plan',
+    field: 'pace',
+    roles: [player],
+})
+
+Acl({
+    $id: Now.ID['0ad93aad4d3310ad58219359acacde94'],
+    type: 'record',
+    operation: 'query_range',
+    localOrExisting: 'Existing',
+    table: 'x_906694_opsfloor_plan',
+    field: 'state',
+    roles: [player],
+})
+
+Acl({
+    $id: Now.ID['577c4b45a14f7c5097d011b06c1cfe08'],
+    type: 'record',
+    operation: 'query_range',
+    localOrExisting: 'Existing',
+    table: 'x_906694_opsfloor_plan',
+    field: 'seed',
+    roles: [player],
+})
+
+Acl({
+    $id: Now.ID['9d035855bdb5fb49d713bf6ac925917f'],
+    type: 'record',
+    operation: 'query_range',
+    localOrExisting: 'Existing',
+    table: 'x_906694_opsfloor_plan',
+    field: 'owner',
+    roles: [player],
+})
+
+Acl({
+    $id: Now.ID['d1bcca62fe8c31af8dd4ef61c7b94ce2'],
+    type: 'record',
+    operation: 'query_range',
+    localOrExisting: 'Existing',
+    table: 'x_906694_opsfloor_plan',
+    field: 'sys_created_on',
+    roles: [player],
+})
+
+Acl({
+    $id: Now.ID['fbeba7b79b8fffd7c465cd0b885421ce'],
+    type: 'record',
+    operation: 'query_range',
+    localOrExisting: 'Existing',
+    table: 'x_906694_opsfloor_plan',
+    field: 'sys_updated_on',
     roles: [player],
 })
 

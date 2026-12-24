@@ -35,9 +35,10 @@ const best = (...address) => data('my_best', 'results', '0', ...address);
 const NONE = lit('sys_id=-1');
 const lookUps = [
     scores('newest_score', lit('playerDYNAMIC90d1921e5f510100a9ad2572f2b477fe'), 'number', { orderBy: 'sys_created_on' }),
-    scores('picked_score', when(nothing, NONE, concat(lit('sys_id='), SHOWN)), 'number,player,mode,pace,score,end_reason,sys_created_on'),
+    scores('picked_score', when(nothing, NONE, concat(lit('sys_id='), SHOWN)), 'number,player,mode,pace,score,end_reason,sys_created_on,engine_version'),
+    // The best shift of the same season: the two seasons count points in their own way.
     scores('my_best', when(shown('mode', 'value'), concat(lit('playerDYNAMIC90d1921e5f510100a9ad2572f2b477fe^mode='), shown('mode', 'value'), lit('^pace='), shown('pace', 'value'),
-        lit('^sys_id!='), SHOWN), NONE), 'number,score'),
+        lit('^engine_version='), shown('engine_version', 'value'), lit('^sys_id!='), SHOWN), NONE), 'number,score'),
     // Our own GraphQL broker reads both shifts in one call. The look-up under it steps in when the broker gives no two rows.
     { definition: { id: id('sys_ux_data_broker_graphql', 'compare_shifts'), type: 'GRAPHQL' }, elementId: 'compare_shifts', elementLabel: 'compare_shifts',
         eventMappings: [FETCHED, UNREAD].map((event) => on('compare_shifts', event, run(COMPARE))), inputValues: { queryConditions: state('pair_query') }, readEvaluationMode: 'EAGER' },

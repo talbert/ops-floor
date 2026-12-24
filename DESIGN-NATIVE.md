@@ -41,7 +41,7 @@ All pages belong to the installed experience: app configuration `80c58fa5df5447f
 | Route | Page | Parameters | Variants (order) | Who |
 |---|---|---|---|---|
 | `floor` | **Lobby**, named "Play" | | closed (10, inactive), lead (100), default (1000) | player. The lead variant has the audience "Ops Floor leads". |
-| `shift` | **Shift**, the game | required `mode`; optional `pace`, `plan` | `mode=runbook` (100), `mode=live_queue` (200), default "No such shift" (1000) | player |
+| `shift` | **Shift**, the game | required `mode`; optional `pace`, `plan`, `go` | `mode=runbook` (100), `mode=live_queue` (200), default "No such shift" (1000) | player |
 | `scores` | **High scores** | optional `mode`, `pace`, `tab` | default | player |
 | `debrief` | **Debrief**: pick and compare shifts | optional `sysId`, `other` | default | player |
 | `list` | **Logbook** | the parameters of the stock page | default | player |
@@ -52,7 +52,7 @@ All pages belong to the installed experience: app configuration `80c58fa5df5447f
 | `shift-desk` | **Shift desk** | | default | lead |
 | `theme-check` | **Theme check** | | default | lead |
 | `search` | **Search results** | `searchTerm` | default | player |
-| `play` | The framed game, until the switch | | as now | player |
+| `play` | The Lobby. The framed game before the switch | | default | player |
 
 The prompt and the SDK spell the drill-down route in two ways, so two routes point to one page collection. Probe P15 shows which one is used, and the other goes.
 
@@ -70,7 +70,7 @@ The prompt and the SDK spell the drill-down route in two ways, so two routes poi
 - "Ops Floor guide", type tabs: Runbook 100, Live Queue 200, Keys 300, Pace 400, Access 500, What is true 600, and Next season 700, which is inactive.
 - "Ops Floor help", type viewport: Rules, Keys. A viewport inside the Paused window and one in the Rules tab of a score sheet show Rules, with the mode as a parameter.
 
-**Side icons:** Play, High scores, Logbook, Debrief, Ops review at the top; How to play and Shift desk at the bottom. Shift desk shows only for leads. That is seven, the limit. The plus menu offers New Runbook shift, New Live Queue shift and New shift plan. Every icon has a word.
+**Side icons:** Play, High scores, Logbook, Debrief, Ops review at the top; How to play and Shift desk at the bottom. The icon of Shift desk is hidden (`show` is false), because the shell drew it for players too, also with a role in `availability`. Leads have a button in their Lobby and a link in the All menu. The entry stays: the tab of the page takes its word and icon from it. That is seven entries, the limit. The plus menu offers New Runbook shift, New Live Queue shift and New shift plan. Every icon has a word.
 
 **The Wallboard.** A second registry and app configuration, path `ops-floor-wallboard`, on the Portal App Shell with an empty `parent_app`. Pages: `wall` (landing: top three of both modes, shifts this week, latest shift), `not-found` and `no-access`. Links lead to the scores and the guide of the game. Role player, route ACL `x.906694.ops-floor-wallboard.*`. It has no way to play.
 
@@ -103,8 +103,8 @@ One state value named `game` holds the whole run. One timer moves it. Nothing el
 `schedule(g)` clears the old timer and sets the next one for the earliest of three times:
 
 1. the next due time of the engine (`nextDueAt` of the mode),
-2. the next moment when a time block goes out, moved up to the next 100 ms so that several squares share a write,
-3. the end of a 400 ms mark.
+2. the end of a 400 ms mark,
+3. the next second, when a status line waits.
 
 There is no frame loop and no fixed tick. While a run waits for a choice, nothing is due and nothing is written.
 
@@ -155,7 +155,7 @@ function press(square, now) {
 
 ### How many writes
 
-Measured offline with the real engine: 200 Live Queue runs at Standard pace, a player who presses every 220 ms, time blocks and marks counted.
+Measured offline with the real engine: 200 Live Queue runs at Standard pace, a player who presses every 220 ms, marks counted. The time was then drawn as four blocks. Now the css moves one bar, so the time costs no write.
 
 | | Writes a second |
 |---|---|
@@ -166,47 +166,52 @@ Measured offline with the real engine: 200 Live Queue runs at Standard pace, a p
 | Runbook, mean | 3.1 |
 | Runbook, worst second | 5 |
 
-The Runbook rows leave out the time line, which adds at most 3 writes for each press.
-
 One write changes about one square. `floor_view` makes a new `squares` list for it, and keeps the old object of each square that did not change.
 
 This is fast enough (probe P2). At 10 writes a second for 60 seconds, 600 of 600 writes were on screen within 50 ms: median 10 ms, 95 of 100 within 17 ms, longest 22 ms. Lights planned at 280 ms stood 269 to 292 ms. So `game.view` stays one value.
 
 ## 4. What the board binds to
 
-`floor_view.draw(g, now)` makes `game.view`. All values are ready to show. No node on the board has a script or a formula with more than one comparison.
+`floor_view.draw(g)` makes `game.view`. All values are ready to show. No node on the board has a script or a formula with more than one comparison.
 
 | Key | Type | Holds |
 |---|---|---|
 | `screen` | text | `ready`, `starting`, `playing`, `paused`, `counting`, `over` or `fault` |
 | `squares` | list of 12 `{ square, css, text, name }` | The squares in board order. `square` is its number, 0 to 11, and never changes. `name` is the spoken name: "DNS, major, 2 presses left". |
-| `head` | list of `{ label, value }` | The top bar: Change, Failed, Steps, At risk, Kept, Next. Or Hour, Error budget, Streak, Score, and QUIET. |
-| `time` | text | Runbook only: the four blocks of the press time |
+| `head` | list of `{ label, value }` | The top bar. Runbook: Failed, Steps, At risk, Kept, Next. Live Queue: Error budget, Score, and Queue while it is quiet. |
+| `progress` | `{ steps, now }` or `{ label, value, max }` | The changes of Runbook, or the hours of Live Queue |
+| `time` | css text | Runbook only: the bar of the time for this press |
+| `frame` | `{ text, css }` | Over the board: the banner, the frame and LAST MARK |
+| `combo` | `{ text, css }` | Live Queue only: the multiplier and the streak |
+| `choice` | `{ open, keep, next, keepName, nextName }` | Runbook only: the two cards, each with `text` and `css`, and their spoken names |
+| `chase` | `{ text, value, max, name }` | The next goal and the bar on the way to it |
+| `caller` | list with one `{ label }` | Runbook only: a line from a caller |
 | `line` | text | The status line |
 | `step` | text | Runbook only: "1, DNS", for a screen reader |
-| `choice` | `{ open, keep, next }` | Runbook only: the two choices and their notes |
-| `count` | text | `3`, `2`, `1` or empty |
-| `tone` | list | `sources` of the audio player: one address. Empty, `[]`, until the first tone. Changed only when a tone must play, and never set back to empty. |
+| `count` | text | `3`, `2`, `1`, a word such as `Watch`, or empty |
+| `tone`, `alarm` | list | `sources` of the two audio players: one address. Empty, `[]`, until the first tone. Changed only when a tone must play, and never set back to empty. |
+
+A value stays the same object while nothing in it changed. Else its part draws again.
 
 Address form in a binding: `["game", "view", "line"]`. The Repeater reads `["game", "view", "squares"]`. The card and the text inside it read the item: `{"type":"REPEATER_ITEM_BINDING","binding":{"address":["css"],"category":"value"}}`.
 
-The text of a square is two or three short lines: the letter and the service name, the state word with the presses left, and the time blocks. Every ticket and every miss has a word, never only a color:
+The text of a square is one or two short lines: the name of the service, and the word of its state. The css draws the letter, a sign for the kind, one dot for each press that is left, and the bar of the time. Every ticket and every miss has a word, never only a color:
 
-| State | Ground and ink | Words |
+| State | Ground, outline and sign | Word |
 |---|---|---|
-| idle | paper, ink, 1 px rule | |
-| lit | ink, paper | no word, but the step is also spoken and can be shown as text |
-| incident | paper, ink, 2 px rule | INCIDENT |
-| major | paper, ink, 4 px rule | MAJOR, 2 left |
-| problem | surface, ink, 4 px double rule | PROBLEM, 4 left |
-| hold | surface, muted ink, 1 px dashed rule | HOLD |
-| last time block | accent rule and accent ink for the whole square, because a square has one text | LATE |
-| wrong, missed | alarm rule and alarm ink | WRONG, MISSED |
-| right, after a miss | paper, ink, 4 px ink rule | THIS ONE |
+| idle | paper, thin gray outline, a small drawing of the service | |
+| lit | the color of its column, or the look that the player chose, and a large drawing | no word, but the step is also spoken and can be shown as text |
+| incident | blue, triangle | INCIDENT |
+| major | orange, star | MAJOR |
+| problem | violet, double outline, target | PROBLEM |
+| hold | gray, dashed outline, a barrier and no bar | HOLD |
+| wrong | dark red, cross | WRONG |
+| missed | light red | MISSED |
+| right, after a miss | green, tick | THIS ONE |
 
 ## 5. The Shift page
 
-Two variants, Runbook and Live Queue, made by one function in the source, `shiftPage(board)`. They differ only in the choice buttons and the time line. Page settings: full page loading, auto reflow off, no scroll of the body, breakpoints at 1024 and 640 px.
+Two variants, Runbook and Live Queue, made by one function in the source, `shiftPage(board)`. They differ only in the choice cards, the bar of the time over the board and the caller (Runbook), and the streak (Live Queue). Page settings: full page loading, auto reflow off, no scroll of the body, breakpoints at 1024 and 640 px.
 
 ```
 shift_root                Container, region "Ops Floor" (the shell has the main region)
@@ -218,25 +223,34 @@ shift_root                Container, region "Ops Floor" (the shell has the main 
   numbers                 Container, row
     progress              Stepper (Runbook), Progress bar (Live Queue)
     head                  Label value stacked       items = game.view.head
+    combo                 Stylized text             Live Queue only: the streak and what it pays. game.view.combo
   status                  Container, row
     line                  Stylized text             text = game.view.line
-    step, time_line       Stylized text             Runbook only
+    step                  Stylized text             Runbook only
   floor                   Container, two columns: board area, side area
     board_area
       services            Container, named region   name "Services"
-        board             Repeater, grid 4 by 3     repeatWith = game.view.squares
-          square          Card Base Container       spoken name = item.name
-            square_text   Stylized text             css and text = item.css, item.text
+        time_line         Stylized text             Runbook only: the bar of the time, 14 px. css = game.view.time
+        board_stage       Container, relative
+          board           Repeater, grid 4 by 3     repeatWith = game.view.squares
+            square        Card Base Container       spoken name = item.name
+              square_text Stylized text             css and text = item.css, item.text
+          board_frame     Stylized text             over the board, takes no press: banner, frame, last mark. game.view.frame
       cover               Container                 in the place of the board while it is hidden: the pause, the count,
                                                     and Loader Custom with "Stop waiting" while a run starts
       actions             Container, row
-        close_button      Button primary            Runbook only: "Close the change (1)" and its note
-        extend_button     Button secondary          Runbook only: "Add a step (2)" and its note
+        close_button      Card Base Container       Runbook only: keep the points. game.view.choice.keep
+        extend_button     Card Base Container       Runbook only: add a step. game.view.choice.next
         start_button      Button primary            "Start the shift", when ready
         key_pad           Input URL                 label "Key pad: Q W E R, A S D F, Z X C V"
-    side                  Viewport, headless        Briefing, nothing, Handover
+    chase                 Container                 from the count to the end of a run
+      chase_goal          Stylized text             the next grade or the own best. game.view.chase
+      chase_bar           Progress bar              the way to it
+      caller              Carousel text             Runbook only, one item: it turns only when the game changes it
+    side                  Viewport, headless        Briefing, Handover
   sound_box               Container, 1 by 1 px, hidden from sight
     tone_player           Audio player              sources = game.view.tone
+    alert_player          Audio player              sources = game.view.alarm: the tones of a loss
 overlays
   paused_window           Custom modal              Resume and Leave run, the question before a run is left,
                                                     and help_area: a viewport with the rules of the mode
@@ -247,37 +261,39 @@ overlays
 - The Repeater has its grid in `overrides.layout`: type `grid`, `grid-template-columns` `repeat(4, minmax(0, 1fr))`, a gap of 8 px, and `version` `3.1.0`.
 - **A click on a card does not give it focus.** Enter and Space work on a square only after Tab. After a mouse click the script puts focus back on the key pad (section 10).
 - **The page declares a property named `screen`** (JSON). Without it the page never hears `isActive`.
-- The side menu of the shell draws a moment after the page and moves the page by 46 px. So nothing may start by itself: a run starts only after a press on Start.
+- The side menu of the shell draws a moment after the page and moves the page by 46 px. So a run starts only after a press on a Play button, here or in the Lobby, and the count covers the move. The Lobby puts the moment of its press in the address as `go`. The page uses each `go` once, and only in the first 15 seconds, so an old link starts nothing. The page forgets the used `go` in a reload, so a reload in these 15 seconds starts a new run.
 - **No text may be cut off in a square.** By its code, a Stylized text that is taller than its box can take keyboard focus, and the card under it then ignores the mouse press. So the text always fits, also at 390 px and with "Service Desk". In probe P3 the card was the only Tab stop. A real phone is not tested yet.
 - The css of a square is one rule. The component puts its own prefix only before the first selector. The probe squares used `white-space: pre-line` for the lines of the text, and `margin: 0 -1rem` to reach the edge of the card.
 - **The page reads the settings of the Lobby** before the first board is drawn, and again when the player comes back to its tab. Sound and Show each step save the same setting.
 - **Pause is a plain Button.** A Button circular is 60 px high, and the board would then be higher than 650 px.
 - **One window at a time.** The shell shows one window, so Leave run asks inside the Paused window.
-- `side` holds Briefing before a run and Handover after it. During play it is hidden and has no bindings to `game`.
+- `side` holds Briefing before a run and Handover after it. In the first runs the rules stay there. After the first finished run of a mode (`knows_runbook`, `knows_live_queue` in the settings) the place is empty during a run, and the chase stands alone.
 - While paused, the board is hidden, so nobody can study it.
-- The page opens with focus on **Start the shift**. The run begins only from that button, so the browser allows sound.
+- The page opens with focus on **Start the shift**. A run begins only after a press, here or in the Lobby, so the browser allows sound.
 
 ### The other sub-pages
 
-- **Briefing.** Heading, a Stepper with the parts of a turn (a press makes the line of that part bold), one line on scoring, and the button "Start the shift", which asks the board to start. Three variants: Runbook, Live Queue, default.
-- **Handover.** One property, `facts` (JSON). Heading by end reason. Highlighted value for KEPT, LOST or PRACTICE. Star rating, read only: one star, and up to four more for the changes closed or the hours finished, with the count in words. Display value block for the score, the best and the rank. A Confirmation message for the save, and "Save again" when it failed. Split button: Play again, with Change mode in the arrow. The lesson. Label value tabbed for the facts. A folded Stylized Container "More about this shift" with the Log. Not on the page: Related content, which showed nothing in the browser test, and the joke signature.
+- **Briefing.** Heading, a Stepper with the parts of a turn (a press makes the line of that part bold), one line on scoring, and the button "Start the shift", which asks the board to start. The property `running` is `no`, `first` (a run is on: rules and no button) or `yes` (a run is on, and the player knows the rules: nothing). Three variants: Runbook, Live Queue, default.
+- **Handover.** One property, `facts` (JSON). Heading by end reason. The score in 40 px, a Carousel text with one item that rolls once from 0. The stamp NEW BEST, only when the save says so. Highlighted value for Complete, how far the shift came (`Reached hour 6`, `2 of 6 changes closed`) or PRACTICE. Star rating, read only: the grade of the score, with a line that says how many points the next grade needs. A Confirmation message for the save, and "Save again" when it failed. Split button: Play again, with Change mode in the arrow. The lesson. One line from a caller. Label value tabbed for the best, the rank and the facts. A folded Stylized Container "More about this shift" with the Log. Not on the page: Related content, which showed nothing in the browser test, and the joke signature.
 - **Log.** A Timeline with one bar for each hour or change and a mark for each pause, and the same lines as text under it. It has its own viewport on Handover. In the Timeline each hour or change takes one hour of a day that starts at 8, because the run has no real hours.
 
-The order on Handover is fixed: result, save, next action, lesson. The folded panel comes last, so the page is short when it opens.
+The order on Handover is fixed: score, grade, save, next action, lesson. The folded panel comes last, so the page is short when it opens.
 
 ## 6. The other pages
 
 One job for each page, one primary button, and filters in one place.
 
-**Lobby** (`floor`). Radio buttons for the mode, on two Template cards with the rules in one line. Select for the pace. One primary button, **Go to the floor**. Under it: your five latest shifts (List - Simple), top three (embedded page), ready plans (Template cards, fed by our composite broker `plan_cards`), the saved chart "Shifts this week". A folded "Settings" part: Toggle for sound, Toggle for "Say each step", Checkbox "Skip the practice notice next time", Color selector with three safe looks for a lit square. A folded "Save as a plan" part: name (Input), note (Textarea), Save. A Message shows when the player has no scores. A line says whose name the score will carry. The lead variant puts today's numbers and a link to Shift desk on top. The numbers, the plans and the lists are read again when the player comes back to the tab.
+**Lobby** (`floor`). Two Template cards, one for each mode, with the rules in one line and the own best with its grade. Under each card a large primary button, **Play Runbook** and **Play Live Queue**: one press opens the board and starts the run. Radio buttons for the pace of both games. Under it: your five latest shifts (List - Simple), top three (embedded page), ready plans (Template cards, fed by our composite broker `plan_cards`), the saved chart "Shifts this week". A folded "Settings" part: Toggle for sound, Toggle "Show each step in words", Checkbox "Skip the practice notice next time", Color selector with four safe looks for a lit square. A folded "Save as a plan" part: name (Input), note (Textarea), Save. A Message shows when the player has no scores. A line says whose name the score will carry. The lead variant puts today's numbers and a link to Shift desk on top. The numbers, the plans and the lists are read again when the player comes back to the tab.
 
 **High scores** (`scores`). Tabs:
 
-- **High scores.** Three Grouped buttons in one row (mode, pace, cards or list), and a Pill list that shows the filters in use. A folded "More filters" part holds the list picker, quick filters, a date and the number of a shift. Below: cards or a list, with Pagination. The cards are a Repeater and not a Data set, because they follow filters that change while the page is open. A row opens the score sheet. Empty state with a Play button.
+- **High scores.** Three Grouped buttons in one row (mode, pace, cards or list), and a Pill list that shows the filters in use. A folded "More filters" part holds the list picker, quick filters, a date and the number of a shift. Below: cards or a list, with Pagination. The cards are a Repeater and not a Data set, because they follow filters that change while the page is open. A row opens the score sheet. Empty state with a Play button. Above the filters stands the field **Find a shift or a plan** (Input): Enter or its button opens the search page of the game.
 - **My shifts.** Contact card and picture, three overview tiles (shifts, best, average) that change the list below, a month calendar.
 - **Stats.** One mode filter for all charts, a date range, the saved chart "Shifts this week", shifts for each day, by mode and by pace. Best score, average score, my average and average by pace stand once for each mode, because the modes count points in their own way. A press on a bar filters the list and opens it. The drill-down of the chart would open another page and lose the filters.
 
 All filters write one state value, `filters`. One script, `scores_query`, turns it into one encoded query. Record Watcher adds the note "New high score. Show it." It never reorders the list by itself.
+
+**Seasons.** The points of version 1 and version 2 of the engine cannot stand side by side. So each list and chart of points (High scores, Top three, the Wallboard, the four best lists of the Logbook, "my best", the dashboard) reads one season only, with the constant `SEASON` of `player-parts.js`. The lists of all shifts, the calendar and the charts that count shifts keep both.
 
 **Debrief** (`debrief`). Left panel: list menu. Middle: the list, 50 shifts at most, from the **Record list** bundle. Right: the picked shift as a form, from the **Form** bundle. Its controller reads the picked row, not the address. A bar at the bottom: "2 shifts picked. Compare." Compare shows two shifts side by side with the Comparator, against your best or against another shift. The List selector picks the facts. The shift log can float in a small window. Its heading names the shift, and its Close button uses the close event of the window.
 
@@ -290,9 +306,9 @@ All filters write one state value, `filters`. One script, `scores_query`, turns 
 
 **Ops review** (`home`). The dashboard, section 11.
 
-**Shift desk** (`shift-desk`). For leads. Plans by state in four columns of cards with Retire, "Retire all played plans" and "Delete my drafts" (both ask first and give the number), a plan editor, all shifts with a condition builder, the latest plans and scores in one feed, the numbers of the rules (read only), the app version. A part "Under the floor" links to the game in UI Builder, its overview, its settings and Theme check. That part shows only with the role `ui_builder_admin`.
+**Shift desk** (`shift-desk`). For leads. Plans by state in four columns of cards with Retire, "Retire all played plans" and "Delete my drafts" (both ask first and give the number), a plan editor, all shifts with a condition builder, the latest plans and scores in one feed, the numbers of the rules (read only), the app version. A part "Under the floor" links to the game in UI Builder, its overview, its settings and Theme check. That part shows only to an admin, because the stock broker behind the picker runs only for one.
 
-**Search results** (`search`). The header search finds shifts and shift plans. A press opens the record page. The header of the platform shows the results on its own page. Ours opens only when the instance is set to use the page of the workspace, or from the address `search/<id of the search view>/params/search-term/<word>`. We do not change that setting, because it is for the whole instance.
+**Search results** (`search`). Finds shifts and shift plans. A press opens the record page. Players come here from the field on High scores, which opens `search/<id of the search view>/params/search-term/<word>`. The search in the header is not for players: the platform shows its results on a page of its own and refuses a user with only the player role. The header opens our page only when the instance is set to use the page of the workspace. We do not change that setting, because it is for the whole instance.
 
 **How to play** (`how-to-play`). Tabs from the guide collection. Pictures of the services, a key map as a 4 by 3 grid, a Carousel through one change, a service guide as a tree and as a map, a Checklist, questions and answers, word help in popovers, a sound check, and "Was this rule clear?".
 
@@ -305,7 +321,8 @@ All filters write one state value, `filters`. One script, `scores_query`, turns 
 | Shift | `game` | JSON | the empty game of section 3, with `view.squares` of twelve idle squares and `view.tone` `[]` | only `floor_control` |
 | Shift | `ticket` | JSON | `{ "round": 0, "run_id": "", "best": null, "practice": false }` | `shift_run_issued`, `shift_practice` |
 | Shift | `save` | JSON | `{ "round": 0, "state": "none" }`; states `none`, `saving`, `saved`, `failed`, `practice` | the save scripts |
-| Shift | `settings` | JSON | `{ "muted": false, "say_steps": false, "skip_notice": false, "lit": "ink" }`, then the saved ones | `shift_loaded`, `shift_settings` |
+| Shift | `go_used` | text | empty | the last `go` of the address that started a run |
+| Shift | `settings` | JSON | `{ "muted": false, "say_steps": false, "skip_notice": false, "lit": "column", "knows_runbook": false, "knows_live_queue": false }`, then the saved ones | `shift_loaded`, `shift_settings` |
 | Lobby | `mode`, `pace` | text | `runbook`, `standard` | handlers |
 | Lobby | `settings` | JSON | as above | `lobby_settings` |
 | Lobby | `rules_open`, `plan_open` | true or false | false | handlers |
@@ -379,7 +396,7 @@ The REST routes keep their addresses, requests, answers and status codes. They b
 - A ready plan becomes `played` in the first save of any player, in the core. A played plan can still be read and played by everybody, until a lead retires it. A draft that its owner plays stays a draft, or others could then read it.
 - The business rule on the table keeps a plan as its owner made it. The owner may change a draft. After that only the state moves on: ready to played by a save, and any state to retired by a lead. A lead cannot change the name, mode, pace, seed or owner of the plan of another player. Handover notes stay open to all who may write the plan.
 
-Every choice column has a `dropdown` setting. Without it the platform shows the value and not the label. Scores and plans have a text index and a list view `text_search`, which the header search reads.
+Every choice column has a `dropdown` setting. Without it the platform shows the value and not the label. Scores and plans have a text index and a list view `text_search`, which the search reads.
 
 ### Data on the pages
 
@@ -408,7 +425,7 @@ The API name is the scope and the name: `x_906694_opsfloor.OPSFLOOR_SHIFT#SAY`. 
 
 | When | Then |
 |---|---|
-| Page ready | `shift_ready`: read `mode`, `pace`, `plan`; draw the empty board; focus on Start. The viewport loads Briefing. |
+| Page ready | `shift_ready`: read `mode`, `pace`, `plan`; draw the empty board; focus on Start. The viewport loads Briefing. With a new `go` the run starts at once. |
 | Start, Play again, Briefing asks | `shift_start`: clear old alerts, round + 1, screen `starting`, call `start_run`, set a 10 second limit. A plan with a seed skips the call. |
 | `start_run` answers | `shift_run_issued`: if the round and the screen fit, keep the ticket and start the clock. If the answer is an error, start a practice run. |
 | A square is clicked | `shift_press`: the square from `event.context.item.value.square`, the time from `Date.now()`, then focus on the key pad if it had focus just before (section 10) |
@@ -424,6 +441,7 @@ The API name is the scope and the name: `x_906694_opsfloor.OPSFLOOR_SHIFT#SAY`. 
 | The save ends | Handover puts the focus on Play again, or on Save again, after one second |
 | `save_score` answers | `shift_saved` or `shift_save_failed`, if the round fits: write `save`, load Handover's facts again, show an alert, tell the shell that the page is clean |
 | `mode` in the address changes | The shell opens the other board. The run on this one is paused, because the player left. |
+| `go` in the address changes | `shift_ready`: with a new `go` and no open run, a run starts a moment later with the pace and the plan of the address. |
 | `pace` or `plan` in the address changes | `shift_ready`: with no open run, draw a new empty board and load Briefing. An open run or a score that is not saved stays, a notice says so, and the next start takes the new pace and plan. |
 | Anything throws | `floor_control` sends FAULT. The clock stops. The board never freezes. |
 
@@ -436,8 +454,8 @@ A running game marks the page as dirty, and the shell shows a dot on its tab (pr
 | `floor_engine` | the files in `src/client/game/engine/` | `createRun, advance, press, choose, view, result, nextDueAt, ENGINE_VERSION` |
 | `floor_text` | `text.js` and the names in `squares.js` | all words, `statusFor`, `endFacts`, `lesson` |
 | `floor_sound` | `sound.js` (`tonesFor`) and a tone builder | `sourcesFor(events)`: tones as data addresses |
-| `floor_view` | new, `src/native/includes/floor-view.js` | `draw(g, now)`, `empty(mode, pace)`, `nextBlockAt(g)` |
-| `floor_control` | new, `src/native/includes/floor-control.js` | `ready, planned, start, issued, practice, press, key, padLeft, choose, refocus, pause, resume, leave` |
+| `floor_view` | new, `src/native/includes/floor-view.js` | `draw(g)` |
+| `floor_control` | new, `src/native/includes/floor-control.js` | `ready, look, calmed, planned, start, issued, practice, press, key, padLeft, choose, refocus, pause, resume, leave` |
 
 - Every include has the form `function include({ imports }, api, helpers) { ... return { ... }; }`, `script_api_version` 2.0.0, access `package_private`, and an `api_name` that we write: `x_906694_opsfloor.floor_engine`.
 - `scripts/build-includes.mjs` writes the code of the first three from the game files, with the bundler the project has. No one edits the output. A test compares it with the source, so the two games cannot drift apart.
@@ -539,10 +557,10 @@ One action configuration holds them all, and one form layout for each table. Wri
 
 - **Color** comes from the color names of the platform, so light, dark and high contrast all work: `rgb(var(--now-color_text--primary, 0,0,0))` for ink, `--now-color_background--primary` for paper, `--now-color_background--secondary` for surface. The accent and the alarm use the closest names of the theme. Each has the value of the design system as its fallback.
 - **Shape:** radius 0, rules of 1 px, no shadow (`hideShadow` on every card), no gradient. Spacing 4, 8, 12, 16, 24, 32. Text 12, 14, 16, 20, 28, regular and bold only, figures of equal width.
-- **A lit square is inverted.** Focus is a 2 px ink line with a 2 px gap, so it never looks like a lit square.
-- **Red** is only for a miss and a lost budget mark. The **accent** is only for the last time block, and for one mark in a chart.
+- **A lit square has one color for each column** (`column`), so its place is easier to remember. The other looks are plain dark, blue and green. Focus is a 2 px ink line with a 2 px gap, so it never looks like a lit square.
+- **Red** is only for a miss, a lost budget mark and the last mark. The **accent** is only for one mark in a chart. On the board each kind of ticket has a ground of its own.
 - **Windows:** the safe action first, and each button is named by its verb.
-- **No motion** except a square that changes in one step. No Animation component, no moving text.
+- **Motion only on the board and the score**, only as an answer to a press or a ticket, never in a loop, and off for a player who wants less. Two switches count: "reduce motion" of the computer, and "no motion" in the preferences of the platform (`glide.polaris.animation_disabled`). No Animation component.
 - Stock parts keep their own round corners where they give no setting. We do not fight them with style tricks. Probe P22 lists which ones look wrong, and those are swapped for a plainer part.
 
 **The Wallboard** takes the full theme: the exact token values, radius 0, our logo in the header, the footer "For fun only", our error pages. Source Sans 3 ships only if its open license text ships with it. The fallback is Segoe UI, then sans-serif. It has one light look for everybody: the platform gives a theme to an audience and not to a dark mode, and a screen on a wall has no mode of its own.
@@ -571,12 +589,12 @@ At 390 px a square is about 90 px wide. Test with the longest name, "Service Des
 
 - Each square is a button with a full name: "DNS, major, 2 presses left".
 - One polite status line, at most one message each 1000 ms, the most important first. Losses are urgent. A line that must wait goes out with the next write of the board, so it needs no timer.
-- In Runbook each step is spoken as "1, DNS". The Toggle "Say each step" also shows it as text.
+- In Runbook each step is spoken as "1, DNS". The setting "Show each step in words" also shows it as text.
 - A Heading cannot take the focus: by its code it draws a plain heading with no Tab stop. So when the save has ended, the end of the run and the score with the save line are spoken, and one second later the focus goes to Play again, or to Save again after a failure. The second is there so that a last press on the board does not start a new run.
 - A button that goes away never keeps the focus. Leave run, Stay and a fault each put it on the next button.
 - `DESIGN.md` says it openly: with a screen reader, play Runbook at Relaxed pace. Live Queue needs quick sight and hands. The Access tab says so too.
 
-**Sound.** One Audio player in a hidden Container of 1 by 1 px, with `autoplay` on and `loop` off, so that no controls show. `floor_sound` makes the tones of `DESIGN.md` section 8 as short WAV data addresses, once, when the page opens. A tone plays when `game.view.tone` changes, in the same write as the board. The tone starts 8 to 23 ms later (probe P6). The player plays its first source as soon as the page loads, so `sources` starts as an empty list. The same address sent again plays nothing, so each tone has two addresses with a different length of silence at the end, and `floor_sound` takes them in turn. Nobody has listened to the tones yet. Sound is never the only sign of anything. The game is complete without it.
+**Sound.** Two Audio players in a hidden Container of 1 by 1 px, one for the tones of a loss, so that no other tone cuts them off, with `autoplay` on and `loop` off, so that no controls show. `floor_sound` makes the tones of `DESIGN.md` section 8 as short WAV data addresses, once, when the page opens. A tone plays when `game.view.tone` or `game.view.alarm` changes, in the same write as the board. The tone starts 8 to 23 ms later (probe P6). The player plays its first source as soon as the page loads, so `sources` starts as an empty list. The same address sent again plays nothing, so each tone has two addresses with a different length of silence at the end, and `floor_sound` takes them in turn. Nobody has listened to the tones yet. Sound is never the only sign of anything. The game is complete without it.
 
 ## 15. Who may do what
 
@@ -596,7 +614,8 @@ At 390 px a square is about 90 px wide. Test with the longest name, "Service Des
   - The saved chart "Shifts this week" has a sharing list of its own (`par_visualization_permission`), with one row for the player role.
   - The search page may run the stock broker "Get Global Search Configurations" and read our one search setup. The platform's knowledge app has the same two rules for its roles.
   - The player role holds `template_read_global`, the stock role for people who use form templates.
-  - A `query_range` rule lets a player sort and filter the plans by each column. The read rule still decides which plans show.
+  - Seven `query_range` rules let a player sort and filter the plans by mode, pace, state, seed, owner and the two dates. The read rule still decides which plans show. The name and the handover note have no such rule: the count of a filter on them would tell what stands in the private draft of somebody else.
+- **Two parts of the platform run only for some roles, so they hide from the rest.** The list behind Record history runs only for `itil`, and the application picker only for `admin`. The pages ask "Check session user roles", which everybody may run.
 - Nothing in the native game is public. The public page stays as it is.
 - The alert "someone beat the top score" names the mode and the score, and links to the shift. It goes only to the person whose score was beaten, inside the platform, never by email.
 
@@ -839,7 +858,7 @@ Every row of the four feature maps, in map order: 1,336 rows, **720 used**, **0 
 | Editor, components, data, state, events, texts | 364 | 0 | 227 | 591 |
 | Workspaces, lists, records, actions, dashboards, themes | 223 | 0 | 224 | 447 |
 | Keyboard, sound, live display | 20 | 0 | 13 | 33 |
-| All | 720 | 0 | 616 | 1,336 |
+| All | 722 | 0 | 614 | 1,336 |
 
 How to read it:
 
@@ -938,7 +957,7 @@ How to read it:
 | F-SET-023 | chrome_toolbar must have the type json | used | Shell | Makes the side icons show. |  |
 | F-SET-024 | Advanced side navigation settings | rejected |  | A count on a side icon needs a number that some page keeps up to date. The Lobby shows the counts. |  |
 | F-SET-025 | Notifications | used | Shell | The bell tells a player that someone beat a top score. | P21 |
-| F-SET-026 | Global search in the header | used | Shell | The header search finds shifts and plans. | P20 |
+| F-SET-026 | Global search in the header | used | Shell | The search in the header. It serves people with more roles than player. Players have a field on High scores. | P20 |
 | F-SET-027 | Configure alerts | used | Shell | 'Score saved' goes away after 5 seconds with a timer. A failed save stays until closed. |  |
 | F-SET-028 | Utilities tab | rejected |  | Old layout of the settings. The two settings in it have their own rows. |  |
 | F-SET-029 | Add a page property by hand | used | Shell | Score sheets open as tabs, and the Shift page stays alive while a player reads another page. | P21 |
@@ -1116,7 +1135,7 @@ How to read it:
 | F-SCOPE-008 | Global, a named global application and an x_ scope | used | All pages | The game is an x_ app, so its address starts with /x/906694/. |  |
 | F-SCOPE-009 | Domain of a variant | rejected |  | Needs a domain-separated instance. |  |
 | F-SCOPE-010 | Delegated developers | rejected |  | It gives people rights on the instance. That is an admin task, not part of an app. |  |
-| F-SCOPE-011 | Roles for these features | used | Shift desk | "Under the floor" shows only to users with the role ui_builder_admin. | P22 |
+| F-SCOPE-011 | Roles for these features | used | Shift desk | "Under the floor" shows only to users with the role admin. | P22 |
 | F-SCOPE-012 | Limit: a component deploy with --force can delete pages | rejected |  | A danger, not a feature. The game has no coded component. |  |
 
 ### Editor, components, data, state, events, texts
@@ -1328,11 +1347,11 @@ How to read it:
 | F-EDT-200 | Rich text | rejected |  | It takes raw HTML, which the game must not have. Stylized text does the job. |  |
 | F-EDT-201 | Text link | used | Lobby | "How this works", a link to the guide. | P22 |
 | F-EDT-202 | Label value | used | How to play | Each key with its job. | P22 |
-| F-EDT-203 | Highlighted value | used | Handover, Lobby, How to play | KEPT, LOST or PRACTICE, the mode and pace words. | P22 |
+| F-EDT-203 | Highlighted value | used | Handover, How to play | How far the shift came, or PRACTICE, and the kinds of tickets. | P22 |
 | F-EDT-204 | Document display | rejected |  | It shows an HTML document, which the game must not use. |  |
 | F-EDT-205 | Image | used | How to play | Help pictures with alternative text. | P22 |
 | F-EDT-206 | Icon | rejected |  | Highlighted value and Badge show the same sign with a word beside it. |  |
-| F-EDT-207 | Avatar | rejected |  | The Contact card shows the picture and the name of a player. |  |
+| F-EDT-207 | Avatar | used | Top three | The picture or the initials of each of the three best players, beside the name. |  |
 | F-EDT-208 | Illustration | rejected |  | The Empty state part brings its own picture. |  |
 | F-EDT-426 | Custom illustration | rejected |  | An Image part shows our own drawings, and it takes a text for screen readers. |  |
 | F-EDT-209 | IFrame | rejected |  | The new game must have no frame. |  |
@@ -1346,14 +1365,14 @@ How to read it:
 | F-EDT-217 | Button iconic | used | Lobby | Opens the Rules, with a spoken name. | P22 |
 | F-EDT-218 | Button bare | used | Lobby | The quiet action "Show the rules". | P22 |
 | F-EDT-219 | Button stateful | used | Shift | Sound and Show each step, on or off, with the word beside them. | P22 |
-| F-EDT-220 | Input | used | Lobby | The name of a plan that the player saves. |  |
+| F-EDT-220 | Input | used | Lobby, High scores | The name of a plan that the player saves, and the field that finds a shift or a plan. |  |
 | F-EDT-221 | Text area | used | Lobby | The handover note of a new plan. | P22 |
-| F-EDT-222 | Select | used | Lobby | Pace: Standard or Relaxed. | P22 |
+| F-EDT-222 | Select | used | High scores | Whose shifts and from when: everybody, only mine, today, this week. | P22 |
 | F-EDT-223 | Dropdown | rejected |  | Select and the quick filters pick the score list. A menu of actions is the wrong part for a choice. |  |
 | F-EDT-224 | Typeahead | used | How to play | Find a service in the service guide. | P22 |
-| F-EDT-225 | Toggle | used | Lobby | Sound and "Say each step" on or off. | P22 |
-| F-EDT-226 | Radio buttons | used | Lobby | Runbook or Live Queue. | P22 |
-| F-EDT-227 | Search input | rejected |  | The Typeahead on the guide finds a service, and the header search finds shifts and plans. |  |
+| F-EDT-225 | Toggle | used | Lobby | Sound and "Show each step in words" on or off. | P22 |
+| F-EDT-226 | Radio buttons | used | Lobby | Pace of both games: Standard or Relaxed. | P22 |
+| F-EDT-227 | Search input | rejected |  | A plain Input on High scores opens the search page, and the Typeahead on the guide finds a service. |  |
 | F-EDT-228 | Date-Time | used | High scores | Show scores from one date. | P22 |
 | F-EDT-229 | Date-Time-Interval, Date interval | used | High scores | A date range on the Stats tab. | P22 |
 | F-EDT-230 | Checklist | used | How to play | Before you start list on How to play. |  |
@@ -1416,7 +1435,7 @@ How to read it:
 | F-EDT-437 | Stylized Container | used | Handover, Lobby, High scores | A framed panel that folds. | P22 |
 | F-EDT-438 | Record header | rejected |  | The record pages use the header that the stock record page has. |  |
 | F-EDT-439 | Record tags | used | Score sheet | A player sorts own shifts with private tags, such as "best with sound off". A new tag is visible to its owner only. | P14 |
-| F-EDT-440 | Display value block | used | Handover, Score sheet, Shift plan | The score, the best and the rank. On a record page, the second line of the header. | P22 |
+| F-EDT-440 | Display value block | used | Score sheet, Shift plan | The second line of the header. | P22 |
 | F-EDT-441 | Form record presence | used | Score sheet | Shows who else reads this shift. | P14 |
 | F-EDT-442 | Record templates | used | Shift plan | Fills a new plan from Monday morning or Patch night. | P14 |
 | F-EDT-443 | Attachments | used | Shift plan | Add a picture to a plan. | P14 |
@@ -1457,10 +1476,10 @@ How to read it:
 | F-EDT-464b | Animated Icon | rejected |  | The design system allows no decoration that moves. |  |
 | F-EDT-464c | Animation | rejected |  | The design system allows no decoration that moves, and the list of animation tokens is unknown. |  |
 | F-EDT-464d | Appointment calendar | rejected |  | Made to book real appointments with its own data. |  |
-| F-EDT-464e | Carousel text | rejected |  | It changes its text by itself and its properties offer no stop button, which fails the access rules. |  |
+| F-EDT-464e | Carousel text | used | Shift, Handover | A line from a caller, and the score that rolls once. It has one item, so it never turns by itself. |  |
 | F-EDT-464f | Catalog browse | rejected |  | Shows the real service catalog and real order paths. |  |
-| F-EDT-464g | Color picker | used | Theme check | A lead tries a color for a lit square next to the safe looks. Nothing is stored, and players keep the Color selector. | P22 |
-| F-EDT-464h | Color selector | used | Lobby | Three safe ink choices for a lit square. | P22 |
+| F-EDT-464g | Color picker | used | Theme check | A lead tries a color for a lit square next to the three dark looks. Nothing is stored, and players keep the Color selector. | P22 |
+| F-EDT-464h | Color selector | used | Lobby | Four safe looks for a lit square. | P22 |
 | F-EDT-464i | Digital signature | rejected |  | A signature that is not stored would teach people to sign for nothing. |  |
 | F-EDT-464j | Feedback | used | How to play | "Was this rule clear?" No opens a worked example. Nothing is stored. | P22 |
 | F-EDT-464k | Flyout Menu | rejected |  | The Paused window shows its few choices as buttons, so no choice is hidden. |  |
@@ -1530,7 +1549,7 @@ How to read it:
 | F-EDT-294 | Now Assist skill | rejected |  | Needs an AI licence and a skill, and would send play data to it. The game works without it. |  |
 | F-EDT-295 | Data visualization data resource | rejected |  | Each chart brings its own data settings. |  |
 | F-EDT-466 | Look Up User | rejected |  | The Contact card reads the player by itself. |  |
-| F-EDT-467 | Look Up User Preferences | used | Lobby | Remembers sound, pace and "Say each step". | P22 |
+| F-EDT-467 | Look Up User Preferences | used | Lobby | Remembers the sound, the steps in words, the look of a lit square, and which rules the player knows. On the board also the switch against motion. | P22 |
 | F-EDT-468 | Look Up Properties | rejected |  | The game has no season name in a property. An open season is a page variant. |  |
 | F-EDT-468b | Look Up Scope | used | Shift desk | Tells a lead if the application picker is on Ops Floor. It does not give the version, so the page has that as text. | P16 |
 | F-EDT-468c | Look Up Table Extensions | rejected |  | The game tables have no child tables, so the result is empty of use. |  |
@@ -1739,8 +1758,8 @@ How to read it:
 | F-WSP-018 | Edit a page from the running workspace | rejected |  | An admin shortcut with no record. |  |
 | F-WSP-019 | Legacy workspace from Guided App Creator | rejected |  | Old Agent Workspace model, not UI Builder. |  |
 | F-WSP-020 | Migrate Agent Workspace changes | rejected |  | There is no old workspace to move. |  |
-| F-WSP-021 | Side navigation item | used | Shell | Icons: Play, High scores, Logbook, Debrief, Ops review, How to play, Shift desk. |  |
-| F-WSP-022 | Side navigation limit of seven | used | Shell | Seven icons at most, and Shift desk only for leads. | P21 |
+| F-WSP-021 | Side navigation item | used | Shell | Icons: Play, High scores, Logbook, Debrief, Ops review, How to play. The entry of Shift desk is hidden and gives its tab a word and an icon. |  |
+| F-WSP-022 | Side navigation limit of seven | used | Shell | Seven entries at most. Shift desk has `show` false. | P21 |
 | F-WSP-023 | Side navigation group, order, badge, presence | used | Shell | How to play sits at the bottom. A badge marks Play. |  |
 | F-WSP-024 | Edit chrome_toolbar by hand | used | Shell | Replaces the two default icons with ours. |  |
 | F-WSP-025 | chrome_toolbar type json | used | Shell | Makes the icons show. |  |
@@ -1873,7 +1892,7 @@ How to read it:
 | F-WSP-428 | Personalize form | used | Record | Players hide facts they do not need. |  |
 | F-WSP-429 | Legacy Configure page menu | rejected |  | It works only in the old Agent Workspace, not in this shell. |  |
 | F-WSP-430 | Playbook layouts and status tables | rejected |  | Shared stock tables with unknown fields. A playbook works without new rows here. |  |
-| F-WSP-145 | Search data configuration | used | Search | Header search finds shifts and plans. | P20 |
+| F-WSP-145 | Search data configuration | used | Search | The search page finds shifts and plans. Players open it from High scores. | P20 |
 | F-WSP-146 | Search view configuration | used | Search | Sends results to our search page. | P20 |
 | F-WSP-147 | Search view settings | used | Search | Ten results a page, recent items for 7 days. | P20 |
 | F-WSP-148 | Search application and sources | used | Search | Sources: shift plans, finished shifts. | P20 |
@@ -2162,7 +2181,7 @@ How to read it:
 | F-WSP-418 | Clear the UI Builder cache | rejected |  | It is a screen or tool for authors. It leaves nothing on a page that a player opens. |  |
 | F-WSP-419 | Browser tools | rejected |  | A debug method. No debugger line may ship. |  |
 | F-WSP-420 | Frame protection for experience paths | rejected |  | Shared property, and the game will have no frame. |  |
-| M3-444 | Side navigation item by role (availability.roles), ch09 9.4.4 | used | Shell | The Shift desk icon shows only for leads. | P21 |
+| M3-444 | Side navigation item by role (availability.roles), ch09 9.4.4 | used | Shell | Set to the lead role on the entry of Shift desk. In the browser test the shell drew the icon for players too, so the entry also has `show` false. | P21 |
 | M3-445 | Plus menu entry by role (condition.roles), ch09 9.4.5 | used | Shell | New shift entries for the player role. | P21 |
 | M3-446 | Keyboard shortcut rows, ch11 11.16 | used | Shift | Three command keys with Alt, never the squares. | P18 |
 | M3-447 | Notification tray route in the side panel, ch09 9.14.2 | rejected |  | The game shows its news in the Lobby and in messages of the page. The tray shows notices of the whole instance. |  |
@@ -2190,7 +2209,7 @@ How to read it:
 | M4-017 | Audio from an attachment address | rejected |  | A player may have no right to read the record that holds the file. An app audio file has no such record. |  |
 | M4-018 | helpers.timing | used | Shift | The one clock. | P1 |
 | M4-019 | Progress bar | used | Shift | How many of the eight hours are done, on the Live Queue board. | P22 |
-| M4-020 | Highlighted value | used | Handover, Lobby | Kept, lost, practice and mode as words with a color. | P22 |
+| M4-020 | Highlighted value | used | Handover, How to play | How far the shift came, and the kinds of tickets, as words with a color. | P22 |
 | M4-021 | Badge | used | Lobby | Number of shifts played. | P22 |
 | M4-022 | Card Base Container as a square | used | Shift | The square. | P3 |
 | M4-023 | Button stateful as a square | used | Shift | Sound and Show each step, on or off, with the word beside them. | P22 |
