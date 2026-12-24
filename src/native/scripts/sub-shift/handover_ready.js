@@ -27,6 +27,8 @@ function handler({ api, event, helpers, imports }) {
     const title = GRADES[grade - 1];
     // `before` is the best score at the start of the run: the answer of the save already holds the new one.
     const isNewGrade = !practice && save.state === 'saved' && grade > (Number.isInteger(before) ? gradeOf(result.mode, pace, before) : 1);
+    // The server says is_best for an equal score too. NEW BEST needs more points than before, like the goal on the board.
+    const isNewBest = !practice && save.is_best && result.score > (Number.isInteger(before) ? before : 0);
     const toNext = GRADES[grade] ? `${num(GRADE_AT[result.mode][pace][grade - 1] - result.score)} more for ${GRADES[grade]}.` : 'The top grade.';
     const LOOK = { saved: { icon: 'circle-check-outline', status: 'positive' }, failed: { icon: 'circle-exclamation-outline', status: 'critical' } };
 
@@ -52,7 +54,7 @@ function handler({ api, event, helpers, imports }) {
     };
 
     api.setState('sheet', () => ({
-        heading: END_HEADING[result.endReason], result: RESULT, is_best: save.is_best && !practice, calm, stars: { rating: grade, about: `${grade} of 5 stars: ${title}.` },
+        heading: END_HEADING[result.endReason], result: RESULT, is_best: isNewBest, calm, stars: { rating: grade, about: `${grade} of 5 stars: ${title}.` },
         grade: `${isNewGrade ? 'New grade: ' : ''}${title}. ${toNext}`, caller, save: save.message, failed: save.state === 'failed', boxed: practice || save.state === 'failed',
         look: LOOK[save.state] || { icon: 'circle-info-outline', status: 'info' }, lesson: lesson(result), facts: items([...ranked, ...endFacts(result)]), rows,
     }));
@@ -71,7 +73,7 @@ function handler({ api, event, helpers, imports }) {
     // save that failed is no moment for a party. No reason, no picture.
     // The part reads its file when it comes into the page, so the list is empty for a moment before the next picture. The wait
     // also lets the score begin to roll first.
-    const reason = isNewGrade ? 'grade' : save.is_best && !practice ? 'best' : daily && save.state === 'saved' ? 'daily' : isComplete ? 'shift_done' : '';
+    const reason = isNewGrade ? 'grade' : isNewBest ? 'best' : daily && save.state === 'saved' ? 'daily' : isComplete ? 'shift_done' : '';
     const cheer = calm || ['saving', 'failed'].includes(save.state) ? '' : reason;
     if (api.state.cheered !== `${round} ${cheer}`) {
         api.setState('cheered', () => `${round} ${cheer}`);

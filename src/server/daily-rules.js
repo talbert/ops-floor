@@ -82,6 +82,13 @@ export function clockOf(ms) {
 /** @param {string} day */
 export const nextDay = (day) => textOf(numberOf(day) + 1)
 
+/** How long it is until the next day begins in Denver. The day of a change of the clock has 23 or 25 hours. @param {number} ms */
+export function msToNextDay(ms) {
+    const next = nextDay(dayOf(ms))
+    const summer = numberOf(next) * DAY + 6 * HOUR // midnight in summer time. In winter time it is still 11 PM then.
+    return (dayOf(summer) === next ? summer : summer + HOUR) - ms
+}
+
 /** The game, the name and the line of a day. The two games take turns. @param {string} day */
 export function shiftOf(day) {
     const number = numberOf(day)

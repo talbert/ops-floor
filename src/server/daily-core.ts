@@ -1,6 +1,6 @@
 import { gs, GlideDateTime, GlideDigest, GlideRecord } from '@servicenow/glide'
-import { clockOf, dayOf, nextDay, shiftOf, streakOf } from './daily-rules.js'
-import { DAILY_TABLE, RUN_TABLE, bestScore, failure, findScore, insertRow, nowMs } from './score-core.ts'
+import { clockOf, dayOf, dayOfPlan, msToNextDay, nextDay, shiftOf, streakOf } from './daily-rules.js'
+import { DAILY_TABLE, RUN_TABLE, SCORE_TABLE, bestScore, failure, findScore, insertRow, nowMs } from './score-core.ts'
 import type { Answer } from './score-core.ts'
 import { ENGINE_VERSION, MAX_RUN_AGE_MS, isStartBody } from './score-rules.js'
 
@@ -134,7 +134,10 @@ function seedOf(day: string, mode: string): number {
     return won ? Number(won.getValue('seed')) : 0
 }
 
-/** `opened`: the board is on the screen. `left`: the player ends the try. Without a run id, the try of today is meant. */
+/**
+ * `opened`: the board is on the screen. `left`: the player ends the try. The Lobby does not know the run id. It sends the day of
+ * its card, such as "daily-2026-12-24", because a Lobby can be open since yesterday. An empty run id means the try of today.
+ */
 export function noteDailyCore(input: { run_id?: unknown; note?: unknown }): Answer {
     try {
         const { run_id: runId, note } = input
@@ -142,7 +145,8 @@ export function noteDailyCore(input: { run_id?: unknown; note?: unknown }): Answ
             return failure('invalid_body')
         }
         const player = gs.getUserID()
-        const own = runId ? findTry('run_id', String(runId), player) : findTry('claim', `${dayOf(nowMs())}/${player}`, player)
+        const day = runId ? dayOfPlan(runId) : dayOf(nowMs())
+        const own = day ? findTry('claim', `${day}/${player}`, player) : findTry('run_id', String(runId), player)
         if (!own) {
             return failure('run_not_found')
         }
@@ -174,6 +178,7 @@ export function settleDaily(answer: Answer, runId: string): Answer {
         if (own) {
             healed(own)
             const day = String(own.getValue('day'))
+            healTries({ day })
             answer.data.daily = { ...placeOf(boardsOf(day)[String(own.getValue('pace'))], player), streak: streakOf(daysOf(player), day) }
         }
     } catch (e) {
@@ -187,8 +192,10 @@ export function settleDaily(answer: Answer, runId: string): Answer {
 export function dailyCore(): Answer {
     try {
         const player = gs.getUserID()
-        const today = dayOf(nowMs())
-        healDay(today)
+        const now = nowMs()
+        const today = dayOf(now)
+        healTries({ day: today })
+        healTries({ player }) // of each day, before the days are counted
         const own = findTry('claim', `${today}/${player}`, player)
         const boards = boardsOf(today)
         const shown: any = {}
@@ -207,6 +214,7 @@ export function dailyCore(): Answer {
             data: {
                 ...shiftOf(today),
                 plan: 'daily-' + today,
+                next_in_ms: msToNextDay(now),
                 next: { name: next.name, mode: next.mode },
                 boards: shown,
                 names,
@@ -232,9 +240,11 @@ function mineOf(own: any, boards: any, player: string): object {
     if (state === 'saved') {
         return { state, pace, points: Number(own.getValue('points')), ...placeOf(boards[pace], player) }
     }
-    const isOpen = state === 'playing' && nowMs() - startOf(own) <= MAX_RUN_AGE_MS
-    return { state: isOpen ? 'open' : 'ended', pace, started: clockOf(startOf(own)) }
+    return { state: isOpen(own) ? 'open' : 'ended', pace, started: clockOf(startOf(own)) }
 }
+
+/** The board has opened, and a score can still come. */
+const isOpen = (own: any): boolean => String(own.getValue('state')) === 'playing' && nowMs() - startOf(own) <= MAX_RUN_AGE_MS
 
 /** A score is saved first and the try second. When the second step was lost, the score row still says what to write. */
 function healed(own: any): void {
@@ -249,16 +259,36 @@ function healed(own: any): void {
 }
 
 /**
- * The open tries of a day whose score is there already. The Record Watcher of a page hears of a score a moment before the row
- * of the try is written, and this makes the answer right in that moment too.
+ * The open tries of a day, or of a player on any day, whose score is there already. The Record Watcher of a page hears of a score
+ * a moment before the row of the try is written, and this makes the answer right in that moment too. A try without a score stays
+ * open in the table, so one query looks for all their scores. A row that cannot be written must not close the Lobby.
  */
-function healDay(day: string): void {
-    const rows: any = new GlideRecord(DAILY_TABLE as any)
-    rows.addQuery('day', day)
-    rows.addQuery('state', 'IN', 'issued,playing')
-    rows.query()
-    while (rows.next()) {
-        healed(rows)
+function healTries(query: Record<string, string>): void {
+    try {
+        const tries: any = new GlideRecord(DAILY_TABLE as any)
+        for (const field of Object.keys(query)) {
+            tries.addQuery(field, query[field])
+        }
+        tries.addQuery('state', 'IN', 'issued,playing')
+        tries.query()
+        const runs: string[] = []
+        while (tries.next()) {
+            runs.push(String(tries.getValue('run_id')))
+        }
+        if (runs.length === 0) {
+            return
+        }
+        const scores: any = new GlideRecord(SCORE_TABLE as any)
+        scores.addQuery('run_id', 'IN', runs.join(','))
+        scores.query()
+        while (scores.next()) {
+            const own = first(DAILY_TABLE, { run_id: String(scores.getValue('run_id')) })
+            if (own) {
+                healed(own)
+            }
+        }
+    } catch (e) {
+        gs.warn('Ops Floor: a ranked try with a saved score could not be put right. ' + e)
     }
 }
 
@@ -298,7 +328,7 @@ function daysOf(player: string): string[] {
     return days
 }
 
-/** The last 31 days of this player, newest first. A try with no score has the points null. */
+/** The last 31 days of this player, newest first. A try with no score has the points null, and `is_open` while one can still come. */
 function myDays(player: string): object[] {
     const found: object[] = []
     const rows: any = new GlideRecord(DAILY_TABLE as any)
@@ -310,7 +340,8 @@ function myDays(player: string): object[] {
     while (rows.next()) {
         const points = rows.getValue('points')
         found.push({ day: String(rows.getValue('day')), name: String(rows.getValue('name')), mode: String(rows.getValue('mode')),
-            pace: String(rows.getValue('pace')), points: points === null ? null : Number(points), score: String(rows.getValue('score') || '') })
+            pace: String(rows.getValue('pace')), points: points === null ? null : Number(points), is_open: isOpen(rows),
+            score: String(rows.getValue('score') || '') })
     }
     return found
 }

@@ -6,7 +6,7 @@ import {
     scriptsOf, slotted, smallList, state, strong, weekChart, when, windowsOf, window_, words, writer,
 } from '../player-parts.js';
 import { cheerPart } from '../cheer.js';
-import { DAY, dailyCard, dailyNote, dailyRead, dailyScript, day } from '../daily-parts.js';
+import { DAY, dailyCard, dailyNote, dailyRead, dailyScript, day, keepDay } from '../daily-parts.js';
 import { RULES } from '../rules-text.js';
 import { motion, navigation, not, relayed } from '../shift-page.js';
 
@@ -55,7 +55,7 @@ function lobby(name, { lead, from, daily, screen }) {
         note('daily_new', 'New here? Play one normal shift first. This one counts only once a day.', { isHidden: not(state('numbers', 'is_new')) }),
         line('daily_buttons', [
             press('play_daily', '', 'lobby_go', { variant: 'primary', props: { label: day('button'), size: lit('lg') }, isHidden: day('is_open') }),
-            button('ask_end_daily', 'End my ranked try', { variant: 'secondary', isHidden: not(day('is_open')) }, windows.open('end_daily', 'End your ranked try?')),
+            button('ask_end_daily', 'End my ranked try', { variant: 'secondary', isHidden: not(day('is_open')) }, keepDay(), windows.open('end_daily', 'End your ranked try?')),
         ]),
     ], FRAME, [cheerPart('daily_cheer', 96)]);
 
@@ -159,7 +159,7 @@ function lobby(name, { lead, from, daily, screen }) {
             first: {
                 mode: 'runbook', pace: 'standard', settings: { muted: false, say_steps: false, skip_notice: false, lit: 'column', knows_runbook: false, knows_live_queue: false }, lit_now: { type: 'id', value: 'column' },
                 numbers: { is_known: false, is_new: false, shifts: 0 }, bests: {}, short_lines: SHORT, taglines: SHORT, plans: [], no_plans: false, plan_name: '', plan_note: '', plan_id: '', plan_gone: '',
-                seen: 0, was_away: false, plans_again: false, daily: DAY, cheer: [],
+                seen: 0, was_away: false, plans_again: false, daily: DAY, ending: '', cheer: [],
             },
             resources: [
                 myNumbers({ [READ]: [run('lobby_numbers')] }), preferences({ [READ]: [run('lobby_loaded')] }),

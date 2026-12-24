@@ -29,8 +29,8 @@ export const records = [
     ...commands,
     ...collection('Ops Floor Shift', [{ key: 'shift', fields: ['mode'], optional: ['pace', 'plan', 'go'] }]),
     floorShift,
-    ...shiftPage({ mode: 'runbook', name: 'Runbook', order: 100, spares: [1, 2, 3, 19, 20, 24, 25] }),
-    ...shiftPage({ mode: 'live_queue', name: 'Live Queue', order: 200, spares: [4, 5, 6, 21, 22, 26, 27] }),
+    ...shiftPage({ mode: 'runbook', name: 'Runbook', order: 100, spares: [1, 2, 3, 19, 20, 24, 25, 39] }),
+    ...shiftPage({ mode: 'live_queue', name: 'Live Queue', order: 200, spares: [4, 5, 6, 21, 22, 26, 27, 38] }),
     ...go.rows,
     ...page(NOT_FOUND, {
         collection: 'Ops Floor Shift', props: [input('mode'), input('pace'), input('plan'), input('go'), SCREEN],

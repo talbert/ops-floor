@@ -42,7 +42,7 @@ function open(name, { props = {}, server = {} } = {}) {
     const state = Object.fromEntries(page.state_properties.map((s) => [s.name, structuredClone(s.initialValue.value)]));
     const nodes = nodesOf(page.composition);
     const later = [];
-    const seen = { shell: [], notices: [], loads: [], windows: [], calls: [], focus: [], titles: [], popovers: [] };
+    const seen = { shell: [], notices: [], loads: [], windows: [], calls: [], focus: [], titles: [], popovers: [], timers: 0 };
     const at = (from, address) => address.reduce((x, key) => x?.[key], from);
     const session = { user: { firstName: 'Player' } };
     const data = Object.fromEntries(page.data.map((d) => [d.elementId, {
@@ -98,7 +98,7 @@ function open(name, { props = {}, server = {} } = {}) {
             setState: (key, update) => { assert.ok(key in state, `no state ${key}`); assert.equal(typeof update, 'function'); state[key] = update({ currentValue: state[key] }); },
             emit: send,
         };
-        const helpers = { timing: { setTimeout: (fn) => later.push(fn), clearTimeout() {} }, focus: (e) => seen.focus.push(e),
+        const helpers = { timing: { setTimeout: (fn) => later.push(fn), clearTimeout() {}, setInterval: () => (seen.timers += 1), clearInterval() {} }, focus: (e) => seen.focus.push(e),
             screen: { updateStatus: (s) => seen.titles.push(s.title) } };
         const run = new Function(`"use strict"; return (${code.script});`)();
         run({ api, event, helpers, imports });
@@ -618,10 +618,19 @@ test('High scores: the search field opens the search page of the game', () => {
     page.fire('find_field', { fieldValue: 'OFS0001002' }, { end: '#INPUT' });
     page.tick();
     assert.deepEqual(page.seen.shell, [target('OFS0001002')], 'the word came a moment after the press');
+    page.fire('find_button');
+    assert.equal(page.seen.shell.length, 1, 'the page still holds the word of the last search');
+    page.fire('find_field', { fieldValue: 'OFS0001003' }, { end: '#INPUT' });
+    page.tick();
+    assert.deepEqual(page.seen.shell.slice(1), [target('OFS0001003')], 'only the new word is searched');
     page.fire('find_field', { fieldValue: '' }, { end: '#INPUT' });
     page.fire('find_field', { fieldValue: ' OFS0001001 ' }, { end: '#INPUT' });
     page.fire('find_button');
+    page.tick();
     assert.deepEqual(page.seen.shell.at(-1), target('OFS0001001'));
+    page.fire('find_field', { fieldValue: ' ' }, { end: '#ENTER_KEYDOWN' });
+    page.tick();
+    assert.deepEqual(page.seen.shell.at(-1), target('OFS0001001'), 'Enter in an empty field opens nothing');
     page.fire('find_field', { fieldValue: 'Friday night' }, { end: '#ENTER_KEYDOWN' });
     assert.deepEqual(page.seen.shell.at(-1), target('Friday night'), 'Enter does not wait for the state');
     assert.ok(shell.includes(`const SEARCH_VIEW = '${SEARCH_VIEW}'`), 'the same search view as in the header');
@@ -724,7 +733,7 @@ test('the scripts asked for no name that the page runtime does not have', () => 
 
 const NOBODY = { standard: { played: 0, top: [] }, relaxed: { played: 0, top: [] } };
 /** An answer in the shape of dailyCore() in src/server/daily-core.ts. */
-const daily = (more = {}) => ({ output: { result: { day: '2026-12-17', mode: 'runbook', name: 'It Was DNS', line: 'It is always DNS.', plan: 'daily-2026-12-17',
+const daily = (more = {}) => ({ output: { result: { day: '2026-12-17', next_in_ms: 5 * 3600000, mode: 'runbook', name: 'It Was DNS', line: 'It is always DNS.', plan: 'daily-2026-12-17',
     next: { name: 'The Temporary Fix', mode: 'live_queue' }, boards: NOBODY, names: [], mine: { state: 'none' }, streak: 0, days_played: 0, my_days: [], ...more } } });
 const TOP = [{ place: 1, player: 'A', points: 2400 }, { place: 2, player: 'B', points: 900 }, { place: 2, player: 'C', points: 900 }];
 
@@ -735,7 +744,7 @@ for (const name of ['Ops Floor Lobby', 'Ops Floor Lobby lead']) {
         page.answer('daily', daily());
         assert.equal(page.shows('daily_part'), true);
         assert.deepEqual([page.read('daily_name', 'label'), page.read('play_daily', 'label')], ['It Was DNS', 'Play It Was DNS']);
-        assert.equal(page.read('daily_played', 'text'), 'Nobody has played it yet. You can be the first.');
+        assert.equal(page.read('daily_played', 'text'), 'Nobody has a score yet. You can be the first.');
         assert.equal(page.read('daily_next', 'text'), 'Next: The Temporary Fix, Live Queue. It opens at midnight, Denver time.');
         assert.deepEqual(['play_daily', 'ask_end_daily', 'daily_streak', 'daily_standard'].map((id) => page.shows(id)), [true, false, false, false]);
         page.fire('pace_choice', { value: 'relaxed' });
@@ -786,13 +795,33 @@ test('Lobby: an open ranked try can be ended after a question, and no word blame
     page.fire('ask_end_daily');
     assert.equal(page.seen.windows.at(-1).modalId, "[component-id$='end_daily']");
     page.fire('end_daily', {}, { end: 'CONFIRM_CLICKED' });
-    assert.deepEqual(page.seen.calls.at(-1), ['daily_note', { run_id: '', note: 'left', round: 0 }]);
+    assert.deepEqual(page.seen.calls.at(-1), ['daily_note', { run_id: 'daily-2026-12-17', note: 'left', round: 0 }]);
     page.answer('daily_note', {}, { event: 'DATA_OP_SUCCEEDED' });
     assert.deepEqual(page.seen.calls.at(-1), ['daily', 'REFRESH']);
     for (const state of ['none', 'ended']) {
         page.answer('daily', daily({ mine: { state } }));
         assert.doesNotMatch(JSON.stringify(page.state.daily), /lost|missed|fail|broke/i);
     }
+});
+
+test('Lobby: the question is about the try on the card, also when a new day begins while it is open', () => {
+    const page = open('Ops Floor Lobby');
+    page.answer('daily', daily({ mine: { state: 'open', pace: 'standard', started: '11:55 PM' } }));
+    page.fire('ask_end_daily');
+    page.answer('daily', daily({ day: '2026-12-18', plan: 'daily-2026-12-18', mode: 'live_queue', mine: { state: 'open', pace: 'standard', started: '12:01 AM' } }));
+    page.fire('end_daily', {}, { end: 'CONFIRM_CLICKED' });
+    assert.equal(page.seen.calls.at(-1)[1].run_id, 'daily-2026-12-17');
+});
+
+test('Lobby: with no saved score, the words fit the own try', () => {
+    const page = open('Ops Floor Lobby');
+    const days = (is_open) => [{ day: '2026-12-17', name: 'It Was DNS', mode: 'runbook', pace: 'standard', points: null, is_open, score: '' }];
+    page.answer('daily', daily({ mine: { state: 'open', pace: 'standard', started: '9:14 AM' }, my_days: days(true) }));
+    assert.equal(page.read('daily_played', 'text'), 'Nobody has a score yet. You can be the first.');
+    assert.equal(page.state.daily.days[0].points, 'Still open');
+    page.answer('daily', daily({ mine: { state: 'ended', pace: 'standard', started: '9:14 AM' }, my_days: days(false) }));
+    assert.equal(page.read('daily_played', 'text'), 'Nobody has a score yet.');
+    assert.equal(page.state.daily.days[0].points, 'Played, no score');
 });
 
 test('Lobby: a score of anybody reads the card again, and an answer that is no answer changes nothing', () => {

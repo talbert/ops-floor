@@ -1293,6 +1293,37 @@ Record({
                                                                                     "conditional": null,
                                                                                     "declarativeAction": null,
                                                                                     "event": {
+                                                                                        "apiName": "sn_uxf.MACROPONENT_STATE_UPDATE_REQUESTED",
+                                                                                        "sysId": "32408b42ff7a10109046e490703bf176",
+                                                                                        "payload": {
+                                                                                            "type": "MAP_CONTAINER",
+                                                                                            "container": {
+                                                                                                "propName": {
+                                                                                                    "type": "JSON_LITERAL",
+                                                                                                    "value": "ending"
+                                                                                                },
+                                                                                                "value": {
+                                                                                                    "type": "STATE_BINDING",
+                                                                                                    "binding": {
+                                                                                                        "address": [
+                                                                                                            "daily",
+                                                                                                            "plan"
+                                                                                                        ]
+                                                                                                    }
+                                                                                                }
+                                                                                            }
+                                                                                        }
+                                                                                    },
+                                                                                    "operation": null,
+                                                                                    "targetId": "ask_end_daily_clicked_1",
+                                                                                    "type": "EVENT"
+                                                                                },
+                                                                                {
+                                                                                    "broker": null,
+                                                                                    "clientScript": null,
+                                                                                    "conditional": null,
+                                                                                    "declarativeAction": null,
+                                                                                    "event": {
                                                                                         "apiName": "x_906694_opsfloor.MODAL_SELECTED_RELAY_bf54b8c5164ba01c36cfadfa56fca0ef",
                                                                                         "sysId": "d3eba989b2aba8635e7826fe06530649",
                                                                                         "payload": {
@@ -1312,7 +1343,7 @@ Record({
                                                                                         }
                                                                                     },
                                                                                     "operation": null,
-                                                                                    "targetId": "ask_end_daily_clicked_1",
+                                                                                    "targetId": "ask_end_daily_clicked_2",
                                                                                     "type": "EVENT"
                                                                                 }
                                                                             ]
@@ -8703,6 +8734,7 @@ Record({
         "initialValue": {
             "type": "JSON_LITERAL",
             "value": {
+                "timer": null,
                 "is_known": false,
                 "plan": "",
                 "mode": "runbook",
@@ -8724,6 +8756,18 @@ Record({
         "name": "daily",
         "shape": "",
         "valueType": "json"
+    },
+    {
+        "description": null,
+        "fieldType": "string",
+        "initialValue": {
+            "type": "JSON_LITERAL",
+            "value": ""
+        },
+        "label": "ending",
+        "name": "ending",
+        "shape": "",
+        "valueType": "string"
     },
     {
         "description": null,
@@ -9148,7 +9192,8 @@ Record({
     // The shift of the day in the Lobby, in High scores and on the Wallboard: turns the answer of the server into words.
     // In the Lobby it also ends an open ranked try, after the question.
     if (event.elementId === 'end_daily') {
-        api.data.daily_note.execute({ run_id: '', note: 'left', round: 0 });
+        // The day of the card when the question opened. A Lobby can be open since yesterday, and today has a try of its own.
+        api.data.daily_note.execute({ run_id: api.state.ending, note: 'left', round: 0 });
         return;
     }
     const { num } = imports['x_906694_opsfloor.floor_text']();
@@ -9173,16 +9218,31 @@ Record({
     // The three best of a pace. An empty pace shows nothing.
     const rows = (pace) => boards[pace].top.map((one, i) => ({ id: \`\${pace}\${i}\`, who: \`\${one.place}. \${one.player}\`, points: num(one.points) }));
 
-    api.setState('daily', () => ({
-        is_known: true, plan: day.plan, mode: day.mode, is_open: mine.state === 'open', name: day.name, line: day.line,
+    // The page can stay open for days, so it reads the next shift when the day of Denver ends. A long timer stops while a computer
+    // sleeps, so this one looks at the clock twice a minute. After a read that fails, it asks again in ten minutes.
+    let due = Date.now() + day.next_in_ms;
+    const timer = helpers.timing.setInterval(() => {
+        if (Date.now() < due) return;
+        due = Date.now() + 600000;
+        api.data.daily.refresh();
+    }, 30000);
+
+    const shown = {
+        timer, is_known: true, plan: day.plan, mode: day.mode, is_open: mine.state === 'open', name: day.name, line: day.line,
         game: \`Today: \${MODES[day.mode]}. Everybody gets the same board.\`, own, streak,
         button: mine.state === 'none' ? \`Play \${day.name}\` : 'Practice this board',
         standard: rows('standard'), relaxed: rows('relaxed'),
-        played: names.length ? \`Played today: \${others}.\` : 'Nobody has played it yet. You can be the first.',
+        // A try without a score is told to nobody, so these words are about scores only.
+        played: names.length ? \`Played today: \${others}.\` : \`Nobody has a score yet.\${mine.state === 'ended' ? '' : ' You can be the first.'}\`,
         next: \`Next: \${next.name}, \${MODES[next.mode]}. It opens at midnight, Denver time.\`,
         days: day.my_days.map((one) => ({ id: one.day, what: \`\${one.day}, \${one.name}\`, how: \`\${MODES[one.mode]}, \${PACES[one.pace]}\`,
-            points: one.points === null ? 'Played, no score' : points(one.points), sys_id: one.score })),
-    }));
+            points: one.is_open ? 'Still open' : one.points === null ? 'Played, no score' : points(one.points), sys_id: one.score })),
+    };
+    // Each answer brings a new timer and stops the one before it, so a page has one, also after many scores.
+    api.setState('daily', ({ currentValue: old }) => {
+        if (old.timer !== timer) helpers.timing.clearInterval(old.timer);
+        return shown;
+    });
 
     // Only the Lobby has a picture: the calendar with the tick, while the ranked try of today is saved. It plays when it comes into
     // the page and then stays as the sign "done". A player who wants less motion has none. The words of the card say the same.
@@ -11187,6 +11247,37 @@ Record({
                                                                                     "conditional": null,
                                                                                     "declarativeAction": null,
                                                                                     "event": {
+                                                                                        "apiName": "sn_uxf.MACROPONENT_STATE_UPDATE_REQUESTED",
+                                                                                        "sysId": "32408b42ff7a10109046e490703bf176",
+                                                                                        "payload": {
+                                                                                            "type": "MAP_CONTAINER",
+                                                                                            "container": {
+                                                                                                "propName": {
+                                                                                                    "type": "JSON_LITERAL",
+                                                                                                    "value": "ending"
+                                                                                                },
+                                                                                                "value": {
+                                                                                                    "type": "STATE_BINDING",
+                                                                                                    "binding": {
+                                                                                                        "address": [
+                                                                                                            "daily",
+                                                                                                            "plan"
+                                                                                                        ]
+                                                                                                    }
+                                                                                                }
+                                                                                            }
+                                                                                        }
+                                                                                    },
+                                                                                    "operation": null,
+                                                                                    "targetId": "ask_end_daily_clicked_1",
+                                                                                    "type": "EVENT"
+                                                                                },
+                                                                                {
+                                                                                    "broker": null,
+                                                                                    "clientScript": null,
+                                                                                    "conditional": null,
+                                                                                    "declarativeAction": null,
+                                                                                    "event": {
                                                                                         "apiName": "x_906694_opsfloor.MODAL_SELECTED_RELAY_46905345b555bc1a3474ac91e4812774",
                                                                                         "sysId": "ab0e2320df38492c93c4a75b2442c625",
                                                                                         "payload": {
@@ -11206,7 +11297,7 @@ Record({
                                                                                         }
                                                                                     },
                                                                                     "operation": null,
-                                                                                    "targetId": "ask_end_daily_clicked_1",
+                                                                                    "targetId": "ask_end_daily_clicked_2",
                                                                                     "type": "EVENT"
                                                                                 }
                                                                             ]
@@ -18673,6 +18764,7 @@ Record({
         "initialValue": {
             "type": "JSON_LITERAL",
             "value": {
+                "timer": null,
                 "is_known": false,
                 "plan": "",
                 "mode": "runbook",
@@ -18694,6 +18786,18 @@ Record({
         "name": "daily",
         "shape": "",
         "valueType": "json"
+    },
+    {
+        "description": null,
+        "fieldType": "string",
+        "initialValue": {
+            "type": "JSON_LITERAL",
+            "value": ""
+        },
+        "label": "ending",
+        "name": "ending",
+        "shape": "",
+        "valueType": "string"
     },
     {
         "description": null,
@@ -19118,7 +19222,8 @@ Record({
     // The shift of the day in the Lobby, in High scores and on the Wallboard: turns the answer of the server into words.
     // In the Lobby it also ends an open ranked try, after the question.
     if (event.elementId === 'end_daily') {
-        api.data.daily_note.execute({ run_id: '', note: 'left', round: 0 });
+        // The day of the card when the question opened. A Lobby can be open since yesterday, and today has a try of its own.
+        api.data.daily_note.execute({ run_id: api.state.ending, note: 'left', round: 0 });
         return;
     }
     const { num } = imports['x_906694_opsfloor.floor_text']();
@@ -19143,16 +19248,31 @@ Record({
     // The three best of a pace. An empty pace shows nothing.
     const rows = (pace) => boards[pace].top.map((one, i) => ({ id: \`\${pace}\${i}\`, who: \`\${one.place}. \${one.player}\`, points: num(one.points) }));
 
-    api.setState('daily', () => ({
-        is_known: true, plan: day.plan, mode: day.mode, is_open: mine.state === 'open', name: day.name, line: day.line,
+    // The page can stay open for days, so it reads the next shift when the day of Denver ends. A long timer stops while a computer
+    // sleeps, so this one looks at the clock twice a minute. After a read that fails, it asks again in ten minutes.
+    let due = Date.now() + day.next_in_ms;
+    const timer = helpers.timing.setInterval(() => {
+        if (Date.now() < due) return;
+        due = Date.now() + 600000;
+        api.data.daily.refresh();
+    }, 30000);
+
+    const shown = {
+        timer, is_known: true, plan: day.plan, mode: day.mode, is_open: mine.state === 'open', name: day.name, line: day.line,
         game: \`Today: \${MODES[day.mode]}. Everybody gets the same board.\`, own, streak,
         button: mine.state === 'none' ? \`Play \${day.name}\` : 'Practice this board',
         standard: rows('standard'), relaxed: rows('relaxed'),
-        played: names.length ? \`Played today: \${others}.\` : 'Nobody has played it yet. You can be the first.',
+        // A try without a score is told to nobody, so these words are about scores only.
+        played: names.length ? \`Played today: \${others}.\` : \`Nobody has a score yet.\${mine.state === 'ended' ? '' : ' You can be the first.'}\`,
         next: \`Next: \${next.name}, \${MODES[next.mode]}. It opens at midnight, Denver time.\`,
         days: day.my_days.map((one) => ({ id: one.day, what: \`\${one.day}, \${one.name}\`, how: \`\${MODES[one.mode]}, \${PACES[one.pace]}\`,
-            points: one.points === null ? 'Played, no score' : points(one.points), sys_id: one.score })),
-    }));
+            points: one.is_open ? 'Still open' : one.points === null ? 'Played, no score' : points(one.points), sys_id: one.score })),
+    };
+    // Each answer brings a new timer and stops the one before it, so a page has one, also after many scores.
+    api.setState('daily', ({ currentValue: old }) => {
+        if (old.timer !== timer) helpers.timing.clearInterval(old.timer);
+        return shown;
+    });
 
     // Only the Lobby has a picture: the calendar with the tick, while the ranked try of today is saved. It plays when it comes into
     // the page and then stays as the sign "done". A player who wants less motion has none. The words of the card say the same.

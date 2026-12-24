@@ -488,6 +488,7 @@ Record({
             return;
         }
         const words = isOn() ? 'A shift is still open here. Finish it or leave it. Then the new one can start.'
+            : isRankedUnsaved() ? 'The score of your ranked try is not saved yet. Press Save again first. Then Play again starts the new shift.'
             : 'The last score is not saved yet. Play again starts the new shift.';
         notify('opsfloor_address', 'info', 'circle-info-outline', words);
         say(words);
@@ -568,6 +569,29 @@ Record({
     /** No run came: a ranked try waits, each other run goes on as practice. */
     const noRun = (round, plan = api.state.game.plan) => (isDaily(plan) ? refused(round, DAILY_LOST) : practice(round));
 
+    /** The one ranked score of the day waits for Save again. After a refusal for good there is no score to lose. */
+    const isRankedUnsaved = () => api.state.save.state === 'failed' && !api.state.save.final && api.state.ticket.ranked;
+
+    /**
+     * Tells the server that the board of the ranked try has opened. Until the server knows it, the Lobby offers the try once more,
+     * and a second start would throw this run away. The run does not wait for the answer. While none has come, the note goes out
+     * again, each time after twice the wait. The first wait is shorter than the 8 seconds before the server allows a second start.
+     */
+    function tellOpened(round, runId, wait = 3000) {
+        api.data.daily_note.execute({ run_id: runId, note: 'opened', round });
+        helpers.timing.setTimeout(() => api.setState('ticket', ({ currentValue: t }) => {
+            if (t.run_id === runId && !t.noted) helpers.timing.setTimeout(() => tellOpened(round, runId, 2 * wait), 0);
+            return t;
+        }), wait);
+    }
+
+    /** The answer of daily_note. Only \`save_failed\` can go better the next time. */
+    function noted(event) {
+        const answer = answerOf(event);
+        if (!answer || answer.code === 'save_failed') return;
+        api.setState('ticket', ({ currentValue: t }) => (t.round === answer.round ? { ...t, noted: true } : t));
+    }
+
     // ---- the start ----
 
     /** A run without a run id. An update runs after those before it, so a run that has its id by then stays as it is. */
@@ -588,8 +612,8 @@ Record({
         }
         const { mode } = game;
         const { pace, plan } = address();
-        // A new start would drop the one ranked score of the day. After a refusal for good there is no score to lose.
-        if (last.state === 'failed' && !last.final && api.state.ticket.ranked) {
+        // A new start would drop that score.
+        if (isRankedUnsaved()) {
             say(\`\${last.message} Press Save again first.\`);
             focusSoon('save_again_button');
             return;
@@ -597,7 +621,7 @@ Record({
         const seed = plan === game.plan ? game.seed : null;
         const round = control.start({ pace, plan, again: again && pace === game.pace && plan === game.plan });
         if (round === null) return; // a run is on
-        api.setState('ticket', () => ({ round, run_id: '', best: null, before: null, practice: false, ranked: false }));
+        api.setState('ticket', () => ({ round, run_id: '', best: null, before: null, practice: false, ranked: false, noted: false }));
         api.setState('save', () => ({ ...NO_SAVE, round }));
         api.emit('NOW_UXF_PAGE#CLEAR_NOTIFICATIONS', {});
         showBriefing(true);
@@ -624,9 +648,9 @@ Record({
         }
         const opens = control.issued(round, data);
         const ranked = isDaily(api.state.game.plan);
-        if (opens && ranked) api.data.daily_note.execute({ run_id: data.run_id, note: 'opened', round });
         const best = Number.isInteger(data.best) ? data.best : null;
         api.setState('ticket', ({ currentValue: t }) => (t.round === round && !t.practice ? { ...t, run_id: data.run_id, best, before: best, ranked } : t));
+        if (opens && ranked) tellOpened(round, data.run_id);
     }
 
     // ---- the save ----
@@ -765,7 +789,7 @@ Record({
         focusSoon('start_button');
     }
 
-    return { loaded, setting, settingFailed, planned, noticePressed, control, say, markTab, focusSoon, showBriefing, open, moved, paused, showWindow, windowMoved, resume, ask, start, issued, practice, noRun, over, save, saved, saveFailed, leave };
+    return { loaded, setting, settingFailed, planned, noticePressed, control, say, markTab, focusSoon, showBriefing, open, moved, paused, showWindow, windowMoved, resume, ask, start, issued, practice, noRun, noted, over, save, saved, saveFailed, leave };
 }
 `,
         script_api_version: '2.0.0',
@@ -5937,7 +5961,39 @@ Record({
                 "value": 0
             }
         },
-        "eventMappings": [],
+        "eventMappings": [
+            {
+                "eventMappingId": "daily_note_data_op_succeeded",
+                "isConfiguration": false,
+                "offRowStorageId": null,
+                "sourceEventApiName": "sn_uxf.DATA_OP_SUCCEEDED",
+                "sourceEventCorrelationId": null,
+                "sourceEventDefinition": {
+                    "apiName": "sn_uxf.DATA_OP_SUCCEEDED",
+                    "id": null,
+                    "type": "UXEVENT"
+                },
+                "sourceEventSysId": null,
+                "targets": [
+                    {
+                        "broker": null,
+                        "clientScript": {
+                            "payload": {
+                                "type": "JSON_LITERAL",
+                                "value": {}
+                            },
+                            "sysId": "8fe8fe29700a5b7d27298270d2d671d5"
+                        },
+                        "conditional": null,
+                        "declarativeAction": null,
+                        "event": null,
+                        "operation": null,
+                        "targetId": "daily_note_data_op_succeeded_1",
+                        "type": "CLIENT_SCRIPT"
+                    }
+                ]
+            }
+        ],
         "readEvaluationMode": "EXPLICIT"
     },
     {
@@ -7028,7 +7084,8 @@ Record({
                 "best": null,
                 "before": null,
                 "practice": false,
-                "ranked": false
+                "ranked": false,
+                "noted": false
             }
         },
         "label": "ticket",
@@ -7637,6 +7694,26 @@ Record({
     // A press in a message at the top: Save again, the link to the saved score, or no practice notice any more.
     const shift = imports['x_906694_opsfloor.floor_shift'](api, helpers);
     shift.noticePressed(event.payload || {});
+}
+`,
+        script_api_version: '2.0.0',
+        target: 'macroponent',
+        type: 'default',
+    },
+})
+
+Record({
+    $id: Now.ID['8fe8fe29700a5b7d27298270d2d671d5'],
+    table: 'sys_ux_client_script',
+    data: {
+        includes: '23c5afe68d85a1a81a1142d1914245a7,beb4f5fd8e1da096317844db38240533,2b1b265e89bd9b9338551b485d15b4dc,cc93fdeeea9d292bc4976336d2d70c92,b70e023f26d25b372c753a1588072ba0,e716da9c9ba46d91ec907a860a7af55c',
+        macroponent: '9d1f85ea3f8cffdad04ecc5bfe005390',
+        name: 'shift_noted',
+        required_translations: `[]`,
+        script: `function handler({ api, event, helpers, imports }) {
+    // The server has answered the note that the board of the ranked try has opened, or that the try has ended.
+    const shift = imports['x_906694_opsfloor.floor_shift'](api, helpers);
+    shift.noted(event);
 }
 `,
         script_api_version: '2.0.0',
@@ -12227,7 +12304,39 @@ Record({
                 "value": 0
             }
         },
-        "eventMappings": [],
+        "eventMappings": [
+            {
+                "eventMappingId": "daily_note_data_op_succeeded",
+                "isConfiguration": false,
+                "offRowStorageId": null,
+                "sourceEventApiName": "sn_uxf.DATA_OP_SUCCEEDED",
+                "sourceEventCorrelationId": null,
+                "sourceEventDefinition": {
+                    "apiName": "sn_uxf.DATA_OP_SUCCEEDED",
+                    "id": null,
+                    "type": "UXEVENT"
+                },
+                "sourceEventSysId": null,
+                "targets": [
+                    {
+                        "broker": null,
+                        "clientScript": {
+                            "payload": {
+                                "type": "JSON_LITERAL",
+                                "value": {}
+                            },
+                            "sysId": "80f4fea1c87cd3fa92775d658299733c"
+                        },
+                        "conditional": null,
+                        "declarativeAction": null,
+                        "event": null,
+                        "operation": null,
+                        "targetId": "daily_note_data_op_succeeded_1",
+                        "type": "CLIENT_SCRIPT"
+                    }
+                ]
+            }
+        ],
         "readEvaluationMode": "EXPLICIT"
     },
     {
@@ -13204,7 +13313,8 @@ Record({
                 "best": null,
                 "before": null,
                 "practice": false,
-                "ranked": false
+                "ranked": false,
+                "noted": false
             }
         },
         "label": "ticket",
@@ -13813,6 +13923,26 @@ Record({
     // A press in a message at the top: Save again, the link to the saved score, or no practice notice any more.
     const shift = imports['x_906694_opsfloor.floor_shift'](api, helpers);
     shift.noticePressed(event.payload || {});
+}
+`,
+        script_api_version: '2.0.0',
+        target: 'macroponent',
+        type: 'default',
+    },
+})
+
+Record({
+    $id: Now.ID['80f4fea1c87cd3fa92775d658299733c'],
+    table: 'sys_ux_client_script',
+    data: {
+        includes: '23c5afe68d85a1a81a1142d1914245a7,beb4f5fd8e1da096317844db38240533,2b1b265e89bd9b9338551b485d15b4dc,cc93fdeeea9d292bc4976336d2d70c92,b70e023f26d25b372c753a1588072ba0,e716da9c9ba46d91ec907a860a7af55c',
+        macroponent: '09f10976dfc97bbcd6d1e376cb4be0bd',
+        name: 'shift_noted',
+        required_translations: `[]`,
+        script: `function handler({ api, event, helpers, imports }) {
+    // The server has answered the note that the board of the ranked try has opened, or that the try has ended.
+    const shift = imports['x_906694_opsfloor.floor_shift'](api, helpers);
+    shift.noted(event);
 }
 `,
         script_api_version: '2.0.0',

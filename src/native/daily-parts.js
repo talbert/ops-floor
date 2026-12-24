@@ -1,6 +1,6 @@
 // The shift of the day on three pages: a card in the Lobby, a tab in High scores and a block on the Wallboard. All three read
 // one broker, and one script turns its answer into the state `daily`.
-import { call, item, state } from './kit.mjs';
+import { call, item, setState, state } from './kit.mjs';
 import { SCORES, button, column, heading, line, lit, note, paragraph, repeat, scriptsOf, strong } from './player-parts.js';
 import { DAILY_NOTE, not, resource } from './shift-page.js';
 
@@ -8,18 +8,20 @@ const DAILY = '7538e761a56c1f13a067f6a1193368b8';
 const WATCHER = 'bba46ec077223010f5025df90f5a9920';
 export const day = (...path) => state('daily', ...path);
 /** The first value of the state `daily`. */
-export const DAY = { is_known: false, plan: '', mode: 'runbook', is_open: false, name: '', line: '', game: '', own: '', streak: '', button: '', standard: [],
+export const DAY = { timer: null, is_known: false, plan: '', mode: 'runbook', is_open: false, name: '', line: '', game: '', own: '', streak: '', button: '', standard: [],
     relaxed: [], played: '', next: '', days: [] };
 /** The script of a page. Each page needs a row of its own for it. */
 export const dailyScript = (id) => scriptsOf('daily', { daily_show: id }, { includes: ['floor_text'] });
 export const readAgain = () => call('daily', DAILY, 'REFRESH');
 
-/** The answer, which comes when the page opens. `hears` reads it again when anybody saves a score. */
+/** The answer, which comes when the page opens. The script reads it again when a new day begins, and `hears` when anybody saves a score. */
 export const dailyRead = (run, { hears = false } = {}) => [
     resource('daily', DAILY, 'REST', {}, { eager: true, targets: { 'sn_uxf.DATA_FETCH_SUCCEEDED': [run('daily_show')] } }),
     ...(hears ? [resource('daily_watcher', WATCHER, 'CLIENT_STATE', { table: lit(SCORES), filterConditions: lit('score>=0'), subscribe: lit(true) },
         { eager: true, targets: { 'sn_record_watcher.RECORD_WATCHER#MESSAGE_RECEIVED': [readAgain()] } })] : []),
 ];
+/** Keeps the day of the card for the question "End your ranked try?", because the card can change while the question is open. */
+export const keepDay = () => setState('ending', day('plan'));
 /** Ends the ranked try, then reads the card again. A try that did not end still shows its button. */
 export const dailyNote = () => resource('daily_note', DAILY_NOTE, 'TRANSFORM', { run_id: lit(''), note: lit('left'), round: lit(0) },
     { targets: { 'sn_uxf.DATA_OP_SUCCEEDED': [readAgain()], 'sn_uxf.DATA_OP_FAILED': [readAgain()] } });

@@ -6,9 +6,13 @@ function handler({ api, event, helpers, imports }) {
         if (word) api.emit('NAV_ITEM_SELECTED', { route: 'search', fields: { globalSearchViewConfigId: SEARCH_VIEW }, params: { searchTerm: word } });
         return Boolean(word);
     };
-    const { fieldValue } = event.payload || {}; // Enter brings the word itself
-    if (find(typeof fieldValue === 'string' ? fieldValue : api.state.find_word)) return;
-    // The field tells its word a moment after the last letter. A quick press on the button comes before that, so look once more.
+    const { fieldValue } = event.payload || {};
+    if (typeof fieldValue === 'string') { // Enter brings the word itself
+        if (!find(fieldValue)) helpers.focus('find_field');
+        return;
+    }
+    // The field tells its word a moment after the last letter. A quick press on the button comes before that, and the page may still
+    // hold the word of an earlier search. So the button always waits for the newest word.
     helpers.timing.setTimeout(() => {
         api.setState('find_word', ({ currentValue: word }) => {
             if (!find(word)) helpers.focus('find_field');

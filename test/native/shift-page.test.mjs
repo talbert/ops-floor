@@ -249,7 +249,8 @@ const BAD = 'DATA_OP_FAILED';
 const started = ({ round }) => [120, OK, { ok: true, round, data: { run_id: 'a'.repeat(32), seed: SEED, best: 40 } }];
 const saved = ({ round, score }) => [90, OK, { ok: true, round, data: { duplicate: false, number: 'OFS0001001', sys_id: 'b'.repeat(32),
     score: score.score, best: Math.max(40, score.score), is_best: score.score >= 40, rank: 3 } }];
-const GOOD = { start_run: started, save_score: saved };
+const noted = ({ round, note }) => [60, OK, { ok: true, round, data: { state: note === 'left' ? 'left' : 'playing' } }];
+const GOOD = { start_run: started, save_score: saved, daily_note: noted };
 const MODES = ['runbook', 'live_queue'];
 const { CALLERS } = include('floor_text');
 const until = (page, screen) => { for (let i = 0; i < 4000 && page.state.game.screen !== screen; i += 1) page.wait(100); assert.equal(page.state.game.screen, screen); };
@@ -1162,14 +1163,20 @@ test('Handover: the score rolls from 0 once, and stands still for a player who w
 });
 
 test('Handover: NEW BEST only for a saved best, and with less motion it does not pop', () => {
-    const best = handoverOf('live_queue', { save: { is_best: true } });
+    const best = handoverOf('live_queue', { before: 849, result: { score: 850 }, save: { is_best: true } });
     assert.equal(best.shows('handover_stamp'), true);
     assert.equal(best.get('handover_stamp', 'text'), 'NEW BEST');
     assert.match(best.get('handover_stamp', 'css'), /animation: pop [^;]*;.*prefers-reduced-motion/);
     assert.doesNotMatch(best.get('handover_stamp', 'css'), /infinite/);
-    assert.doesNotMatch(handoverOf('live_queue', { calm: true, save: { is_best: true } }).get('handover_stamp', 'css'), /animation/);
+    assert.doesNotMatch(handoverOf('live_queue', { calm: true, before: 849, result: { score: 850 }, save: { is_best: true } }).get('handover_stamp', 'css'), /animation/);
     assert.equal(handoverOf('live_queue').shows('handover_stamp'), false);
-    assert.equal(handoverOf('live_queue', { practice: true, save: { is_best: true } }).shows('handover_stamp'), false);
+    assert.equal(handoverOf('live_queue', { practice: true, before: 849, result: { score: 850 }, save: { is_best: true } }).shows('handover_stamp'), false);
+    // The server says is_best when no score is higher, so also for an equal one and for a first shift of 0 points.
+    for (const [before, score, isBest] of [[850, 850, false], [850, 851, true], [null, 0, false], [0, 0, false], [null, 1, true]]) {
+        const side = handoverOf('runbook', { before, result: { score, endReason: 'three_failed' }, save: { is_best: true } });
+        side.wait(400);
+        assert.deepEqual([side.shows('handover_stamp'), side.state.cheer.map((one) => one.name)], [isBest, isBest ? ['best'] : []], `${score} after ${before}`);
+    }
     assert.equal(handoverOf('live_queue', { practice: true }).shows('handover_save'), true, 'a practice run says so in the box');
 });
 
@@ -1190,7 +1197,7 @@ test('Handover: one picture for a run, the rarest reason first', () => {
 });
 
 test('Handover: the picture leaves the page before the next one comes, and the same facts do not play it again', () => {
-    const side = handoverOf('live_queue', { before: 9000, save: { state: 'failed' } });
+    const side = handoverOf('live_queue', { before: 849, result: { score: 850 }, save: { state: 'failed' } });
     const src = () => side.state.cheer.map((one) => side.get('handover_cheer', 'src', { item: one })).join();
     const URL_OF = (name) => `/api/x_906694_opsfloor/game/animations/${name}?v=1`;
     side.wait(400);
@@ -1329,6 +1336,40 @@ for (const [why, answer] of Object.entries({
     });
 }
 
+for (const [why, answer] of Object.entries({
+    'no answer': () => [1e9],
+    'an error': () => [50, BAD],
+    'a refusal that can go better': ({ round }) => [50, OK, { ok: false, round, code: 'save_failed', message: 'No.' }],
+})) {
+    test(`daily: ${why} to the note "opened": the run does not wait, and the note goes out again until the server has it`, () => {
+        const page = daily({ daily_note: (input, n) => (n < 4 ? answer(input) : noted(input)) });
+        page.click('start_button');
+        page.wait(250);
+        assert.equal(page.state.game.screen, 'counting', 'the run has begun');
+        const notes = () => calls(page, 'daily_note').length;
+        assert.equal(notes(), 1);
+        page.wait(3000);
+        assert.equal(notes(), 2, 'before the server allows a second start');
+        until(page, 'over');
+        page.wait(60000);
+        assert.equal(notes(), 4);
+        assert.ok(calls(page, 'daily_note').every((c) => c.note === 'opened' && c.run_id === 'a'.repeat(32)));
+        assert.equal(page.state.ticket.noted, true);
+    });
+}
+
+test('daily: the note of an old run stops when the next one starts', () => {
+    const page = daily({ daily_note: () => [1e9], start_run: (input, n) => (n === 1 ? started(input) : [50, OK, { ok: false, round: input.round, code: 'daily_used', message: 'Your ranked try of today is done.', seed: SEED }]) });
+    page.click('start_button');
+    until(page, 'over');
+    page.wait(2000);
+    page.areas.side.click('handover_play_again');
+    page.wait(500);
+    const { length } = calls(page, 'daily_note');
+    page.wait(3600000);
+    assert.equal(calls(page, 'daily_note').length, length);
+});
+
 test('daily: after the ranked try each start is practice on the board of the day', () => {
     const page = daily({ start_run: ({ round }) => [50, OK, { ok: false, round, code: 'daily_used', message: 'Your ranked try of today is done.', seed: SEED }] });
     page.click('start_button');
@@ -1367,6 +1408,22 @@ test('daily: Play again cannot drop a ranked score that is not saved yet', () =>
     page.areas.side.click('handover_save_again');
     page.wait(1000);
     assert.equal(page.state.save.state, 'saved');
+});
+
+test('daily: another shift from the Lobby while the ranked score is not saved: the advice works', () => {
+    const page = daily({ save_score: (input, n) => (n === 1 ? [50, BAD] : saved(input)) });
+    page.click('start_button');
+    until(page, 'over');
+    page.wait(2000);
+    page.change('plan', '');
+    const { content } = page.seen.notices.filter(([name]) => name === 'ADD_NOTIFICATIONS').at(-1)[1].items[0];
+    assert.equal(content, 'The score of your ranked try is not saved yet. Press Save again first. Then Play again starts the new shift.');
+    page.areas.side.click('handover_save_again');
+    page.wait(1000);
+    assert.equal(page.state.save.state, 'saved');
+    page.areas.side.click('handover_play_again');
+    until(page, 'playing');
+    assert.deepEqual(calls(page, 'start_run').map((c) => c.plan), [DAY, '']);
 });
 
 test('daily: a refusal for good ends the try, and Play again is practice', () => {

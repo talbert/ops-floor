@@ -158,6 +158,7 @@ function include({ imports }, api, helpers) {
             return;
         }
         const words = isOn() ? 'A shift is still open here. Finish it or leave it. Then the new one can start.'
+            : isRankedUnsaved() ? 'The score of your ranked try is not saved yet. Press Save again first. Then Play again starts the new shift.'
             : 'The last score is not saved yet. Play again starts the new shift.';
         notify('opsfloor_address', 'info', 'circle-info-outline', words);
         say(words);
@@ -238,6 +239,29 @@ function include({ imports }, api, helpers) {
     /** No run came: a ranked try waits, each other run goes on as practice. */
     const noRun = (round, plan = api.state.game.plan) => (isDaily(plan) ? refused(round, DAILY_LOST) : practice(round));
 
+    /** The one ranked score of the day waits for Save again. After a refusal for good there is no score to lose. */
+    const isRankedUnsaved = () => api.state.save.state === 'failed' && !api.state.save.final && api.state.ticket.ranked;
+
+    /**
+     * Tells the server that the board of the ranked try has opened. Until the server knows it, the Lobby offers the try once more,
+     * and a second start would throw this run away. The run does not wait for the answer. While none has come, the note goes out
+     * again, each time after twice the wait. The first wait is shorter than the 8 seconds before the server allows a second start.
+     */
+    function tellOpened(round, runId, wait = 3000) {
+        api.data.daily_note.execute({ run_id: runId, note: 'opened', round });
+        helpers.timing.setTimeout(() => api.setState('ticket', ({ currentValue: t }) => {
+            if (t.run_id === runId && !t.noted) helpers.timing.setTimeout(() => tellOpened(round, runId, 2 * wait), 0);
+            return t;
+        }), wait);
+    }
+
+    /** The answer of daily_note. Only `save_failed` can go better the next time. */
+    function noted(event) {
+        const answer = answerOf(event);
+        if (!answer || answer.code === 'save_failed') return;
+        api.setState('ticket', ({ currentValue: t }) => (t.round === answer.round ? { ...t, noted: true } : t));
+    }
+
     // ---- the start ----
 
     /** A run without a run id. An update runs after those before it, so a run that has its id by then stays as it is. */
@@ -258,8 +282,8 @@ function include({ imports }, api, helpers) {
         }
         const { mode } = game;
         const { pace, plan } = address();
-        // A new start would drop the one ranked score of the day. After a refusal for good there is no score to lose.
-        if (last.state === 'failed' && !last.final && api.state.ticket.ranked) {
+        // A new start would drop that score.
+        if (isRankedUnsaved()) {
             say(`${last.message} Press Save again first.`);
             focusSoon('save_again_button');
             return;
@@ -267,7 +291,7 @@ function include({ imports }, api, helpers) {
         const seed = plan === game.plan ? game.seed : null;
         const round = control.start({ pace, plan, again: again && pace === game.pace && plan === game.plan });
         if (round === null) return; // a run is on
-        api.setState('ticket', () => ({ round, run_id: '', best: null, before: null, practice: false, ranked: false }));
+        api.setState('ticket', () => ({ round, run_id: '', best: null, before: null, practice: false, ranked: false, noted: false }));
         api.setState('save', () => ({ ...NO_SAVE, round }));
         api.emit('NOW_UXF_PAGE#CLEAR_NOTIFICATIONS', {});
         showBriefing(true);
@@ -294,9 +318,9 @@ function include({ imports }, api, helpers) {
         }
         const opens = control.issued(round, data);
         const ranked = isDaily(api.state.game.plan);
-        if (opens && ranked) api.data.daily_note.execute({ run_id: data.run_id, note: 'opened', round });
         const best = Number.isInteger(data.best) ? data.best : null;
         api.setState('ticket', ({ currentValue: t }) => (t.round === round && !t.practice ? { ...t, run_id: data.run_id, best, before: best, ranked } : t));
+        if (opens && ranked) tellOpened(round, data.run_id);
     }
 
     // ---- the save ----
@@ -435,5 +459,5 @@ function include({ imports }, api, helpers) {
         focusSoon('start_button');
     }
 
-    return { loaded, setting, settingFailed, planned, noticePressed, control, say, markTab, focusSoon, showBriefing, open, moved, paused, showWindow, windowMoved, resume, ask, start, issued, practice, noRun, over, save, saved, saveFailed, leave };
+    return { loaded, setting, settingFailed, planned, noticePressed, control, say, markTab, focusSoon, showBriefing, open, moved, paused, showWindow, windowMoved, resume, ask, start, issued, practice, noRun, noted, over, save, saved, saveFailed, leave };
 }
