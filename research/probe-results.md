@@ -62,3 +62,25 @@ Run on the developer instance in desktop Chrome on 2026-12-24.
 | P22 charts | Draw: Pivot table, Node map, Timeline. FAIL: vertical bar, column, horizontal bar, line and donut show only the title and no chart. Compare with a stock chart that works. |
 
 The pages were looked at, not used by keyboard, screen reader, phone or dark mode.
+
+# Second play of the native game, all pages (2026-12-24, developer instance, desktop Chrome, 1456 x 830)
+
+Passed: the board, briefing and buttons fit without scrolling; tab names; the unsaved dot clears after a save; Live Queue full run (180 presses, 48,129 points, 5 stars, saved); Runbook full run (one planned mistake, back out saved 25, 965 points, saved); the shift log and timeline under the second Handover; pause window; Shift desk; Theme check; How to play; Logbook; Debrief; My shifts; Wallboard.
+
+The visible status line is right at every moment. The screen reader region holds the last two lines for a while, by design.
+
+## Charts: the earlier FAIL is withdrawn
+
+Bar, column, horizontal bar and donut draw. They showed only a title because the local storage of this browser for the instance was full (5 MB, of which 4.1 MB is ServiceNow's own headerMenuItems, 35 copies). The chart component writes to local storage when it connects, gets QuotaExceededError, and stops. With that error ignored in the tab, all charts drew. This is a fact for the monograph: an empty chart with only a title can be a full local storage. Look for "Chart component threw exception" at the warning level.
+
+## Faults to fix
+
+1. All choice fields show the value (live_queue, shift_complete, standard, draft) in lists, forms, charts and cards. sys_dictionary.choice is empty for them. The labels exist in sys_choice.
+2. Record page (score sheet and shift plan): "Component is not configured" in the header (now-display-value-block secondary_items), and the two warning headings "Security constraints prevent access to requested page" and "Record not found" show beside a record that did load (warning_messages_container). The side tabs are cut to "L..." and "R...". The Player ribbon card has a large empty foot.
+3. High scores: the toggle groups Pace, Show as and Mode stand vertically and are uneven; the inner tabs are cut to "Run..." and "More". The three filters must stand in one tidy row.
+4. Lobby: the twelve service icons stand in one tall column at the foot of the page. Make one row, with names, or put them to use. "Signed in as System" must be the full display name.
+5. Charts: scores show two decimals (48129.00). The gauge "average score" has a top of 1000 but the average mixes both modes (12099). An area or line chart with one week or one day draws nothing: use columns or show a mark for each point. The legend covers the axis on the two day charts. Stats boxes Best score and Shifts this week have a large empty foot, and Best score needs a scroll bar.
+6. Ops review: the fold button covers the label "Mode" of the filter.
+7. Search from the header finds the shift but shows "No Title". It opens the shell's own search page, not ours. An address search/ops-floor/<word> typed by hand gave "Page not found"; check the route and what stock does.
+8. One exception at load of the Shift page only: nds-bundle, "Cannot read properties of undefined (reading 'default')", from SEISMIC_COMPONENT_RENDER_REQUESTED. Probably a name (icon or illustration) that does not exist.
+9. Lists: Created shows the full date and time; End reason is wide. Fine as it is.
