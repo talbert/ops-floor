@@ -1,0 +1,134 @@
+{
+ "facts": [
+  {
+   "claim": "The call form is helpers.timing.setTimeout(fn, delayMs, ...args) and helpers.timing.setInterval(fn, delayMs, ...args). They return the plain browser timer id (a number), not a promise. clearTimeout(id) and clearInterval(id) are plain pass-throughs.",
+   "evidence": "PDI, sys_ux_lib_asset @devsnc/library-uxf/index (c2ef75af56be4fd26ce0417b23b2b920): the wrapper returns globalThis[e].apply(globalThis,n) and throws TypeError '... must be called with a function as the first argument' when fn is not a function. Editor typings in @servicenow/sn-builder-core/index (2873052f2d9e7fff6fd49c7a06e79f96) say 'setTimeout(fn, delay, ...args): number'. 427 sys_ux_client_script rows in 54 scopes use a timer; I counted 410 setTimeout calls and 67 setInterval calls. One script (8cce05503369e2507207ff889d5c7b4b) writes 'await helpers.timing.setTimeout(...)'; by the code that await does not wait for the delay.",
+   "confidence": "proven"
+  },
+  {
+   "claim": "Bare setTimeout and setInterval do not work in a client script. With script_api_version 2.0.0 only a fixed list of globals exists: Date, Math, Promise, JSON, console, structuredClone and similar. window, document, performance, crypto, fetch, globalThis and queueMicrotask are undefined. So the clock must be Date.now().",
+   "evidence": "Runtime code: 2.0.0 scripts run in with(proxy) over an allow list; 1.0.0 scripts get window, document, setTimeout and setInterval as null. I ran that cut-out code in Node: typeof setTimeout, window, document, performance, crypto, fetch are all 'undefined' in 2.0.0, and a bare call logs 'TypeError: setTimeout is not a function'. The one shipped script that uses a bare name first writes 'const {setTimeout, clearTimeout} = helpers.timing' (7ef616a44fc2c210ce81aa6b43ce0bcf).",
+   "confidence": "proven"
+  },
+  {
+   "claim": "api.setState works inside a timer callback, in both the value form and the function form.",
+   "evidence": "Shipped: 101 of 410 setTimeout callbacks and 21 of 67 setInterval callbacks call api.setState. Examples: CAB 'Start timer' 6d852ef1b72d121053b4807cae11a9d3, 'Start timer' dc0ad553eb6a5110249e8d835d522869, 'triggerLastRefreshedUpdates' 316714f55388b210e2ae193b21f7b477. Not run by us in a browser.",
+   "confidence": "likely"
+  },
+  {
+   "claim": "api.state read inside a timer callback is stale. The api object holds a copy of the state made when the handler started. Only the top level is copied, so a nested object that nobody replaced is still the shared one.",
+   "evidence": "Runtime code: getApi(...) is called once per script run and state is za(e), a Proxy over omit(e, ['behaviors','properties']). In a Node run of that cut-out code, state n went from 0 to 5, and 20 ms later the callback still read api.state.n = 0. Fits the documented rule that api.state is old right after setState, and test UIBW-19 (nested object is live). Several shipped scripts do read api.state in callbacks (36 setTimeout, 10 setInterval), so shipped code is not proof of freshness: 'Set Timer' a17e7bb7bfe4831021833d3fe049f9fe clears api.state.timerId inside its tick, which by this code is the id from before the interval was made.",
+   "confidence": "likely"
+  },
+  {
+   "claim": "To get the current value, use api.setState(name, ({currentValue, api}) => newValue). Both currentValue and the api passed into the function are fresh. Returning the same currentValue changes nothing.",
+   "evidence": "Runtime function hw calls the function with {currentValue: state[path], api: getApi(properties, state).api}, using the state handed over when the queued update runs; ui-core (sys_ux_lib_asset @servicenow/ui-mega/index a5f694a0ec1019a2957ac145330b29d4) reads the element state at that moment and calls the function once. Shipped: 'List Auto Refresh' 0b2a67fe9d180110f877094c326b258f reads the inner api.state.autoRefresh in the function; 'Refresh Last Refreshed Time' 2487542c01a37010f8777df90a331799 uses the function form just to read the value. Node run: currentValue 5 and fresh api.state.n 5 while the outer api.state.n was 0.",
+   "confidence": "likely"
+  },
+  {
+   "claim": "Updates from setState are queued and run in order, a moment later, and drawing comes after that on an animation frame. So a light appears a frame or so after its timer, and a press handler must take Date.now() at its first line, not inside the update function.",
+   "evidence": "ui-core code: STATE_SET tasks go in a first-in first-out queue drained from a setTimeout(0) task in slices of about 100 ms; COMPONENT_RENDER uses requestAnimationFrame with a timeout fallback. Real lag in a browser was not measured.",
+   "confidence": "likely"
+  },
+  {
+   "claim": "A timer may be started and cleared inside the setState update function, and the new id returned as the state value.",
+   "evidence": "Shipped script 'setTimeout' 7ef616a44fc2c210ce81aa6b43ce0bcf does exactly this: api.setState('refreshTimeout', ({currentValue, api}) => { clearTimeout(old); const newTimer = setTimeout(...); return newTimer; }).",
+   "confidence": "likely"
+  },
+  {
+   "claim": "A timer id can be kept in client state and cleared by another script.",
+   "evidence": "32 shipped scripts call helpers.timing.clear...(api.state.<id>). A clear pair on one page: CAB 'Start timer' 6d852ef1b72d121053b4807cae11a9d3 stores intervalId and 'Stop timer' 132e0bbbb721121053b4807cae11a95e clears it and sets null. The state parameter is declared as number with initial value null on 'Timer SNC' and 'Channel Overview'; other pages use string or json.",
+   "confidence": "likely"
+  },
+  {
+   "claim": "The platform does not stop helpers.timing timers when the page is left. The page must do it.",
+   "evidence": "The timing helper is only a pass-through to the browser timers, and the page's COMPONENT_DISCONNECTED handler that I read clears its own caches and no timers. Shipped pages stop timers themselves on MACROPONENT_PROPERTY_CHANGED when payload.name is 'screen' and payload.value.isActive is false: 'pagePropertyChanged' bafd57daff62f2109a59ffffffffffb1, 'Page Property Changed' c11f5a820f533010fe85fb8585767e15 (which also restarts on isActive true). 33 shipped scripts contain both isActive and 'screen'. Workspace shells keep hidden pages alive in the DOM (maxCachedPageCount, test UIBT-137). Whether this app's shell fires that event for our page is not tested.",
+   "confidence": "likely"
+  },
+  {
+   "claim": "A page-load event starts a script through sys_ux_macroponent.internal_event_mappings under the key MACROPONENT_READY, with a target of type CLIENT_SCRIPT.",
+   "evidence": "Shipped 'Timer SNC' 06c2d91feb2a5110249e8d835d5228c9: {\"MACROPONENT_READY\":[{\"broker\":null,\"clientScript\":{\"sysId\":\"dc0ad553eb6a5110249e8d835d522869\"},\"conditional\":null,\"declarativeAction\":null,\"event\":null,\"operation\":null,\"targetId\":\"...\",\"type\":\"CLIENT_SCRIPT\"}]}. The same form is used under MACROPONENT_PROPERTY_CHANGED. Among 62 pages with clear or interval scripts I found 19 timer-script mappings on MACROPONENT_READY and 10 on MACROPONENT_PROPERTY_CHANGED.",
+   "confidence": "proven"
+  },
+  {
+   "claim": "A client script receives event = {elementId, name, payload, context}. A payload written on the clientScript target in the mapping does not reach the script. One script can serve all 12 squares by reading event.elementId, or event.context.item inside a repeater.",
+   "evidence": "Runtime code dispatches {scriptSysId, sourceAction:{elementId, name, payload:<payload of the component event>, context}} and never adds the target payload in that branch. Shipped scripts read event.elementId (monograph 6.4 and a PDI query). NOW_CARD#CLICKED and NOW_BUTTON#CLICKED both send an empty payload {}.",
+   "confidence": "likely"
+  },
+  {
+   "claim": "A sys_ux_client_script_include can hold plain functions. Write 'function include({imports}, api, helpers) { ... return { fnA, fnB }; }' and call it with imports['<scope>.<name>'](api, helpers).fnA(). The first argument is supplied by the runtime; helpers and api exist in an include only when the caller passes them. List the include sys_id in sys_ux_client_script.includes.",
+   "evidence": "All 235 includes on the PDI begin with function include or async function include. Shipped examples: sn_cmdb_ws.dataManagerDataQueryUtil returns a function that takes (api, helpers, params) and runs a timer; sn_instance_clone.ListPageEventHandler is called as imports[...](api, helpers). 28 includes use timers, 27 of them through helpers.timing.set... and one through a passed-in timing object. Runtime code throws 'Attempted to import undeclared client script include' when the calling script does not list it. Our tests UIBT-39 and UIBT-116 ran simple includes.",
+   "confidence": "proven"
+  },
+  {
+   "claim": "Code before 'function include' or 'function handler' breaks the script, because the runtime wraps the text as 'return (<script>)'. Constants and helper functions must go inside the function. Values inside an include are made new on each call, so it keeps no memory between scripts.",
+   "evidence": "Runtime wrapper code; my Node run of it gave SyntaxError: Unexpected token 'const' for code before the function, and a const inside the include was fresh on each call. Matches rule SCR-025! and test PV11-T4. A property set on the include function itself did persist in the Node run, but no shipped include does this, so do not rely on it.",
+   "confidence": "proven"
+  },
+  {
+   "claim": "The v1.9 prompt covers includes only in part.",
+   "evidence": "Covered: pattern P18, SCR-005! (list it in includes), SCR-012, ID-004! and FLU-004! (write api_name, script_api_version 2.0.0, access package_private), SCR-025!, test UIBT-39. I found no mention of passing api and helpers into the include, of stale api.state in a delayed callback, of the global allow list (it only forbids window, SCR-003!), or of stopping timers on isActive false. It names helpers.timing in SCR-016 and marks it 'not checked' in Appendix G. The search was by keyword, not a full read of the prompt.",
+   "confidence": "likely"
+  },
+  {
+   "claim": "Shipped scripts call a scripted REST API with helpers.snHttp('/api/<scope>/<service>/<path>', {method:'POST', batch:false, body:{...}}).then(({response}) => response.result).catch(({error}) => ...). body is a plain object; headers are optional.",
+   "evidence": "197 scripts, 241 calls: 134 near a POST, 72 with batch: false, 22 with JSON.stringify, 115 scripts read response.result. Example checkAppUpdate 04163e859fd61210ec83c3e58a0a1c12 with await and try/catch. Runtime code: resolves {response: <body>}, rejects {error:{data, status, statusText, options, message}}; defaults are method GET, body {} and batch true. For this app the paths are /api/x_906694_opsfloor/game/runs and /api/x_906694_opsfloor/game/runs/{run_id}/score. No sampled call to such an API sets a user token except one, so the helper is expected to add it; that is not proven.",
+   "confidence": "likely"
+  },
+  {
+   "claim": "snHttp may never settle on a network failure with no answer from the server.",
+   "evidence": "Runtime code: the catch handler destructures e.response ({response:{data,status,...}} = e) before it calls reject. With no response this would throw inside the handler and the outer promise would stay open. Code read only. The frame game's own API client already has a 10 second limit.",
+   "confidence": "open"
+  },
+  {
+   "claim": "The best shipped fit for a large pressable square is a Card Base Container (e772e788e32ce32b8daa2ac7b092d2c6) with interaction 'click' and a Stylized text (4335ba6dca80378f7ba7a67cd6667bec) inside it. The card is a real button, so Tab, Enter and Space work, and it fires sn_card.NOW_CARD#CLICKED. Its look changes by binding the Stylized text's css, and the word by binding its text.",
+   "evidence": "now-card code (sys_ux_lib_asset da1d8157fb9de59c51569685e11fb009) draws <button type=button on-click> plus a content slot. In 540 shipped pages that hold Stylized text and a state binding: Stylized text css is bound to state 44 times, for example style_model on 'Home' f7753cef5352011039acddeeff7b129a and timerCSS on 'Record Information' fb23080b530230108e4dddeeff7b12ca; text is bound to state 421 times. Test PV1-T3 clicked such cards. The combination with css changing on a timer was not tested.",
+   "confidence": "likely"
+  },
+  {
+   "claim": "What can be bound to state: Button variant, active, disabled, label, icon and configAria; Card selected, configAria, size and sidebar; Stylized text css, text and configAria; isHidden on a node. Container and node styles were never bound to state in the sample.",
+   "evidence": "Counts in the 540 pages: Button disabled 279, label 45, variant 8, icon 7, configAria 6 state bindings; Card selected 25, configAria 1; Container has only ariaRegionName bindings in 9,211 nodes and no binding type inside styles. The layout code that I read passes style values straight to style.setProperty. isHidden bound to state is test UIBT-29. Button active is in the definition but had no bound example in the counts I printed. The hidden Styleable container (88f68df57d33fe145802f64c5cae3fb1) had one state-bound styles property, on 'Search and Filter List' 1604a31d43001210717d19405bb8f2a8.",
+   "confidence": "likely"
+  },
+  {
+   "claim": "Button (d37ce8abca89d02905fed903c8e34d8e) is the simpler fallback, but it offers only sizes sm, md and lg and preset colours, so a 128 px square with its own lit look is not something its properties give.",
+   "evidence": "Definition props read on the PDI: size enum sm, md, lg; variant enum; active boolean. Button CSS height behaviour was not checked.",
+   "confidence": "likely"
+  },
+  {
+   "claim": "Card trap: a click on the card's content is ignored when any element between the click and the slot can take focus. A Stylized text gives itself tabindex 0 when its parent overflows, so clipped text in a square can swallow mouse presses.",
+   "evidence": "now-card code: 'U(r) || ...previousElementSibling.click()', where U is true when an element on the path isFocusable. now-stylized-text code (4ff258316cf9324c6b1121b4bd44e2e2): on DOM ready, if parent clientHeight differs from scrollHeight, setAttribute('tabindex',0). Code read, not run.",
+   "confidence": "likely"
+  },
+  {
+   "claim": "The Stylized text css value is put in a style tag as 'div ' + css. Only the first selector gets the 'div ' prefix, so 'p { ... }' as the first rule becomes 'div p { ... }' and works on a p tag.",
+   "evidence": "now-stylized-text code: createElement('style', ..., `div ${o}`). Shipped values such as '* { ... } p { margin: 0 }' fit this. aria-pressed is set by the card only with interaction 'select'.",
+   "confidence": "likely"
+  },
+  {
+   "claim": "The recommended pattern holds in an offline check: planned gaps were met within about 2 ms, a restart and a right run worked, and old timers were dropped even when clearTimeout was turned off on purpose.",
+   "evidence": "Node run in the scratchpad (/private/tmp/claude-501/s/749238442465/scratchpad/timers/pattern.mjs and pattern2.mjs) with the runtime's own sandbox, timing and setState code cut from the PDI asset, the game's own engine files, and a simple stand-in for the ui-core queue. Plan 600/800/1400/1600/2200/2700 ms, real 601/801/1401/1600/2201/2699 ms. With clearTimeout disabled, 5 stale timers were rejected in total and the game state was still right. This is not a browser test.",
+   "confidence": "likely"
+  },
+  {
+   "claim": "Nothing was written to an instance or to the project folder.",
+   "evidence": "Only now-sdk query -a pdi was used, plus local Node and Python reads. git status in /Users/talbert/Projects/itsm-floor-game printed no changes.",
+   "confidence": "proven"
+  }
+ ],
+ "recommendedPattern": "ONE STATE OBJECT, ONE TIMER, ONE INCLUDE, TWO GUARD NUMBERS.\n\n1. State: one json client state parameter 'game', initial value null or an idle object. It holds {round, seq, timer, base, paused, run, view}. 'run' is the pure engine state (plain JSON). 'base' is the Date.now() of engine time 0. 'view' holds ready-to-bind values with object keys, for example view.s5.css, view.s5.text, view.status. Bind with STATE_BINDING address [\"game\",\"view\",\"s5\",\"css\"].\n\n2. Code: put the runbook engine and the controller inside one sys_ux_client_script_include: function include({imports}, api, helpers) { ...; return { start, press, choose, pause, resume }; }. Give it access package_private, script_api_version 2.0.0 and a written api_name. Each page script is a few lines: take Date.now() first, then call imports['x_906694_opsfloor.<name>'](api, helpers).press(square, now). List the include in 'includes' of every script.\n\n3. Every change goes through the function form. Never read api.state in a timer callback.\n\nfunction schedule(g) {            // called only inside an update function\n  helpers.timing.clearTimeout(g.timer);\n  const seq = g.seq + 1;\n  const due = dueAt(g.run);       // planned engine time, null when waiting for a choice or ended\n  const timer = due === null ? null\n    : helpers.timing.setTimeout(() => tick(g.round, seq), Math.max(0, g.base + due - Date.now()));\n  return { ...g, seq, timer };\n}\nfunction tick(round, seq) {\n  const now = Date.now();\n  api.setState('game', ({ currentValue: g }) => {\n    if (!g || g.paused || g.round !== round || g.seq !== seq) return g;   // old timer: do nothing\n    const due = dueAt(g.run);\n    const late = now - (g.base + due);\n    const base = late > 100 ? g.base + late : g.base;                     // a slow tab never skips a light\n    return draw(schedule({ ...g, base, run: advance(g.run, due).state }));\n  });\n}\nfunction press(square, now) {\n  api.setState('game', ({ currentValue: g }) => {\n    if (!g || g.paused) return g;\n    const next = enginePress(g.run, square, now - g.base).state;\n    return next === g.run ? g : draw(schedule({ ...g, run: next }));\n  });\n}\nstart: clear the old timer, set round + 1, base = now, a new run, then schedule.\n\ndraw() returns a new object with 'view' filled in.\n\n4. Exact gaps: use one self-renewing setTimeout aimed at the next planned time (base + due), not setInterval and not a chain of fixed delays. Lateness then does not add up. The press limit is the same timer: when it fires in the input phase the engine records a timeout.\n\n5. Old timers: clearTimeout is the first guard. round and seq, checked against currentValue, are the real guard. They also catch a timer that has already fired and is waiting in the queue.\n\n6. Page events: map MACROPONENT_READY to a set-up script. Map MACROPONENT_PROPERTY_CHANGED to a script that checks payload.name === 'screen': on value.isActive false call pause (clear the timer, paused true, seq + 1, keep the engine time); on true show Resume, then set base = now - run.t and schedule.\n\n7. Squares: 12 Card Base Containers (interaction 'click', hideShadow true, fixed size in node styles), each with one Stylized text (tag 'p'), css and text bound to game.view.sN. Use elementIds square_0 to square_11 and one press script that reads the number from event.elementId. Do not put a payload on the clientScript target. Bind configAria so the name says the state. Keep the text unclipped.\n\n8. Network: helpers.snHttp(url, {method:'POST', batch:false, body:{...}}) with .then(({response}) => response.result) and .catch(({error}) => ...). Race it against a 10 second helpers.timing.setTimeout promise. Tie the answer to the round number before writing it to state, and save a score once per round.\n\nFirst browser test to run before building the full page: one square, one timer that changes css after 600 ms, one log of api.state against currentValue, then leave the page while a timer is running.",
+ "risks": [
+  "No timer, stale-state or css-on-a-timer behaviour was run in a browser by us. The evidence is shipped scripts, the runtime code and an offline Node run with a stand-in for the state queue.",
+  "If the shell does not send the 'screen' isActive event to this page, a run left open goes on to its end in the background and could post a score. Test it, and do not save while paused.",
+  "A hidden browser tab slows timers and the script cannot see document visibility. The lateness rule in the pattern keeps lights from being skipped, but it does not pause the game.",
+  "The card reacts on click (mouse up), not on press down, so it is a little slower than the frame game. Holding Enter on a focused card can send repeated clicks, which the game would count as wrong presses.",
+  "Drawing goes through a queue and an animation frame. Short lights (280 ms) and gaps (120 ms) may look uneven. Measure at 8 or more steps.",
+  "A clipped Stylized text can take focus and swallow mouse presses on its card.",
+  "Drawing one state object redraws every bound node on each change. The cost with 12 cards is not measured.",
+  "snHttp may never settle on a network failure, so it needs its own time limit.",
+  "api.setStates exists in the runtime but no shipped script on the PDI calls it. Avoid it.",
+  "The engine code in the include is a second copy of the frame game's engine. The two can drift apart, and scores need the same engine_version and rules.",
+  "The monograph and the runtime code disagree on includes: a test found that one script's include list serves the whole page, but the code checks each script's own list. List the include on every script and both readings are safe.",
+  "The runtime code was read on one PDI version (now-card and now-stylized-text 30.1.0). Another version may differ."
+ ]
+}
