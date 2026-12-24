@@ -160,8 +160,12 @@ function guard(work) {
   }
 }
 
+/** The multiplier of the next ticket. @param {any} state */
+const levelOf = (state) => (state.live ? viewOf(state, state.t).live.multiplier : 1);
+
 /** Takes the new state and shows its events. @param {{ state: any, events: any[] }} step */
 function apply({ state, events }) {
+  const before = levelOf(run.state);
   run.state = state;
   if (events.length === 0) return;
   for (const event of events) {
@@ -169,7 +173,8 @@ function apply({ state, events }) {
     if (event.type === 'step_lit') view.sayStep(stepText(event));
     mark(event);
   }
-  run.status.offer(statusFor(events), now());
+  const level = levelOf(state);
+  run.status.offer(statusFor(events, level < before ? level : null), now());
   run.result = result(state);
   if (run.result) finish();
 }

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { createApi } from '../../src/client/game/api.js';
 
 const RESULT = {
-  engineVersion: 1, mode: 'runbook', pace: 'standard', seed: 7, score: 850, endReason: 'three_failed',
+  engineVersion: 2, mode: 'runbook', pace: 'standard', seed: 7, score: 850, endReason: 'three_failed',
   durationMs: 94000, bestLength: 7, hoursFinished: 0, budgetLeft: 0, runbook: {}, live: null,
 };
 const answer = (status, body) => ({ ok: status < 300, status, json: async () => body });
@@ -45,7 +45,7 @@ test('saveScore sends exactly the seven fields of the contract', async () => {
   assert.equal(x.calls[0].url, '/api/x_906694_opsfloor/game/runs/abc/score');
   assert.deepEqual(JSON.parse(x.calls[0].options.body), {
     score: 850, duration_ms: 94000, end_reason: 'three_failed', best_length: 7,
-    hours_finished: 0, budget_left: 0, engine_version: 1,
+    hours_finished: 0, budget_left: 0, engine_version: 2,
   });
 });
 

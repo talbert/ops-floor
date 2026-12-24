@@ -752,7 +752,7 @@ const module3 = (() => {
  * paced(), except the values whose names start with "fixed".
  */
 
-const ENGINE_VERSION = 1;
+const ENGINE_VERSION = 2;
 const SQUARES = 12;
 const MODES = ['runbook', 'live_queue'];
 const PACE_FACTOR = { standard: 1, relaxed: 1.5 };
@@ -760,18 +760,22 @@ const PACE_FACTOR = { standard: 1, relaxed: 1.5 };
 const RUNBOOK = {
   changes: 6,
   maxFailed: 3,
-  firstLength: 3, // change 1; each later change starts one step longer
+  firstLength: 3,
+  changesPerStep: 2, // starts of 3, 3, 4, 4, 5, 5 steps
+  lastChangeFactor: 2, // the points of the last change count double
   maxLength: 16, // a clean run of this length closes the change
-  leadMs: 800,
-  lit: { base: 600, perStep: 25, min: 280 },
-  gap: { base: 200, perStep: 5, min: 120 },
-  readyMs: 300,
+  leadMs: 600,
+  lit: { base: 500, perStep: 20, min: 280 },
+  gap: { base: 160, perStep: 5, min: 120 },
+  // After the first clean run of a change, all steps but the new one play this fast.
+  known: { litMs: 240, gapMs: 100 },
+  readyMs: 200,
   press: { base: 3000, perStep: 100, min: 1500 },
   revealMs: 1000,
   backoutLeadMs: 1500,
   backoutExtraMs: 1000,
   fixedChoiceGuardMs: 400,
-  betweenChangesMs: 1200,
+  betweenChangesMs: 1000,
   pointsPerStep: 10,
   maxMultiplier: 5,
   backoutShare: 0.5,
@@ -781,31 +785,41 @@ const LIVE = {
   hours: 8,
   hourMs: 15000,
   maxBudget: 5,
-  incidentLimit: { base: 2200, perHour: 160 },
+  incidentLimit: { base: 2800, perHour: 140 },
   majorExtraMs: 600,
   holdLimitMs: 1800,
   problemLimitMs: 6000,
   presses: { incident: 1, major: 3, problem: 5, hold: 0 },
   cost: { incident: 1, major: 2, hold: 1 },
-  newKindByHour: ['incident', 'hold', 'major', 'problem', null, null, null, null],
-  firstTicketMs: 1000,
-  nextTicket: { base: 1100, perHour: 90 },
-  boardLimit: { base: 2, hoursPerExtra: 2, max: 6 },
+  newKindByHour: ['incident', 'hold', 'major', null, 'problem', null, null, null],
+  firstTicketMs: 700,
+  nextTicket: { base: 800, perHour: 55 },
+  boardLimit: { base: 1, hoursPerExtra: 3, max: 6 },
   // Percent of new tickets, by hour. The rest are holds.
   mix: [
     { incident: 100, major: 0 },
     { incident: 85, major: 0 },
-    { incident: 75, major: 10 },
-    { incident: 75, major: 10 },
-    { incident: 75, major: 10 },
-    { incident: 65, major: 12 },
-    { incident: 65, major: 12 },
-    { incident: 65, major: 12 },
+    { incident: 72, major: 10 },
+    { incident: 72, major: 10 },
+    { incident: 72, major: 10 },
+    { incident: 63, major: 12 },
+    { incident: 63, major: 12 },
+    { incident: 63, major: 12 },
   ],
-  problemFromHour: 4,
+  // Each of these hours draws another special hour. A field that is missing keeps the number of the hour.
+  specialHours: [4, 6, 7],
+  special: {
+    dns: { hotSquare: 5, hotPercent: 40, hotFactor: 3 }, // 40 of 100 new tickets try to land on DNS, and DNS pays three times
+    patch_night: { mix: { incident: 45, major: 10 }, holdPoints: 100 }, // many HOLD squares, and each one that you leave alone pays
+    monday: { mix: { incident: 100, major: 0 }, nextFactor: 1.1, clearHolds: true }, // no HOLD at all, so the player can press everything
+    vip: { mix: { incident: 50, major: 35 }, nextFactor: 1.35 }, // many MAJOR tickets, and they come slower
+  },
+  breathMs: 1200, // no new ticket at the start of a special hour and of the last hour
+  lastHourFactor: 2, // tickets of the last hour pay double
+  problemFromHour: 5,
   problemAtMs: 6000,
   problemRetryMs: 100,
-  quietMs: 3000,
+  quietMs: 2000,
   fixedSquareRestMs: 600,
   fixedEmptyLockMs: 300,
   fixedLatePressMs: 200,
@@ -814,11 +828,13 @@ const LIVE = {
     major: { base: 200, speed: 100 },
     problem: { base: 250, speed: 0 },
     cleanHour: 200,
-    shiftComplete: 1000,
-    perMarkLeft: 200,
+    shiftComplete: 5000,
+    perMarkLeft: 1000,
   },
   // Highest first: the first row whose streak is reached wins.
   multipliers: [
+    { streak: 75, value: 5 },
+    { streak: 45, value: 4 },
     { streak: 25, value: 3 },
     { streak: 10, value: 2 },
     { streak: 0, value: 1 },
@@ -852,13 +868,20 @@ function backoutPressMs(pace, length) {
   return paced(pace, shrinking(RUNBOOK.press, length) + RUNBOOK.backoutExtraMs);
 }
 
-/** The multiplier of the next clean run, after `cleanRuns` clean runs in this change. */
-function runMultiplier(cleanRuns) {
-  return Math.min(RUNBOOK.maxMultiplier, cleanRuns + 1);
+/** The multiplier of a clean run of `length` steps: longer runbooks pay more. */
+function runMultiplier(length) {
+  return Math.max(1, Math.min(RUNBOOK.maxMultiplier, length - 2));
 }
 
-function runPoints(length, cleanRuns) {
-  return RUNBOOK.pointsPerStep * length * runMultiplier(cleanRuns);
+const isLastChange = (change) => change === RUNBOOK.changes;
+
+function runPoints(length, change) {
+  return RUNBOOK.pointsPerStep * length * runMultiplier(length) * (isLastChange(change) ? RUNBOOK.lastChangeFactor : 1);
+}
+
+/** The first length of change 1 to 6. */
+function startLength(change) {
+  return RUNBOOK.firstLength + Math.floor((change - 1) / RUNBOOK.changesPerStep);
 }
 
 // ---- Live Queue ----
@@ -879,6 +902,22 @@ function boardLimit(hour) {
   return Math.min(max, base + Math.ceil(hour / hoursPerExtra));
 }
 
+/**
+ * The step of the multiplier for the NEXT ticket after this streak, which is what the meter shows. `from` and `next` are the
+ * streaks at which the meter changes. `next` is null at the top.
+ */
+function streakStep(streak) {
+  const rows = LIVE.multipliers;
+  const at = rows.findIndex((row) => streak + 1 >= row.streak);
+  return { from: Math.max(0, rows[at].streak - 1), next: at === 0 ? null : rows[at - 1].streak - 1 };
+}
+
+/** The streak after a miss: the start of the step below, so one slip costs one step of the meter and not the whole streak. */
+function streakAfterLoss(streak) {
+  const at = LIVE.multipliers.findIndex((row) => streak + 1 >= row.streak);
+  return (LIVE.multipliers[at + 1] || { streak: 0 }).streak;
+}
+
 function streakMultiplier(streak) {
   return LIVE.multipliers.find((row) => streak >= row.streak).value;
 }
@@ -889,7 +928,7 @@ function ticketPoints(kind, leftMs, limitMs) {
   return base + Math.floor((speed * leftMs) / limitMs);
 }
 
-return { ENGINE_VERSION, SQUARES, MODES, PACE_FACTOR, RUNBOOK, LIVE, paced, litMs, gapMs, pressMs, backoutPressMs, runMultiplier, runPoints, ticketLimitMs, nextTicketMs, boardLimit, streakMultiplier, ticketPoints };
+return { ENGINE_VERSION, SQUARES, MODES, PACE_FACTOR, RUNBOOK, LIVE, paced, litMs, gapMs, pressMs, backoutPressMs, runMultiplier, isLastChange, runPoints, startLength, ticketLimitMs, nextTicketMs, boardLimit, streakStep, streakAfterLoss, streakMultiplier, ticketPoints };
 })();
 const module4 = (() => {
 /**
@@ -920,7 +959,7 @@ const module2 = (() => {
  * index.js always hands them its own copy.
  */
 const {
-  RUNBOOK, SQUARES, paced, litMs, gapMs, pressMs, backoutPressMs, runMultiplier, runPoints,
+  RUNBOOK, SQUARES, paced, litMs, gapMs, pressMs, backoutPressMs, runMultiplier, runPoints, startLength, isLastChange,
 } = module3;
 const { drawIndex } = module4;
 
@@ -983,16 +1022,20 @@ function startChange(s, at, emit) {
   const r = s.runbook;
   r.change += 1;
   r.steps = [];
-  const length = RUNBOOK.firstLength + r.change - 1;
+  const length = startLength(r.change);
   while (r.steps.length < length) addStep(s);
-  emit('change_started', at, { change: r.change, length });
+  emit('change_started', at, { change: r.change, length, last: isLastChange(r.change) });
   startLead(s, at);
 }
+
+/** An older step of this change, which the player has already repeated once. */
+const isKnown = (r) => r.cleanRuns > 0 && r.playIndex < r.steps.length - 1;
 
 function lightStep(s, at, emit) {
   const r = s.runbook;
   const length = r.steps.length;
-  const ms = litMs(s.pace, length);
+  const slow = litMs(s.pace, length);
+  const ms = isKnown(r) ? Math.min(slow, paced(s.pace, RUNBOOK.known.litMs)) : slow;
   r.lit = true;
   enter(r, 'playback', at + ms);
   emit('step_lit', at, { square: r.steps[r.playIndex], index: r.playIndex, length, ms });
@@ -1089,7 +1132,7 @@ function runDue(s, emit) {
     case 'playback':
       if (r.lit) {
         r.lit = false;
-        r.dueAt = at + gapMs(s.pace, r.steps.length);
+        r.dueAt = at + (isKnown(r) ? paced(s.pace, RUNBOOK.known.gapMs) : gapMs(s.pace, r.steps.length));
         emit('step_unlit', at, { square: r.steps[r.playIndex], index: r.playIndex });
         r.playIndex += 1;
       } else if (r.playIndex < r.steps.length) {
@@ -1139,8 +1182,8 @@ function press(s, square, at, emit) {
     failChange(s, at, Math.floor(r.atRisk * RUNBOOK.backoutShare), emit);
     return;
   }
-  const points = runPoints(length, r.cleanRuns);
-  const multiplier = runMultiplier(r.cleanRuns);
+  const points = runPoints(length, r.change);
+  const multiplier = runMultiplier(length);
   r.atRisk += points;
   r.cleanRuns += 1;
   r.bestLength = Math.max(r.bestLength, length);
@@ -1152,7 +1195,7 @@ function press(s, square, at, emit) {
   enter(r, 'choice', null);
   r.choiceFrom = at + RUNBOOK.fixedChoiceGuardMs;
   emit('choice_open', at, {
-    atRisk: r.atRisk, nextLength: length + 1, nextPoints: runPoints(length + 1, r.cleanRuns),
+    atRisk: r.atRisk, nextLength: length + 1, nextPoints: runPoints(length + 1, r.change),
   });
 }
 
@@ -1193,8 +1236,10 @@ function view(s, idleSquare, blocksLeft) {
       done: r.done,
       kept: r.kept,
       atRisk: r.atRisk,
-      multiplier: runMultiplier(r.cleanRuns),
-      nextPoints: r.phase === 'choice' ? runPoints(r.steps.length + 1, r.cleanRuns) : null,
+      multiplier: runMultiplier(r.steps.length + (r.phase === 'choice' ? 1 : 0)),
+      nextPoints: r.phase === 'choice' ? runPoints(r.steps.length + 1, r.change) : null,
+      saves: Math.floor(r.atRisk * RUNBOOK.backoutShare), // what a good back out keeps
+      last: isLastChange(r.change),
       blocks: open ? blocksLeft(r.dueAt - s.t, pressLimit(s)) : null,
     },
     live: null,
@@ -1225,7 +1270,7 @@ const module5 = (() => {
  * index.js always hands them its own copy.
  */
 const {
-  LIVE, SQUARES, paced, ticketLimitMs, nextTicketMs, boardLimit, streakMultiplier, ticketPoints,
+  LIVE, SQUARES, paced, ticketLimitMs, nextTicketMs, boardLimit, streakAfterLoss, streakMultiplier, streakStep, ticketPoints,
 } = module3;
 const { drawIndex } = module4;
 
@@ -1242,11 +1287,13 @@ function create(pace) {
     budget: LIVE.maxBudget,
     streak: 0,
     score: 0,
-    tickets: [], // { id, square, kind, left, limitMs, closesAt }, in id order
+    tickets: [], // { id, square, kind, left, limitMs, closesAt, escalated, pays }, in id order
     nextId: 1,
     nextTicketAt: paced(pace, LIVE.firstTicketMs),
     problemAt: null,
     quietUntil: null,
+    special: null, // the special hour that is on
+    specialsLeft: Object.keys(LIVE.special),
     lockUntil: 0,
     leftAt: perSquare(null), // when the last ticket left each square
     incidentCount: perSquare(0), // since the start or the last fix on that square
@@ -1259,6 +1306,9 @@ function create(pace) {
     bestStreak: 0,
   };
 }
+
+/** The rules of the special hour that is on. */
+const ruleOf = (q) => LIVE.special[q.special] || {};
 
 /** The first due thing. Things due at the same time keep the order of this list. */
 function nextDue(q) {
@@ -1304,7 +1354,13 @@ function startHour(s, at, emit) {
   q.hourEndsAt = at + paced(s.pace, LIVE.hourMs);
   q.hourHadLoss = false;
   q.problemAt = q.hour >= LIVE.problemFromHour ? at + paced(s.pace, LIVE.problemAtMs) : null;
-  emit('hour_started', at, { hour: q.hour, newKind: LIVE.newKindByHour[q.hour - 1] });
+  q.special = null;
+  if (LIVE.specialHours.includes(q.hour)) q.special = q.specialsLeft.splice(drawIndex(s, q.specialsLeft.length), 1)[0];
+  const last = q.hour === LIVE.hours;
+  // Time to read the name of the hour.
+  if (q.special || last) q.nextTicketAt = Math.max(q.nextTicketAt, at + paced(s.pace, LIVE.breathMs));
+  if (ruleOf(q).clearHolds) for (const ticket of q.tickets.filter((one) => one.kind === 'hold')) lapse(s, ticket, at, emit);
+  emit('hour_started', at, { hour: q.hour, special: q.special, last, newKind: LIVE.newKindByHour[q.hour - 1] });
 }
 
 function endHour(s, at, emit) {
@@ -1342,21 +1398,24 @@ function openTicket(s, square, kind, at, emit, escalated = false) {
   const presses = LIVE.presses[kind];
   const id = q.nextId;
   q.nextId += 1;
-  q.tickets.push({ id, square, kind, left: presses, limitMs, closesAt: at + limitMs, escalated });
+  const pays = kind === 'hold' ? ruleOf(q).holdPoints || 0 : 0; // for a HOLD that is left alone
+  q.tickets.push({ id, square, kind, left: presses, limitMs, closesAt: at + limitMs, escalated, pays });
   if (kind === 'incident') q.incidentCount[square] += 1;
   emit('ticket_opened', at, { id, square, kind, presses, limitMs });
 }
 
-/** A landed ticket takes two draws, square then kind. A skipped try takes none. */
+/** A landed ticket takes three draws: square, hot square and kind. A skipped try takes none. */
 function landTicket(s, at, emit) {
   const q = s.live;
-  q.nextTicketAt = at + nextTicketMs(s.pace, q.hour);
+  const rule = ruleOf(q);
+  q.nextTicketAt = at + Math.round(nextTicketMs(s.pace, q.hour) * (rule.nextFactor || 1));
   if (q.tickets.length >= boardLimit(q.hour)) return;
   const free = freeSquares(q, at);
   if (free.length === 0) return;
-  const square = free[drawIndex(s, free.length)];
+  let square = free[drawIndex(s, free.length)];
+  if (drawIndex(s, 100) < (rule.hotPercent || 0) && free.includes(rule.hotSquare)) square = rule.hotSquare;
   const percent = drawIndex(s, 100);
-  const mix = LIVE.mix[q.hour - 1];
+  const mix = rule.mix || LIVE.mix[q.hour - 1];
   let kind = 'hold';
   if (percent < mix.incident) kind = 'incident';
   else if (percent < mix.incident + mix.major) kind = 'major';
@@ -1389,7 +1448,7 @@ function leave(q, ticket, at) {
 function loseBudget(q, square, cost) {
   q.budget = Math.max(0, q.budget - cost);
   q.budgetLost[square] += cost;
-  q.streak = 0;
+  q.streak = streakAfterLoss(q.streak);
   q.hourHadLoss = true;
 }
 
@@ -1406,13 +1465,15 @@ function lapse(s, ticket, at, emit) {
     q.problemsEscalated += 1;
     emit('problem_escalated', at, { id, square });
     // Late work on a known cause earns nothing, so fixing the problem always pays more.
-    q.streak = 0;
+    q.streak = streakAfterLoss(q.streak);
     openTicket(s, square, 'major', at, emit, true);
     return;
   }
   leave(q, ticket, at);
   if (kind === 'hold') {
-    emit('hold_cleared', at, { id, square });
+    const points = ticket.pays * streakMultiplier(q.streak + 1);
+    q.score += points;
+    emit('hold_cleared', at, { id, square, points });
     return;
   }
   const cost = LIVE.cost[kind];
@@ -1440,8 +1501,10 @@ function closeTicket(s, ticket, at, emit) {
   q.streak += 1;
   q.bestStreak = Math.max(q.bestStreak, q.streak);
   const multiplier = streakMultiplier(q.streak);
+  const rule = ruleOf(q);
+  const extra = (q.hour === LIVE.hours ? LIVE.lastHourFactor : 1) * (square === rule.hotSquare ? rule.hotFactor : 1);
   const points = ticket.escalated
-    ? 0 : ticketPoints(kind, ticket.closesAt - at, ticket.limitMs) * multiplier;
+    ? 0 : ticketPoints(kind, ticket.closesAt - at, ticket.limitMs) * multiplier * extra;
   q.score += points;
   emit('ticket_closed', at, { id, square, kind, points, streak: q.streak, multiplier });
   if (kind !== 'problem') return;
@@ -1502,6 +1565,10 @@ function view(s, idleSquare, blocksLeft) {
       maxBudget: LIVE.maxBudget,
       streak: q.streak,
       multiplier: streakMultiplier(q.streak + 1),
+      step: streakStep(q.streak),
+      special: q.special,
+      hotSquare: ruleOf(q).hotSquare === undefined ? null : ruleOf(q).hotSquare,
+      last: q.hour === LIVE.hours,
       quiet: q.phase === 'running' && q.quietUntil !== null,
     },
   };
@@ -1615,6 +1682,11 @@ function choose(state, choice, t) {
 const idleSquare = () => ({ state: 'idle', pressesLeft: 0, pressesTotal: 0, blocks: null });
 const blocksLeft = (left, limit) => Math.ceil((4 * left) / limit);
 
+/** The play time of the next thing that happens by itself. Null after the end and while a choice is open. */
+function nextDueAt(state) {
+  return state.endReason === null ? RULES[state.mode].nextDueAt(state) : null;
+}
+
 /** What the screen shows at `t`. Reading it does not move the run on. */
 function view(state, t) {
   const now = advance(state, t).state;
@@ -1644,7 +1716,7 @@ function result(state) {
   };
 }
 
-return { createRun, advance, press, choose, view, result, ENGINE_VERSION };
+return { createRun, advance, press, choose, nextDueAt, view, result, ENGINE_VERSION };
 })();
 const module8 = (() => {
 // The twelve squares (DESIGN.md section 2) as data.
@@ -1805,13 +1877,16 @@ const TEXT = {
   time: 'Time',
   late: 'LATE',
   quiet: 'QUIET',
-  closeChange: 'Close the change (1)',
-  addStep: 'Add a step (2)',
   paused: 'Paused.',
   resume: 'Resume',
   leave: 'Leave run',
   leaveNote: 'The score is not saved.',
   resuming: 'The clock starts in 3 seconds.',
+  first: {
+    runbook: 'Watch the squares, then repeat them.',
+    live_queue: 'Press each ticket. Never press HOLD.',
+  },
+  watch: 'Watch',
   saving: 'Saving the score.',
   saved: 'Score saved.',
   savedBest: 'Score saved. Your best so far.',
@@ -1888,10 +1963,57 @@ function liveStats(l, score) {
   ];
 }
 
-/** @param {number} atRisk */
-const keepNote = (atRisk) => `Keep ${num(atRisk)}.`;
-/** @param {number} points */
-const nextNote = (points) => `Next clean run: ${num(points)}.`;
+/**
+ * The two cards of a choice: line 1, line 2 and the spoken name. The first letter of line 1 is the key.
+ * @param {any} r View.runbook while the choice is open
+ */
+function choiceText(r) {
+  const [keep, more, saves] = [r.atRisk, r.atRisk + r.nextPoints, r.saves].map(num);
+  return {
+    keep: { title: `1  KEEP ${keep}`, note: 'Close. The points are yours.', name: `Close the change and keep ${keep} points. Key 1.` },
+    next: {
+      title: `2  TRY FOR ${more}`,
+      note: `Miss? Backwards saves ${saves}.`,
+      name: `Add a step and try for ${more} points. After a miss, press the older steps backwards to save ${saves}. Key 2.`,
+    },
+  };
+}
+
+/** The special hours of Live Queue: the name, the banner over the board and the status line. */
+const SPECIAL = {
+  dns: { title: 'It is DNS', banner: 'IT IS DNS', text: 'It is DNS. Tickets on DNS pay triple this hour.' },
+  patch_night: {
+    title: 'Patch night',
+    banner: 'PATCH NIGHT',
+    text: 'Patch night. Many HOLD squares. Each one you leave alone pays 100 times your multiplier.',
+  },
+  monday: { title: 'Monday, 9:00', banner: 'MONDAY 9:00', text: 'Monday, 9:00. No HOLD today. Press everything.' },
+  vip: { title: 'VIP visit', banner: 'VIP VISIT', text: 'VIP visit. Many MAJOR tickets, 3 presses each.' },
+};
+/** What DNS shows and says during its hour. */
+const HOT = { mark: 'x3', label: 'pays triple' };
+/** The double finish of each mode. */
+const LAST = {
+  live_queue: { title: 'Double points', banner: 'LAST HOUR x2', text: 'Last hour. Double points.' },
+  runbook: { title: 'Double points', banner: 'LAST CHANGE x2', text: 'Last change. Double points.' },
+};
+
+/** Callers that nobody asked for. At most 38 letters each. */
+const CALLERS = [
+  'Printer is on fire. Not a metaphor.', 'I did not change anything.', 'It is urgent. It is a font.',
+  'Reopened: thanks, still broken.', 'The internet is gone. All of it.', 'My password worked yesterday.',
+  'Turn it off and on? I am scared to.', 'Payroll: the total is a date now.', 'Email: reply-all has started.',
+  'Who owns this server? Nobody? Great.', 'It works on my machine.', 'The meeting room hums. Is that you?',
+  'I closed the email. Now it is closed.', 'Storage is full of backups of backups.', 'Dashboard is green. Nothing works.',
+  'Same as last time, but different.',
+];
+
+/** @param {{ kind: string, name: string }} goal */
+const goalName = (goal) => (goal.kind === 'best' ? 'a new best' : goal.name);
+/** How far the next goal is. @param {{ next: any }} chase The answer of goalAt @param {number} score */
+const goalText = ({ next }, score) => (next ? `${num(next.at - score)} to ${goalName(next)}` : 'Top grade reached');
+/** @param {{ kind: string, name: string }} goal */
+const passedText = (goal) => (goal.kind === 'best' ? 'New best.' : `Promoted: ${goal.name}.`);
 
 const NEW_KIND = {
   hold: 'New: HOLD is planned maintenance. Do not press.',
@@ -1901,6 +2023,9 @@ const NEW_KIND = {
 
 /** The back out covers the last clean runbook, so the newest step is not in it. @param {number} length */
 const backoutHow = (length) => `Leave out the newest step. Press the other ${length}, last one first.`;
+
+/** @param {number} atRisk @param {number} nextPoints */
+const cleanRun = (atRisk, nextPoints) => `Clean run. Keep ${num(atRisk)}, or try for ${num(atRisk + nextPoints)}.`;
 
 /** What to do now, worked out from the view. For the moment after a pause. @param {any} view */
 function nowStatus(view) {
@@ -1913,21 +2038,21 @@ function nowStatus(view) {
     case 'backout_input':
       return `Back out. ${backoutHow(r.length)} ${r.done} done.`;
     case 'choice':
-      return `Clean run. Close the change to keep ${num(r.atRisk)}, or add a step.`;
+      return cleanRun(r.atRisk, r.nextPoints);
     default:
       return 'Watch the steps.';
   }
 }
 
-/** Importance in the status line. A higher number wins. */
-const RANK = { rest: 1, hour: 2, ticket: 3, loss: 4, notice: 5 };
+/** Importance in the status line. A higher number wins. The rule of a special hour must not get lost behind a new grade. */
+const RANK = { rest: 1, hour: 2, ticket: 3, loss: 4, notice: 5, rule: 6 };
 
-/** @param {any} e @param {any[]} all @returns {{ text: string, rank: number } | null} */
-function statusForOne(e, all) {
+/** @param {any} e @param {any[]} all @param {string} fall @returns {{ text: string, rank: number } | null} */
+function statusForOne(e, all, fall) {
   const say = (/** @type {number} */ rank, /** @type {string} */ text) => ({ rank, text });
   switch (e.type) {
     case 'change_started':
-      return say(RANK.rest, `Change ${e.change} of 6.`);
+      return e.last ? say(RANK.rule, LAST.runbook.text) : say(RANK.rest, `Change ${e.change} of 6.`);
     case 'playback_started':
       return say(RANK.rest, `Watch. ${count(e.length, 'step')}.`);
     case 'your_turn':
@@ -1935,7 +2060,7 @@ function statusForOne(e, all) {
         ? `Back out now. ${backoutHow(e.length)}`
         : `Your turn. Repeat ${count(e.length, 'step')}.`);
     case 'choice_open':
-      return say(RANK.rest, `Clean run. Close the change to keep ${num(e.atRisk)}, or add a step.`);
+      return say(RANK.rest, cleanRun(e.atRisk, e.nextPoints));
     case 'press_wrong':
       return say(RANK.loss, `${e.cause === 'timeout' ? 'Time ran out.' : 'Wrong.'} It was ${squareName(e.correct)}.`);
     case 'backout_started':
@@ -1946,6 +2071,8 @@ function statusForOne(e, all) {
       if (e.saved > 0) return say(RANK.loss, `Back out done. ${count(e.saved, 'point')} saved. The change failed.`);
       return say(RANK.loss, e.lost > 0 ? `Change failed. ${count(e.lost, 'point')} lost.` : 'Change failed.');
     case 'hour_started': {
+      if (e.special) return say(RANK.rule, SPECIAL[e.special].text);
+      if (e.last) return say(RANK.rule, LAST.live_queue.text);
       if (NEW_KIND[e.newKind]) return say(RANK.hour, NEW_KIND[e.newKind]);
       const clean = all.find((x) => x.type === 'hour_clean' && x.hour === e.hour - 1);
       return say(RANK.hour, clean
@@ -1956,14 +2083,14 @@ function statusForOne(e, all) {
       if (e.kind !== 'major' && e.kind !== 'problem') return null;
       return say(RANK.ticket, `${STATE_WORD[e.kind]} on ${squareName(e.square)}. ${count(e.presses, 'press', 'presses')}.`);
     case 'problem_escalated':
-      return say(RANK.ticket, `The PROBLEM on ${squareName(e.square)} became a MAJOR. It earns no points.`);
+      return say(RANK.ticket, `The PROBLEM on ${squareName(e.square)} became a MAJOR. It earns no points.${fall}`);
     case 'quiet_started':
       return say(RANK.ticket, 'Cause fixed. The queue is quiet.');
     case 'ticket_lapsed':
       if (!(e.cost > 0)) return null;
-      return say(RANK.loss, `Missed ${STATE_WORD[e.kind]} on ${squareName(e.square)}. Error budget: ${e.budget} of 5.`);
+      return say(RANK.loss, `Missed ${STATE_WORD[e.kind]} on ${squareName(e.square)}. Error budget: ${e.budget} of 5.${fall}`);
     case 'hold_pressed':
-      return say(RANK.loss, `${squareName(e.square)} was on HOLD. Do not press HOLD. Error budget: ${e.budget} of 5.`);
+      return say(RANK.loss, `${squareName(e.square)} was on HOLD. Do not press HOLD. Error budget: ${e.budget} of 5.${fall}`);
     case 'empty_pressed':
       return say(RANK.rest, 'No ticket there. Input stops for a moment.');
     default:
@@ -1974,13 +2101,14 @@ function statusForOne(e, all) {
 /**
  * The one status message for a group of events: the most important, then the newest.
  * @param {any[]} events
+ * @param {number | null} [fellTo] the multiplier, when a loss has lowered it
  * @returns {{ text: string, rank: number } | null}
  */
-function statusFor(events) {
+function statusFor(events, fellTo = null) {
   /** @type {{ text: string, rank: number } | null} */
   let best = null;
   for (const event of events) {
-    const next = statusForOne(event, events);
+    const next = statusForOne(event, events, fellTo ? ` Down to x${fellTo}.` : '');
     if (!next) continue;
     // An escalation is followed at once by a ticket_opened for the same square. Keep the reason.
     const sameStory = event.type === 'ticket_opened'
@@ -2000,6 +2128,16 @@ const END_HEADING = {
   shift_complete: 'Shift complete. Handover signed.',
   budget_spent: 'Error budget spent. The next team takes over.',
 };
+
+/**
+ * The line at the end of a run. When the error budget is spent, it names the last loss.
+ * @param {string} endReason @param {any[]} events
+ */
+function endLine(endReason, events) {
+  const loss = events.filter((e) => e.type === 'ticket_lapsed' || e.type === 'hold_pressed').pop();
+  if (endReason !== 'budget_spent' || !loss) return END_HEADING[endReason];
+  return `${squareName(loss.square)} ${loss.type === 'hold_pressed' ? 'was on HOLD' : 'ran out'}. That was your last mark.`;
+}
 
 /** Three facts for the End screen: [label, value]. @param {any} r Result */
 function endFacts(r) {
@@ -2054,7 +2192,7 @@ function apiReason(code) {
   return status ? `The server answered with status ${status[1]}.` : 'Something went wrong.';
 }
 
-return { num, count, squareName, TEXT, STATE_WORD, squareLabel, runLabel, runbookStats, liveStats, keepNote, nextNote, nowStatus, RANK, statusFor, stepText, END_HEADING, endFacts, lesson, apiReason };
+return { num, count, squareName, TEXT, STATE_WORD, squareLabel, runLabel, runbookStats, liveStats, choiceText, SPECIAL, HOT, LAST, CALLERS, goalName, goalText, passedText, nowStatus, RANK, statusFor, stepText, END_HEADING, endLine, endFacts, lesson, apiReason };
 })();
 const module6 = (() => {
 // The only file that uses the network.
@@ -2387,6 +2525,19 @@ const MASTER = 0.15;
 const RISE = 0.005;
 const FALL = 0.06;
 
+// Half steps of a cheerful scale. The tone of a closed ticket climbs one place for each 5 tickets of the streak.
+const SCALE = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24];
+const higher = (/** @type {number} */ halfSteps) => 2 ** (halfSteps / 12);
+/** @param {number} streak @returns {Array<[number, number, OscillatorType, number, number]>} */
+const streakTone = (streak) => (streak > 0
+  ? [[440 * higher(SCALE[Math.min(SCALE.length - 1, Math.floor(streak / 5))]), 70, 'sine', 0, 0.5]]
+  : []);
+/** A longer clean run sounds higher: two half steps for each step above 3, at most 8 times. @param {number} length */
+const longer = (length) => 2 * Math.min(8, length - 3);
+
+/** A loss, and the end of the run. Their tones get a player of their own. @param {any} event */
+const isAlarm = (event) => ['press_wrong', 'hold_pressed', 'ticket_lapsed', 'run_ended'].includes(event.type);
+
 /**
  * The tones for an engine event: [Hz, ms, wave, start in ms, gain].
  * @param {any} event
@@ -2402,7 +2553,7 @@ function tonesFor(event) {
     case 'ticket_hit':
       return [[own, 80, 'triangle', 0, 1]];
     case 'run_clean':
-      return [[440, 90, 'sine', 0, 1], [660, 90, 'sine', 90, 1]];
+      return [[440, 90, 'sine', 0, 1], [660, 90, 'sine', 90, 1]].map(([hz, ...rest]) => [hz * higher(longer(event.length)), ...rest]);
     case 'change_closed':
       // An automatic close comes together with run_clean, which already sounds.
       return event.auto ? [] : [[440, 90, 'sine', 0, 1], [660, 90, 'sine', 90, 1]];
@@ -2415,8 +2566,10 @@ function tonesFor(event) {
       if (event.kind === 'problem') {
         return [[523, 120, 'sine', 0, 1], [392, 120, 'sine', 120, 1], [262, 120, 'sine', 240, 1]];
       }
-      if (event.kind === 'major') return [[own, 70, 'triangle', 0, 1], [own, 70, 'triangle', 130, 1]];
-      return [[own, 80, 'triangle', 0, 1]];
+      return [
+        ...(event.kind === 'major' ? [[own, 70, 'triangle', 0, 1], [own, 70, 'triangle', 130, 1]] : [[own, 80, 'triangle', 0, 1]]),
+        ...streakTone(event.streak),
+      ];
     case 'ticket_opened':
       return event.kind === 'problem'
         ? [[262, 100, 'triangle', 0, 1], [262, 100, 'triangle', 160, 1]]
@@ -2492,13 +2645,13 @@ function createSound() {
   };
 }
 
-return { tonesFor, createSound };
+return { isAlarm, tonesFor, createSound };
 })();
 const module12 = (() => {
 // Draws the screens. It changes the page only where the model changed.
 const { SQUARES } = module8;
 const {
-  END_HEADING, STATE_WORD, TEXT, endFacts, keepNote, lesson, liveStats, nextNote, num,
+  END_HEADING, STATE_WORD, TEXT, choiceText, endFacts, lesson, liveStats, num,
   runbookStats, runLabel, squareLabel,
 } = module7;
 
@@ -2677,15 +2830,16 @@ function createView(root, on) {
   pausePanel.append(pauseTitle, countdown, pauseButtons);
   const bottom = el('div', 'of-bottom');
   const choice = el('div', 'of-choice');
-  const choiceButton = (which, label) => {
+  const choiceButton = (which) => {
     const node = button('', (event) => on.onChoice(which, event.timeStamp), 'of-button of-two-lines');
+    const title = el('b');
     const note = el('span');
-    node.append(el('b', '', label), note);
+    node.append(title, note);
     choice.append(node);
-    return { node, note };
+    return { node, title, note };
   };
-  const close = choiceButton('close', TEXT.closeChange);
-  const extend = choiceButton('extend', TEXT.addStep);
+  const close = choiceButton('close');
+  const extend = choiceButton('extend');
   const pause = button(TEXT.pause, () => on.onPause());
   const mute = button(TEXT.soundOn, () => on.onMute());
   const tools = el('div', 'of-tools');
@@ -2820,8 +2974,12 @@ function createView(root, on) {
       close.node.disabled = !open;
       extend.node.disabled = !open;
       if (open) {
-        setText(close.note, keepNote(r.atRisk));
-        setText(extend.note, nextNote(r.nextPoints));
+        const words = choiceText(r);
+        for (const [part, { title, note, name }] of [[close, words.keep], [extend, words.next]]) {
+          setText(part.title, title);
+          setText(part.note, note);
+          part.node.setAttribute('aria-label', name);
+        }
       }
     },
 
@@ -3045,8 +3203,12 @@ function guard(work) {
   }
 }
 
+/** The multiplier of the next ticket. @param {any} state */
+const levelOf = (state) => (state.live ? viewOf(state, state.t).live.multiplier : 1);
+
 /** Takes the new state and shows its events. @param {{ state: any, events: any[] }} step */
 function apply({ state, events }) {
+  const before = levelOf(run.state);
   run.state = state;
   if (events.length === 0) return;
   for (const event of events) {
@@ -3054,7 +3216,8 @@ function apply({ state, events }) {
     if (event.type === 'step_lit') view.sayStep(stepText(event));
     mark(event);
   }
-  run.status.offer(statusFor(events), now());
+  const level = levelOf(state);
+  run.status.offer(statusFor(events, level < before ? level : null), now());
   run.result = result(state);
   if (run.result) finish();
 }

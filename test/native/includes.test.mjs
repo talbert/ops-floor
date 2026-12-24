@@ -91,6 +91,9 @@ test('nextDueAt says when the next thing happens by itself', () => {
 test('floor_text gives the words of the game and the squares in board order', () => {
     const made = include('floor_text');
     assert.deepEqual(made.TEXT, text.TEXT);
+    assert.equal(made.PICTURES.length, 12);
+    // A drawing goes between quotes in a css text.
+    for (const picture of made.PICTURES) assert.match(picture, /^url\("data:image\/svg\+xml,%3Csvg [^"<>#\\]*%3C\/svg%3E"\)$/);
     assert.deepEqual(made.CODES, SQUARES.map((s) => s.code));
     assert.deepEqual(made.LETTERS.join(''), 'QWERASDFZXCV');
     assert.equal(made.NAMES[5], 'DNS');
@@ -162,7 +165,8 @@ test('the first value of the page is plain data and has no sound', () => {
         assert.equal(game.view.squares.length, 12);
         assert.deepEqual(game.view.squares.map((s) => s.square), [...Array(12).keys()]);
         assert.deepEqual(game.view.tone, []);
-        assert.deepEqual(Object.keys(game.view).sort(), ['choice', 'count', 'head', 'line', 'progress', 'screen', 'squares', 'step', 'time', 'tone']);
+        assert.deepEqual(Object.keys(game.view).sort(), ['alarm', 'caller', 'chase', 'choice', 'combo', 'count', 'frame',
+            'head', 'line', 'progress', 'screen', 'squares', 'step', 'time', 'tone']);
         JSON.stringify(game, (key, value) => { assert.notEqual(value, undefined, key); return value; });
     }
 });

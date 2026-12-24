@@ -1,5 +1,7 @@
 // The source of the include floor_sound: the tones of sound.js as short sound files for the Audio player.
-import { tonesFor } from '../../client/game/sound.js';
+import { isAlarm, tonesFor } from '../../client/game/sound.js';
+
+export { isAlarm };
 
 // The same loudness, rise and fall as in sound.js.
 const MASTER = 0.15;

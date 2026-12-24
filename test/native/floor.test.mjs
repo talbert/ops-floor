@@ -2,15 +2,29 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import * as engine from '../../src/client/game/engine/index.js';
-import { TEXT } from '../../src/client/game/text.js';
+import { CALLERS, SPECIAL, TEXT } from '../../src/client/game/text.js';
+import { GRADE_AT, goalsOf } from '../../src/client/game/goals.js';
 import { MODES, PACES, dice, factor } from '../engine/helpers.mjs';
-import { openPage } from './page.mjs';
+import { include, openPage } from './page.mjs';
 
 const SEEDS = Number(process.env.OPSFLOOR_SEEDS ?? 10); // the five ways of a page, twice
 const LETTERS = 'qwerasdfzxcv';
-/** The big word and the lines of a ticket, without the letter and the name. */
-const words = (page, square) => { const [word, , ...rest] = page.view.squares[square].text.split('\n'); return [word.trim(), ...rest].filter(Boolean).join(' '); };
-const NAME_LINE = /^[QWERASDFZXCV] [A-Z]/;
+/** The big word under the name of a square. */
+const words = (page, square) => page.view.squares[square].text.split('\n')[1] ?? '';
+/** The name and the numbers of the time bar in a css text: { name, limit, from }, or null. */
+const barOf = (css) => { const m = /animation: ((?:bar|time)\w+) (\d+)ms (?:linear|steps\(4, end\)) -(\d+)ms both/.exec(css); return m && { name: m[1], limit: Number(m[2]), from: Number(m[3]) }; };
+const hasTime = (page) => barOf(page.view.time) !== null;
+/** Each css text of a view, with its name. */
+const cssOf = (view) => [...view.squares.map((s) => [s.name, s.css]), ['time', view.time], ['frame', view.frame.css], ['combo', view.combo.css],
+    ['keep', view.choice.keep.css], ['next', view.choice.next.css]];
+/** A css text that the part can read: it starts with a rule for p, its braces are closed, and it holds nothing that is missing. */
+function goodCss([name, css]) {
+    assert.match(css, /^p \{ [^{}]*\}/, name);
+    let depth = 0;
+    for (const letter of css) { if (letter === '{') depth += 1; if (letter === '}') depth -= 1; assert.ok(depth >= 0, name); }
+    assert.equal(depth, 0, name);
+    assert.doesNotMatch(css, /cqw|container-type|undefined|NaN|null|\[object/, name);
+}
 
 /** The same moves, given straight to the engine. */
 function straight({ mode, pace, seed }, moves) {
@@ -58,7 +72,7 @@ function play(page, { luck, after = () => {} }) {
                 page.settle();
                 continue;
             } else {
-                if (!time && luck(10)) continue;
+                if (!barOf(time) && luck(10)) continue;
                 const { done } = page.game.run.runbook;
                 const target = /ack out/.test(line) || page.game.run.runbook.backout ? steps.slice(0, -1).reverse() : steps;
                 if (luck(25)) square = target[done] ?? square;
@@ -81,32 +95,41 @@ function rules(page) {
         if (view.screen === 'paused' || view.screen === 'over') assert.equal(page.clocks(), 0);
     }
     if (view.screen !== 'playing') {
-        assert.ok(view.squares.every((s) => s.name.endsWith('idle')), 'the board is empty outside play');
+        const kept = view.squares.filter((s) => !s.name.endsWith('idle'));
+        assert.ok(kept.length === 0 || (view.screen === 'over' && game.result.endReason === 'budget_spent'), 'the board is empty outside play');
         return;
     }
     const seen = engine.view(game.run, game.run.t);
+    cssOf(view).forEach(goodCss);
     seen.squares.forEach((square, i) => {
         const { name, text, css } = view.squares[i];
-        if (square.state !== 'idle') assert.ok(name.includes(square.state === 'hold' ? 'hold' : square.state === 'right' ? 'this one' : square.state), name);
-        if (square.pressesLeft > 0) assert.match(name, new RegExp(`, ${square.pressesLeft} press(es)? left$`));
-        assert.equal(/LATE/.test(text), square.blocks !== null && square.blocks <= 1);
-        assert.match(css, /^p \{[^{}]*\} p::first-line \{[^{}]*\}$/, 'the box, and the big first line');
-        const lines = text.split('\n');
-        assert.match(lines[1], NAME_LINE, 'the letter and the name keep their line');
-        if (/incident|major|problem|hold/.test(square.state)) assert.equal(lines[0], square.state.toUpperCase());
-        assert.equal(/●+ \d+ left$/.test(text), square.pressesLeft > 0);
-        // The rule takes its width from the padding, so no letter moves.
-        const [padding, border] = ['padding', 'border'].map((key) => Number(new RegExp(` ${key}: (\\d+)px`).exec(css)[1]));
-        assert.equal(padding + border, 8);
+        const word = { hold: 'hold', right: 'this one' }[square.state] ?? square.state;
+        if (square.state !== 'idle') assert.ok(name.includes(word), name);
+        if (square.pressesLeft > 0) assert.match(name, new RegExp(`, ${square.pressesLeft} press(es)? left`));
+        assert.match(css, /^p \{[^{}]* min-height: clamp\(112px, 15vh, 124px\);[^{}]*\}/, 'shift-page.js reads the height from the first rule');
+        const [first, second] = text.split('\n');
+        assert.ok(name.startsWith(first.replace(' x3', '')), 'the name keeps its line');
+        if (/incident|major|problem|hold/.test(square.state)) assert.equal(second, square.state.toUpperCase());
+        assert.equal(first.endsWith(' x3'), i === 5 && seen.live?.hotSquare === 5);
+        // One dot for each press that is left. The bar ends with the ticket.
+        assert.equal((css.match(/●/g) ?? []).length, square.pressesLeft);
+        const ticket = seen.live && game.run.live.tickets.find((one) => one.square === i && one.kind !== 'hold');
+        assert.equal(barOf(css) !== null, Boolean(ticket));
+        if (ticket) assert.equal(barOf(css).limit, ticket.limitMs);
     });
     if (seen.live) {
         assert.equal(view.head[0].value, `${seen.live.budget} of 5`);
-        assert.deepEqual(view.progress, { label: `Hour ${seen.live.hour} of 8`, value: seen.live.hour, max: 8 });
+        const title = seen.live.special ? `: ${SPECIAL[seen.live.special].title}` : seen.live.last ? ': Double points' : '';
+        assert.deepEqual(view.progress, { label: `Hour ${seen.live.hour} of 8${title}`, value: seen.live.hour, max: 8 });
+        assert.equal(view.combo.text, `x${seen.live.multiplier}\nStreak ${seen.live.streak}`);
+        assert.equal(/LAST MARK/.test(view.frame.css), seen.live.budget === 1);
         assert.equal(view.head.some((entry) => entry.value.label === 'QUIET'), seen.live.quiet);
     } else {
         assert.equal(view.head[3].value, seen.runbook.kept.toLocaleString('en-US'));
         const { steps, now } = view.progress;
         assert.equal(steps.length, 6);
+        assert.equal(barOf(view.time) !== null, seen.acceptsPress);
+        if (barOf(view.time)) assert.equal(barOf(view.time).limit, game.run.runbook.dueAt - game.turnAt);
         assert.equal(steps.filter((step) => step.label === 'Half' || step.label === 'Failed').length, seen.runbook.failed);
         if (now) assert.equal(now, String(seen.runbook.change));
     }
@@ -133,7 +156,7 @@ for (const mode of MODES) for (const pace of PACES) {
             assert.deepEqual(past.events, plain.events, 'the same events at the same play times');
             assert.ok(result.durationMs <= page.now() - from, 'play time is never longer than real time');
             assert.equal(log.reduce((sum, line) => sum + line.points, 0), result.score, 'the log adds up to the score');
-            page.wait(5000);
+            page.wait(10000); // with `twice`, a timer that the page has replaced can still be on its way
             assert.deepEqual(page.events('RUN_OVER').map((e) => e.payload), [{ round }], 'the end is told once');
             assert.deepEqual(page.jobs, [], 'nothing runs after the end');
             if (!way.twice) assert.ok(page.seen.mostTimers <= 1);
@@ -155,28 +178,39 @@ test('each event shows on time: a light is as long as the rules say', () => {
         const lit = page.seen.writes.filter(({ old, next }) => old.view.squares !== next.view.squares)
             .map(({ at, next }) => [at, next.view.squares.findIndex((s) => s.name.endsWith('lit'))]);
         const on = lit.findIndex(([, square]) => square >= 0);
-        assert.equal(lit[on + 1][0] - lit[on][0], 600 * factor(pace));
-        assert.equal(lit[on + 2][0] - lit[on + 1][0], 200 * factor(pace));
+        assert.equal(lit[on + 1][0] - lit[on][0], 500 * factor(pace));
+        assert.equal(lit[on + 2][0] - lit[on + 1][0], 160 * factor(pace));
     }
 });
 
-test('time blocks go out at most 100 ms late, and LATE comes with the last', () => {
-    const page = openPage({ mode: 'live_queue' });
-    page.begin(11);
-    let late = 0;
-    for (let i = 0; i < 700 && page.view.screen === 'playing'; i += 1) {
-        page.wait(7);
-        const t = page.now() - page.game.base;
-        const then = engine.view(page.game.run, page.game.run.t);
-        for (const ticket of page.game.run.live.tickets) {
-            if (ticket.kind === 'hold') continue;
-            const shown = then.squares[ticket.square].blocks;
-            const blocks = (at) => Math.ceil((4 * (ticket.closesAt - at)) / ticket.limitMs);
-            assert.ok(shown === blocks(t) || shown === blocks(t - 100), `${shown} at ${t}`);
-            if (shown === 1) { late += 1; assert.match(words(page, ticket.square), /■ LATE ● /); }
-        }
+test('the time bar on the screen ends with its ticket, also with late timers, hits and pauses', () => {
+    for (const mode of MODES) for (let seed = 1; seed <= 6; seed += 1) {
+        const luck = dice(seed * 31);
+        const page = openPage({ mode, slow: () => (luck(30) === 0 ? 100 + luck(300) : 0) });
+        page.begin(seed);
+        const on = new Map(); // by the name of the animation: when the browser started it
+        let from = page.seen.writes.length;
+        let bars = 0;
+        play(page, { luck, after: () => {
+            for (const { at, next } of page.seen.writes.slice(from)) {
+                if (next.view.screen !== 'playing') { on.clear(); continue; } // the board is away, and so are its animations
+                const shown = [];
+                if (next.run.live) for (const t of next.run.live.tickets) if (t.kind !== 'hold') shown.push([next.view.squares[t.square].css, t.closesAt]);
+                if (barOf(next.view.time)) shown.push([next.view.time, next.run.runbook.dueAt]);
+                const names = shown.map(([css, end]) => {
+                    const { name, limit, from: used } = barOf(css);
+                    if (!on.has(name)) { on.set(name, at); bars += 1; }
+                    // A timer that is less than 100 ms late does not move the clock, so that much can be missing.
+                    const gap = on.get(name) + limit - used - (next.base + end);
+                    assert.ok(gap >= -1 && gap <= 100, `${name} ends at another time than its ticket`);
+                    return name;
+                });
+                for (const name of on.keys()) if (!names.includes(name)) on.delete(name);
+            }
+            from = page.seen.writes.length;
+        } });
+        assert.ok(bars > 3);
     }
-    assert.ok(late > 0);
 });
 
 test('a late timer moves the clock and skips nothing', () => {
@@ -199,9 +233,9 @@ test('a press that comes before a late timer does not lose the ticket', () => {
     page.begin(3);
     while (page.game.run.live.tickets.length === 0) page.wait(10);
     const [ticket] = page.game.run.live.tickets;
+    page.wait(400); // so that the press on an empty square stops the input only until the next ticket
     // The page is stuck: the next timer comes 5 s late, and the press comes first.
     slow = 5000;
-    page.wait(page.game.base + page.game.run.t + 1 - page.now());
     page.press(ticket.square === 0 ? 1 : 0); // sets the timer again, now late
     page.wait(4000);
     assert.equal(page.game.run.live.tickets[0].id, ticket.id, 'the ticket still stands on the screen');
@@ -240,7 +274,7 @@ test('pause stops the clock, hides the board, and resume counts 3, 2, 1', () => 
         page.call('pause');
         assert.equal(page.view.screen, 'paused');
         assert.equal(page.view.line, TEXT.paused);
-        assert.equal(page.view.time, '');
+        assert.equal(hasTime(page), false);
         assert.ok(page.view.squares.every((s) => s.name.endsWith('idle')));
         page.settle();
         assert.deepEqual(page.events('PAUSED').map((e) => e.payload), [{ round }]);
@@ -261,7 +295,7 @@ test('pause stops the clock, hides the board, and resume counts 3, 2, 1', () => 
         assert.equal(from + 3000 - page.game.base, played, 'no play time is lost or won');
         page.settle();
         assert.deepEqual(page.seen.focus, ['key_pad']);
-        assert.deepEqual(page.view.squares, before.view.squares, 'the same board comes back');
+        assert.deepEqual(page.view.squares.map((s) => s.text), before.view.squares.map((s) => s.text), 'the same board comes back');
         assert.deepEqual(page.game.log.map((line) => line.kind), ['pause']);
     }
 });
@@ -301,6 +335,7 @@ test('leaving the page while a run starts: the run begins in a pause', () => {
     page.call('resume');
     page.wait(3001);
     assert.equal(page.view.screen, 'playing');
+    assert.equal(page.game.run.runbook.change, 1);
     page.call('pause'); // it left the page only once
     page.call('leave');
     page.begin(5);
@@ -334,20 +369,24 @@ test('Leave run drops the run, and an answer or a save of the old round finds no
         page.settle();
         assert.equal(page.call('practice', next), false, 'the time limit comes after the answer');
         page.settle();
-        assert.equal(page.view.screen, 'playing');
+        assert.equal(page.view.screen, 'counting');
         assert.equal(page.game.run.seed, 1);
     }
 });
 
 test('a practice run says so, takes the seed of a plan, and draws one when there is none', () => {
     const plan = openPage({ mode: 'runbook', seed: 77 });
-    plan.begin();
+    plan.begin(undefined, { count: false });
     assert.equal(plan.game.run.seed, 77);
-    assert.equal(plan.view.line, TEXT.practice);
-    plan.settle();
-    assert.equal(plan.events('SAY')[0].payload.text, TEXT.practice);
-    plan.wait(1000);
+    assert.equal(plan.view.line, TEXT.practice, 'in the place of the first rule');
+    assert.deepEqual(plan.events('SAY').map((e) => e.payload.text), [TEXT.practice]);
+    assert.equal(plan.game.best, null);
+    plan.wait(2100);
     assert.equal(plan.view.line, 'Watch. 3 steps.');
+    const again = openPage({ mode: 'live_queue', seed: 77 });
+    again.begin(undefined, { again: true });
+    assert.equal(again.view.screen, 'playing');
+    assert.equal(again.view.line, TEXT.practice, 'also with no count');
     const free = openPage({ mode: 'runbook' });
     free.begin();
     assert.ok(Number.isInteger(free.game.run.seed) && free.game.run.seed >= 1 && free.game.run.seed <= 2147483646);
@@ -363,7 +402,7 @@ test('ready: a run stays when the page says it twice, and a new mode clears it',
     page.call('ready', { mode: 'live_queue', pace: 'relaxed', lit: 'blue' });
     assert.equal(page.view.screen, 'ready');
     assert.equal(page.clocks(), 0);
-    assert.deepEqual(page.view.head.map((item) => item.label), ['Error budget', 'Streak', 'Score']);
+    assert.deepEqual(page.view.head.map((item) => item.label), ['Error budget', 'Score']);
     assert.equal(page.game.lit, 'blue');
 });
 
@@ -373,7 +412,7 @@ test('ready: a run stays when the page says it twice, and a new mode clears it',
 function atInput(options) {
     const page = openPage({ mode: 'runbook', ...options });
     page.begin(21);
-    while (!page.view.time) page.wait(10);
+    while (!hasTime(page)) page.wait(10);
     return page;
 }
 const target = (page) => { const { target: list, done } = page.game.run.runbook; return list[done]; };
@@ -406,7 +445,7 @@ test('a square that did not change is the same object as before', () => {
             assert.notDeepEqual(square, old.view.squares[i]);
             changed += 1;
         });
-        for (const key of ['head', 'progress']) if (JSON.stringify(next.view[key]) === JSON.stringify(old.view[key])) assert.equal(next.view[key], old.view[key]);
+        for (const key of ['head', 'progress', 'frame', 'combo', 'choice', 'chase', 'caller', 'tone', 'alarm']) if (JSON.stringify(next.view[key]) === JSON.stringify(old.view[key])) assert.equal(next.view[key], old.view[key]);
     }
     assert.ok(changed / writes < 1.5, `${changed} squares in ${writes} writes`);
 });
@@ -493,8 +532,11 @@ test('the choice: 1 and 2, the buttons, the first 400 ms, and the clock waits', 
         };
         const pick = (which) => (way === 'key' ? page.type(which === 'close' ? '1' : '2') : page.choose(which));
         clean();
-        assert.deepEqual(page.view.choice, { open: true, keep: 'Keep 30.', next: 'Next clean run: 80.' });
-        assert.equal(page.view.time, '');
+        const { open, keep, next, keepName, nextName } = page.view.choice;
+        assert.deepEqual([open, keep.text, next.text], [true, '1  KEEP 30\nClose. The points are yours.', '2  TRY FOR 110\nMiss? Backwards saves 15.']);
+        assert.equal(keepName, 'Close the change and keep 30 points. Key 1.');
+        assert.equal(nextName, 'Add a step and try for 110 points. After a miss, press the older steps backwards to save 15. Key 2.');
+        assert.equal(hasTime(page), false);
         const { phase } = page.game.run.runbook;
         pick('extend');
         assert.equal(page.game.run.runbook.phase, phase, 'a press that slips over does not choose');
@@ -508,7 +550,7 @@ test('the choice: 1 and 2, the buttons, the first 400 ms, and the clock waits', 
         assert.equal(page.view.choice.open, false);
         assert.equal(page.game.run.runbook.steps.length, 4);
         assert.equal(page.clocks(), 1);
-        while (!page.view.time) page.wait(10);
+        while (!hasTime(page)) page.wait(10);
         clean();
         page.wait(400);
         pick('close');
@@ -635,7 +677,7 @@ test('marks: MISSED for 400 ms, and a wrong step in Runbook', () => {
     while (!page.history().events.some((e) => e.type === 'ticket_lapsed')) page.wait(5);
     const lapsed = page.history().events.find((e) => e.type === 'ticket_lapsed');
     assert.equal(words(page, lapsed.square), 'MISSED');
-    assert.match(page.view.squares[lapsed.square].css, /critical/);
+    assert.match(page.view.squares[lapsed.square].css, /^p \{[^}]*background-color: rgb\(var\(--now-color_alert--critical-1/);
     page.wait(page.game.base + lapsed.at + 399 - page.now());
     assert.equal(words(page, lapsed.square), 'MISSED');
     page.wait(1);
@@ -646,7 +688,7 @@ test('marks: MISSED for 400 ms, and a wrong step in Runbook', () => {
     book.press((right + 1) % 12);
     assert.equal(words(book, right), 'THIS ONE');
     assert.equal(words(book, (right + 1) % 12), 'WRONG');
-    assert.equal(book.view.time, '');
+    assert.equal(hasTime(book), false);
 });
 
 test('the status line changes at most once a second, losses are urgent, and no message waits for ever', () => {
@@ -661,7 +703,7 @@ test('the status line changes at most once a second, losses are urgent, and no m
     const lines = said.slice(0, -1);
     for (let i = 1; i < lines.length; i += 1) assert.ok(lines[i].at - lines[i - 1].at >= 999, JSON.stringify(lines[i]));
     assert.ok(said.some((e) => e.payload.urgent && /^Missed/.test(e.payload.text)));
-    assert.ok(said.every((e) => e.payload.urgent === /^Missed/.test(e.payload.text)));
+    assert.ok(said.every((e) => e.payload.urgent === /^Missed/.test(e.payload.text)), JSON.stringify(said));
 });
 
 test('each lit step is spoken and shown, and the step goes away at the turn of the player', () => {
@@ -678,18 +720,23 @@ test('the tone starts empty, never goes back to empty, and the same tone has a n
     page.begin(1);
     page.wait(100);
     assert.deepEqual(page.view.tone, [], 'the start of an hour makes no sound');
-    page.wait(90000);
-    const tones = page.seen.writes.filter(({ old, next }) => old.view.tone !== next.view.tone).map(({ next }) => next.view.tone);
-    assert.ok(tones.length > 3);
-    tones.forEach((tone, i) => {
-        assert.equal(tone.length, 1);
-        if (i) assert.notEqual(tone[0], tones[i - 1][0]);
-    });
+    play(page, { luck: dice(4) });
+    for (const key of ['tone', 'alarm']) {
+        const tones = page.seen.writes.filter(({ old, next }) => old.view[key] !== next.view[key]).map(({ next }) => next.view[key]);
+        assert.ok(tones.length > 1, `${tones.length} times ${key}`);
+        tones.forEach((tone, i) => {
+            assert.equal(tone.length, 1);
+            if (i) assert.notEqual(tone[0], tones[i - 1][0]);
+        });
+    }
     const last = page.view.tone;
+    const { alarm } = page.view;
+    assert.equal(alarm.length, 1);
     page.call('leave');
     assert.equal(page.view.tone, last, 'or the player would hear the old tone or an error');
     page.begin(2);
     assert.equal(page.view.tone, last);
+    assert.equal(page.view.alarm, alarm);
 });
 
 test('the end of a run: the words, the log and nothing after it', () => {
@@ -698,7 +745,7 @@ test('the end of a run: the words, the log and nothing after it', () => {
     page.wait(200000);
     const { result, log } = page.game;
     assert.equal(result.endReason, 'budget_spent');
-    assert.equal(page.view.line, 'Error budget spent. The next team takes over.');
+    assert.match(page.view.line, /^[A-Z][A-Za-z -]+ ran out\. That was your last mark\.$/);
     assert.ok(log.every((line) => line.kind === 'hour'));
     assert.equal(log.length, result.hoursFinished + 1);
     assert.deepEqual(log.map((line) => line.number), log.map((_, i) => i + 1));
@@ -747,4 +794,370 @@ test('few writes: under 5 a second in Live Queue, and a write is quick', () => {
     const each = (performance.now() - from) / writes;
     assert.ok(writes / (ms / 1000) < 5, `${(writes / (ms / 1000)).toFixed(1)} writes a second`);
     assert.ok(each < 10, `${each.toFixed(2)} ms for each write`);
+});
+
+// ---- the start, the last square, and the parts around the board ----
+
+test('the count: 3 seconds in Live Queue, one second in Runbook, none for Play again', () => {
+    for (const [mode, counts, line] of [['live_queue', ['3', '2', '1'], 'Press each ticket. Never press HOLD.'], ['runbook', ['Watch'], 'Watch the squares, then repeat them.']]) {
+        const page = openPage({ mode });
+        const { round } = page.begin(6, { count: false });
+        const from = page.now();
+        const seen = [];
+        while (page.view.screen === 'counting') {
+            seen.push(page.view.count);
+            assert.equal(page.view.line, line);
+            assert.ok(page.view.squares.every((s) => s.name.endsWith('idle')));
+            assert.equal(page.game.run.t, 0);
+            page.wait(page.next() - page.now());
+        }
+        assert.deepEqual(seen, counts);
+        assert.deepEqual(page.events('SAY').filter((e) => e.payload.text === line).length, 1, 'spoken once');
+        assert.ok(Math.abs(page.now() - from - 1000 * counts.length) <= 1);
+        page.settle();
+        assert.deepEqual(page.seen.focus, ['key_pad']);
+        assert.ok(page.now() - page.game.base <= 2, 'the count costs no play time');
+        assert.equal(page.history().events[0].type, mode === 'runbook' ? 'change_started' : 'hour_started');
+        play(page, { luck: dice(6) });
+        assert.deepEqual(page.game.result, straight({ mode, pace: 'standard', seed: 6 }, page.history().moves).result);
+        page.begin(7, { again: true, count: false });
+        assert.equal(page.view.screen, 'playing');
+        assert.equal(page.game.round, round + 1);
+        page.call('leave');
+        page.begin(8, { count: false });
+        assert.equal(page.view.screen, 'counting', 'after a leave there is a count again');
+    }
+});
+
+test('a pause in the first count: the count starts again, and the run is whole', () => {
+    for (const mode of MODES) {
+        const page = openPage({ mode });
+        page.begin(6, { count: false });
+        page.wait(400);
+        page.call('pause');
+        assert.equal(page.view.screen, 'paused');
+        page.settle();
+        assert.equal(page.events('PAUSED').length, 1);
+        page.wait(30000);
+        assert.equal(page.game.run.t, 0);
+        page.call('resume');
+        assert.equal(page.view.count, '3');
+        assert.equal(page.view.line, TEXT.resuming);
+        page.wait(3001);
+        assert.equal(page.view.screen, 'playing');
+        assert.equal(page.now() - page.game.base, 1);
+        assert.deepEqual(page.game.log, [], 'no play time was stopped, so the log says nothing');
+    }
+});
+
+test('the square that took the last mark stays, the line names it, and the next round starts clean', () => {
+    const page = openPage({ mode: 'live_queue' });
+    page.begin(3);
+    page.wait(200000);
+    const lost = page.view.squares.filter((s) => /, missed$/.test(s.name));
+    assert.equal(lost.length, 1);
+    assert.equal(page.view.line, `${lost[0].text.split('\n')[0]} ran out. That was your last mark.`);
+    page.begin(4, { again: true });
+    assert.ok(page.view.squares.every((s) => s.name.endsWith('idle')));
+
+    // The same with HOLD.
+    const hold = openPage({ mode: 'live_queue' });
+    const holds = () => hold.game.run.live.tickets.filter((t) => t.kind === 'hold');
+    hold.begin(3);
+    for (let i = 0; hold.view.screen === 'playing' && i < 9000; i += 1) {
+        const { live } = hold.game.run;
+        const next = live.tickets.find((t) => t.kind !== 'hold');
+        if (next) hold.press(next.square); else if (holds().length) hold.press(holds()[0].square);
+        hold.wait(120);
+    }
+    assert.match(hold.view.line, /was on HOLD\. That was your last mark\.$/);
+    assert.equal(hold.view.squares.filter((s) => /, wrong$/.test(s.name)).length, 1);
+});
+
+/** The first ticket that a player who needs 200 ms to see it can press now. */
+function seenTicket(page) {
+    const t = page.now() - page.game.base;
+    return page.game.run.live.tickets.find((ticket) => ticket.kind !== 'hold' && t - (ticket.closesAt - ticket.limitMs) >= 200);
+}
+
+/** Plays Live Queue as a quick player. */
+function shift(page, { wait = 250, after = () => {}, until = () => false }) {
+    while (page.view.screen === 'playing' && !until()) {
+        const next = seenTicket(page);
+        if (next) page.press(next.square);
+        page.wait(wait);
+        after();
+    }
+}
+
+test('two losses in 300 ms give one red flash, and the last mark gives a steady frame', () => {
+    const page = openPage({ mode: 'live_queue' });
+    page.begin(12);
+    page.wait(120000);
+    const { events } = page.history();
+    const losses = events.filter((e) => e.type === 'ticket_lapsed').map((e) => e.at);
+    const flashes = [...new Set(page.seen.writes.map(({ next }) => (next.frame.kind === 'loss' ? next.frame.at : null)).filter((at) => at !== null))];
+    flashes.forEach((at, i) => assert.ok(i === 0 || at - flashes[i - 1] >= 400));
+    assert.ok(losses.every((at) => flashes.some((flash) => at >= flash && at - flash < 400)));
+
+    // Two losses at nearly the same time, on purpose.
+    const { game } = openPage({ mode: 'live_queue' });
+    const twice = openPage({ mode: 'live_queue' });
+    twice.begin(1);
+    twice.wait(1000);
+    const live = { ...twice.game.run.live, hour: 3, tickets: [0, 1].map((square) => ({ id: 90 + square, square, kind: 'incident', left: 1, limitMs: 2000, closesAt: 1100 + 300 * square, escalated: false, pays: 0 })) };
+    twice.state.game = { ...twice.game, run: { ...twice.game.run, live } };
+    twice.press(5); // sets the timer again
+    twice.wait(600);
+    assert.equal(twice.game.run.live.lapsed, 2);
+    assert.equal(twice.game.lossAt, 1100);
+    assert.equal(twice.game.frame.at, 1100);
+    assert.equal(game.lossAt, -400);
+    assert.match(twice.view.frame.css, /outline: 4px solid rgb\(var\(--now-color_alert--critical-4/);
+
+    const marked = page.seen.writes.map(({ next }) => next).filter((g) => g.screen === 'playing' && g.run.live.budget === 1);
+    assert.ok(marked.length > 0);
+    for (const g of marked) assert.match(g.view.frame.css, /LAST MARK/);
+    for (const g of marked) assert.doesNotMatch(g.view.frame.css, /animation: frame/, 'it does not move');
+});
+
+test('banners: the name of an hour stays 900 ms, a level never replaces it, and the words are the words of the design', () => {
+    const banners = new Set();
+    for (let seed = 1; seed <= 12; seed += 1) {
+        const page = openPage({ mode: 'live_queue' });
+        page.begin(seed, { best: 8000 });
+        shift(page, { wait: 120 });
+        let last = null;
+        for (const { next } of page.seen.writes) {
+            const { frame, run } = next;
+            if (!run) continue;
+            if (last && frame.wordsAt !== last.wordsAt) {
+                assert.ok(frame.rank >= last.rank || frame.wordsAt - last.wordsAt >= 900, `${frame.words} came over ${last.words}`);
+            }
+            if (frame.words) { last = frame; banners.add(frame.words); }
+            if (next.screen === 'playing') assert.equal(next.view.frame.text, run.t - frame.wordsAt < 900 ? frame.words : '');
+        }
+    }
+    for (const words of ['IT IS DNS', 'PATCH NIGHT', 'MONDAY 9:00', 'VIP VISIT', 'LAST HOUR x2', 'ANALYST', 'SHIFT LEAD', 'NEW BEST', 'x2', 'x5']) assert.ok(banners.has(words), words);
+});
+
+test('a new grade and a new best: the status line says so, and practice has no best', () => {
+    const page = openPage({ mode: 'live_queue' });
+    page.begin(2, { best: 5000 });
+    assert.equal(page.game.best, 5000);
+    assert.deepEqual(page.game.goals, goalsOf('live_queue', 'standard', 5000));
+    assert.equal(page.view.chase.text, '3,000 to Analyst');
+    const lines = new Set();
+    shift(page, { after: () => {
+        lines.add(page.view.line);
+        const { text, value, max, name } = page.view.chase;
+        assert.ok(value >= 0 && value <= max && max >= 1 && name);
+        const score = page.game.run.live.score;
+        const next = page.game.goals.find((goal) => goal.at > score);
+        assert.equal(text, next ? `${(next.at - score).toLocaleString('en-US')} to ${next.kind === 'best' ? 'a new best' : next.name}` : 'Top grade reached');
+    } });
+    for (const line of ['Promoted: Analyst.', 'New best.']) assert.ok(lines.has(line), line);
+    assert.ok([...lines].some((line) => Object.values(SPECIAL).some((one) => one.text === line)));
+    page.begin();
+    assert.equal(page.game.best, null);
+    assert.equal(page.game.goals.length, GRADE_AT.live_queue.standard.length);
+});
+
+test('a miss names the new level only when the level fell, and the meter shakes at every loss', () => {
+    const page = openPage({ mode: 'live_queue' });
+    page.begin(5);
+    shift(page, { wait: 120, until: () => page.game.run.live.streak >= 30 });
+    assert.equal(page.view.combo.text.split('\n')[0], 'x3');
+    page.wait(5000);
+    const lines = page.events('SAY').map((e) => e.payload.text).filter((line) => /^Missed/.test(line));
+    assert.match(lines[0], /^Missed [A-Z]+ on .+\. Error budget: \d of 5\. Down to x2\.$/);
+    assert.match(page.view.combo.css, /animation: drop\d+ /);
+    const low = openPage({ mode: 'live_queue' });
+    low.begin(5);
+    low.wait(4500);
+    assert.match(low.events('SAY').find((e) => /^Missed/.test(e.payload.text)).payload.text, /of 5\.$/);
+    assert.match(low.view.combo.css, /animation: drop\d+ /, 'also at x1');
+});
+
+test('callers: one line for each change, none in Live Queue', () => {
+    const page = openPage({ mode: 'runbook' });
+    assert.deepEqual(page.view.caller, [{ label: '' }]);
+    page.begin(21);
+    const heard = [];
+    while (page.view.screen === 'playing') {
+        const [{ label }] = page.view.caller;
+        assert.equal(label, CALLERS[(21 + page.game.run.runbook.change) % 16]);
+        if (heard.at(-1) !== label) heard.push(label);
+        page.wait(200);
+    }
+    assert.equal(heard.length, 3, 'three changes with no press');
+    const queue = openPage({ mode: 'live_queue' });
+    queue.begin(1);
+    assert.deepEqual(queue.view.caller, [{ label: '' }]);
+});
+
+test('what rises from a square: the points, the step, or why nothing happened', () => {
+    const rises = (page, square) => /p::after \{ content: '([^']*)'; position: absolute; left: 8px; top/.exec(page.view.squares[square].css)?.[1];
+    const page = openPage({ mode: 'live_queue' });
+    page.begin(9);
+    while (!page.game.run.live.tickets.length) page.wait(10);
+    const [{ square }] = page.game.run.live.tickets;
+    page.press((square + 1) % 12);
+    assert.equal(rises(page, (square + 1) % 12), 'No ticket');
+    page.wait(400);
+    page.press(square);
+    assert.equal(rises(page, square), `+${page.game.run.live.score}`);
+    assert.equal(page.clocks(), 1);
+    const answer = page.view.squares[square];
+    page.wait(300);
+    assert.equal(page.view.squares[square], answer, 'the css ends it, no write');
+    const book = atInput();
+    const right = target(book);
+    book.press(right);
+    assert.equal(rises(book, right), '1 of 3');
+});
+
+test('the look of a lit square: four colors for four columns, and any old name reads as column', () => {
+    const { draw } = include('floor_view');
+    const { blank } = include('floor_control', { state: {} }, {});
+    const grounds = (lit) => [...Array(8).keys()].map((square) => {
+        const g = { ...blank('runbook', 'standard'), screen: 'playing', lit };
+        const run = engine.createRun({ mode: 'runbook', pace: 'standard', seed: 1 });
+        const state = engine.advance(run, 700).state;
+        state.runbook.steps[0] = square;
+        return /background-color: ([^;]*);/.exec(draw({ ...g, run: state }).squares[square].css)[1];
+    });
+    const columns = grounds('column');
+    assert.equal(new Set(columns).size, 4);
+    assert.deepEqual(columns.slice(0, 4), columns.slice(4));
+    assert.deepEqual(grounds('ink'), columns);
+    for (const lit of ['plain', 'blue', 'green']) assert.equal(new Set(grounds(lit)).size, 1, lit);
+});
+
+test('DNS pays triple: its outline is at least 3 px, empty or with a ticket on it', () => {
+    const page = openPage({ mode: 'live_queue' });
+    page.begin(5);
+    const { game } = page;
+    const drawnWith = (tickets) => {
+        page.state.game = { ...game, run: { ...game.run, live: { ...game.run.live, special: 'dns', tickets } } };
+        page.call('look', page.game.lit === 'blue' ? 'green' : 'blue');
+        return page.view.squares.map((s) => Number(/ outline: (\d+)px/.exec(s.css)[1]));
+    };
+    const ticket = (id, square, kind) => ({ id, square, kind, left: 1, limitMs: 2800, closesAt: 2800, escalated: false, pays: 0 });
+    assert.deepEqual(drawnWith([]).slice(4, 7), [1, 3, 1]);
+    assert.deepEqual(drawnWith([ticket(1, 4, 'incident'), ticket(2, 5, 'incident')]).slice(4, 7), [2, 3, 1]);
+    assert.equal(drawnWith([ticket(1, 5, 'hold')])[5], 3);
+    assert.equal(drawnWith([ticket(1, 5, 'major')])[5], 5);
+});
+
+test('high contrast: signs and bars keep a ground, and the ring of a good answer stays empty', () => {
+    const forced = (css) => css.split('@media (forced-colors: active) ').slice(1).join(' ');
+    const page = openPage({ mode: 'live_queue' });
+    page.begin(5);
+    while (!page.game.run.live.tickets.length) page.wait(100);
+    const [{ square }] = page.game.run.live.tickets;
+    const open = forced(page.view.squares[square].css);
+    assert.match(open, /div::after \{ forced-color-adjust: none; background-color: CanvasText;/);
+    assert.match(open, /div p \{ background-image: none; \}/, 'no white bar on a white ground');
+    assert.match(forced(page.view.combo.css), /div p::before \{ forced-color-adjust/);
+    page.press(square);
+    assert.match(page.view.squares[square].css, /@keyframes ring/);
+    assert.doesNotMatch(forced(page.view.squares[square].css), /div::after/);
+    const book = atInput();
+    assert.match(forced(book.view.time), /div p::before \{ forced-color-adjust/);
+    for (let i = 0; i < 3; i += 1) { book.press(target(book)); book.wait(120); }
+    assert.match(forced(book.view.choice.keep.css), /div p::before \{ forced-color-adjust/);
+});
+
+test('less motion: a run goes on, and nothing moves but the bar in four steps', () => {
+    const page = openPage({ mode: 'live_queue' });
+    page.begin(5);
+    page.wait(2000);
+    const { run } = page.game;
+    page.call('calmed', true);
+    assert.equal(page.game.run, run);
+    const square = page.view.squares.find((s) => barOf(s.css));
+    assert.match(square.css, /steps\(4, end\)/);
+    assert.match(square.css, / div \{ animation: none; \}/);
+    assert.doesNotMatch(square.css, /prefers-reduced-motion/);
+    page.call('leave');
+    assert.equal(page.game.calm, true);
+    const { game } = page;
+    page.call('calmed', true);
+    assert.equal(page.game, game);
+    // Without the switch, the setting of the system does the same.
+    page.call('calmed', false);
+    page.begin(5);
+    page.wait(2000);
+    for (const [name, css] of cssOf(page.view)) if (/animation: (?!none)/.test(css.replace(/@media[^{]*\{.*?\} \}/g, ''))) assert.match(css, /@media \(prefers-reduced-motion: reduce\)/, name);
+    // No loop in either look.
+    assert.ok(page.seen.writes.every(({ next }) => cssOf(next.view).every(([, css]) => !css.includes('infinite'))));
+});
+
+test('the log adds up to the score in 300 whole runs, with patch nights and Mondays', () => {
+    const special = {};
+    let paid = 0;
+    let runs = 0;
+    for (const mode of MODES) for (let seed = 1; seed <= 150; seed += 1) {
+        const luck = dice(seed * 101);
+        const page = openPage({ mode, pace: PACES[seed % 2], plain: true });
+        page.begin(seed);
+        while (page.view.screen === 'playing') {
+            const { live, runbook } = page.game.run;
+            if (live) {
+                const next = seenTicket(page);
+                if (next && luck(20)) page.press(next.square);
+                else if (!luck(80)) page.press(luck(12));
+            } else if (page.view.choice.open) page.choose(luck(3) ? 'extend' : 'close');
+            else if (runbook.phase === 'input' || runbook.phase === 'backout_input') page.press(luck(25) ? target(page) : luck(12));
+            page.wait(live ? 200 : 420);
+        }
+        const { log, result } = page.game;
+        assert.equal(log.reduce((sum, line) => sum + line.points, 0), result.score, `${mode}, seed ${seed}`);
+        runs += 1;
+        for (const event of page.history().events) {
+            if (event.special) special[event.special] = (special[event.special] ?? 0) + 1;
+            if (event.type === 'hold_cleared' && event.points > 0) paid += 1;
+        }
+        assert.deepEqual(page.seen.errors, []);
+    }
+    assert.equal(runs, 300);
+    for (const name of Object.keys(SPECIAL)) assert.ok(special[name] > 10, `${special[name]} times ${name}`);
+    assert.ok(paid > 50, `${paid} HOLD squares paid`);
+});
+
+/** The width of a text in Arial Bold, in px. Arial is the last choice of the theme and wider than its first ones. */
+const WIDE = '.278.333.474.556.556.889.722.238.333.333.389.584.278.333.278.278.556.556.556.556.556.556.556.556.556.556.333.333.584.584.584.611.975.722.722.722.722.667.611.778.722.278.556.722.611.833.722.778.667.778.722.667.611.722.667.944.667.667.611.333.278.333.584.556.333.556.611.556.611.556.333.611.611.278.278.556.278.889.611.611.611.611.389.556.333.611.556.778.556.556.500'
+    .split('.').slice(1).map((n) => Number(n) / 1000);
+const wide = (words, px) => px * [...words].reduce((sum, letter) => sum + (WIDE[letter.charCodeAt(0) - 32] ?? 0.604), 0);
+
+test('nothing is cut: every word fits its square on a page of 980 px and of 390 px', () => {
+    const { NAMES, STATE_WORD } = include('floor_text');
+    const page = openPage({ mode: 'live_queue' });
+    const [{ css }] = page.view.squares;
+    /** clamp(a px, b vw, c px) of the first font size in `part` */
+    const size = (part, vw) => { const [, a, b, c] = /font-size: clamp\((\d+)px, ([\d.]+)vw, (\d+)px\)/.exec(part).map(Number); return Math.min(c, Math.max(a, (b * vw) / 100)); };
+    const [desk, phone] = css.split('@media (max-width: 760px)');
+    const nameRule = (part) => part.slice(part.indexOf('p::first-line'));
+    const texts = [...Object.values(STATE_WORD), '+17,500', 'No ticket', '16 of 16'];
+    // The third one is a wide window with an open side menu. [page, card, padding of the text on both sides with the 4 px of the ring, room for the key, css]
+    for (const [vw, card, padding, key, part] of [[980, 154, 24, 32, desk], [1400, 205, 24, 32, desk], [1900, 154, 24, 32, desk], [456, 100, 16, 0, phone], [390, 83.5, 16, 0, phone]]) {
+        const room = card - padding;
+        for (const word of texts) assert.ok(wide(word, size(part, vw)) <= room, `${word} at ${vw} px`);
+        // The regular letters of the phone are at least 4 percent narrower than the bold ones.
+        for (const name of [...NAMES, 'DNS x3']) assert.ok(wide(name, size(nameRule(part), vw)) * (key ? 1 : 0.96) <= room - key, `${name} at ${vw} px`);
+        // Five dots of a PROBLEM and its sign stand in one row.
+        assert.ok(wide('● ● ● ● ●', key ? 14 : 10) + 28 * (key ? 1 : 0.7) <= room, `dots at ${vw} px`);
+    }
+    // The cards of a choice: 213 px inside at 980 px, and 8 px more that the ring gives back.
+    const book = atInput();
+    for (let i = 0; i < 3; i += 1) { book.press(target(book)); book.wait(120); }
+    const { game } = book;
+    book.state.game = { ...game, run: { ...game.run, runbook: { ...game.run.runbook, atRisk: 13880 } } };
+    book.call('look', 'plain');
+    for (const { text: card } of [book.view.choice.keep, book.view.choice.next]) {
+        const [title, note] = card.split('\n');
+        assert.ok(wide(title.replace(/^\d +/, ''), 18) + 28 + 21 <= 221, title);
+        assert.ok(wide(note, 14) <= 221, note);
+    }
 });

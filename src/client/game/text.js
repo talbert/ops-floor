@@ -44,13 +44,16 @@ export const TEXT = {
   time: 'Time',
   late: 'LATE',
   quiet: 'QUIET',
-  closeChange: 'Close the change (1)',
-  addStep: 'Add a step (2)',
   paused: 'Paused.',
   resume: 'Resume',
   leave: 'Leave run',
   leaveNote: 'The score is not saved.',
   resuming: 'The clock starts in 3 seconds.',
+  first: {
+    runbook: 'Watch the squares, then repeat them.',
+    live_queue: 'Press each ticket. Never press HOLD.',
+  },
+  watch: 'Watch',
   saving: 'Saving the score.',
   saved: 'Score saved.',
   savedBest: 'Score saved. Your best so far.',
@@ -127,10 +130,57 @@ export function liveStats(l, score) {
   ];
 }
 
-/** @param {number} atRisk */
-export const keepNote = (atRisk) => `Keep ${num(atRisk)}.`;
-/** @param {number} points */
-export const nextNote = (points) => `Next clean run: ${num(points)}.`;
+/**
+ * The two cards of a choice: line 1, line 2 and the spoken name. The first letter of line 1 is the key.
+ * @param {any} r View.runbook while the choice is open
+ */
+export function choiceText(r) {
+  const [keep, more, saves] = [r.atRisk, r.atRisk + r.nextPoints, r.saves].map(num);
+  return {
+    keep: { title: `1  KEEP ${keep}`, note: 'Close. The points are yours.', name: `Close the change and keep ${keep} points. Key 1.` },
+    next: {
+      title: `2  TRY FOR ${more}`,
+      note: `Miss? Backwards saves ${saves}.`,
+      name: `Add a step and try for ${more} points. After a miss, press the older steps backwards to save ${saves}. Key 2.`,
+    },
+  };
+}
+
+/** The special hours of Live Queue: the name, the banner over the board and the status line. */
+export const SPECIAL = {
+  dns: { title: 'It is DNS', banner: 'IT IS DNS', text: 'It is DNS. Tickets on DNS pay triple this hour.' },
+  patch_night: {
+    title: 'Patch night',
+    banner: 'PATCH NIGHT',
+    text: 'Patch night. Many HOLD squares. Each one you leave alone pays 100 times your multiplier.',
+  },
+  monday: { title: 'Monday, 9:00', banner: 'MONDAY 9:00', text: 'Monday, 9:00. No HOLD today. Press everything.' },
+  vip: { title: 'VIP visit', banner: 'VIP VISIT', text: 'VIP visit. Many MAJOR tickets, 3 presses each.' },
+};
+/** What DNS shows and says during its hour. */
+export const HOT = { mark: 'x3', label: 'pays triple' };
+/** The double finish of each mode. */
+export const LAST = {
+  live_queue: { title: 'Double points', banner: 'LAST HOUR x2', text: 'Last hour. Double points.' },
+  runbook: { title: 'Double points', banner: 'LAST CHANGE x2', text: 'Last change. Double points.' },
+};
+
+/** Callers that nobody asked for. At most 38 letters each. */
+export const CALLERS = [
+  'Printer is on fire. Not a metaphor.', 'I did not change anything.', 'It is urgent. It is a font.',
+  'Reopened: thanks, still broken.', 'The internet is gone. All of it.', 'My password worked yesterday.',
+  'Turn it off and on? I am scared to.', 'Payroll: the total is a date now.', 'Email: reply-all has started.',
+  'Who owns this server? Nobody? Great.', 'It works on my machine.', 'The meeting room hums. Is that you?',
+  'I closed the email. Now it is closed.', 'Storage is full of backups of backups.', 'Dashboard is green. Nothing works.',
+  'Same as last time, but different.',
+];
+
+/** @param {{ kind: string, name: string }} goal */
+export const goalName = (goal) => (goal.kind === 'best' ? 'a new best' : goal.name);
+/** How far the next goal is. @param {{ next: any }} chase The answer of goalAt @param {number} score */
+export const goalText = ({ next }, score) => (next ? `${num(next.at - score)} to ${goalName(next)}` : 'Top grade reached');
+/** @param {{ kind: string, name: string }} goal */
+export const passedText = (goal) => (goal.kind === 'best' ? 'New best.' : `Promoted: ${goal.name}.`);
 
 const NEW_KIND = {
   hold: 'New: HOLD is planned maintenance. Do not press.',
@@ -140,6 +190,9 @@ const NEW_KIND = {
 
 /** The back out covers the last clean runbook, so the newest step is not in it. @param {number} length */
 const backoutHow = (length) => `Leave out the newest step. Press the other ${length}, last one first.`;
+
+/** @param {number} atRisk @param {number} nextPoints */
+const cleanRun = (atRisk, nextPoints) => `Clean run. Keep ${num(atRisk)}, or try for ${num(atRisk + nextPoints)}.`;
 
 /** What to do now, worked out from the view. For the moment after a pause. @param {any} view */
 export function nowStatus(view) {
@@ -152,21 +205,21 @@ export function nowStatus(view) {
     case 'backout_input':
       return `Back out. ${backoutHow(r.length)} ${r.done} done.`;
     case 'choice':
-      return `Clean run. Close the change to keep ${num(r.atRisk)}, or add a step.`;
+      return cleanRun(r.atRisk, r.nextPoints);
     default:
       return 'Watch the steps.';
   }
 }
 
-/** Importance in the status line. A higher number wins. */
-export const RANK = { rest: 1, hour: 2, ticket: 3, loss: 4, notice: 5 };
+/** Importance in the status line. A higher number wins. The rule of a special hour must not get lost behind a new grade. */
+export const RANK = { rest: 1, hour: 2, ticket: 3, loss: 4, notice: 5, rule: 6 };
 
-/** @param {any} e @param {any[]} all @returns {{ text: string, rank: number } | null} */
-function statusForOne(e, all) {
+/** @param {any} e @param {any[]} all @param {string} fall @returns {{ text: string, rank: number } | null} */
+function statusForOne(e, all, fall) {
   const say = (/** @type {number} */ rank, /** @type {string} */ text) => ({ rank, text });
   switch (e.type) {
     case 'change_started':
-      return say(RANK.rest, `Change ${e.change} of 6.`);
+      return e.last ? say(RANK.rule, LAST.runbook.text) : say(RANK.rest, `Change ${e.change} of 6.`);
     case 'playback_started':
       return say(RANK.rest, `Watch. ${count(e.length, 'step')}.`);
     case 'your_turn':
@@ -174,7 +227,7 @@ function statusForOne(e, all) {
         ? `Back out now. ${backoutHow(e.length)}`
         : `Your turn. Repeat ${count(e.length, 'step')}.`);
     case 'choice_open':
-      return say(RANK.rest, `Clean run. Close the change to keep ${num(e.atRisk)}, or add a step.`);
+      return say(RANK.rest, cleanRun(e.atRisk, e.nextPoints));
     case 'press_wrong':
       return say(RANK.loss, `${e.cause === 'timeout' ? 'Time ran out.' : 'Wrong.'} It was ${squareName(e.correct)}.`);
     case 'backout_started':
@@ -185,6 +238,8 @@ function statusForOne(e, all) {
       if (e.saved > 0) return say(RANK.loss, `Back out done. ${count(e.saved, 'point')} saved. The change failed.`);
       return say(RANK.loss, e.lost > 0 ? `Change failed. ${count(e.lost, 'point')} lost.` : 'Change failed.');
     case 'hour_started': {
+      if (e.special) return say(RANK.rule, SPECIAL[e.special].text);
+      if (e.last) return say(RANK.rule, LAST.live_queue.text);
       if (NEW_KIND[e.newKind]) return say(RANK.hour, NEW_KIND[e.newKind]);
       const clean = all.find((x) => x.type === 'hour_clean' && x.hour === e.hour - 1);
       return say(RANK.hour, clean
@@ -195,14 +250,14 @@ function statusForOne(e, all) {
       if (e.kind !== 'major' && e.kind !== 'problem') return null;
       return say(RANK.ticket, `${STATE_WORD[e.kind]} on ${squareName(e.square)}. ${count(e.presses, 'press', 'presses')}.`);
     case 'problem_escalated':
-      return say(RANK.ticket, `The PROBLEM on ${squareName(e.square)} became a MAJOR. It earns no points.`);
+      return say(RANK.ticket, `The PROBLEM on ${squareName(e.square)} became a MAJOR. It earns no points.${fall}`);
     case 'quiet_started':
       return say(RANK.ticket, 'Cause fixed. The queue is quiet.');
     case 'ticket_lapsed':
       if (!(e.cost > 0)) return null;
-      return say(RANK.loss, `Missed ${STATE_WORD[e.kind]} on ${squareName(e.square)}. Error budget: ${e.budget} of 5.`);
+      return say(RANK.loss, `Missed ${STATE_WORD[e.kind]} on ${squareName(e.square)}. Error budget: ${e.budget} of 5.${fall}`);
     case 'hold_pressed':
-      return say(RANK.loss, `${squareName(e.square)} was on HOLD. Do not press HOLD. Error budget: ${e.budget} of 5.`);
+      return say(RANK.loss, `${squareName(e.square)} was on HOLD. Do not press HOLD. Error budget: ${e.budget} of 5.${fall}`);
     case 'empty_pressed':
       return say(RANK.rest, 'No ticket there. Input stops for a moment.');
     default:
@@ -213,13 +268,14 @@ function statusForOne(e, all) {
 /**
  * The one status message for a group of events: the most important, then the newest.
  * @param {any[]} events
+ * @param {number | null} [fellTo] the multiplier, when a loss has lowered it
  * @returns {{ text: string, rank: number } | null}
  */
-export function statusFor(events) {
+export function statusFor(events, fellTo = null) {
   /** @type {{ text: string, rank: number } | null} */
   let best = null;
   for (const event of events) {
-    const next = statusForOne(event, events);
+    const next = statusForOne(event, events, fellTo ? ` Down to x${fellTo}.` : '');
     if (!next) continue;
     // An escalation is followed at once by a ticket_opened for the same square. Keep the reason.
     const sameStory = event.type === 'ticket_opened'
@@ -239,6 +295,16 @@ export const END_HEADING = {
   shift_complete: 'Shift complete. Handover signed.',
   budget_spent: 'Error budget spent. The next team takes over.',
 };
+
+/**
+ * The line at the end of a run. When the error budget is spent, it names the last loss.
+ * @param {string} endReason @param {any[]} events
+ */
+export function endLine(endReason, events) {
+  const loss = events.filter((e) => e.type === 'ticket_lapsed' || e.type === 'hold_pressed').pop();
+  if (endReason !== 'budget_spent' || !loss) return END_HEADING[endReason];
+  return `${squareName(loss.square)} ${loss.type === 'hold_pressed' ? 'was on HOLD' : 'ran out'}. That was your last mark.`;
+}
 
 /** Three facts for the End screen: [label, value]. @param {any} r Result */
 export function endFacts(r) {
