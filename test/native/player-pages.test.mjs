@@ -1,0 +1,653 @@
+// Works the Lobby, High scores, How to play and the pages of the collections through their own rows: press a part of the page
+// JSON, run the handler that it names, run the script, and look at what the bindings then hold. The runtime here is a stand-in,
+// and so is the server. So this proves our rows and our code, not the platform.
+import assert from 'node:assert/strict';
+import { readFileSync, readdirSync } from 'node:fs';
+import { test } from 'node:test';
+import { ids } from '../../src/native/kit.mjs';
+import { records as collections } from '../../src/native/pages/collections.mjs';
+import { ABOUT, records as guide } from '../../src/native/pages/page-guide.mjs';
+import { records as lobby } from '../../src/native/pages/page-lobby.mjs';
+import { records as scores } from '../../src/native/pages/page-scores.mjs';
+import { JOB, NEEDS } from '../../src/native/rules-text.js';
+import { SCOPE, importsFor, rows as includeRows, strangeNames } from './page.mjs';
+
+const RECORDS = [...lobby, ...scores, ...guide, ...collections];
+const of = (table) => RECORDS.filter((r) => r.table === table);
+const PAGES = of('sys_ux_macroponent');
+const INCLUDES = [...includeRows(), ...of('sys_ux_client_script_include').map((r) => ({ sys_id: r.sys_id, ...r.fields }))];
+const PARTS = JSON.parse(readFileSync(new URL('../../probes/scripts/parts.json', import.meta.url), 'utf8'));
+const EVENTS = new Map(Object.values(PARTS).map((p) => [p.id, p.events]));
+/** Events of parts that the probe pages did not use, read from the component rows of the platform. */
+const MORE_EVENTS = ['sn_uxf_page.CANVAS_MODAL#CLOSED', 'sn_canvas_chrome.NOW_CONFIRM_MODAL#POSITIVE_BUTTON_CLICKED', 'sn_audio_player.SN_AUDIO_PLAYER#PLAYED',
+    'sn_input.NOW_INPUT#VALUE_SET', 'now_vis_extensions.NOW_VIS_WRAPPER#CLICKED', 'sn_par_saved_data.SN_PAR_SAVED_DATA_VISUALIZATION#ITEM_CLICKED'];
+const PLATFORM = /^sn_(uxf|uxf_page|canvas_core)\./;
+
+const nodesOf = (list) => list.flatMap((n) => [n, ...nodesOf(n.overrides?.composition ?? [])]);
+/** Every value object in a tree. */
+function each(tree, visit) {
+    if (tree === null || typeof tree !== 'object') return;
+    visit(tree);
+    for (const value of Object.values(tree)) each(value, visit);
+}
+const pageOf = (name) => PAGES.find((r) => r.sys_id === ids.records.sys_ux_macroponent[name]);
+
+/** Opens a page. `server` holds the rows that its reads give. */
+function open(name, { props = {}, server = {} } = {}) {
+    const row = pageOf(name);
+    const { fields: page } = row;
+    const screen = of('sys_ux_screen').find((r) => r.fields.macroponent === row.sys_id);
+    const state = Object.fromEntries(page.state_properties.map((s) => [s.name, structuredClone(s.initialValue.value)]));
+    const nodes = nodesOf(page.composition);
+    const later = [];
+    const seen = { shell: [], notices: [], loads: [], windows: [], calls: [], focus: [], titles: [], popovers: [] };
+    const at = (from, address) => address.reduce((x, key) => x?.[key], from);
+    const session = { user: { firstName: 'Player' } };
+    const data = Object.fromEntries(page.data.map((d) => [d.elementId, {
+        ...server[d.elementId],
+        refresh: () => { seen.calls.push([d.elementId, 'refresh']); }, execute: (input) => { seen.calls.push([d.elementId, input]); },
+    }]));
+
+    const value = (v, scope = {}) => {
+        if (v === null || v === undefined) return v;
+        const parts = v.transform && value(v.transform.operands, scope);
+        switch (v.type) {
+            case 'JSON_LITERAL': return v.value;
+            case 'TRANSLATION_LITERAL': return v.value.message;
+            case 'STATE_BINDING': return at(state, v.binding.address);
+            case 'DATA_OUTPUT_BINDING': return at(data, v.binding.address);
+            case 'CONTEXT_BINDING': return at(v.binding.category === 'session' ? session : props, v.binding.address);
+            case 'EVENT_PAYLOAD_BINDING': return at(scope.payload, v.binding.address);
+            case 'REPEATER_ITEM_BINDING': return at(scope.item, v.binding.address);
+            case 'MAP_CONTAINER': return Object.fromEntries(Object.entries(v.container).map(([k, x]) => [k, value(x, scope)]));
+            case 'LIST_CONTAINER': return v.container.map((x) => value(x, scope));
+            case 'UNARY': return !value(v.operation.operand, scope);
+            case 'BINARY': return { EQUAL: (a, b) => a === b, OR: (a, b) => Boolean(a || b) }[v.operation.operator](value(v.operation.left, scope), value(v.operation.right, scope));
+            case 'CLIENT_TRANSFORM': return { IF: () => (parts[0] ? parts[1] : parts[2]), CONCAT: () => parts.join('') }[v.transform.operator]();
+            default: throw new Error(`no such value: ${JSON.stringify(v)}`);
+        }
+    };
+
+    function send(name_, payload) {
+        const bare = name_.replace(/^[a-z_0-9]+\./, '');
+        if (bare === 'MACROPONENT_STATE_UPDATE_REQUESTED') { assert.ok(payload.propName in state); state[payload.propName] = payload.value; return; }
+        if (bare === 'MACROPONENT_VIEWPORT_LOAD_REQUESTED') { seen.loads.push(payload); return; }
+        if (bare === 'MACROPONENT_POPOVER_OPEN_REQUESTED') { seen.popovers.push(payload); return; }
+        if (bare === 'NAV_ITEM_SELECTED') { seen.shell.push(payload); return; }
+        if (bare === 'MODAL_SELECTED') { seen.windows.push(payload); return; }
+        if (bare === 'NOW_UXF_PAGE#ADD_NOTIFICATIONS') { seen.notices.push(payload.items[0]); return; }
+        const relay = /_RELAY_([0-9a-f]{32})$/.exec(bare);
+        assert.ok(relay, `nobody hears ${name_}`);
+        assert.equal(relay[1], row.sys_id, 'the relay has the id of its own page');
+        const made = of('sys_ux_event').find((r) => r.fields.event_name === bare);
+        assert.ok(page.dispatched_events.split(',').includes(made.sys_id), `${bare} is not dispatched`);
+        const mapping = screen.fields.event_mappings.find((m) => m.sourceEventApiName === `${SCOPE}.${bare}`);
+        assert.ok(mapping, `the screen has no mapping for ${bare}`);
+        for (const { event } of mapping.targets) send(event.apiName, value(event.payload, { payload }));
+    }
+
+    function script(id, event) {
+        const { fields: code } = of('sys_ux_client_script').find((r) => r.sys_id === id);
+        assert.equal(code.macroponent, row.sys_id, `${code.name} belongs to another page`);
+        const globals = { Date, console: { error: (e) => { throw e; } } };
+        const imports = importsFor((code.includes ?? '').split(',').filter(Boolean), globals, undefined, INCLUDES);
+        const api = {
+            state: Object.freeze({ ...state }), context: { props, session }, data,
+            setState: (key, update) => { assert.ok(key in state, `no state ${key}`); assert.equal(typeof update, 'function'); state[key] = update({ currentValue: state[key] }); },
+            emit: send,
+        };
+        const helpers = { timing: { setTimeout: (fn) => later.push(fn), clearTimeout() {} }, focus: (e) => seen.focus.push(e),
+            screen: { updateStatus: (s) => seen.titles.push(s.title) } };
+        const run = new Function(`"use strict"; return (${code.script});`)();
+        run({ api, event, helpers, imports });
+    }
+
+    const handle = (targets, event, item) => {
+        for (const target of targets) {
+            if (target.type === 'CLIENT_SCRIPT') script(target.clientScript.sysId, { ...event, context: { item: { value: item } } });
+            else if (target.type === 'EVENT') send(target.event.apiName, value(target.event.payload, { payload: event.payload, item }));
+            else throw new Error(target.type);
+        }
+    };
+    const node = (elementId) => {
+        const found = nodes.find((n) => n.elementId === elementId);
+        assert.ok(found, `${name} has no ${elementId}`);
+        return found;
+    };
+    const me = {
+        state, seen, data, nodes, value, node,
+        read: (elementId, key, item) => value(node(elementId).propertyValues[key], { item }),
+        shows: (elementId, item) => !value(node(elementId).isHidden, { item }),
+        /** Fires an event of a part. `end` is the end of its name. */
+        fire(elementId, payload = {}, { end = '', item } = {}) {
+            const mapping = node(elementId).eventMappings.find((m) => m.sourceEventApiName.endsWith(end));
+            assert.ok(mapping, `${elementId} has no handler ${end}`);
+            handle(mapping.targets, { name: mapping.sourceEventApiName, elementId, payload }, item);
+        },
+        /** The answer of a data resource. */
+        answer(elementId, output, { event = 'DATA_FETCH_SUCCEEDED', payload = {} } = {}) {
+            Object.assign(data[elementId], output);
+            const mapping = page.data.find((d) => d.elementId === elementId).eventMappings.find((m) => m.sourceEventApiName.endsWith(event));
+            handle(mapping.targets, { name: event, payload });
+        },
+        page: (event, payload) => handle(page.internal_event_mappings[event], { name: event, payload }),
+        /** The shell gives an open page other properties. */
+        change(next) {
+            Object.assign(props, next);
+            for (const [key, value_] of Object.entries(next)) me.page('MACROPONENT_PROPERTY_CHANGED', { name: key, value: value_ });
+        },
+        tick: () => { while (later.length) later.shift()(); },
+    };
+    me.page('MACROPONENT_READY', {});
+    return me;
+}
+
+const cell = (value, displayValue = value) => ({ value: String(value), displayValue: String(displayValue) });
+const rowOf = (sys_id, fields) => ({ _row_data: { uniqueValue: sys_id }, ...Object.fromEntries(Object.entries(fields).map(([k, v]) => [k, Array.isArray(v) ? cell(...v) : cell(v)])) });
+const CARD = (sys_id, more = {}) => ({ sys_id, name: 'Friday night', number: 'OFP0001001', mode: 'live_queue', pace: 'relaxed', seed: '', state: 'ready', ...more });
+const PLAN = (sys_id, more = {}) => rowOf(sys_id, { name: 'Friday night', number: 'OFP0001001', mode: 'live_queue', pace: 'relaxed', seed: '', state: 'ready', ...more });
+
+// ---- the rows ----
+
+test('every id stands once, and every id that a row names is there', () => {
+    const all = RECORDS.map((r) => r.sys_id);
+    assert.equal(new Set(all).size, all.length);
+    for (const page of PAGES) {
+        const names = nodesOf(page.fields.composition).map((n) => n.elementId);
+        assert.equal(new Set(names).size, names.length, `${page.fields.name}: ${names.filter((n, i) => names.indexOf(n) !== i)}`);
+    }
+});
+
+test('every handler names an event of its part, a script of its page, a state and a resource that exist', () => {
+    for (const { sys_id, fields: page } of PAGES) {
+        const states = page.state_properties.map((s) => s.name);
+        const resources = page.data.map((d) => d.elementId);
+        const inputs = page.props.map((p) => p.name);
+        const own = of('sys_ux_client_script').filter((r) => r.fields.macroponent === sys_id).map((r) => r.sys_id);
+        const used = new Set();
+        each([page.composition, page.data, page.internal_event_mappings], (v) => {
+            const [first] = v.binding?.address ?? [];
+            if (v.type === 'STATE_BINDING') assert.ok(states.includes(first), `${page.name}: no state ${first}`);
+            if (v.type === 'DATA_OUTPUT_BINDING') assert.ok(resources.includes(first), `${page.name}: no resource ${first}`);
+            if (v.type === 'CONTEXT_BINDING' && v.binding.category === 'props') assert.ok(inputs.includes(first), `${page.name}: no input ${first}`);
+            if (v.type === 'CLIENT_SCRIPT') { assert.ok(own.includes(v.clientScript.sysId), `${page.name}: a script of another page`); used.add(v.clientScript.sysId); }
+        });
+        assert.deepEqual(own.filter((script) => !used.has(script)), [], `${page.name} has a script that nothing runs`);
+        for (const node of nodesOf(page.composition)) {
+            for (const { sourceEventApiName: event } of node.eventMappings) {
+                assert.ok(EVENTS.get(node.definition.id)?.includes(event) || MORE_EVENTS.includes(event), `${node.elementId}: ${event}`);
+            }
+        }
+        each([page.composition, page.internal_event_mappings], ({ event, type }) => {
+            if (type === 'EVENT') assert.ok(PLATFORM.test(event.apiName) || event.apiName.includes(`_RELAY_${sys_id}`), event.apiName);
+        });
+    }
+});
+
+test('the pages of the collections have no app configuration, and their tabs stand in order', () => {
+    const routes = collections.filter((r) => r.table === 'sys_ux_app_route');
+    for (const { fields } of routes) {
+        assert.equal(fields.app_config, '');
+        assert.match(fields.route_type, /^[a-z-]+$/);
+        const page = collections.find((r) => r.table === 'sys_ux_screen' && r.fields.screen_type === fields.screen_type);
+        assert.equal(page.fields.app_config, '');
+        assert.equal(page.fields.parent_macroponent, fields.parent_macroponent);
+        assert.equal(collections.find((r) => r.sys_id === page.fields.macroponent).fields.extension_point, fields.extension_point);
+    }
+    const tabs = routes.filter((r) => r.fields.extension_point === ids.records.sys_ux_extension_point['Ops Floor guide']);
+    assert.deepEqual(tabs.map((r) => [r.fields.name, r.fields.order]), [['Runbook', 100], ['Live Queue', 200], ['Keys', 300], ['Pace', 400], ['Access', 500], ['What is true', 600], ['Next season', 700]]);
+    assert.ok(tabs.every((r) => r.fields.icon));
+    const off = of('sys_ux_screen').filter((r) => r.fields.active === false).map((r) => r.fields.name);
+    assert.deepEqual(off, ['Ops Floor Lobby closed', 'Ops Floor Guide Next season']);
+});
+
+test('texts are plain, and the scripts use only what the page runtime gives them', () => {
+    const files = ['player-parts.js', 'rules-text.js', ...['page-lobby', 'page-scores', 'page-guide', 'collections'].map((f) => `pages/${f}.mjs`)]
+        .map((f) => readFileSync(new URL(`../../src/native/${f}`, import.meta.url), 'utf8'));
+    const code = of('sys_ux_client_script').map((r) => r.fields.script);
+    const own = [...files, ...code, readFileSync(new URL('../../src/native/scripts/page-scores/floor_scores.js', import.meta.url), 'utf8')].join('\n');
+    assert.doesNotMatch(own, /[\u2013\u2014\u{1F300}-\u{1FAFF}]/u);
+    for (const text of code) {
+        assert.match(text, /^function handler\(\{ api, event, helpers, imports \}\) \{/);
+        const bare = text.replace(/\/\/ .*$/gm, ''); // without the comments
+        assert.doesNotMatch(bare, /\b(window|document|fetch|localStorage)\b|(?<!helpers\.timing\.)setTimeout/);
+    }
+    each(RECORDS.map((r) => r.fields.composition), (v) => { if (v.type === 'TRANSLATION_LITERAL') assert.doesNotMatch(v.value.message, /\$\{|\{\d/); });
+    const folders = ['page-lobby', 'page-scores', 'page-guide', 'page-top-three'].flatMap((f) => readdirSync(new URL(`../../src/native/scripts/${f}/`, import.meta.url)));
+    const used = new Set([...of('sys_ux_client_script'), ...of('sys_ux_client_script_include')].map((r) => `${r.fields.name}.js`));
+    assert.deepEqual(folders.filter((f) => !used.has(f)), [], 'a script file that no page uses');
+});
+
+// ---- the Lobby ----
+
+for (const name of ['Ops Floor Lobby', 'Ops Floor Lobby lead']) {
+    test(`${name}: a mode and a pace lead to the floor, and the three best scores follow the choice`, () => {
+        const page = open(name);
+        page.tick();
+        assert.equal(page.seen.titles.at(-1), 'Play');
+        assert.deepEqual(page.seen.loads.at(-1), { viewportElementId: 'top_area', route: 'top-three', fields: {}, params: { mode: 'runbook', pace: 'standard' } });
+        assert.equal(page.read('runbook_card', 'selected'), true);
+        page.fire('go_button');
+        assert.deepEqual(page.seen.shell.at(-1), { route: 'shift', fields: { mode: 'runbook' }, params: { pace: 'standard' } });
+        page.fire('live_queue_card', { value: true });
+        page.fire('pace_choice', { value: 'relaxed', item: { id: 'relaxed' } });
+        assert.equal(page.read('mode_choice', 'value'), 'live_queue');
+        assert.equal(page.read('runbook_card', 'selected'), false);
+        assert.equal(page.read('chosen', 'label'), 'Live Queue, Relaxed');
+        assert.deepEqual(page.seen.loads.at(-1).params, { mode: 'live_queue', pace: 'relaxed' });
+        page.fire('go_button');
+        assert.deepEqual(page.seen.shell.at(-1), { route: 'shift', fields: { mode: 'live_queue' }, params: { pace: 'relaxed' } });
+        const before = page.seen.loads.length;
+        page.fire('mode_choice', { value: 'chess' });
+        page.fire('live_queue_card', { value: false }); // a second press on the same card
+        assert.equal(page.state.mode, 'live_queue');
+        assert.equal(page.seen.loads.length, before);
+    });
+}
+
+test('Lobby: a new player gets the welcome, and a known one gets a number', () => {
+    const page = open('Ops Floor Lobby');
+    assert.equal(page.shows('welcome_part'), false);
+    page.answer('my_numbers', { output: {} });
+    assert.equal(page.shows('shift_badge'), false);
+    page.answer('my_numbers', { output: { result: { shifts: 0, modes: {} } } });
+    assert.equal(page.shows('welcome_part'), true);
+    page.answer('my_numbers', { output: { result: { shifts: 7, modes: {} } } });
+    assert.equal(page.shows('welcome_part'), false);
+    assert.equal(page.read('shift_badge', 'value'), 7);
+});
+
+test('Lobby: settings are read, checked and saved', () => {
+    const page = open('Ops Floor Lobby');
+    const NAME = 'x_906694_opsfloor.settings';
+    page.answer('preferences', { result: { preferences: [{ name: NAME, value: '{"muted":true,"lit":"pink","more":1}' }] } });
+    assert.deepEqual(page.state.settings, { muted: true, say_steps: false, skip_notice: false, lit: 'ink' });
+    assert.equal(page.read('sound_toggle', 'checked'), false);
+    for (const value of ['not json', '', 'null', '3']) page.answer('preferences', { result: { preferences: [{ name: NAME, value }] } });
+    assert.equal(page.state.settings.muted, true);
+    page.fire('sound_toggle', { value: true });
+    page.fire('steps_toggle', { value: true });
+    page.fire('notice_box', { name: 'skip_notice', value: true });
+    page.fire('lit_color', { footerAction: 'cancel', selectedColor: { id: 'blue' } });
+    assert.equal(page.state.settings.lit, 'ink');
+    page.fire('lit_color', { footerAction: { actionId: 'apply' }, selectedColor: { id: 'blue', hex: '#003F6A' } });
+    const [, saved] = page.seen.calls.at(-1);
+    assert.equal(saved.name, NAME);
+    assert.deepEqual(JSON.parse(saved.value), { muted: false, say_steps: true, skip_notice: true, lit: 'blue' });
+    assert.deepEqual(page.read('lit_color', 'initialColor'), { type: 'id', value: 'blue' });
+});
+
+test('Lobby: the looks of the Color selector are the looks of the board', () => {
+    const view = readFileSync(new URL('../../src/native/includes/floor-view.js', import.meta.url), 'utf8');
+    const [, names] = /const LIT = \{([\s\S]*?)\};/.exec(view);
+    const page = open('Ops Floor Lobby');
+    const colors = page.read('lit_color', 'colorGroups')[0].subGroups[0].colors;
+    for (const { id, hex } of colors) {
+        assert.match(names, new RegExp(`\\b${id}:`));
+        if (id !== 'ink') assert.ok(names.includes([1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)).join(', ')), `${id} has another color on the board`);
+    }
+});
+
+test('Lobby: a player who comes back sees what the shift has changed', () => {
+    for (const [name, more] of [['Ops Floor Lobby', []], ['Ops Floor Lobby lead', ['today_count', 'ready_count']]]) {
+        const page = open(name);
+        page.change({ screen: { isActive: true } });
+        assert.deepEqual([page.seen.calls.length, page.seen.loads.length, page.read('latest_list', 'refreshRequested')], [0, 1, 0]);
+        page.change({ screen: { isActive: false } });
+        page.change({ screen: { isActive: true } });
+        assert.deepEqual(page.seen.calls.map(([key]) => key), ['my_numbers', 'plan_cards', 'preferences', ...more]);
+        assert.deepEqual(page.seen.loads.at(-1).params, { mode: 'runbook', pace: 'standard', seen: '1' });
+        assert.equal(page.read('latest_list', 'refreshRequested'), 1);
+    }
+    const top = open('Ops Floor Top three', { props: { mode: 'runbook', pace: 'standard' } });
+    top.change({ seen: '1' });
+    assert.deepEqual(top.seen.calls, [['high_scores', 'refresh']]);
+});
+
+test('Lobby: the plans come from our own broker, and the look-up steps in once', () => {
+    const page = open('Ops Floor Lobby');
+    const ours = page.data.plan_cards;
+    page.answer('plan_cards', {}, { event: 'DATA_FETCH_FAILED' });
+    assert.deepEqual(page.seen.calls, [['ready_plans', 'refresh']]);
+    page.answer('ready_plans', { results: [PLAN('a'.repeat(32))] });
+    assert.equal(page.state.plans[0].title, 'Friday night');
+    assert.equal(page.seen.calls.length, 1);
+    page.answer('plan_cards', { cards: { output: [{ sys_id: 'b'.repeat(32), name: '', number: 'OFP0001002', mode: 'runbook', pace: 'standard', seed: '', state: 'draft' }] } });
+    const [plan] = page.state.plans;
+    assert.ok(ours.cards);
+    assert.deepEqual([plan.title, plan.is_draft, plan.is_practice], ['OFP0001002', true, false]);
+    for (const [button, text] of [['play_plan', 'Play this plan'], ['why_practice', 'Why practice'], ['mark_ready', 'Mark ready'], ['delete_plan', 'Delete']]) {
+        assert.equal(page.read(button, 'configAria', plan).button['aria-label'], `${text}: OFP0001002`);
+    }
+    page.fire('week_chart', { type: 'x', payload: {} });
+    assert.equal(page.seen.shell.at(-1).route, 'simplelist');
+});
+
+test('Lobby: a plan is saved, marked ready, played and deleted', () => {
+    const page = open('Ops Floor Lobby');
+    page.answer('plan_cards', { cards: [] });
+    assert.equal(page.shows('plans_none'), true);
+    page.fire('save_plan');
+    assert.match(page.seen.notices.at(-1).content, /name first/);
+    assert.equal(page.seen.calls.length, 0);
+    page.fire('plan_name', { name: 'name', value: ' Friday^state=retired ' });
+    page.fire('plan_note', { name: 'note', value: 'Mind the DNS.' });
+    page.fire('save_plan');
+    assert.deepEqual(page.seen.calls.at(-1), ['create_plan', { table: 'x_906694_opsfloor_plan', useSetDisplayValue: false,
+        templateFields: 'name=Friday state=retired^mode=runbook^pace=standard^state=draft^handover=Mind the DNS.' }]);
+    page.answer('create_plan', {}, { event: 'DATA_OP_SUCCEEDED', payload: { data: { output: { errors: [{ message: 'no' }] } } } });
+    assert.match(page.seen.notices.at(-1).content, /refused/);
+    assert.notEqual(page.state.plan_name, '');
+    page.answer('create_plan', {}, { event: 'DATA_OP_SUCCEEDED', payload: { data: { output: { data: { GlideRecord_Mutation: { insert_x_906694_opsfloor_plan: {} } } } } } });
+    assert.match(page.seen.notices.at(-1).content, /saved as a draft/);
+    assert.equal(page.state.plan_name + page.state.plan_note, '');
+    assert.deepEqual(page.seen.calls.at(-1), ['plan_cards', 'refresh']);
+
+    page.answer('plan_cards', { cards: [CARD('a'.repeat(32), { seed: '42' }), CARD('b'.repeat(32), { state: 'draft', mode: 'runbook', pace: 'standard' }), CARD('c'.repeat(32), { mode: 'chess' })] });
+    const [ready, draft, ...others] = page.state.plans;
+    assert.equal(others.length, 0);
+    assert.equal(page.shows('plans_none'), false);
+    assert.deepEqual([page.shows('delete_plan', ready), page.shows('why_practice', ready), page.shows('delete_plan', draft), page.shows('why_practice', draft)], [false, true, true, false]);
+    page.fire('play_plan', {}, { item: ready });
+    assert.deepEqual(page.seen.shell.at(-1), { route: 'shift', fields: { mode: 'live_queue' }, params: { pace: 'relaxed', plan: ready.sys_id } });
+    page.fire('mark_ready', {}, { item: draft });
+    assert.deepEqual(page.seen.calls.at(-1), ['update_plan', { table: 'x_906694_opsfloor_plan', recordId: draft.sys_id, templateFields: 'state=ready', useSetDisplayValue: false }]);
+
+    const calls = page.seen.calls.length;
+    page.fire('delete_plan', {}, { item: draft });
+    assert.equal(page.seen.calls.length, calls, 'nothing is deleted before the answer');
+    assert.equal(page.seen.windows.at(-1).modalId, "[component-id$='delete_window']");
+    assert.equal(page.seen.windows.at(-1).showModal, true);
+    assert.equal(page.read('delete_window', 'content'), 'This draft goes away for good: Friday night. Scores stay.');
+    page.fire('delete_window');
+    assert.deepEqual(page.seen.calls.at(-1), ['remove_plan', { table: 'x_906694_opsfloor_plan', recordId: draft.sys_id }]);
+    page.fire('delete_window');
+    assert.equal(page.seen.calls.length, calls + 1, 'one press deletes one plan');
+    for (const [resource, key] of [['remove_plan', 'delete'], ['update_plan', 'update']]) {
+        page.seen.focus.length = 0;
+        page.answer(resource, {}, { event: 'DATA_OP_SUCCEEDED', payload: { data: { output: { data: { GlideRecord_Mutation: { [`${key}_x_906694_opsfloor_plan`]: {} } } } } } });
+        page.tick();
+        assert.deepEqual(page.seen.focus, ['plans_again'], 'the pressed button is gone');
+    }
+});
+
+test('Lobby: the Rules window opens and closes, the focus comes back, and a row opens its score sheet', () => {
+    const page = open('Ops Floor Lobby');
+    page.fire('lobby_rules');
+    assert.deepEqual([page.seen.windows.at(-1).showModal, page.seen.windows.at(-1).headerLabel], [true, 'Rules']);
+    page.fire('rules_close');
+    assert.equal(page.seen.windows.at(-1).showModal, false);
+    page.fire('rules_window');
+    page.tick();
+    assert.equal(page.seen.focus.at(-1), 'lobby_rules');
+    page.fire('latest_list', { sys_id: 'd'.repeat(32) });
+    assert.deepEqual(page.seen.shell.at(-1), { route: 'record', fields: { table: 'x_906694_opsfloor_score', sysId: 'd'.repeat(32) }, params: {} });
+});
+
+test('Lobby: the three variants stand on one route, in the right order', () => {
+    const screens = of('sys_ux_screen').filter((r) => r.fields.name.startsWith('Ops Floor Lobby'));
+    assert.deepEqual(screens.map((r) => [r.fields.name, r.fields.order, r.fields.active]),
+        [['Ops Floor Lobby', 1000, true], ['Ops Floor Lobby lead', 100, true], ['Ops Floor Lobby closed', 10, false]]);
+    assert.equal(new Set(screens.map((r) => r.fields.screen_type)).size, 1);
+    const [link] = of('sys_ux_applicability_m2m_screen');
+    assert.equal(link.fields.screen, screens[1].sys_id);
+    const lead = open('Ops Floor Lobby lead');
+    lead.fire('desk_button');
+    assert.equal(lead.seen.shell.at(-1).route, 'shift-desk');
+    lead.data.today_count.output = { data: { GlideAggregate_Query: [{ count: 3 }] } };
+    assert.equal(lead.read('today_shifts_value', 'text'), 3);
+});
+
+// ---- High scores ----
+
+const SCORE = (sys_id, more = {}) => rowOf(sys_id, { player: ['u1', 'Player One'], mode: ['runbook', 'Runbook'], pace: ['standard', 'Standard'], score: 1491, sys_created_on: ['x', '2026-01-05 09:00:00'], ...more });
+
+test('High scores: every filter goes into one query, and a pill takes it away', () => {
+    const page = open('Ops Floor High scores');
+    assert.equal(page.state.list_query, 'mode=runbook^pace=standard');
+    page.fire('mode_filter', { selectedFilter: '["live_queue"]' });
+    page.fire('pace_filter', { value: ['relaxed'], items: [] });
+    assert.equal(page.state.list_query, 'mode=live_queue^pace=relaxed');
+    assert.deepEqual(page.read('mode_filter', 'selectedFilters'), ['live_queue']);
+    page.fire('mode_filter', { selectedFilter: '[]' });
+    page.fire('pace_filter', { value: ['all'] });
+    assert.equal(page.state.list_query, '');
+    page.fire('quick_filter', { value: [{ worst_service: [{ value: 'dns', displayValue: 'DNS' }, { value: 'email', displayValue: 'Email' }], dataType: 'x' }, {}] });
+    page.fire('place_filter', { value: 'week' });
+    page.fire('day_filter', { value: '2026-01-05' });
+    page.fire('number_filter', { name: 'number', value: 'ofs00^01042' });
+    assert.equal(page.state.list_query, "sys_created_onONThis week@javascript:gs.beginningOfThisWeek()@javascript:gs.endOfThisWeek()^worst_serviceINdns,email"
+        + "^sys_created_onON2026-01-05@javascript:gs.dateGenerate('2026-01-05','start')@javascript:gs.dateGenerate('2026-01-05','end')^numberENDSWITHOFS0001042");
+    assert.deepEqual(page.state.pills.map((p) => p.pillText), ['This week', 'DNS', 'Email', '2026-01-05', 'Number OFS0001042']);
+    for (const pillValue of ['worst_service:dns', 'day', 'place', 'number']) page.fire('used_filters', { pillId: 'x', pillValue, value: true });
+    assert.equal(page.state.list_query, 'worst_serviceINemail');
+    page.fire('clear_filters');
+    assert.equal(page.state.list_query, 'pace=standard');
+});
+
+test('High scores: a value that is no filter cannot get into the query', () => {
+    const page = open('Ops Floor High scores', { props: { mode: 'x^ORscore>0', pace: 'relaxed', tab: 'nothing' } });
+    assert.equal(page.state.list_query, 'mode=runbook^pace=relaxed');
+    page.fire('quick_filter', { value: [{ end_reason: [{ value: 'a^b', displayValue: 'x' }], player: [{ value: 'me' }] }] });
+    page.fire('day_filter', { value: "2026'^x" });
+    assert.equal(page.state.list_query, 'mode=runbook^pace=relaxed');
+    assert.equal(page.state.tab, 'scores');
+});
+
+test('High scores: the address gives the mode and the tab, also while the page is open', () => {
+    const page = open('Ops Floor High scores', { props: { mode: 'live_queue', tab: 'stats' } });
+    page.tick();
+    assert.equal(page.seen.titles.at(-1), 'High scores');
+    assert.equal(page.state.list_query, 'mode=live_queue^pace=standard');
+    assert.equal(page.read('score_tabs', 'selectedTab'), 'stats');
+    page.fire('score_tabs', { selectedTab: 'mine' });
+    page.page('MACROPONENT_PROPERTY_CHANGED', { name: 'screen' });
+    page.page('MACROPONENT_PROPERTY_CHANGED', { name: 'mode' });
+    assert.equal(page.state.tab, 'mine');
+});
+
+test('High scores: cards, pages, an empty list and a fault', () => {
+    const page = open('Ops Floor High scores');
+    assert.equal(page.shows('score_loader'), true);
+    page.answer('score_count', { output: { data: { GlideAggregate_Query: [{ count: '23' }] } } });
+    assert.strictEqual(page.read('score_pages', 'total'), 23);
+    page.answer('high_scores', { results: [SCORE('a'.repeat(32)), SCORE('b'.repeat(32), { score: 90 })] });
+    assert.equal(page.shows('score_area'), true);
+    assert.equal(page.state.rows[0].heading.label, '1. Player One');
+    assert.match(page.state.rows[0].caption.label, /^1,491 points/);
+    page.fire('score_card', {}, { item: page.state.rows[1] });
+    assert.equal(page.seen.shell.at(-1).fields.sysId, 'b'.repeat(32));
+
+    page.fire('score_pages', { value: 2 });
+    assert.equal(page.state.offset, '20');
+    page.tick();
+    assert.deepEqual(page.seen.calls.at(-1), ['high_scores', 'refresh']);
+    page.answer('high_scores', { results: [SCORE('c'.repeat(32))] });
+    assert.equal(page.state.rows[0].heading.label, '21. Player One');
+    page.fire('pace_filter', { value: ['relaxed'] }); // back to the first page
+    assert.deepEqual([page.state.offset, page.state.page_number], ['0', 0]);
+
+    page.answer('high_scores', { results: [] });
+    assert.deepEqual([page.shows('score_empty'), page.shows('score_area')], [true, false]);
+    page.fire('score_empty', { action: { id: 'play' } });
+    assert.equal(page.seen.shell.at(-1).route, 'floor');
+    page.answer('high_scores', {}, { event: 'DATA_FETCH_FAILED' });
+    assert.equal(page.shows('score_fault'), true);
+    page.fire('again_button');
+    assert.equal(page.shows('score_loader'), true);
+
+    page.fire('view_choice', { value: ['list'] });
+    assert.deepEqual([page.shows('score_cards_area'), page.shows('score_list')], [false, true]);
+    page.fire('score_list', { sys_id: 'e'.repeat(32) });
+    assert.equal(page.seen.shell.at(-1).fields.sysId, 'e'.repeat(32));
+});
+
+test('High scores: a control that says the same again starts nothing', () => {
+    const page = open('Ops Floor High scores');
+    page.answer('high_scores', { results: [SCORE('a'.repeat(32))] });
+    page.fire('quick_filter', { value: [] });
+    page.fire('mode_filter', { selectedFilter: '["runbook"]' });
+    page.tick();
+    assert.equal(page.state.status, 'ready');
+    assert.equal(page.seen.calls.length, 0);
+});
+
+test('High scores: a new shift gives a note, and the list waits for the player', () => {
+    const page = open('Ops Floor High scores');
+    page.answer('high_scores', { results: [SCORE('a'.repeat(32))] });
+    const before = page.state.rows;
+    const watch = pageOf('Ops Floor High scores').fields.data.find((d) => d.elementId === 'score_watcher');
+    assert.equal(watch.eventMappings.length, 1);
+    page.answer('score_watcher', {}, { event: 'MESSAGE_RECEIVED', payload: { data: { operation: 'update' } } });
+    assert.equal(page.shows('news_line'), false);
+    page.answer('score_watcher', {}, { event: 'MESSAGE_RECEIVED', payload: { data: { operation: 'insert' } } });
+    assert.equal(page.shows('news_line'), true);
+    assert.equal(page.state.rows, before);
+    page.tick();
+    const OWN = ['my_shifts', 'my_numbers', 'score_cards'];
+    const calls = () => page.seen.calls.splice(0).map(([name]) => name);
+    assert.deepEqual(calls(), OWN, 'the new shift can be one of my own');
+    page.fire('news_button');
+    page.tick();
+    assert.equal(page.shows('news_line'), false);
+    assert.deepEqual(calls(), ['high_scores', 'score_count', ...OWN]);
+    // The player goes away, plays a shift, and comes back to the open tab.
+    for (const isActive of [true, false, true, true]) page.change({ screen: { isActive } });
+    page.tick();
+    assert.deepEqual(calls(), OWN, 'once, when the player comes back');
+});
+
+test('My shifts: tiles, mode and calendar change the list', () => {
+    const page = open('Ops Floor High scores');
+    page.answer('my_shifts', { results: [SCORE('a', { score: 100 }), SCORE('b', { score: 300 }), SCORE('c', { mode: ['live_queue', 'Live Queue'], score: 9000 })] });
+    assert.deepEqual([page.state.mine.shifts, page.state.mine.best, page.state.mine.average], ['2', '300', '200']);
+    page.answer('my_numbers', { output: { result: { shifts: 12, modes: { runbook: { standard: { shifts: 8, best: 1491 }, relaxed: { shifts: 3, best: 700 } }, live_queue: { standard: { shifts: 1, best: 9000 } } } } } });
+    assert.deepEqual([page.state.mine.shifts, page.state.mine.best, page.state.mine.average], ['11', '1,491', '200']);
+    assert.equal(page.state.mine_query, 'mode=runbook^ORDERBYDESCsys_created_on');
+    page.fire('tile_average');
+    assert.equal(page.state.mine_query, 'mode=runbook^score>=200^ORDERBYDESCscore');
+    assert.deepEqual(['count', 'best', 'average'].map((t) => page.shows(`tile_${t}_mark`)), [false, false, true]);
+    page.fire('player_card', { item: { id: 'best' } });
+    page.fire('mine_mode', { value: ['live_queue'] });
+    assert.equal(page.state.mine_query, 'mode=live_queue^ORDERBYDESCscore');
+    assert.equal(page.shows('all_days'), false);
+    page.fire('mine_calendar', { value: '2026-01-05' });
+    assert.match(page.state.mine_query, /^mode=live_queue\^sys_created_onON2026-01-05@/);
+    page.fire('all_days');
+    assert.equal(page.state.mine_query, 'mode=live_queue^ORDERBYDESCscore');
+});
+
+test('Stats: one filter for all charts, and a press on a bar opens its shifts', () => {
+    const page = open('Ops Floor High scores', { props: { tab: 'stats' } });
+    page.fire('stats_mode', { value: ['live_queue'] });
+    page.fire('stats_days', { value: '2026-01-01' }, { end: 'VALUE_START_SET' });
+    page.fire('stats_days', { value: '2026-01-31' }, { end: 'VALUE_END_SET' });
+    const query = "mode=live_queue^sys_created_on>=javascript:gs.dateGenerate('2026-01-01','start')^sys_created_on<=javascript:gs.dateGenerate('2026-01-31','end')";
+    const charts = page.nodes.filter((n) => n.propertyValues.dataSources);
+    assert.equal(charts.length, 6);
+    for (const chart of charts) {
+        const [from] = page.read(chart.elementId, 'dataSources');
+        assert.ok(from.filterQuery.endsWith(query), chart.elementId);
+        assert.equal(from.filterQuery !== query, chart.elementId === 'my_average');
+        assert.equal(page.read(chart.elementId, 'metrics')[0].dataSource, from.id);
+        assert.match(chart.styles.default.height, /^\d+px$/, 'a chart with no height draws nothing');
+    }
+    const list = () => { assert.equal(page.state.tab, 'scores'); page.state.tab = 'stats'; return page.state.list_query; };
+    const DAY = "sys_created_onON2026-01-05@javascript:gs.dateGenerate('2026-01-05','start')@javascript:gs.dateGenerate('2026-01-05','end')";
+    page.fire('shifts_by_mode', { params: { query } });
+    assert.equal(list(), query, 'the mode and the days of the tab');
+    assert.deepEqual(page.state.pills.map((p) => p.pillText), ['Live Queue', 'From 2026-01-01', 'To 2026-01-31']);
+    page.fire('shifts_by_day', { params: { query: `${query}^${DAY}` } });
+    assert.equal(list(), `mode=live_queue^${DAY}`, 'one day');
+    page.fire('shifts_by_day', { params: { query: `${query}^sys_created_on>=javascript:gs.dateGenerate('2026-01-05','00:00:00')^sys_created_on<=x` } });
+    assert.equal(list(), `mode=live_queue^${DAY}`, 'another way to write one day');
+    page.fire('my_average', { params: { query: `${page.state.stats_mine}^${DAY}` } });
+    assert.match(list(), /^mode=live_queue\^playerDYNAMIC\w+\^sys_created_onON2026-01-05@/);
+    page.fire('shifts_by_pace', { params: { query: `${query}^pace=relaxed` } });
+    assert.equal(list(), query.replace('live_queue', 'live_queue^pace=relaxed'));
+    page.fire('used_filters', { pillValue: 'from' });
+    page.fire('used_filters', { pillValue: 'to' });
+    assert.equal(page.state.list_query, 'mode=live_queue^pace=relaxed');
+    page.fire('week_chart', { type: 'x', payload: {} });
+    assert.match(list(), /^sys_created_onONThis week@/);
+});
+
+// ---- How to play ----
+
+test('How to play: the three ways to pick a service show the same words', () => {
+    const page = open('Ops Floor How to play', { props: { tab: 'keys' } });
+    assert.equal(page.read('guide_tabs', 'selectedTabIndex'), 2);
+    assert.deepEqual([page.shows('service_none'), page.shows('service_about')], [true, false]);
+    page.fire('service_tree', { item: { id: 'front', label: 'What people use' } });
+    assert.equal(page.state.has_word, false);
+    page.fire('service_find', { name: 'service', value: 'dns', item: { id: 'dns' } });
+    assert.equal(page.read('service_name', 'label'), 'DNS');
+    assert.equal(page.read('service_needs', 'text'), 'It needs: Network.');
+    assert.deepEqual([page.shows('service_none'), page.shows('service_about')], [false, true]);
+    page.fire('service_tree', { item: { id: 'power' } });
+    assert.match(page.read('service_needs', 'text'), /nothing else/);
+    page.fire('service_map', { node: { id: 'payroll' }, edge: null });
+    assert.equal(page.state.word, 'payroll');
+    page.fire('service_map', { node: null, edge: { id: 'power_network' } });
+    assert.equal(page.state.word, 'payroll');
+});
+
+test('How to play: each service has its words, and nothing needs itself', () => {
+    const codes = Object.keys(ABOUT);
+    assert.equal(codes.length, 12);
+    for (const code of codes) {
+        assert.ok(JOB[code] && NEEDS[code]);
+        const reach = new Set();
+        const go = (one) => NEEDS[one].forEach((next) => { assert.ok(codes.includes(next)); if (!reach.has(next)) { reach.add(next); go(next); } });
+        go(code);
+        assert.ok(!reach.has(code), `${code} needs itself`);
+    }
+});
+
+test('How to play: the sound check plays one tone after the other', () => {
+    const page = open('Ops Floor How to play');
+    assert.deepEqual(page.read('tone_player', 'sources'), []);
+    const heard = [];
+    for (let i = 0; i < 13; i += 1) {
+        page.fire('sound_play');
+        assert.match(page.state.tone[0], /^data:audio\/wav;base64,/);
+        heard.push(page.state.tone[0]);
+        page.fire('tone_player');
+    }
+    assert.equal(new Set(heard.slice(0, 12)).size, 12);
+    assert.match(page.state.sound_note, /The tone started: Website/);
+});
+
+test('The guide pages: the stepper, the example and the word help', () => {
+    const own = pageOf('Ops Floor Guide Runbook').fields;
+    assert.equal(own.internal_event_mappings.MACROPONENT_READY, undefined);
+    own.internal_event_mappings.MACROPONENT_READY = [];
+    pageOf('Ops Floor Guide Live Queue').fields.internal_event_mappings.MACROPONENT_READY = [];
+    const page = open('Ops Floor Guide Runbook');
+    assert.deepEqual([page.shows('step_watch'), page.shows('step_choose'), page.shows('example')], [true, false, false]);
+    page.fire('change_steps', { value: 'choose', item: {} });
+    assert.deepEqual([page.shows('step_watch'), page.shows('step_choose')], [false, true]);
+    page.fire('clear_answer', { button: 'THUMBS_DOWN', isSelected: true });
+    assert.equal(page.shows('example'), true);
+    const queue = open('Ops Floor Guide Live Queue');
+    queue.fire('budget_help');
+    assert.equal(queue.seen.popovers[0].popoverElementId, "[component-id$='budget_word']");
+});
+
+test('Top three: the mode comes from the page that shows it', () => {
+    const page = open('Ops Floor Top three', { props: { mode: 'live_queue', pace: 'relaxed' } });
+    assert.equal(page.state.list_query, 'mode=live_queue^pace=relaxed');
+    page.answer('high_scores', { results: [SCORE('a'), SCORE('b', { score: 12 })] });
+    assert.deepEqual(page.state.rows, [{ place: '1.', player: 'Player One', score: '1,491' }, { place: '2.', player: 'Player One', score: '12' }]);
+    page.answer('high_scores', { results: [] });
+    assert.equal(page.shows('top_empty'), true);
+    assert.equal(open('Ops Floor Top three', { props: { mode: 'x^y' } }).state.list_query, 'mode=runbook^pace=standard');
+});
+
+test('The help shows the rules of the mode, or of both', () => {
+    for (const name of ['Ops Floor Help Rules', 'Ops Floor Help Keys']) pageOf(name).fields.internal_event_mappings.MACROPONENT_READY = [];
+    const shown = (props) => { const page = open('Ops Floor Help Rules', { props }); return [page.shows('help_runbook'), page.shows('help_live_queue')]; };
+    assert.deepEqual([shown({ mode: 'runbook' }), shown({ mode: 'live_queue' }), shown({})], [[true, false], [false, true], [true, true]]);
+});
+
+test('the scripts asked for no name that the page runtime does not have', () => assert.deepEqual(strangeNames(), []));

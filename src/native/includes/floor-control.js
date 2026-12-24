@@ -90,11 +90,11 @@ function include({ imports }, api, helpers) {
     }
     const drawn = (g) => ({ ...g, view: view.draw(g) });
 
-    /** A new round with nothing in it. The text in the key pad stays, and so does the last tone, or it would play again. */
+    /** A new round with nothing in it. The page empties the key pad outside a run. The last tone stays, or it would play again. */
     function fresh(g, more) {
         const { round, seq } = stopTimer(g);
-        const { mode, pace, plan, seed, lit, typed, padLeft, last, tone } = g;
-        const next = { ...blank(mode, pace), plan, seed, lit, typed, padLeft, last, tone, round: round + 1, seq, view: g.view, line: '', ...more };
+        const { mode, pace, plan, seed, lit, padLeft, last, tone } = g;
+        const next = { ...blank(mode, pace), plan, seed, lit, padLeft, last, tone, round: round + 1, seq, view: g.view, line: '', ...more };
         return { ...next, line: next.line || (next.seed ? view.PRACTICE : view.READY) };
     }
 
@@ -309,7 +309,7 @@ function include({ imports }, api, helpers) {
         if (letter === '1') return act(next, now, (run, t) => engine.choose(run, 'close', t));
         if (letter === '2') return act(next, now, (run, t) => engine.choose(run, 'extend', t));
         if (letter === 'p') return paused(next, now);
-        later(next, 'sound', () => api.setState('settings', ({ currentValue }) => ({ ...currentValue, muted: !currentValue.muted })));
+        later(next, 'sound', () => api.emit('OPSFLOOR_SHIFT#SETTING', { name: 'muted' })); // the page changes it and saves it
         return next;
     }
 
@@ -325,6 +325,11 @@ function include({ imports }, api, helpers) {
                 if ((g.run || g.screen === 'starting') && g.mode === mode && g.pace === pace && g.plan === plan) return g;
                 return drawn(fresh(g, { mode, pace, plan, seed, lit }));
             });
+        },
+
+        /** The saved look of a lit square is here. A run that is on goes on. */
+        look(lit) {
+            change((g) => (g.lit === lit ? g : drawn({ ...g, lit })));
         },
 
         /** The plan has a fixed seed, so its runs are for practice. A run that is on goes on. */

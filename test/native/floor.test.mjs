@@ -8,7 +8,9 @@ import { openPage } from './page.mjs';
 
 const SEEDS = Number(process.env.OPSFLOOR_SEEDS ?? 10); // the five ways of a page, twice
 const LETTERS = 'qwerasdfzxcv';
-const words = (page, square) => page.view.squares[square].text.split('\n').slice(1).join(' ');
+/** The big word and the lines of a ticket, without the letter and the name. */
+const words = (page, square) => { const [word, , ...rest] = page.view.squares[square].text.split('\n'); return [word.trim(), ...rest].filter(Boolean).join(' '); };
+const NAME_LINE = /^[QWERASDFZXCV] [A-Z]/;
 
 /** The same moves, given straight to the engine. */
 function straight({ mode, pace, seed }, moves) {
@@ -88,10 +90,26 @@ function rules(page) {
         if (square.state !== 'idle') assert.ok(name.includes(square.state === 'hold' ? 'hold' : square.state === 'right' ? 'this one' : square.state), name);
         if (square.pressesLeft > 0) assert.match(name, new RegExp(`, ${square.pressesLeft} press(es)? left$`));
         assert.equal(/LATE/.test(text), square.blocks !== null && square.blocks <= 1);
-        assert.equal(css.split('{').length, 2, 'one rule');
+        assert.match(css, /^p \{[^{}]*\} p::first-line \{[^{}]*\}$/, 'the box, and the big first line');
+        const lines = text.split('\n');
+        assert.match(lines[1], NAME_LINE, 'the letter and the name keep their line');
+        if (/incident|major|problem|hold/.test(square.state)) assert.equal(lines[0], square.state.toUpperCase());
+        assert.equal(/●+ \d+ left$/.test(text), square.pressesLeft > 0);
+        // The rule takes its width from the padding, so no letter moves.
+        const [padding, border] = ['padding', 'border'].map((key) => Number(new RegExp(` ${key}: (\\d+)px`).exec(css)[1]));
+        assert.equal(padding + border, 8);
     });
-    if (seen.live) assert.equal(view.head[1].value, `${seen.live.budget} of 5`);
-    else assert.equal(view.head[4].value, seen.runbook.kept.toLocaleString('en-US'));
+    if (seen.live) {
+        assert.equal(view.head[0].value, `${seen.live.budget} of 5`);
+        assert.deepEqual(view.progress, { label: `Hour ${seen.live.hour} of 8`, value: seen.live.hour, max: 8 });
+        assert.equal(view.head.some((entry) => entry.value.label === 'QUIET'), seen.live.quiet);
+    } else {
+        assert.equal(view.head[3].value, seen.runbook.kept.toLocaleString('en-US'));
+        const { steps, now } = view.progress;
+        assert.equal(steps.length, 6);
+        assert.equal(steps.filter((step) => step.label === 'Half' || step.label === 'Failed').length, seen.runbook.failed);
+        if (now) assert.equal(now, String(seen.runbook.change));
+    }
 }
 
 for (const mode of MODES) for (const pace of PACES) {
@@ -155,7 +173,7 @@ test('time blocks go out at most 100 ms late, and LATE comes with the last', () 
             const shown = then.squares[ticket.square].blocks;
             const blocks = (at) => Math.ceil((4 * (ticket.closesAt - at)) / ticket.limitMs);
             assert.ok(shown === blocks(t) || shown === blocks(t - 100), `${shown} at ${t}`);
-            if (shown === 1) { late += 1; assert.match(words(page, ticket.square), /■ LATE$/); }
+            if (shown === 1) { late += 1; assert.match(words(page, ticket.square), /■ LATE ● /); }
         }
     }
     assert.ok(late > 0);
@@ -345,7 +363,7 @@ test('ready: a run stays when the page says it twice, and a new mode clears it',
     page.call('ready', { mode: 'live_queue', pace: 'relaxed', lit: 'blue' });
     assert.equal(page.view.screen, 'ready');
     assert.equal(page.clocks(), 0);
-    assert.deepEqual(page.view.head.map((item) => item.label), ['Hour', 'Error budget', 'Streak', 'Score']);
+    assert.deepEqual(page.view.head.map((item) => item.label), ['Error budget', 'Streak', 'Score']);
     assert.equal(page.game.lit, 'blue');
 });
 
@@ -388,7 +406,7 @@ test('a square that did not change is the same object as before', () => {
             assert.notDeepEqual(square, old.view.squares[i]);
             changed += 1;
         });
-        if (JSON.stringify(next.view.head) === JSON.stringify(old.view.head)) assert.equal(next.view.head, old.view.head);
+        for (const key of ['head', 'progress']) if (JSON.stringify(next.view[key]) === JSON.stringify(old.view[key])) assert.equal(next.view[key], old.view[key]);
     }
     assert.ok(changed / writes < 1.5, `${changed} squares in ${writes} writes`);
 });
@@ -453,14 +471,17 @@ test('two letters in one event both count, in order', () => {
     assert.deepEqual(page.seen.errors, []);
 });
 
-test('letters keep their place over a start and a leave, because the field is not cleared', () => {
+test('the count of used letters starts again with each run, because the page empties the field', () => {
     const page = openPage({ mode: 'runbook' });
     page.type('q'); page.type('w');
     assert.equal(page.game.typed, 2);
     page.begin(3);
-    assert.equal(page.game.typed, 2);
+    assert.equal(page.game.typed, 0);
+    page.field = '';
+    page.type('p', { data: undefined });
+    assert.equal(page.view.screen, 'paused', 'the first letter of the new field counts');
     page.call('leave');
-    assert.equal(page.game.typed, 2);
+    assert.equal(page.game.typed, 0);
 });
 
 test('the choice: 1 and 2, the buttons, the first 400 ms, and the clock waits', () => {

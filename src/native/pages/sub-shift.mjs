@@ -1,10 +1,13 @@
 // The pages that load beside the board: Briefing before a run, Handover after it, and the Log inside Handover.
-import { button, collection, concat, equal, id, input, item, lit, node, page, prop, repeat, row, run, source, spare, state, viewport } from '../kit.mjs';
-import { FRAME, column, heading, line, not, paragraph, relayed, toParent, type } from '../shift-page.js';
+import {
+    box, button, collection, concat, equal, input, inside, item, lit, node, on, page, payload, prop, repeat, row, run, setState, source, spare, state,
+    viewport, words,
+} from '../kit.mjs';
+import { FRAME, column, heading, line, not, paragraph, relayed, toParent, type, when } from '../shift-page.js';
 
 const MODES = [
     {
-        mode: 'runbook', name: 'Runbook', order: 100, start: 8, handover: 10,
+        mode: 'runbook', name: 'Runbook', order: 100, start: 8, handover: 10, parts: ['Watch', 'Repeat', 'Choose', 'Back out'],
         steps: [
             '1. Watch the squares light up, one after the other.',
             '2. Repeat them in the same order.',
@@ -14,9 +17,9 @@ const MODES = [
         scoring: 'You have 6 changes. Three failed changes end the shift.',
     },
     {
-        mode: 'live_queue', name: 'Live Queue', order: 200, start: 9, handover: 14,
+        mode: 'live_queue', name: 'Live Queue', order: 200, start: 9, handover: 14, parts: ['Press', 'Kinds', 'HOLD', 'Budget'],
         steps: [
-            '1. Press each ticket once for each press that it needs, before its time runs out.',
+            '1. Press each ticket once for each dot, before its blocks of time run out.',
             '2. INCIDENT needs 1 press. MAJOR needs 3. PROBLEM is the cause of other tickets, so fix it first.',
             '3. HOLD is planned maintenance. Do not press it.',
             '4. You have 5 marks of error budget. At zero, the shift ends.',
@@ -38,16 +41,21 @@ const other = (kind, text, optional) => page(`Ops Floor ${kind}`, {
 // ---- Briefing ----
 
 const RUNNING = input('running');
-const briefing = ({ mode, name, order, steps, scoring, start }) => {
+const briefing = ({ mode, name, order, steps, parts, scoring, start }) => {
     const pageName = `Ops Floor Briefing ${name}`;
     const ask = toParent(pageName, 'OPSFLOOR_BRIEFING#START_REQUESTED', spare('C_shift', start));
     const links = relayed([ask]);
     return [...ask.rows, ...page(pageName, {
         collection: 'Ops Floor Briefing', props: [input('mode', { mandatory: true }), RUNNING], parent: SHIFT(name), dispatched: links.dispatched,
-        screen: { ...links.screen, order, screen_condition: `mode=${mode}` },
+        first: { step: '1' }, screen: { ...links.screen, order, screen_condition: `mode=${mode}` },
         body: [part('briefing_root', [
             heading('briefing_heading', `How to play ${name}`, '2'),
-            ...steps.map((text, i) => paragraph(`briefing_step_${i + 1}`, text)),
+            // A press on a part makes its line bold. All lines stay, so nobody has to press.
+            node('briefing_steps', 'Stepper', { items: lit(parts.map((label, i) => ({ id: String(i + 1), label, progress: 'none' }))), selectedItem: state('step'),
+                size: lit('sm'), labelPosition: lit('bottom') },
+            { eventMappings: [on('briefing_steps', 'sn_stepper.NOW_STEPPER#SELECTED_ITEM_SET', setState('step', payload('value')))] }),
+            ...steps.map((text, i) => paragraph(`briefing_step_${i + 1}`, text,
+                when(equal(state('step'), lit(String(i + 1))), lit(type(16, 'font-weight: 700;')), lit(type(16))))),
             paragraph('briefing_scoring', scoring),
             paragraph('briefing_keys', 'Use the mouse, or type the letter that you see on the square.', small),
             button('briefing_start', 'Start the shift', { variant: 'secondary', isHidden: equal(prop('running'), lit('yes')) }, ask.send()),
@@ -58,7 +66,10 @@ const briefing = ({ mode, name, order, steps, scoring, start }) => {
 // ---- Handover ----
 
 const FACTS = input('facts', { fieldType: 'json' });
-const FIRST_SHEET = { heading: '', numbers: [], save: '', failed: false, lesson: '', facts: [], rows: [] };
+const FIRST_SHEET = {
+    heading: '', result: { label: '', color: 'low', icon: '', about: '' }, numbers: [], stars: { rating: 0, about: '' }, save: '', failed: false,
+    look: { icon: 'circle-info-outline', status: 'info' }, lesson: '', facts: [], rows: [],
+};
 const sheet = (...address) => state('sheet', ...address);
 const handover = ({ mode, name, order, handover: from }) => {
     const pageName = `Ops Floor Handover ${name}`;
@@ -76,17 +87,28 @@ const handover = ({ mode, name, order, handover: from }) => {
         // The order is fixed: result, save, next action, lesson, and the long part last.
         body: [part('handover_root', [
             heading('handover_heading', sheet('heading'), '2'),
-            node('handover_numbers', 'Label value tabbed', { items: sheet('numbers'), size: lit('md') }),
-            paragraph('handover_save', sheet('save'), type(16, 'font-weight: 700;')),
+            line('handover_result_line', [
+                node('handover_result', 'Highlighted value', { label: sheet('result', 'label'), color: sheet('result', 'color'), icon: sheet('result', 'icon'), variant: lit('tertiary'),
+                    tooltipContent: sheet('result', 'about') }),
+                node('handover_stars', 'Star rating', { rating: sheet('stars', 'rating'), stars: lit(5), size: lit('sm'), readOnly: lit(true), ariaLabel: sheet('stars', 'about') }),
+                paragraph('handover_stars_text', sheet('stars', 'about'), small),
+            ]),
+            node('handover_numbers', 'Display value block', { title: words(''), items: sheet('numbers'), layoutType: lit('distributed'), hideLabels: lit(false), displayInline: lit(false),
+                maxLinesPerValue: lit(2), rowsBeforeToggleShown: lit(3) }),
+            node('handover_save', 'Confirmation message', { header: sheet('save'), headerLevel: lit('3'), headerStyle: lit('header-tertiary'), icon: sheet('look', 'icon'),
+                iconStatus: sheet('look', 'status'), caption: words(''), moreInfo: lit(''), primaryActionLabel: lit(''), secondaryActionLabel: lit('') }),
             line('handover_actions', [
                 button('handover_save_again', 'Save again', { variant: 'primary', isHidden: not(sheet('failed')) }, saveAgain.send()),
-                button('handover_play_again', 'Play again', { variant: 'secondary' }, again.send()),
-                button('handover_change_mode', 'Change mode', { variant: 'secondary' }, change.send()),
+                node('handover_play_again', 'Split button', { label: words('Play again'), variant: lit('secondary'), items: lit([{ id: 'mode', label: 'Change mode' }]),
+                    tooltipContent: lit({ action: 'Play again', trigger: 'More choices' }), configAria: lit({ trigger: { 'aria-label': 'More choices: Change mode' } }) },
+                { eventMappings: [on('handover_play_again', 'sn_split_button.NOW_SPLIT_BUTTON#ACTION_CLICKED', again.send()),
+                    on('handover_play_again', 'sn_split_button.NOW_SPLIT_BUTTON#ITEM_CLICKED', change.send())] }),
             ]),
             paragraph('handover_lesson', sheet('lesson')),
             node('handover_facts', 'Label value tabbed', { items: sheet('facts'), size: lit('sm') }),
-            heading('handover_more', 'More about this shift', '3'),
-            viewport('log_area'),
+            node('handover_more', 'Stylized Container', { label: words('More about this shift'), canCollapse: lit(true), collapsed: lit(true), border: lit(true),
+                ariaRegionName: words('More about this shift'), expandButtonTooltipContent: words('Show each part of the shift'),
+                collapseButtonTooltipContent: words('Hide each part of the shift') }, inside([box('log_box', [viewport('log_area')], { css: { padding: '12px' } })])),
         ])],
     })];
 };
@@ -94,14 +116,28 @@ const handover = ({ mode, name, order, handover: from }) => {
 // ---- Log ----
 
 const LOG = 'Ops Floor Log';
-const log = page(LOG, {
-    collection: LOG, props: [input('rows', { fieldType: 'json' })], parent: 'Ops Floor Handover Runbook',
-    body: [repeat('log_rows', prop('rows'), [column('log_row', [
-        paragraph('log_title', concat(item('title'), lit(', '), item('points')), type(14, 'font-weight: 700;')),
-        paragraph('log_text', item('text'), small),
-    ], { gap: '4px' })], { layout: { 'flex-direction': 'column', gap: '12px' } })],
-});
-const logScreen = log.find((r) => r.table === 'sys_ux_screen');
+/** One Log page under each Handover. A page under two parents showed nothing under the second one. */
+const log = ({ mode, name, order }) => {
+    const parent = `Ops Floor Handover ${name}`;
+    const rows = page(LOG, {
+        collection: LOG, props: [input('mode', { mandatory: true }), input('rows', { fieldType: 'json' }), input('times', { fieldType: 'json' })], parent,
+        screen: { name: `${LOG} ${name}`, order, screen_condition: `mode=${mode}` }, page: { name: `${LOG} ${name}` },
+        body: [box('log_times', [node('log_timeline', 'Timeline', {
+            formattedStartDate: prop('times', 'start'), formattedEndDate: prop('times', 'end'), formattedDisplayStartDate: prop('times', 'start'), formattedDisplayEndDate: prop('times', 'end'),
+            eventData: prop('times', 'events'), rangeData: prop('times', 'ranges'), isEmpty: prop('times', 'empty'), emptyMessage: words('Nothing happened in this shift.'),
+            label: words(mode === 'runbook' ? 'The changes in order' : 'The hours in order'), labelHeadingLevel: lit('3'), hidePanZoom: lit(true), minZoomSpread: lit('H'), inUiBuilder: lit(false),
+        // A Timeline draws nothing while its part has no height.
+        })], { css: { height: '320px', overflow: 'auto', 'margin-bottom': '12px' } }), repeat('log_rows', prop('rows'), [column('log_row', [
+            paragraph('log_title', concat(item('title'), lit(', '), item('points')), type(14, 'font-weight: 700;')),
+            paragraph('log_text', item('text'), small),
+        ], { gap: '4px' })], { layout: { 'flex-direction': 'column', gap: '12px' } })],
+    });
+    if (mode === 'runbook') return rows;
+    // The kit takes the ids of a page by its name, so the second page gets its own ids here.
+    const macroponent = spare('C_shift', 23);
+    return rows.map((r) => (r.table === 'sys_ux_macroponent' ? { ...r, sys_id: macroponent }
+        : row('sys_ux_screen', `${LOG}, on ${parent}`, { ...r.fields, macroponent })));
+};
 
 export const records = [
     ...collection('Ops Floor Briefing', routes('briefing', { optional: ['running'] })),
@@ -110,10 +146,7 @@ export const records = [
     ...collection('Ops Floor Handover', routes('handover', { optional: ['facts'] })),
     ...MODES.flatMap(handover),
     ...other('Handover', 'This run has no result.', [FACTS]),
-    ...collection(LOG, MODES.map(({ name }) => ({ key: `log, on Ops Floor Handover ${name}`, route: 'log', optional: ['rows'],
+    ...collection(LOG, MODES.map(({ name }) => ({ key: `log, on Ops Floor Handover ${name}`, route: 'log', fields: ['mode'], optional: ['rows', 'times'],
         parent: `Ops Floor Handover ${name}`, parentElement: 'log_area' }))),
-    ...log,
-    // The same page under the second Handover.
-    row('sys_ux_screen', `${LOG}, on Ops Floor Handover Live Queue`, { ...logScreen.fields, name: `${LOG}, on Live Queue`,
-        parent_macroponent: id('sys_ux_macroponent', 'Ops Floor Handover Live Queue') }),
+    ...MODES.flatMap(log),
 ];

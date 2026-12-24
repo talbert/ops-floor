@@ -106,7 +106,10 @@ export function openPage({ mode = 'runbook', pace = 'standard', seed = null, del
     const state = { settings: { muted: false } };
     const imports = importsFor(ALL_IDS, globals, wrap, ALL_ROWS);
     const makeApi = () => {
-        const api = { state: Object.freeze({ ...state }), emit: (name, payload) => { seen.emit.push({ name, payload, at: now }); } };
+        const api = { state: Object.freeze({ ...state }), emit: (name, payload) => {
+            seen.emit.push({ name, payload, at: now });
+            if (name === 'OPSFLOOR_SHIFT#SETTING') state.settings = { ...state.settings, [payload.name]: !state.settings[payload.name] };
+        } };
         api.setState = (name, value) => {
             assert.ok(name in state, `the page has no state ${name}`);
             assert.equal(typeof value, 'function', 'always the function form');

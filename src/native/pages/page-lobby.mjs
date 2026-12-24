@@ -1,34 +1,174 @@
-// The first Lobby: one button for each mode and pace. Owner D builds the full page on this file.
-import { button, collection, page } from '../kit.mjs';
-import { FRAME, column, heading, line, navigation, paragraph, relayed, shiftOf, type } from '../shift-page.js';
+// The Lobby: choose a mode and a pace, then go to the floor. Three variants stand on one route.
+import { SCREEN, collection, data, id, inside, item, page, row, session, spare } from '../kit.mjs';
+import {
+    DONE, EMBEDDED, FAILED, FRAME, ME, MODES, MODE_LINE, NARROW, PACES, PAGE, PLANS, READ, SCORES, SERVICES, UNREAD, WIDE, areaFor, button, change, choices,
+    column, concat, count, equal, fold, heading, line, lit, myNumbers, node, note, on, pair, panel, paragraph, picture, pill, planCards, preferences, repeat, rows,
+    scriptsOf, select, slotted, smallList, state, strong, weekChart, when, windowsOf, window_, words, writer,
+} from '../player-parts.js';
+import { RULES } from '../rules-text.js';
+import { navigation, not, relayed } from '../shift-page.js';
 
-const NAME = 'Ops Floor Lobby';
-const go = navigation(NAME);
+const ROUTE = 'Ops Floor Lobby';
+const GUIDE = '/x/906694/ops-floor/guide-next';
+const OPEN_PLANS = `stateINready,draft^state=ready^ORowner${ME}^ORDERBYDESCsys_created_on`;
+const TODAY = 'sys_created_onONToday@javascript:gs.beginningOfToday()@javascript:gs.endOfToday()';
+/** The safe looks of a lit square: the colors of LIT in floor-view.js. */
+const LOOKS = [{ id: 'ink', label: 'Ink', hex: '#000000' }, { id: 'blue', label: 'Blue', hex: '#003F6A' }, { id: 'green', label: 'Green', hex: '#183E05' }];
+const NAMED = ['lobby_ready', 'lobby_go', 'lobby_settings', 'lobby_plan'];
+const MORE = ['lobby_pick', 'lobby_numbers', 'lobby_loaded', 'lobby_plans', 'lobby_done', 'lobby_failed', 'lobby_open', 'lobby_focus'];
 
-/** The words of a mode are those of text.js. */
-const mode = (key, name, note, rules) => column(`${key}_card`, [
-    heading(`${key}_heading`, name, '2'),
-    paragraph(`${key}_note`, note, type(16, 'font-weight: 700;')),
-    paragraph(`${key}_rules`, rules),
-    line(`${key}_actions`, [
-        button(`${key}_standard`, `Play ${name}`, { variant: 'primary' }, go.send(shiftOf(key, 'standard'))),
-        button(`${key}_relaxed`, `Play ${name}, relaxed`, { variant: 'secondary' }, go.send(shiftOf(key, 'relaxed'))),
-    ]),
-], { css: { ...FRAME, flex: '1 1 320px', 'min-width': '0' } });
+function lobby(name, { lead, from, screen }) {
+    const go = navigation(name);
+    const windows = windowsOf(name);
+    const scripts = scriptsOf('page-lobby', { ...Object.fromEntries(NAMED.map((s) => [s, `${s}, on ${name}`])),
+        ...Object.fromEntries(MORE.map((s, i) => [s, spare('D_player_pages', from + i)])) });
+    const { run } = scripts;
+    const press = (elementId, label, script, more, ...also) => button(elementId, label, more, run(script), ...also);
+    const setting = (elementId, component, event, props) => change(elementId, component, event, props, run('lobby_settings'));
+    const at = (key) => state('settings', key);
+    const chosen = concat(when(equal(state('mode'), lit('runbook')), words(MODES.runbook), words(MODES.live_queue)), lit(', '),
+        when(equal(state('pace'), lit('relaxed')), words(PACES.relaxed), words(PACES.standard)));
 
+    const mode = (key, icon, short) => node(`${key}_card`, 'Template card', {
+        heading: lit({ label: MODES[key], level: 2 }), tagline: lit({ label: short, icon }), actions: lit([]), disableContentTruncation: lit(true),
+        content: lit([{ label: 'What you do', value: { type: 'string', value: MODE_LINE[key] } }]), contentItemMinWidth: lit('200px'),
+        manageSelected: lit(true), selected: equal(state('mode'), lit(key)),
+    }, { eventMappings: [on(`${key}_card`, 'sn_template_card.NOW_TEMPLATE_CARD_ASSIST#SELECTED_SET', run('lobby_pick'))],
+        styles: { default: { flex: '1 1 320px', 'min-width': '0' } } });
+
+    const number = (elementId, label, value) => column(elementId, [note(`${elementId}_label`, label), strong(`${elementId}_value`, value)], { gap: '0' });
+    const counted = (resource) => data(resource, 'output', 'data', 'GlideAggregate_Query', 0, 'count');
+    const today = !lead ? [] : [panel('today_part', [heading('today_heading', 'Today on the floor', '2'), line('today_numbers', [
+        number('today_shifts', 'Shifts saved today', counted('today_count')), number('today_plans', 'Plans ready to play', counted('ready_count')),
+        button('desk_button', 'Open the Shift desk', { variant: 'secondary' }, go.send({ route: 'shift-desk' })),
+    ], { css: { gap: '24px' } })], {})];
+
+    const welcome = node('welcome_part', 'Message', { alignment: lit('horizontal') }, { isHidden: not(state('numbers', 'is_new')), ...slotted([
+        column('welcome_words', [heading('welcome_heading', 'Welcome to your first shift', '2'),
+            paragraph('welcome_text', 'You look after twelve services. Runbook trains your memory. Live Queue tests your speed. Not sure? Start with Runbook.')],
+        { slot: 'message', css: { padding: '8px' } })]) });
+
+    /** Each card has the same buttons, so the spoken name of a button holds the name of its plan. */
+    const said = (key) => ({ configAria: item('aria', key) });
+    const plans = panel('plans_part', [
+        line('plans_top', [heading('plans_heading', 'Shift plans', '2', { styles: { default: { flex: '1 1 auto' } } }),
+            // This button stays, so it takes the focus when the button of a plan goes away.
+            press('plans_again', 'Read the plans again', 'lobby_plans', { variant: 'tertiary' })]),
+        note('plans_none', 'No plan is ready. You can save one below.', { isHidden: not(state('no_plans')) }),
+        repeat('plan_rows', state('plans'), [node('plan_card', 'Card Base Container', { size: lit('sm'), interaction: lit('none'), hideShadow: lit(true) }, inside([
+            node('plan_header', 'Card Base Header', { heading: item('heading'), tagline: item('tagline'), caption: item('caption'), dropdowns: lit([]), actions: lit([]) }),
+            node('plan_divider', 'Card Base Divider'),
+            line('plan_actions', [
+                press('play_plan', 'Play this plan', 'lobby_go', { variant: 'secondary', props: said('play') }),
+                button('why_practice', 'Why practice?', { variant: 'tertiary', props: said('why'), isHidden: not(item('is_practice')) }, windows.open('practice_window', 'A practice plan')),
+                press('mark_ready', 'Mark ready', 'lobby_plan', { variant: 'tertiary', props: said('ready'), isHidden: not(item('is_draft')) }),
+                press('delete_plan', 'Delete', 'lobby_plan', { variant: 'tertiary', props: said('delete'), isHidden: not(item('is_draft')) }, windows.open('delete_window', 'Delete this plan?')),
+            ]),
+        ]))], { layout: { 'flex-direction': 'column', gap: '8px' } }),
+    ]);
+
+    const settings = fold('settings_part', 'Settings', [
+        setting('sound_toggle', 'Toggle', 'sn_toggle.NOW_TOGGLE#CHECKED_SET', { label: words('Sound'), checked: not(at('muted')), labelPosition: lit('end') }),
+        setting('steps_toggle', 'Toggle', 'sn_toggle.NOW_TOGGLE#CHECKED_SET', { label: words('Show each step in words'), checked: at('say_steps'), labelPosition: lit('end') }),
+        setting('notice_box', 'Checkbox', 'sn_checkbox.NOW_CHECKBOX#CHECKED_SET', { name: lit('skip_notice'), label: words('Skip the practice notice next time'), checked: at('skip_notice') }),
+        setting('lit_color', 'Color selector', 'sn_color_selector.NOW_COLOR_SELECTOR#FOOTER_ACTION_CLICKED', { triggerType: lit('select'), showLabel: lit(true),
+            colorName: words('Look of a lit square'), selectors: lit([{ type: 'palette', label: 'Safe looks' }]), initialColor: state('lit_now'),
+            colorGroups: lit([{ label: '', subGroups: [{ label: 'Safe looks', colors: LOOKS }] }]) }),
+        note('settings_note', 'Your settings are saved with your user, not on this computer.'),
+    ]);
+    const planField = (elementId, component, event, props) => change(elementId, component, event, props, run('lobby_plan'));
+    const save = fold('save_plan_part', 'Save as a plan', [
+        paragraph('plan_what', concat(words('A plan keeps a mode and a pace under a name. This one is for: '), chosen)),
+        planField('plan_name', 'Input', 'sn_input.NOW_INPUT#VALUE_SET', { name: lit('name'), label: words('Name of the plan'), value: state('plan_name'), maxlength: lit(100), required: lit(true) }),
+        planField('plan_note', 'Textarea', 'sn_textarea.NOW_TEXTAREA#VALUE_SET', { name: lit('note'), label: words('Note for the next team'), value: state('plan_note'), rows: lit(3), maxlength: lit(1000), optional: lit(true) }),
+        line('plan_buttons', [press('save_plan', 'Save the plan', 'lobby_plan', { variant: 'secondary' })]),
+    ]);
+
+    const body = [column('lobby_root', [
+        line('lobby_top', [
+            heading('lobby_title', 'Ops Floor', '1', { styles: { default: { flex: '1 1 auto' } } }),
+            node('lobby_rules', 'Button bare', { label: words('Show the rules'), iconStart: lit('book-open-outline') },
+                { eventMappings: [on('lobby_rules', 'sn_button.NOW_BUTTON_BARE#CLICKED', windows.open('rules_window', 'Rules'))] }),
+            node('lobby_guide', 'Text link', { label: words('How this works'), href: lit(GUIDE), opensWindow: lit(false), underlined: lit(true) }),
+            node('lobby_scores', 'Button iconic', { icon: lit('list-outline'), tooltipContent: words('Open High scores'), configAria: lit({ button: { 'aria-label': 'Open High scores' } }) },
+                { eventMappings: [on('lobby_scores', 'sn_button.NOW_BUTTON_ICONIC#CLICKED', go.send({ route: 'scores-next' }))] }),
+        ]),
+        ...today, welcome,
+        pair('lobby_modes', [mode('runbook', 'change-outline', 'Memory. 6 changes.'), mode('live_queue', 'headset-outline', 'Speed. 8 hours in 2 minutes.')]),
+        line('lobby_choice', [
+            change('mode_choice', 'Radio buttons', 'sn_radio_buttons.NOW_RADIO_BUTTONS#VALUE_SET',
+                { name: lit('mode'), label: words('Mode'), layout: lit('horizontal'), options: lit(choices(MODES)), value: state('mode') }, run('lobby_pick')),
+            select('pace_choice', 'Pace', PACES, state('pace'), run('lobby_pick')),
+            pill('chosen', chosen),
+            press('go_button', 'Go to the floor', 'lobby_go', { variant: 'primary', props: { size: lit('lg') } }),
+        ], { align: 'flex-end', css: { gap: '16px' } }),
+        line('lobby_name', [
+            note('name_line', concat(words('Your score will carry your name. You are signed in as '), session('user', 'firstName'), lit('.'))),
+            node('shift_badge', 'Badge', { value: state('numbers', 'shifts'), status: lit('low'), variant: lit('secondary') }, { isHidden: not(state('numbers', 'is_known')) }),
+            note('shift_badge_word', words('shifts saved'), { isHidden: not(state('numbers', 'is_known')) }),
+        ]),
+        pair('lobby_lists', [
+            column('latest_part', [smallList('latest_list', 'Your latest shifts', SCORES, 'number,mode,pace,score,sys_created_on',
+                { query: lit('ORDERBYDESCsys_created_on'), fixed: lit(`player${ME}`), targets: [run('lobby_open')], refresh: state('seen') })], { css: { ...FRAME, ...WIDE } }),
+            panel('top_part', [areaFor('top_area', EMBEDDED), weekChart(run('lobby_open'))]),
+        ]),
+        pair('lobby_more', [plans, column('lobby_folds', [settings, save], { css: NARROW })]),
+        repeat('lobby_services', lit(SERVICES), [picture('service_picture', item('picture'), item('name'), 32)],
+            { layout: { 'flex-direction': 'row', 'flex-wrap': 'wrap', gap: '8px' } }),
+    ], { css: PAGE, gap: '16px', props: { ariaRegionName: words('Lobby') } })];
+
+    const rules = (key) => column(`rules_${key}`, [heading(`rules_${key}_heading`, MODES[key], '3'),
+        ...RULES[key].map((text, i) => paragraph(`rules_${key}_${i + 1}`, text))], { css: { flex: '1 1 320px', 'min-width': '0' }, gap: '8px' });
+    const overlays = [
+        window_('rules_window', [pair('rules_pair', [rules('runbook'), rules('live_queue')], { css: { gap: '24px' } }),
+            line('rules_actions', [button('rules_close', 'Close', { variant: 'primary' }, windows.close('rules_window'))])], { closed: [run('lobby_focus')] }),
+        node('delete_window', 'Confirm modal', { headerLabel: words('Delete this plan?'), content: concat(words('This draft goes away for good: '), state('plan_gone'), words('. Scores stay.')), size: lit('sm'),
+            primaryButtonLabel: words('Delete the plan'), secondaryButtonLabel: words('Keep the plan') },
+        { eventMappings: [on('delete_window', 'sn_canvas_chrome.NOW_CONFIRM_MODAL#POSITIVE_BUTTON_CLICKED', run('lobby_plan'))] }),
+        node('practice_window', 'Alert window', { headerLabel: words('A practice plan'), buttonLabel: words('Close'), size: lit('sm'),
+            content: words('This plan has a fixed seed, so each run is the same. It is for practice, and its score is not saved.') }),
+    ];
+
+    const links = relayed([go, windows]);
+    return [
+        ...go.rows, ...windows.rows,
+        ...page(name, {
+            collection: ROUTE, props: [SCREEN], body, overlays, scripts: scripts.rows, dispatched: links.dispatched,
+            first: {
+                mode: 'runbook', pace: 'standard', settings: { muted: false, say_steps: false, skip_notice: false, lit: 'ink' }, lit_now: { type: 'id', value: 'ink' },
+                numbers: { is_known: false, is_new: false, shifts: 0 }, plans: [], no_plans: false, plan_name: '', plan_note: '', plan_id: '', plan_gone: '',
+                seen: 0, was_away: false, plans_again: false,
+            },
+            resources: [
+                myNumbers({ [READ]: [run('lobby_numbers')] }), preferences({ [READ]: [run('lobby_loaded')] }),
+                // A draft in this answer always belongs to the player. The look-up steps in when our own broker gives no list.
+                planCards(OPEN_PLANS, state('mode'), state('pace'), { [READ]: [run('lobby_plans')], [UNREAD]: [run('lobby_plans')] }),
+                rows('ready_plans', PLANS, OPEN_PLANS, 'name,number,mode,pace,seed,state', { eager: false, targets: { [READ]: [run('lobby_plans')] } }),
+                writer('save_settings', 'save_preference', { [FAILED]: [run('lobby_failed')] }),
+                ...['create_plan', 'update_plan', 'remove_plan'].map((key) => writer(key, key.split('_')[0],
+                    { [DONE]: [run('lobby_done')], [FAILED]: [run('lobby_failed')] })),
+                ...(lead ? [count('today_count', SCORES, TODAY), count('ready_count', PLANS, 'state=ready')] : []),
+            ],
+            events: { MACROPONENT_READY: [run('lobby_ready')], MACROPONENT_PROPERTY_CHANGED: [run('lobby_ready')] },
+            screen: { ...links.screen, ...screen },
+        }),
+    ];
+}
+
+const LEAD = 'Ops Floor Lobby lead';
+const CLOSED = 'Ops Floor Lobby closed';
 export const records = [
-    ...collection(NAME, [{ key: 'floor' }]),
-    ...go.rows,
-    ...page(NAME, {
-        collection: NAME,
-        body: [column('lobby_root', [
-            heading('lobby_title', 'Ops Floor', '1'),
-            paragraph('lobby_text', 'Choose a mode. In a relaxed shift, all times are half as long again.'),
-            line('lobby_modes', [
-                mode('runbook', 'Runbook', 'Memory. 6 changes.', 'Watch the steps. Repeat them in order. Then close the change to keep your points, or add a step to earn more.'),
-                mode('live_queue', 'Live Queue', 'Speed. 8 hours in 2 minutes.', 'Press each ticket as often as it needs, before its time runs out. Leave HOLD squares alone.'),
-            ], { align: 'stretch' }),
-        ], { css: { padding: '16px', 'max-width': '1200px' } })],
-        ...relayed([go]),
+    ...collection(ROUTE, [{ key: 'floor' }]),
+    ...lobby(ROUTE, { lead: false, from: 2, screen: { order: 1000 } }),
+    ...lobby(LEAD, { lead: true, from: 10, screen: { order: 100 } }),
+    // The audience row belongs to the owner of the shell. Until it is there, no player gets this variant.
+    row('sys_ux_applicability_m2m_screen', 'Ops Floor Lobby lead: leads', { active: true, order: 100, screen: id('sys_ux_screen', LEAD),
+        applicability: id('sys_ux_applicability', 'Ops Floor leads') }),
+    // An admin can switch this one on. It wins over the other two, because its order is the lowest.
+    ...page(CLOSED, {
+        collection: ROUTE, screen: { order: 10, active: false },
+        body: [column('closed_root', [heading('closed_title', 'Floor closed for maintenance', '1'),
+            paragraph('closed_text', 'This is planned maintenance, so please do not press anything. Your scores are safe. Come back later.')],
+        { css: PAGE, props: { ariaRegionName: words('Lobby') } })],
     }),
 ];

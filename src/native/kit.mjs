@@ -1,5 +1,5 @@
 // Small builders for the records and the page JSON of the native game.
-// A file in src/native/pages exports `records`. scripts/native-records.mjs turns it into Fluent source.
+// A file in src/native/pages exports `records`. scripts/native.mjs turns it into Fluent source.
 // Ids come from ids.json, component ids from parts.json. Nothing here talks to an instance.
 import { readFileSync } from 'node:fs';
 

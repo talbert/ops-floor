@@ -247,7 +247,7 @@ Acl({
     roles: ['admin'],
 })
 
-// The fields of a plan. The server sets the number and the owner.
+// The fields of a plan. The business rule on the table sets the number and the owner of a new plan.
 Acl({
     $id: Now.ID['970ecc8ca9e48969a2f059f855405e8d'],
     type: 'record',

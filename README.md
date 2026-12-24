@@ -76,7 +76,56 @@ npm run native -- pages page-lobby
 npm run native -- build --to ../ops-floor-build --modules node_modules
 ```
 
-`build` works in a copy outside the project and talks to no instance. It must end with "No fault found." It checks the page JSON, that each row has the id and the table of `src/native/ids.json`, and that the install would delete no row. It needs Python 3 and the tools of the UI Builder transpiler prompt. Set `UIB_TOOLS` to their folder when the script does not find them.
+`build` works in a copy outside the project and talks to no instance. It must end with "No fault found." It checks the page JSON, that each row has the id and the table of `src/native/ids.json`, that every file of the metadata folder is in the package, and that the install would delete no row. `npm run native -- check --in <folder>` runs the same checks on a copy that is built already. It needs Python 3 and the tools of the UI Builder transpiler prompt. Set `UIB_TOOLS` to their folder when the script does not find them.
+
+| Address under `/x/906694/ops-floor/` | Page |
+|---|---|
+| `floor` | Play (new): the Lobby |
+| `shift/runbook`, `shift/live_queue` | The two boards |
+| `scores-next` | High scores |
+| `list`, `debrief` | Logbook, Debrief |
+| `record/<table>/<sys_id>` | Score sheet, shift plan |
+| `home` | Ops review, the dashboard |
+| `guide-next` | How to play |
+| `shift-desk`, `theme-check` | For leads |
+| `search` | Search results, from the search in the header |
+
+The Wallboard has its own address, `/x/906694/ops-floor-wallboard/wall`.
+
+**XML files.** The SDK cannot write some rows: files of a theme, form actions with no UI action, options of a ribbon card. They stand as XML in `src/native/assets/metadata`, and `metadataDir` in `now.config.json` names that folder. Without that line the build leaves them out and says nothing. Two scripts write them: `node src/native/assets/make-theme-files.mjs` and `node src/native/scripts/actions/make-files.mjs`.
+
+**Warnings.** The page check gives 39 warnings and no error. They come from parts copied from stock pages (older node form, stock windows, controller calls) and from the frame of the old Play page.
+
+**Playbook.** After an install that changes it, open Workflow Studio, find the playbook "Ops Floor: prepare a shift" and activate it. Until then the Prepare tab has nothing to show.
+
+### Check the native pages
+
+Use a user with only the player role, then a lead. Each line says what to press and what must happen.
+
+1. **Lobby.** Turn sound off and choose another look for a lit square. Press "Go to the floor". The shift has no sound and shows the new look, and the button says "Sound: off".
+2. **Start.** Press "Start the shift". A wait sign with "Stop waiting" stands in the place of the board until the run starts.
+3. **Pause.** The window says Paused and shows the rules of this mode. Resume counts down. Leave run asks first, in the same window.
+4. **End of a run.** Handover shows KEPT, LOST or PRACTICE, one to five stars, the score, the best and the rank, and if the score is saved. The message "Score saved" has a link that opens the score sheet. Open "More about this shift": the Timeline has one bar for each hour or change. The arrow beside Play again holds Change mode.
+5. **Back to the Lobby tab.** The latest shifts and the best three have the new score, with no reload.
+6. **High scores.** On Stats, press a bar. The list opens with the filters of that bar.
+7. **Debrief.** Open a shift from the Logbook, go back, and open another. Debrief shows the second one. Tick two and press Compare. New ticks do not change the shown pair before the next press.
+8. **Logbook.** Latest shifts stand in groups by end reason. The best-score lists have no check boxes. My shifts loads more rows as you scroll.
+9. **Score sheet.** The tab Rules shows the rules of the mode of that shift.
+10. **New plan.** The tab Templates holds Monday morning and Patch night. A press fills the form. After a save, the tab Prepare shows five cards.
+11. **Search.** Type the number of a shift, then the name of a plan. Each result opens its record page.
+12. **Shift desk** (lead). The buttons on the cards say the name of the plan to a screen reader. Retire asks first.
+13. **Wallboard.** Light for everybody. Its links open the scores and the guide of the game.
+
+### The switch to the native game
+
+The game still opens on the framed page. The native pages have their own addresses and side icons. One command makes the native game the first page, and one puts it back:
+
+```sh
+npm run switch -- native
+npm run switch -- framed
+```
+
+It changes five installed rows and no other row: the first page, the side icons, and the page behind the addresses `play`, `scores` and `how-to-play`. Old links keep working. It adds and deletes nothing. Build and install after it. The framed page and its UI Page stay in the package for one more release, so that the way back stays open.
 
 ## Play without an instance
 
@@ -116,7 +165,7 @@ ServiceNow loads the Prototype library on UI Pages. It replaces `Array.from` wit
 ## Check after the install
 
 1. **One row for each run.** Send the same score request twice at the same moment. `x_906694_opsfloor_score` must hold one row for that `run_id`, and the second answer must say `"duplicate": true`. Also check that the database has a unique index on `run_id`.
-2. **Side icons.** The experience shows Play, High scores and How to play.
+2. **Side icons.** Before the switch the experience shows Play, Play (new), High scores, Logbook, Debrief, Ops review and How to play. A lead also sees Shift desk.
 3. **The frame.** The game opens on the first page, takes keys after Start, and plays sound.
 4. **Access.** A user with only the player role can open all three pages, save a score and see player names. A user without it cannot open the experience, the `.do` address or the API.
 5. **The role.** `sys_user_role_contains` links the player role to the platform's own `canvas_user`, `8536f54bc713330072b211d4d8c26080`.

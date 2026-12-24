@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<record_update table="sys_aw_ribbon_setting">
+  <sys_aw_ribbon_setting action="INSERT_OR_UPDATE">
+    <sys_id>d505d0e85f6a856882d6343a193080cb</sys_id>
+    <sys_scope display_value="x_906694_opsfloor">7fc419f54fb84823b81a84288b24a315</sys_scope>
+    <sys_update_name>sys_aw_ribbon_setting_d505d0e85f6a856882d6343a193080cb</sys_update_name>
+    <name>Ops Floor player</name>
+    <table>x_906694_opsfloor_score</table>
+    <component>931154a48710230084aca571d5cb0bc3</component>
+    <width>12</width>
+    <order>100</order>
+    <is_inheritable>false</is_inheritable>
+    <experience_restricted>true</experience_restricted>
+    <active>true</active>
+  </sys_aw_ribbon_setting>
+  <sys_variable_value action="INSERT_OR_UPDATE">
+    <sys_id>687eb2bf16047eaa0757205b9abbbdde</sys_id>
+    <document>sys_aw_ribbon_setting</document>
+    <document_key>d505d0e85f6a856882d6343a193080cb</document_key>
+    <variable>8281d4a48710230084aca571d5cb0bc2</variable>
+    <value>player</value>
+    <order>100</order>
+  </sys_variable_value>
+  <sys_variable_value action="INSERT_OR_UPDATE">
+    <sys_id>a368a308514f36c9578379b121ec10a8</sys_id>
+    <document>sys_aw_ribbon_setting</document>
+    <document_key>d505d0e85f6a856882d6343a193080cb</document_key>
+    <variable>98335ca48710230084aca571d5cb0b43</variable>
+    <value>sys_user</value>
+    <order>200</order>
+  </sys_variable_value>
+  <sys_variable_value action="INSERT_OR_UPDATE">
+    <sys_id>b8d2aadf2cb82cefdcb312bbf667ed5c</sys_id>
+    <document>sys_aw_ribbon_setting</document>
+    <document_key>d505d0e85f6a856882d6343a193080cb</document_key>
+    <variable>67b59cf08750230084aca571d5cb0b76</variable>
+    <value>name,title,location</value>
+    <order>300</order>
+  </sys_variable_value>
+</record_update>

@@ -127,6 +127,111 @@ Record({
                 },
                 {
                     "definition": {
+                        "id": "e72c75f648cda0becbd28db9a44b569f",
+                        "type": "MACROPONENT"
+                    },
+                    "elementId": "briefing_steps",
+                    "elementLabel": "Briefing steps",
+                    "eventMappings": [
+                        {
+                            "eventMappingId": "briefing_steps_selected_item_set",
+                            "isConfiguration": false,
+                            "offRowStorageId": null,
+                            "sourceEventApiName": "sn_stepper.NOW_STEPPER#SELECTED_ITEM_SET",
+                            "sourceEventCorrelationId": null,
+                            "sourceEventDefinition": {
+                                "apiName": "sn_stepper.NOW_STEPPER#SELECTED_ITEM_SET",
+                                "id": null,
+                                "type": "UXEVENT"
+                            },
+                            "sourceEventSysId": null,
+                            "targets": [
+                                {
+                                    "broker": null,
+                                    "clientScript": null,
+                                    "conditional": null,
+                                    "declarativeAction": null,
+                                    "event": {
+                                        "apiName": "sn_uxf.MACROPONENT_STATE_UPDATE_REQUESTED",
+                                        "sysId": "32408b42ff7a10109046e490703bf176",
+                                        "payload": {
+                                            "type": "MAP_CONTAINER",
+                                            "container": {
+                                                "propName": {
+                                                    "type": "JSON_LITERAL",
+                                                    "value": "step"
+                                                },
+                                                "value": {
+                                                    "type": "EVENT_PAYLOAD_BINDING",
+                                                    "binding": {
+                                                        "address": [
+                                                            "value"
+                                                        ]
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    },
+                                    "operation": null,
+                                    "targetId": "briefing_steps_selected_item_set_1",
+                                    "type": "EVENT"
+                                }
+                            ]
+                        }
+                    ],
+                    "isHidden": {
+                        "type": "JSON_LITERAL",
+                        "value": null
+                    },
+                    "preset": null,
+                    "propertyValues": {
+                        "items": {
+                            "type": "JSON_LITERAL",
+                            "value": [
+                                {
+                                    "id": "1",
+                                    "label": "Watch",
+                                    "progress": "none"
+                                },
+                                {
+                                    "id": "2",
+                                    "label": "Repeat",
+                                    "progress": "none"
+                                },
+                                {
+                                    "id": "3",
+                                    "label": "Choose",
+                                    "progress": "none"
+                                },
+                                {
+                                    "id": "4",
+                                    "label": "Back out",
+                                    "progress": "none"
+                                }
+                            ]
+                        },
+                        "selectedItem": {
+                            "type": "STATE_BINDING",
+                            "binding": {
+                                "address": [
+                                    "step"
+                                ]
+                            }
+                        },
+                        "size": {
+                            "type": "JSON_LITERAL",
+                            "value": "sm"
+                        },
+                        "labelPosition": {
+                            "type": "JSON_LITERAL",
+                            "value": "bottom"
+                        }
+                    },
+                    "slot": null,
+                    "styles": null
+                },
+                {
+                    "definition": {
                         "id": "4335ba6dca80378f7ba7a67cd6667bec",
                         "type": "MACROPONENT"
                     },
@@ -152,8 +257,41 @@ Record({
                             }
                         },
                         "css": {
-                            "type": "JSON_LITERAL",
-                            "value": "p { margin: 0; font-size: 16px; line-height: 1.4; font-variant-numeric: tabular-nums;  }"
+                            "type": "CLIENT_TRANSFORM",
+                            "transform": {
+                                "operator": "IF",
+                                "operands": {
+                                    "type": "LIST_CONTAINER",
+                                    "container": [
+                                        {
+                                            "type": "BINARY",
+                                            "operation": {
+                                                "left": {
+                                                    "type": "STATE_BINDING",
+                                                    "binding": {
+                                                        "address": [
+                                                            "step"
+                                                        ]
+                                                    }
+                                                },
+                                                "operator": "EQUAL",
+                                                "right": {
+                                                    "type": "JSON_LITERAL",
+                                                    "value": "1"
+                                                }
+                                            }
+                                        },
+                                        {
+                                            "type": "JSON_LITERAL",
+                                            "value": "p { margin: 0; font-size: 16px; line-height: 1.4; font-variant-numeric: tabular-nums; font-weight: 700; }"
+                                        },
+                                        {
+                                            "type": "JSON_LITERAL",
+                                            "value": "p { margin: 0; font-size: 16px; line-height: 1.4; font-variant-numeric: tabular-nums;  }"
+                                        }
+                                    ]
+                                }
+                            }
                         }
                     },
                     "slot": null,
@@ -186,8 +324,41 @@ Record({
                             }
                         },
                         "css": {
-                            "type": "JSON_LITERAL",
-                            "value": "p { margin: 0; font-size: 16px; line-height: 1.4; font-variant-numeric: tabular-nums;  }"
+                            "type": "CLIENT_TRANSFORM",
+                            "transform": {
+                                "operator": "IF",
+                                "operands": {
+                                    "type": "LIST_CONTAINER",
+                                    "container": [
+                                        {
+                                            "type": "BINARY",
+                                            "operation": {
+                                                "left": {
+                                                    "type": "STATE_BINDING",
+                                                    "binding": {
+                                                        "address": [
+                                                            "step"
+                                                        ]
+                                                    }
+                                                },
+                                                "operator": "EQUAL",
+                                                "right": {
+                                                    "type": "JSON_LITERAL",
+                                                    "value": "2"
+                                                }
+                                            }
+                                        },
+                                        {
+                                            "type": "JSON_LITERAL",
+                                            "value": "p { margin: 0; font-size: 16px; line-height: 1.4; font-variant-numeric: tabular-nums; font-weight: 700; }"
+                                        },
+                                        {
+                                            "type": "JSON_LITERAL",
+                                            "value": "p { margin: 0; font-size: 16px; line-height: 1.4; font-variant-numeric: tabular-nums;  }"
+                                        }
+                                    ]
+                                }
+                            }
                         }
                     },
                     "slot": null,
@@ -220,8 +391,41 @@ Record({
                             }
                         },
                         "css": {
-                            "type": "JSON_LITERAL",
-                            "value": "p { margin: 0; font-size: 16px; line-height: 1.4; font-variant-numeric: tabular-nums;  }"
+                            "type": "CLIENT_TRANSFORM",
+                            "transform": {
+                                "operator": "IF",
+                                "operands": {
+                                    "type": "LIST_CONTAINER",
+                                    "container": [
+                                        {
+                                            "type": "BINARY",
+                                            "operation": {
+                                                "left": {
+                                                    "type": "STATE_BINDING",
+                                                    "binding": {
+                                                        "address": [
+                                                            "step"
+                                                        ]
+                                                    }
+                                                },
+                                                "operator": "EQUAL",
+                                                "right": {
+                                                    "type": "JSON_LITERAL",
+                                                    "value": "3"
+                                                }
+                                            }
+                                        },
+                                        {
+                                            "type": "JSON_LITERAL",
+                                            "value": "p { margin: 0; font-size: 16px; line-height: 1.4; font-variant-numeric: tabular-nums; font-weight: 700; }"
+                                        },
+                                        {
+                                            "type": "JSON_LITERAL",
+                                            "value": "p { margin: 0; font-size: 16px; line-height: 1.4; font-variant-numeric: tabular-nums;  }"
+                                        }
+                                    ]
+                                }
+                            }
                         }
                     },
                     "slot": null,
@@ -254,8 +458,41 @@ Record({
                             }
                         },
                         "css": {
-                            "type": "JSON_LITERAL",
-                            "value": "p { margin: 0; font-size: 16px; line-height: 1.4; font-variant-numeric: tabular-nums;  }"
+                            "type": "CLIENT_TRANSFORM",
+                            "transform": {
+                                "operator": "IF",
+                                "operands": {
+                                    "type": "LIST_CONTAINER",
+                                    "container": [
+                                        {
+                                            "type": "BINARY",
+                                            "operation": {
+                                                "left": {
+                                                    "type": "STATE_BINDING",
+                                                    "binding": {
+                                                        "address": [
+                                                            "step"
+                                                        ]
+                                                    }
+                                                },
+                                                "operator": "EQUAL",
+                                                "right": {
+                                                    "type": "JSON_LITERAL",
+                                                    "value": "4"
+                                                }
+                                            }
+                                        },
+                                        {
+                                            "type": "JSON_LITERAL",
+                                            "value": "p { margin: 0; font-size: 16px; line-height: 1.4; font-variant-numeric: tabular-nums; font-weight: 700; }"
+                                        },
+                                        {
+                                            "type": "JSON_LITERAL",
+                                            "value": "p { margin: 0; font-size: 16px; line-height: 1.4; font-variant-numeric: tabular-nums;  }"
+                                        }
+                                    ]
+                                }
+                            }
                         }
                     },
                     "slot": null,
@@ -417,6 +654,10 @@ Record({
                             "styles": {}
                         },
                         {
+                            "element_id": "briefing_steps",
+                            "styles": {}
+                        },
+                        {
                             "element_id": "briefing_step_1",
                             "styles": {}
                         },
@@ -565,7 +806,20 @@ Record({
     }
 ]`,
         schema_version: '1.0.0',
-        state_properties: `[]`,
+        state_properties: `[
+    {
+        "description": null,
+        "fieldType": "string",
+        "initialValue": {
+            "type": "JSON_LITERAL",
+            "value": "1"
+        },
+        "label": "step",
+        "name": "step",
+        "shape": "",
+        "valueType": "string"
+    }
+]`,
         style_config: `{}`,
     },
 })
@@ -734,6 +988,111 @@ Record({
                 },
                 {
                     "definition": {
+                        "id": "e72c75f648cda0becbd28db9a44b569f",
+                        "type": "MACROPONENT"
+                    },
+                    "elementId": "briefing_steps",
+                    "elementLabel": "Briefing steps",
+                    "eventMappings": [
+                        {
+                            "eventMappingId": "briefing_steps_selected_item_set",
+                            "isConfiguration": false,
+                            "offRowStorageId": null,
+                            "sourceEventApiName": "sn_stepper.NOW_STEPPER#SELECTED_ITEM_SET",
+                            "sourceEventCorrelationId": null,
+                            "sourceEventDefinition": {
+                                "apiName": "sn_stepper.NOW_STEPPER#SELECTED_ITEM_SET",
+                                "id": null,
+                                "type": "UXEVENT"
+                            },
+                            "sourceEventSysId": null,
+                            "targets": [
+                                {
+                                    "broker": null,
+                                    "clientScript": null,
+                                    "conditional": null,
+                                    "declarativeAction": null,
+                                    "event": {
+                                        "apiName": "sn_uxf.MACROPONENT_STATE_UPDATE_REQUESTED",
+                                        "sysId": "32408b42ff7a10109046e490703bf176",
+                                        "payload": {
+                                            "type": "MAP_CONTAINER",
+                                            "container": {
+                                                "propName": {
+                                                    "type": "JSON_LITERAL",
+                                                    "value": "step"
+                                                },
+                                                "value": {
+                                                    "type": "EVENT_PAYLOAD_BINDING",
+                                                    "binding": {
+                                                        "address": [
+                                                            "value"
+                                                        ]
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    },
+                                    "operation": null,
+                                    "targetId": "briefing_steps_selected_item_set_1",
+                                    "type": "EVENT"
+                                }
+                            ]
+                        }
+                    ],
+                    "isHidden": {
+                        "type": "JSON_LITERAL",
+                        "value": null
+                    },
+                    "preset": null,
+                    "propertyValues": {
+                        "items": {
+                            "type": "JSON_LITERAL",
+                            "value": [
+                                {
+                                    "id": "1",
+                                    "label": "Press",
+                                    "progress": "none"
+                                },
+                                {
+                                    "id": "2",
+                                    "label": "Kinds",
+                                    "progress": "none"
+                                },
+                                {
+                                    "id": "3",
+                                    "label": "HOLD",
+                                    "progress": "none"
+                                },
+                                {
+                                    "id": "4",
+                                    "label": "Budget",
+                                    "progress": "none"
+                                }
+                            ]
+                        },
+                        "selectedItem": {
+                            "type": "STATE_BINDING",
+                            "binding": {
+                                "address": [
+                                    "step"
+                                ]
+                            }
+                        },
+                        "size": {
+                            "type": "JSON_LITERAL",
+                            "value": "sm"
+                        },
+                        "labelPosition": {
+                            "type": "JSON_LITERAL",
+                            "value": "bottom"
+                        }
+                    },
+                    "slot": null,
+                    "styles": null
+                },
+                {
+                    "definition": {
                         "id": "4335ba6dca80378f7ba7a67cd6667bec",
                         "type": "MACROPONENT"
                     },
@@ -755,12 +1114,45 @@ Record({
                             "value": {
                                 "code": null,
                                 "comment": "",
-                                "message": "1. Press each ticket once for each press that it needs, before its time runs out."
+                                "message": "1. Press each ticket once for each dot, before its blocks of time run out."
                             }
                         },
                         "css": {
-                            "type": "JSON_LITERAL",
-                            "value": "p { margin: 0; font-size: 16px; line-height: 1.4; font-variant-numeric: tabular-nums;  }"
+                            "type": "CLIENT_TRANSFORM",
+                            "transform": {
+                                "operator": "IF",
+                                "operands": {
+                                    "type": "LIST_CONTAINER",
+                                    "container": [
+                                        {
+                                            "type": "BINARY",
+                                            "operation": {
+                                                "left": {
+                                                    "type": "STATE_BINDING",
+                                                    "binding": {
+                                                        "address": [
+                                                            "step"
+                                                        ]
+                                                    }
+                                                },
+                                                "operator": "EQUAL",
+                                                "right": {
+                                                    "type": "JSON_LITERAL",
+                                                    "value": "1"
+                                                }
+                                            }
+                                        },
+                                        {
+                                            "type": "JSON_LITERAL",
+                                            "value": "p { margin: 0; font-size: 16px; line-height: 1.4; font-variant-numeric: tabular-nums; font-weight: 700; }"
+                                        },
+                                        {
+                                            "type": "JSON_LITERAL",
+                                            "value": "p { margin: 0; font-size: 16px; line-height: 1.4; font-variant-numeric: tabular-nums;  }"
+                                        }
+                                    ]
+                                }
+                            }
                         }
                     },
                     "slot": null,
@@ -793,8 +1185,41 @@ Record({
                             }
                         },
                         "css": {
-                            "type": "JSON_LITERAL",
-                            "value": "p { margin: 0; font-size: 16px; line-height: 1.4; font-variant-numeric: tabular-nums;  }"
+                            "type": "CLIENT_TRANSFORM",
+                            "transform": {
+                                "operator": "IF",
+                                "operands": {
+                                    "type": "LIST_CONTAINER",
+                                    "container": [
+                                        {
+                                            "type": "BINARY",
+                                            "operation": {
+                                                "left": {
+                                                    "type": "STATE_BINDING",
+                                                    "binding": {
+                                                        "address": [
+                                                            "step"
+                                                        ]
+                                                    }
+                                                },
+                                                "operator": "EQUAL",
+                                                "right": {
+                                                    "type": "JSON_LITERAL",
+                                                    "value": "2"
+                                                }
+                                            }
+                                        },
+                                        {
+                                            "type": "JSON_LITERAL",
+                                            "value": "p { margin: 0; font-size: 16px; line-height: 1.4; font-variant-numeric: tabular-nums; font-weight: 700; }"
+                                        },
+                                        {
+                                            "type": "JSON_LITERAL",
+                                            "value": "p { margin: 0; font-size: 16px; line-height: 1.4; font-variant-numeric: tabular-nums;  }"
+                                        }
+                                    ]
+                                }
+                            }
                         }
                     },
                     "slot": null,
@@ -827,8 +1252,41 @@ Record({
                             }
                         },
                         "css": {
-                            "type": "JSON_LITERAL",
-                            "value": "p { margin: 0; font-size: 16px; line-height: 1.4; font-variant-numeric: tabular-nums;  }"
+                            "type": "CLIENT_TRANSFORM",
+                            "transform": {
+                                "operator": "IF",
+                                "operands": {
+                                    "type": "LIST_CONTAINER",
+                                    "container": [
+                                        {
+                                            "type": "BINARY",
+                                            "operation": {
+                                                "left": {
+                                                    "type": "STATE_BINDING",
+                                                    "binding": {
+                                                        "address": [
+                                                            "step"
+                                                        ]
+                                                    }
+                                                },
+                                                "operator": "EQUAL",
+                                                "right": {
+                                                    "type": "JSON_LITERAL",
+                                                    "value": "3"
+                                                }
+                                            }
+                                        },
+                                        {
+                                            "type": "JSON_LITERAL",
+                                            "value": "p { margin: 0; font-size: 16px; line-height: 1.4; font-variant-numeric: tabular-nums; font-weight: 700; }"
+                                        },
+                                        {
+                                            "type": "JSON_LITERAL",
+                                            "value": "p { margin: 0; font-size: 16px; line-height: 1.4; font-variant-numeric: tabular-nums;  }"
+                                        }
+                                    ]
+                                }
+                            }
                         }
                     },
                     "slot": null,
@@ -861,8 +1319,41 @@ Record({
                             }
                         },
                         "css": {
-                            "type": "JSON_LITERAL",
-                            "value": "p { margin: 0; font-size: 16px; line-height: 1.4; font-variant-numeric: tabular-nums;  }"
+                            "type": "CLIENT_TRANSFORM",
+                            "transform": {
+                                "operator": "IF",
+                                "operands": {
+                                    "type": "LIST_CONTAINER",
+                                    "container": [
+                                        {
+                                            "type": "BINARY",
+                                            "operation": {
+                                                "left": {
+                                                    "type": "STATE_BINDING",
+                                                    "binding": {
+                                                        "address": [
+                                                            "step"
+                                                        ]
+                                                    }
+                                                },
+                                                "operator": "EQUAL",
+                                                "right": {
+                                                    "type": "JSON_LITERAL",
+                                                    "value": "4"
+                                                }
+                                            }
+                                        },
+                                        {
+                                            "type": "JSON_LITERAL",
+                                            "value": "p { margin: 0; font-size: 16px; line-height: 1.4; font-variant-numeric: tabular-nums; font-weight: 700; }"
+                                        },
+                                        {
+                                            "type": "JSON_LITERAL",
+                                            "value": "p { margin: 0; font-size: 16px; line-height: 1.4; font-variant-numeric: tabular-nums;  }"
+                                        }
+                                    ]
+                                }
+                            }
                         }
                     },
                     "slot": null,
@@ -1024,6 +1515,10 @@ Record({
                             "styles": {}
                         },
                         {
+                            "element_id": "briefing_steps",
+                            "styles": {}
+                        },
+                        {
                             "element_id": "briefing_step_1",
                             "styles": {}
                         },
@@ -1139,7 +1634,7 @@ Record({
 ]`,
         required_translations: `[
     {
-        "message": "1. Press each ticket once for each press that it needs, before its time runs out.",
+        "message": "1. Press each ticket once for each dot, before its blocks of time run out.",
         "comment": ""
     },
     {
@@ -1172,7 +1667,20 @@ Record({
     }
 ]`,
         schema_version: '1.0.0',
-        state_properties: `[]`,
+        state_properties: `[
+    {
+        "description": null,
+        "fieldType": "string",
+        "initialValue": {
+            "type": "JSON_LITERAL",
+            "value": "1"
+        },
+        "label": "step",
+        "name": "step",
+        "shape": "",
+        "valueType": "string"
+    }
+]`,
         style_config: `{}`,
     },
 })
@@ -1672,7 +2180,205 @@ Record({
                 },
                 {
                     "definition": {
-                        "id": "07639c819178b528f1ece9228c9629b1",
+                        "id": "d356d14b6e293a3020a244b63d278d8f",
+                        "type": "MACROPONENT"
+                    },
+                    "elementId": "handover_result_line",
+                    "elementLabel": "Handover result line",
+                    "eventMappings": [],
+                    "isHidden": {
+                        "type": "JSON_LITERAL",
+                        "value": null
+                    },
+                    "preset": null,
+                    "propertyValues": {},
+                    "slot": null,
+                    "styles": null,
+                    "overrides": {
+                        "composition": [
+                            {
+                                "definition": {
+                                    "id": "7fdccde954f753ae89139c6c24551be5",
+                                    "type": "MACROPONENT"
+                                },
+                                "elementId": "handover_result",
+                                "elementLabel": "Handover result",
+                                "eventMappings": [],
+                                "isHidden": {
+                                    "type": "JSON_LITERAL",
+                                    "value": null
+                                },
+                                "preset": null,
+                                "propertyValues": {
+                                    "label": {
+                                        "type": "STATE_BINDING",
+                                        "binding": {
+                                            "address": [
+                                                "sheet",
+                                                "result",
+                                                "label"
+                                            ]
+                                        }
+                                    },
+                                    "color": {
+                                        "type": "STATE_BINDING",
+                                        "binding": {
+                                            "address": [
+                                                "sheet",
+                                                "result",
+                                                "color"
+                                            ]
+                                        }
+                                    },
+                                    "icon": {
+                                        "type": "STATE_BINDING",
+                                        "binding": {
+                                            "address": [
+                                                "sheet",
+                                                "result",
+                                                "icon"
+                                            ]
+                                        }
+                                    },
+                                    "variant": {
+                                        "type": "JSON_LITERAL",
+                                        "value": "tertiary"
+                                    },
+                                    "tooltipContent": {
+                                        "type": "STATE_BINDING",
+                                        "binding": {
+                                            "address": [
+                                                "sheet",
+                                                "result",
+                                                "about"
+                                            ]
+                                        }
+                                    }
+                                },
+                                "slot": null,
+                                "styles": null
+                            },
+                            {
+                                "definition": {
+                                    "id": "1370c8f32bc144533d453b80cd9d6c3b",
+                                    "type": "MACROPONENT"
+                                },
+                                "elementId": "handover_stars",
+                                "elementLabel": "Handover stars",
+                                "eventMappings": [],
+                                "isHidden": {
+                                    "type": "JSON_LITERAL",
+                                    "value": null
+                                },
+                                "preset": null,
+                                "propertyValues": {
+                                    "rating": {
+                                        "type": "STATE_BINDING",
+                                        "binding": {
+                                            "address": [
+                                                "sheet",
+                                                "stars",
+                                                "rating"
+                                            ]
+                                        }
+                                    },
+                                    "stars": {
+                                        "type": "JSON_LITERAL",
+                                        "value": 5
+                                    },
+                                    "size": {
+                                        "type": "JSON_LITERAL",
+                                        "value": "sm"
+                                    },
+                                    "readOnly": {
+                                        "type": "JSON_LITERAL",
+                                        "value": true
+                                    },
+                                    "ariaLabel": {
+                                        "type": "STATE_BINDING",
+                                        "binding": {
+                                            "address": [
+                                                "sheet",
+                                                "stars",
+                                                "about"
+                                            ]
+                                        }
+                                    }
+                                },
+                                "slot": null,
+                                "styles": null
+                            },
+                            {
+                                "definition": {
+                                    "id": "4335ba6dca80378f7ba7a67cd6667bec",
+                                    "type": "MACROPONENT"
+                                },
+                                "elementId": "handover_stars_text",
+                                "elementLabel": "Handover stars text",
+                                "eventMappings": [],
+                                "isHidden": {
+                                    "type": "JSON_LITERAL",
+                                    "value": null
+                                },
+                                "preset": null,
+                                "propertyValues": {
+                                    "tag": {
+                                        "type": "JSON_LITERAL",
+                                        "value": "p"
+                                    },
+                                    "text": {
+                                        "type": "STATE_BINDING",
+                                        "binding": {
+                                            "address": [
+                                                "sheet",
+                                                "stars",
+                                                "about"
+                                            ]
+                                        }
+                                    },
+                                    "css": {
+                                        "type": "JSON_LITERAL",
+                                        "value": "p { margin: 0; font-size: 14px; line-height: 1.4; font-variant-numeric: tabular-nums;  }"
+                                    }
+                                },
+                                "slot": null,
+                                "styles": null
+                            }
+                        ],
+                        "layout": {
+                            "default": {
+                                "children": null,
+                                "items": [
+                                    {
+                                        "element_id": "handover_result",
+                                        "styles": {}
+                                    },
+                                    {
+                                        "element_id": "handover_stars",
+                                        "styles": {}
+                                    },
+                                    {
+                                        "element_id": "handover_stars_text",
+                                        "styles": {}
+                                    }
+                                ],
+                                "root": null,
+                                "rules": null,
+                                "styles": {
+                                    "flex-direction": "row",
+                                    "flex-wrap": "wrap",
+                                    "align-items": "center",
+                                    "gap": "8px"
+                                },
+                                "type": "flex"
+                            },
+                            "version": "3.1.0"
+                        }
+                    }
+                },
+                {
+                    "definition": {
+                        "id": "c573bd7eec7d763a1009669c8c97825c",
                         "type": "MACROPONENT"
                     },
                     "elementId": "handover_numbers",
@@ -1684,6 +2390,14 @@ Record({
                     },
                     "preset": null,
                     "propertyValues": {
+                        "title": {
+                            "type": "TRANSLATION_LITERAL",
+                            "value": {
+                                "code": null,
+                                "comment": "",
+                                "message": ""
+                            }
+                        },
                         "items": {
                             "type": "STATE_BINDING",
                             "binding": {
@@ -1693,9 +2407,25 @@ Record({
                                 ]
                             }
                         },
-                        "size": {
+                        "layoutType": {
                             "type": "JSON_LITERAL",
-                            "value": "md"
+                            "value": "distributed"
+                        },
+                        "hideLabels": {
+                            "type": "JSON_LITERAL",
+                            "value": false
+                        },
+                        "displayInline": {
+                            "type": "JSON_LITERAL",
+                            "value": false
+                        },
+                        "maxLinesPerValue": {
+                            "type": "JSON_LITERAL",
+                            "value": 2
+                        },
+                        "rowsBeforeToggleShown": {
+                            "type": "JSON_LITERAL",
+                            "value": 3
                         }
                     },
                     "slot": null,
@@ -1703,7 +2433,7 @@ Record({
                 },
                 {
                     "definition": {
-                        "id": "4335ba6dca80378f7ba7a67cd6667bec",
+                        "id": "71f1d86e8da97cc031fc30e03896cbe1",
                         "type": "MACROPONENT"
                     },
                     "elementId": "handover_save",
@@ -1715,11 +2445,7 @@ Record({
                     },
                     "preset": null,
                     "propertyValues": {
-                        "tag": {
-                            "type": "JSON_LITERAL",
-                            "value": "p"
-                        },
-                        "text": {
+                        "header": {
                             "type": "STATE_BINDING",
                             "binding": {
                                 "address": [
@@ -1728,9 +2454,53 @@ Record({
                                 ]
                             }
                         },
-                        "css": {
+                        "headerLevel": {
                             "type": "JSON_LITERAL",
-                            "value": "p { margin: 0; font-size: 16px; line-height: 1.4; font-variant-numeric: tabular-nums; font-weight: 700; }"
+                            "value": "3"
+                        },
+                        "headerStyle": {
+                            "type": "JSON_LITERAL",
+                            "value": "header-tertiary"
+                        },
+                        "icon": {
+                            "type": "STATE_BINDING",
+                            "binding": {
+                                "address": [
+                                    "sheet",
+                                    "look",
+                                    "icon"
+                                ]
+                            }
+                        },
+                        "iconStatus": {
+                            "type": "STATE_BINDING",
+                            "binding": {
+                                "address": [
+                                    "sheet",
+                                    "look",
+                                    "status"
+                                ]
+                            }
+                        },
+                        "caption": {
+                            "type": "TRANSLATION_LITERAL",
+                            "value": {
+                                "code": null,
+                                "comment": "",
+                                "message": ""
+                            }
+                        },
+                        "moreInfo": {
+                            "type": "JSON_LITERAL",
+                            "value": ""
+                        },
+                        "primaryActionLabel": {
+                            "type": "JSON_LITERAL",
+                            "value": ""
+                        },
+                        "secondaryActionLabel": {
+                            "type": "JSON_LITERAL",
+                            "value": ""
                         }
                     },
                     "slot": null,
@@ -1830,20 +2600,20 @@ Record({
                             },
                             {
                                 "definition": {
-                                    "id": "d37ce8abca89d02905fed903c8e34d8e",
+                                    "id": "601b7854918a645b0d8c7a3f7a901b55",
                                     "type": "MACROPONENT"
                                 },
                                 "elementId": "handover_play_again",
                                 "elementLabel": "Handover play again",
                                 "eventMappings": [
                                     {
-                                        "eventMappingId": "handover_play_again_clicked",
+                                        "eventMappingId": "handover_play_again_action_clicked",
                                         "isConfiguration": false,
                                         "offRowStorageId": null,
-                                        "sourceEventApiName": "sn_button.NOW_BUTTON#CLICKED",
+                                        "sourceEventApiName": "sn_split_button.NOW_SPLIT_BUTTON#ACTION_CLICKED",
                                         "sourceEventCorrelationId": null,
                                         "sourceEventDefinition": {
-                                            "apiName": "sn_button.NOW_BUTTON#CLICKED",
+                                            "apiName": "sn_split_button.NOW_SPLIT_BUTTON#ACTION_CLICKED",
                                             "id": null,
                                             "type": "UXEVENT"
                                         },
@@ -1863,7 +2633,39 @@ Record({
                                                     }
                                                 },
                                                 "operation": null,
-                                                "targetId": "handover_play_again_clicked_1",
+                                                "targetId": "handover_play_again_action_clicked_1",
+                                                "type": "EVENT"
+                                            }
+                                        ]
+                                    },
+                                    {
+                                        "eventMappingId": "handover_play_again_item_clicked",
+                                        "isConfiguration": false,
+                                        "offRowStorageId": null,
+                                        "sourceEventApiName": "sn_split_button.NOW_SPLIT_BUTTON#ITEM_CLICKED",
+                                        "sourceEventCorrelationId": null,
+                                        "sourceEventDefinition": {
+                                            "apiName": "sn_split_button.NOW_SPLIT_BUTTON#ITEM_CLICKED",
+                                            "id": null,
+                                            "type": "UXEVENT"
+                                        },
+                                        "sourceEventSysId": null,
+                                        "targets": [
+                                            {
+                                                "broker": null,
+                                                "clientScript": null,
+                                                "conditional": null,
+                                                "declarativeAction": null,
+                                                "event": {
+                                                    "apiName": "x_906694_opsfloor.OPSFLOOR_HANDOVER#CHANGE_MODE_REQUESTED_RELAY_df615ff93e00d9229c38eb03daae1339",
+                                                    "sysId": "49a3e4e6abadfa32da519fb817ee9e8d",
+                                                    "payload": {
+                                                        "type": "JSON_LITERAL",
+                                                        "value": {}
+                                                    }
+                                                },
+                                                "operation": null,
+                                                "targetId": "handover_play_again_item_clicked_1",
                                                 "type": "EVENT"
                                             }
                                         ]
@@ -1886,69 +2688,30 @@ Record({
                                     "variant": {
                                         "type": "JSON_LITERAL",
                                         "value": "secondary"
-                                    }
-                                },
-                                "slot": null,
-                                "styles": null
-                            },
-                            {
-                                "definition": {
-                                    "id": "d37ce8abca89d02905fed903c8e34d8e",
-                                    "type": "MACROPONENT"
-                                },
-                                "elementId": "handover_change_mode",
-                                "elementLabel": "Handover change mode",
-                                "eventMappings": [
-                                    {
-                                        "eventMappingId": "handover_change_mode_clicked",
-                                        "isConfiguration": false,
-                                        "offRowStorageId": null,
-                                        "sourceEventApiName": "sn_button.NOW_BUTTON#CLICKED",
-                                        "sourceEventCorrelationId": null,
-                                        "sourceEventDefinition": {
-                                            "apiName": "sn_button.NOW_BUTTON#CLICKED",
-                                            "id": null,
-                                            "type": "UXEVENT"
-                                        },
-                                        "sourceEventSysId": null,
-                                        "targets": [
+                                    },
+                                    "items": {
+                                        "type": "JSON_LITERAL",
+                                        "value": [
                                             {
-                                                "broker": null,
-                                                "clientScript": null,
-                                                "conditional": null,
-                                                "declarativeAction": null,
-                                                "event": {
-                                                    "apiName": "x_906694_opsfloor.OPSFLOOR_HANDOVER#CHANGE_MODE_REQUESTED_RELAY_df615ff93e00d9229c38eb03daae1339",
-                                                    "sysId": "49a3e4e6abadfa32da519fb817ee9e8d",
-                                                    "payload": {
-                                                        "type": "JSON_LITERAL",
-                                                        "value": {}
-                                                    }
-                                                },
-                                                "operation": null,
-                                                "targetId": "handover_change_mode_clicked_1",
-                                                "type": "EVENT"
+                                                "id": "mode",
+                                                "label": "Change mode"
                                             }
                                         ]
-                                    }
-                                ],
-                                "isHidden": {
-                                    "type": "JSON_LITERAL",
-                                    "value": null
-                                },
-                                "preset": null,
-                                "propertyValues": {
-                                    "label": {
-                                        "type": "TRANSLATION_LITERAL",
+                                    },
+                                    "tooltipContent": {
+                                        "type": "JSON_LITERAL",
                                         "value": {
-                                            "code": null,
-                                            "comment": "",
-                                            "message": "Change mode"
+                                            "action": "Play again",
+                                            "trigger": "More choices"
                                         }
                                     },
-                                    "variant": {
+                                    "configAria": {
                                         "type": "JSON_LITERAL",
-                                        "value": "secondary"
+                                        "value": {
+                                            "trigger": {
+                                                "aria-label": "More choices: Change mode"
+                                            }
+                                        }
                                     }
                                 },
                                 "slot": null,
@@ -1965,10 +2728,6 @@ Record({
                                     },
                                     {
                                         "element_id": "handover_play_again",
-                                        "styles": {}
-                                    },
-                                    {
-                                        "element_id": "handover_change_mode",
                                         "styles": {}
                                     }
                                 ],
@@ -2054,7 +2813,7 @@ Record({
                 },
                 {
                     "definition": {
-                        "id": "1f6e0643eca7a637e36bd7833549ec9e",
+                        "id": "80653115e23949b501e719ae9b0b42a6",
                         "type": "MACROPONENT"
                     },
                     "elementId": "handover_more",
@@ -2074,38 +2833,127 @@ Record({
                                 "message": "More about this shift"
                             }
                         },
-                        "level": {
-                            "type": "JSON_LITERAL",
-                            "value": "3"
-                        },
-                        "variant": {
-                            "type": "JSON_LITERAL",
-                            "value": "header-tertiary"
-                        },
-                        "hasNoMargin": {
+                        "canCollapse": {
                             "type": "JSON_LITERAL",
                             "value": true
+                        },
+                        "collapsed": {
+                            "type": "JSON_LITERAL",
+                            "value": true
+                        },
+                        "border": {
+                            "type": "JSON_LITERAL",
+                            "value": true
+                        },
+                        "ariaRegionName": {
+                            "type": "TRANSLATION_LITERAL",
+                            "value": {
+                                "code": null,
+                                "comment": "",
+                                "message": "More about this shift"
+                            }
+                        },
+                        "expandButtonTooltipContent": {
+                            "type": "TRANSLATION_LITERAL",
+                            "value": {
+                                "code": null,
+                                "comment": "",
+                                "message": "Show each part of the shift"
+                            }
+                        },
+                        "collapseButtonTooltipContent": {
+                            "type": "TRANSLATION_LITERAL",
+                            "value": {
+                                "code": null,
+                                "comment": "",
+                                "message": "Hide each part of the shift"
+                            }
                         }
                     },
                     "slot": null,
-                    "styles": null
-                },
-                {
-                    "definition": {
-                        "id": "MACROPONENT_VIEWPORT_HEADLESS",
-                        "type": "MACROPONENT_VIEWPORT_HEADLESS"
-                    },
-                    "elementId": "log_area",
-                    "elementLabel": "Log area",
-                    "eventMappings": [],
-                    "isHidden": {
-                        "type": "JSON_LITERAL",
-                        "value": null
-                    },
-                    "preset": null,
-                    "propertyValues": {},
-                    "slot": null,
-                    "styles": null
+                    "styles": null,
+                    "overrides": {
+                        "composition": [
+                            {
+                                "definition": {
+                                    "id": "d356d14b6e293a3020a244b63d278d8f",
+                                    "type": "MACROPONENT"
+                                },
+                                "elementId": "log_box",
+                                "elementLabel": "Log box",
+                                "eventMappings": [],
+                                "isHidden": {
+                                    "type": "JSON_LITERAL",
+                                    "value": null
+                                },
+                                "preset": null,
+                                "propertyValues": {},
+                                "slot": null,
+                                "styles": {
+                                    "default": {
+                                        "padding": "12px"
+                                    }
+                                },
+                                "overrides": {
+                                    "composition": [
+                                        {
+                                            "definition": {
+                                                "id": "MACROPONENT_VIEWPORT_HEADLESS",
+                                                "type": "MACROPONENT_VIEWPORT_HEADLESS"
+                                            },
+                                            "elementId": "log_area",
+                                            "elementLabel": "Log area",
+                                            "eventMappings": [],
+                                            "isHidden": {
+                                                "type": "JSON_LITERAL",
+                                                "value": null
+                                            },
+                                            "preset": null,
+                                            "propertyValues": {},
+                                            "slot": null,
+                                            "styles": null
+                                        }
+                                    ],
+                                    "layout": {
+                                        "default": {
+                                            "children": null,
+                                            "items": [
+                                                {
+                                                    "element_id": "log_area",
+                                                    "styles": {}
+                                                }
+                                            ],
+                                            "root": null,
+                                            "rules": null,
+                                            "styles": {
+                                                "flex-direction": "column"
+                                            },
+                                            "type": "flex"
+                                        },
+                                        "version": "3.1.0"
+                                    }
+                                }
+                            }
+                        ],
+                        "layout": {
+                            "default": {
+                                "children": null,
+                                "items": [
+                                    {
+                                        "element_id": "log_box",
+                                        "styles": {}
+                                    }
+                                ],
+                                "root": null,
+                                "rules": null,
+                                "styles": {
+                                    "flex-direction": "column"
+                                },
+                                "type": "flex"
+                            },
+                            "version": "3.1.0"
+                        }
+                    }
                 }
             ],
             "layout": {
@@ -2114,6 +2962,10 @@ Record({
                     "items": [
                         {
                             "element_id": "handover_heading",
+                            "styles": {}
+                        },
+                        {
+                            "element_id": "handover_result_line",
                             "styles": {}
                         },
                         {
@@ -2138,10 +2990,6 @@ Record({
                         },
                         {
                             "element_id": "handover_more",
-                            "styles": {}
-                        },
-                        {
-                            "element_id": "log_area",
                             "styles": {}
                         }
                     ],
@@ -2269,7 +3117,11 @@ Record({
 ]`,
         required_translations: `[
     {
-        "message": "Change mode",
+        "message": "",
+        "comment": ""
+    },
+    {
+        "message": "Hide each part of the shift",
         "comment": ""
     },
     {
@@ -2283,6 +3135,10 @@ Record({
     {
         "message": "Save again",
         "comment": ""
+    },
+    {
+        "message": "Show each part of the shift",
+        "comment": ""
     }
 ]`,
         schema_version: '1.0.0',
@@ -2294,9 +3150,23 @@ Record({
             "type": "JSON_LITERAL",
             "value": {
                 "heading": "",
+                "result": {
+                    "label": "",
+                    "color": "low",
+                    "icon": "",
+                    "about": ""
+                },
                 "numbers": [],
+                "stars": {
+                    "rating": 0,
+                    "about": ""
+                },
                 "save": "",
                 "failed": false,
+                "look": {
+                    "icon": "circle-info-outline",
+                    "status": "info"
+                },
                 "lesson": "",
                 "facts": [],
                 "rows": []
@@ -2331,6 +3201,7 @@ Record({
     const facts = typeof sent === 'string' && sent ? JSON.parse(sent) : sent;
     if (!facts || !facts.result) return;
     const { result, log, best, practice, save } = facts;
+    const isRunbook = result.mode === 'runbook';
 
     const numbers = [[TEXT.score, num(result.score)]];
     if (!practice) {
@@ -2342,11 +3213,42 @@ Record({
     // A pause is a line of the log, but it has no points.
     const rows = log.map((line) => ({ title: line.title, points: line.kind === 'pause' ? 'the clock stopped' : pointsText(line.points), text: line.text }));
 
+    // One word for the end, and one to five stars for how far the shift came.
+    const kept = ['all_changes_used', 'shift_complete'].includes(result.endReason);
+    const RESULT = practice ? { label: 'PRACTICE', color: 'info', icon: 'circle-info-outline', about: TEXT.practice }
+        : kept ? { label: 'KEPT', color: 'positive', icon: 'circle-check-outline', about: 'The shift came to its normal end.' }
+            : { label: 'LOST', color: 'critical', icon: 'circle-exclamation-outline', about: 'The shift ended early.' };
+    const [done, all, what] = isRunbook ? [result.runbook.changesClosed, 6, 'changes closed'] : [result.hoursFinished, 8, 'hours finished'];
+    const rating = 1 + Math.round((4 * done) / all);
+    const LOOK = { saved: { icon: 'circle-check-outline', status: 'positive' }, failed: { icon: 'circle-exclamation-outline', status: 'critical' } };
+
+    // The Timeline: each change or hour takes one hour of a day from 8 o'clock. A pause is a mark between them.
+    const at = (minutes) => \`2026-01-05 \${String(8 + Math.floor(minutes / 60)).padStart(2, '0')}:\${String(minutes % 60).padStart(2, '0')}:00\`;
+    const ranges = { good: [], bad: [] };
+    const pauses = [];
+    let now = 0;
+    for (const line of log) {
+        const description = \`\${line.title}: \${line.kind === 'pause' ? '' : \`\${pointsText(line.points)}. \`}\${line.text}\`;
+        if (line.kind === 'pause') {
+            pauses.push({ formattedTimestamp: at(now), description, data: {} });
+        } else {
+            ranges[line.good ? 'good' : 'bad'].push({ formattedStart: at(now), formattedEnd: at(now + 55), description, data: {} });
+            now += 60;
+        }
+    }
+    const range = (label, color, found) => ({ name: label, color, label, ranges: found });
+    const times = {
+        empty: now === 0 && !pauses.length, start: at(0), end: at(Math.max(now, 60)),
+        events: pauses.length ? [{ name: 'Pause', icon: 'clockOutline', iconHref: '', color: '', label: 'Pause', labelPlural: 'Pauses', events: pauses }] : [],
+        ranges: [range('No loss', '#183E05', ranges.good), range('With a loss', '#B3261E', ranges.bad)].filter((one) => one.ranges.length),
+    };
+
     api.setState('sheet', () => ({
-        heading: END_HEADING[result.endReason], numbers: items(numbers), save: save.message, failed: save.state === 'failed',
-        lesson: lesson(result), facts: items(endFacts(result)), rows,
+        heading: END_HEADING[result.endReason], result: RESULT, stars: { rating, about: \`\${rating} of 5 stars: \${done} of \${all} \${what}.\` },
+        numbers: numbers.map(([label, text]) => ({ label, value: { type: 'string', value: text } })), save: save.message, failed: save.state === 'failed',
+        look: LOOK[save.state] || { icon: 'circle-info-outline', status: 'info' }, lesson: lesson(result), facts: items(endFacts(result)), rows,
     }));
-    api.emit('MACROPONENT_VIEWPORT_LOAD_REQUESTED', { viewportElementId: 'log_area', route: 'log', fields: {}, params: { rows } });
+    api.emit('MACROPONENT_VIEWPORT_LOAD_REQUESTED', { viewportElementId: 'log_area', route: 'log', fields: { mode: api.context.props.mode }, params: { rows, times } });
     // A Heading cannot take the focus, so it goes to the next action when the save has ended. It waits a moment, because
     // the last press on the board may still be on its way, and it must not start a new run.
     if (save.state !== 'saving') {
@@ -2613,7 +3515,205 @@ Record({
                 },
                 {
                     "definition": {
-                        "id": "07639c819178b528f1ece9228c9629b1",
+                        "id": "d356d14b6e293a3020a244b63d278d8f",
+                        "type": "MACROPONENT"
+                    },
+                    "elementId": "handover_result_line",
+                    "elementLabel": "Handover result line",
+                    "eventMappings": [],
+                    "isHidden": {
+                        "type": "JSON_LITERAL",
+                        "value": null
+                    },
+                    "preset": null,
+                    "propertyValues": {},
+                    "slot": null,
+                    "styles": null,
+                    "overrides": {
+                        "composition": [
+                            {
+                                "definition": {
+                                    "id": "7fdccde954f753ae89139c6c24551be5",
+                                    "type": "MACROPONENT"
+                                },
+                                "elementId": "handover_result",
+                                "elementLabel": "Handover result",
+                                "eventMappings": [],
+                                "isHidden": {
+                                    "type": "JSON_LITERAL",
+                                    "value": null
+                                },
+                                "preset": null,
+                                "propertyValues": {
+                                    "label": {
+                                        "type": "STATE_BINDING",
+                                        "binding": {
+                                            "address": [
+                                                "sheet",
+                                                "result",
+                                                "label"
+                                            ]
+                                        }
+                                    },
+                                    "color": {
+                                        "type": "STATE_BINDING",
+                                        "binding": {
+                                            "address": [
+                                                "sheet",
+                                                "result",
+                                                "color"
+                                            ]
+                                        }
+                                    },
+                                    "icon": {
+                                        "type": "STATE_BINDING",
+                                        "binding": {
+                                            "address": [
+                                                "sheet",
+                                                "result",
+                                                "icon"
+                                            ]
+                                        }
+                                    },
+                                    "variant": {
+                                        "type": "JSON_LITERAL",
+                                        "value": "tertiary"
+                                    },
+                                    "tooltipContent": {
+                                        "type": "STATE_BINDING",
+                                        "binding": {
+                                            "address": [
+                                                "sheet",
+                                                "result",
+                                                "about"
+                                            ]
+                                        }
+                                    }
+                                },
+                                "slot": null,
+                                "styles": null
+                            },
+                            {
+                                "definition": {
+                                    "id": "1370c8f32bc144533d453b80cd9d6c3b",
+                                    "type": "MACROPONENT"
+                                },
+                                "elementId": "handover_stars",
+                                "elementLabel": "Handover stars",
+                                "eventMappings": [],
+                                "isHidden": {
+                                    "type": "JSON_LITERAL",
+                                    "value": null
+                                },
+                                "preset": null,
+                                "propertyValues": {
+                                    "rating": {
+                                        "type": "STATE_BINDING",
+                                        "binding": {
+                                            "address": [
+                                                "sheet",
+                                                "stars",
+                                                "rating"
+                                            ]
+                                        }
+                                    },
+                                    "stars": {
+                                        "type": "JSON_LITERAL",
+                                        "value": 5
+                                    },
+                                    "size": {
+                                        "type": "JSON_LITERAL",
+                                        "value": "sm"
+                                    },
+                                    "readOnly": {
+                                        "type": "JSON_LITERAL",
+                                        "value": true
+                                    },
+                                    "ariaLabel": {
+                                        "type": "STATE_BINDING",
+                                        "binding": {
+                                            "address": [
+                                                "sheet",
+                                                "stars",
+                                                "about"
+                                            ]
+                                        }
+                                    }
+                                },
+                                "slot": null,
+                                "styles": null
+                            },
+                            {
+                                "definition": {
+                                    "id": "4335ba6dca80378f7ba7a67cd6667bec",
+                                    "type": "MACROPONENT"
+                                },
+                                "elementId": "handover_stars_text",
+                                "elementLabel": "Handover stars text",
+                                "eventMappings": [],
+                                "isHidden": {
+                                    "type": "JSON_LITERAL",
+                                    "value": null
+                                },
+                                "preset": null,
+                                "propertyValues": {
+                                    "tag": {
+                                        "type": "JSON_LITERAL",
+                                        "value": "p"
+                                    },
+                                    "text": {
+                                        "type": "STATE_BINDING",
+                                        "binding": {
+                                            "address": [
+                                                "sheet",
+                                                "stars",
+                                                "about"
+                                            ]
+                                        }
+                                    },
+                                    "css": {
+                                        "type": "JSON_LITERAL",
+                                        "value": "p { margin: 0; font-size: 14px; line-height: 1.4; font-variant-numeric: tabular-nums;  }"
+                                    }
+                                },
+                                "slot": null,
+                                "styles": null
+                            }
+                        ],
+                        "layout": {
+                            "default": {
+                                "children": null,
+                                "items": [
+                                    {
+                                        "element_id": "handover_result",
+                                        "styles": {}
+                                    },
+                                    {
+                                        "element_id": "handover_stars",
+                                        "styles": {}
+                                    },
+                                    {
+                                        "element_id": "handover_stars_text",
+                                        "styles": {}
+                                    }
+                                ],
+                                "root": null,
+                                "rules": null,
+                                "styles": {
+                                    "flex-direction": "row",
+                                    "flex-wrap": "wrap",
+                                    "align-items": "center",
+                                    "gap": "8px"
+                                },
+                                "type": "flex"
+                            },
+                            "version": "3.1.0"
+                        }
+                    }
+                },
+                {
+                    "definition": {
+                        "id": "c573bd7eec7d763a1009669c8c97825c",
                         "type": "MACROPONENT"
                     },
                     "elementId": "handover_numbers",
@@ -2625,6 +3725,14 @@ Record({
                     },
                     "preset": null,
                     "propertyValues": {
+                        "title": {
+                            "type": "TRANSLATION_LITERAL",
+                            "value": {
+                                "code": null,
+                                "comment": "",
+                                "message": ""
+                            }
+                        },
                         "items": {
                             "type": "STATE_BINDING",
                             "binding": {
@@ -2634,9 +3742,25 @@ Record({
                                 ]
                             }
                         },
-                        "size": {
+                        "layoutType": {
                             "type": "JSON_LITERAL",
-                            "value": "md"
+                            "value": "distributed"
+                        },
+                        "hideLabels": {
+                            "type": "JSON_LITERAL",
+                            "value": false
+                        },
+                        "displayInline": {
+                            "type": "JSON_LITERAL",
+                            "value": false
+                        },
+                        "maxLinesPerValue": {
+                            "type": "JSON_LITERAL",
+                            "value": 2
+                        },
+                        "rowsBeforeToggleShown": {
+                            "type": "JSON_LITERAL",
+                            "value": 3
                         }
                     },
                     "slot": null,
@@ -2644,7 +3768,7 @@ Record({
                 },
                 {
                     "definition": {
-                        "id": "4335ba6dca80378f7ba7a67cd6667bec",
+                        "id": "71f1d86e8da97cc031fc30e03896cbe1",
                         "type": "MACROPONENT"
                     },
                     "elementId": "handover_save",
@@ -2656,11 +3780,7 @@ Record({
                     },
                     "preset": null,
                     "propertyValues": {
-                        "tag": {
-                            "type": "JSON_LITERAL",
-                            "value": "p"
-                        },
-                        "text": {
+                        "header": {
                             "type": "STATE_BINDING",
                             "binding": {
                                 "address": [
@@ -2669,9 +3789,53 @@ Record({
                                 ]
                             }
                         },
-                        "css": {
+                        "headerLevel": {
                             "type": "JSON_LITERAL",
-                            "value": "p { margin: 0; font-size: 16px; line-height: 1.4; font-variant-numeric: tabular-nums; font-weight: 700; }"
+                            "value": "3"
+                        },
+                        "headerStyle": {
+                            "type": "JSON_LITERAL",
+                            "value": "header-tertiary"
+                        },
+                        "icon": {
+                            "type": "STATE_BINDING",
+                            "binding": {
+                                "address": [
+                                    "sheet",
+                                    "look",
+                                    "icon"
+                                ]
+                            }
+                        },
+                        "iconStatus": {
+                            "type": "STATE_BINDING",
+                            "binding": {
+                                "address": [
+                                    "sheet",
+                                    "look",
+                                    "status"
+                                ]
+                            }
+                        },
+                        "caption": {
+                            "type": "TRANSLATION_LITERAL",
+                            "value": {
+                                "code": null,
+                                "comment": "",
+                                "message": ""
+                            }
+                        },
+                        "moreInfo": {
+                            "type": "JSON_LITERAL",
+                            "value": ""
+                        },
+                        "primaryActionLabel": {
+                            "type": "JSON_LITERAL",
+                            "value": ""
+                        },
+                        "secondaryActionLabel": {
+                            "type": "JSON_LITERAL",
+                            "value": ""
                         }
                     },
                     "slot": null,
@@ -2771,20 +3935,20 @@ Record({
                             },
                             {
                                 "definition": {
-                                    "id": "d37ce8abca89d02905fed903c8e34d8e",
+                                    "id": "601b7854918a645b0d8c7a3f7a901b55",
                                     "type": "MACROPONENT"
                                 },
                                 "elementId": "handover_play_again",
                                 "elementLabel": "Handover play again",
                                 "eventMappings": [
                                     {
-                                        "eventMappingId": "handover_play_again_clicked",
+                                        "eventMappingId": "handover_play_again_action_clicked",
                                         "isConfiguration": false,
                                         "offRowStorageId": null,
-                                        "sourceEventApiName": "sn_button.NOW_BUTTON#CLICKED",
+                                        "sourceEventApiName": "sn_split_button.NOW_SPLIT_BUTTON#ACTION_CLICKED",
                                         "sourceEventCorrelationId": null,
                                         "sourceEventDefinition": {
-                                            "apiName": "sn_button.NOW_BUTTON#CLICKED",
+                                            "apiName": "sn_split_button.NOW_SPLIT_BUTTON#ACTION_CLICKED",
                                             "id": null,
                                             "type": "UXEVENT"
                                         },
@@ -2804,7 +3968,39 @@ Record({
                                                     }
                                                 },
                                                 "operation": null,
-                                                "targetId": "handover_play_again_clicked_1",
+                                                "targetId": "handover_play_again_action_clicked_1",
+                                                "type": "EVENT"
+                                            }
+                                        ]
+                                    },
+                                    {
+                                        "eventMappingId": "handover_play_again_item_clicked",
+                                        "isConfiguration": false,
+                                        "offRowStorageId": null,
+                                        "sourceEventApiName": "sn_split_button.NOW_SPLIT_BUTTON#ITEM_CLICKED",
+                                        "sourceEventCorrelationId": null,
+                                        "sourceEventDefinition": {
+                                            "apiName": "sn_split_button.NOW_SPLIT_BUTTON#ITEM_CLICKED",
+                                            "id": null,
+                                            "type": "UXEVENT"
+                                        },
+                                        "sourceEventSysId": null,
+                                        "targets": [
+                                            {
+                                                "broker": null,
+                                                "clientScript": null,
+                                                "conditional": null,
+                                                "declarativeAction": null,
+                                                "event": {
+                                                    "apiName": "x_906694_opsfloor.OPSFLOOR_HANDOVER#CHANGE_MODE_REQUESTED_RELAY_081b5f997ba26aad9f1c28b8c9eed76c",
+                                                    "sysId": "139bf77a1ea161c1a5701d9bf04a35a9",
+                                                    "payload": {
+                                                        "type": "JSON_LITERAL",
+                                                        "value": {}
+                                                    }
+                                                },
+                                                "operation": null,
+                                                "targetId": "handover_play_again_item_clicked_1",
                                                 "type": "EVENT"
                                             }
                                         ]
@@ -2827,69 +4023,30 @@ Record({
                                     "variant": {
                                         "type": "JSON_LITERAL",
                                         "value": "secondary"
-                                    }
-                                },
-                                "slot": null,
-                                "styles": null
-                            },
-                            {
-                                "definition": {
-                                    "id": "d37ce8abca89d02905fed903c8e34d8e",
-                                    "type": "MACROPONENT"
-                                },
-                                "elementId": "handover_change_mode",
-                                "elementLabel": "Handover change mode",
-                                "eventMappings": [
-                                    {
-                                        "eventMappingId": "handover_change_mode_clicked",
-                                        "isConfiguration": false,
-                                        "offRowStorageId": null,
-                                        "sourceEventApiName": "sn_button.NOW_BUTTON#CLICKED",
-                                        "sourceEventCorrelationId": null,
-                                        "sourceEventDefinition": {
-                                            "apiName": "sn_button.NOW_BUTTON#CLICKED",
-                                            "id": null,
-                                            "type": "UXEVENT"
-                                        },
-                                        "sourceEventSysId": null,
-                                        "targets": [
+                                    },
+                                    "items": {
+                                        "type": "JSON_LITERAL",
+                                        "value": [
                                             {
-                                                "broker": null,
-                                                "clientScript": null,
-                                                "conditional": null,
-                                                "declarativeAction": null,
-                                                "event": {
-                                                    "apiName": "x_906694_opsfloor.OPSFLOOR_HANDOVER#CHANGE_MODE_REQUESTED_RELAY_081b5f997ba26aad9f1c28b8c9eed76c",
-                                                    "sysId": "139bf77a1ea161c1a5701d9bf04a35a9",
-                                                    "payload": {
-                                                        "type": "JSON_LITERAL",
-                                                        "value": {}
-                                                    }
-                                                },
-                                                "operation": null,
-                                                "targetId": "handover_change_mode_clicked_1",
-                                                "type": "EVENT"
+                                                "id": "mode",
+                                                "label": "Change mode"
                                             }
                                         ]
-                                    }
-                                ],
-                                "isHidden": {
-                                    "type": "JSON_LITERAL",
-                                    "value": null
-                                },
-                                "preset": null,
-                                "propertyValues": {
-                                    "label": {
-                                        "type": "TRANSLATION_LITERAL",
+                                    },
+                                    "tooltipContent": {
+                                        "type": "JSON_LITERAL",
                                         "value": {
-                                            "code": null,
-                                            "comment": "",
-                                            "message": "Change mode"
+                                            "action": "Play again",
+                                            "trigger": "More choices"
                                         }
                                     },
-                                    "variant": {
+                                    "configAria": {
                                         "type": "JSON_LITERAL",
-                                        "value": "secondary"
+                                        "value": {
+                                            "trigger": {
+                                                "aria-label": "More choices: Change mode"
+                                            }
+                                        }
                                     }
                                 },
                                 "slot": null,
@@ -2906,10 +4063,6 @@ Record({
                                     },
                                     {
                                         "element_id": "handover_play_again",
-                                        "styles": {}
-                                    },
-                                    {
-                                        "element_id": "handover_change_mode",
                                         "styles": {}
                                     }
                                 ],
@@ -2995,7 +4148,7 @@ Record({
                 },
                 {
                     "definition": {
-                        "id": "1f6e0643eca7a637e36bd7833549ec9e",
+                        "id": "80653115e23949b501e719ae9b0b42a6",
                         "type": "MACROPONENT"
                     },
                     "elementId": "handover_more",
@@ -3015,38 +4168,127 @@ Record({
                                 "message": "More about this shift"
                             }
                         },
-                        "level": {
-                            "type": "JSON_LITERAL",
-                            "value": "3"
-                        },
-                        "variant": {
-                            "type": "JSON_LITERAL",
-                            "value": "header-tertiary"
-                        },
-                        "hasNoMargin": {
+                        "canCollapse": {
                             "type": "JSON_LITERAL",
                             "value": true
+                        },
+                        "collapsed": {
+                            "type": "JSON_LITERAL",
+                            "value": true
+                        },
+                        "border": {
+                            "type": "JSON_LITERAL",
+                            "value": true
+                        },
+                        "ariaRegionName": {
+                            "type": "TRANSLATION_LITERAL",
+                            "value": {
+                                "code": null,
+                                "comment": "",
+                                "message": "More about this shift"
+                            }
+                        },
+                        "expandButtonTooltipContent": {
+                            "type": "TRANSLATION_LITERAL",
+                            "value": {
+                                "code": null,
+                                "comment": "",
+                                "message": "Show each part of the shift"
+                            }
+                        },
+                        "collapseButtonTooltipContent": {
+                            "type": "TRANSLATION_LITERAL",
+                            "value": {
+                                "code": null,
+                                "comment": "",
+                                "message": "Hide each part of the shift"
+                            }
                         }
                     },
                     "slot": null,
-                    "styles": null
-                },
-                {
-                    "definition": {
-                        "id": "MACROPONENT_VIEWPORT_HEADLESS",
-                        "type": "MACROPONENT_VIEWPORT_HEADLESS"
-                    },
-                    "elementId": "log_area",
-                    "elementLabel": "Log area",
-                    "eventMappings": [],
-                    "isHidden": {
-                        "type": "JSON_LITERAL",
-                        "value": null
-                    },
-                    "preset": null,
-                    "propertyValues": {},
-                    "slot": null,
-                    "styles": null
+                    "styles": null,
+                    "overrides": {
+                        "composition": [
+                            {
+                                "definition": {
+                                    "id": "d356d14b6e293a3020a244b63d278d8f",
+                                    "type": "MACROPONENT"
+                                },
+                                "elementId": "log_box",
+                                "elementLabel": "Log box",
+                                "eventMappings": [],
+                                "isHidden": {
+                                    "type": "JSON_LITERAL",
+                                    "value": null
+                                },
+                                "preset": null,
+                                "propertyValues": {},
+                                "slot": null,
+                                "styles": {
+                                    "default": {
+                                        "padding": "12px"
+                                    }
+                                },
+                                "overrides": {
+                                    "composition": [
+                                        {
+                                            "definition": {
+                                                "id": "MACROPONENT_VIEWPORT_HEADLESS",
+                                                "type": "MACROPONENT_VIEWPORT_HEADLESS"
+                                            },
+                                            "elementId": "log_area",
+                                            "elementLabel": "Log area",
+                                            "eventMappings": [],
+                                            "isHidden": {
+                                                "type": "JSON_LITERAL",
+                                                "value": null
+                                            },
+                                            "preset": null,
+                                            "propertyValues": {},
+                                            "slot": null,
+                                            "styles": null
+                                        }
+                                    ],
+                                    "layout": {
+                                        "default": {
+                                            "children": null,
+                                            "items": [
+                                                {
+                                                    "element_id": "log_area",
+                                                    "styles": {}
+                                                }
+                                            ],
+                                            "root": null,
+                                            "rules": null,
+                                            "styles": {
+                                                "flex-direction": "column"
+                                            },
+                                            "type": "flex"
+                                        },
+                                        "version": "3.1.0"
+                                    }
+                                }
+                            }
+                        ],
+                        "layout": {
+                            "default": {
+                                "children": null,
+                                "items": [
+                                    {
+                                        "element_id": "log_box",
+                                        "styles": {}
+                                    }
+                                ],
+                                "root": null,
+                                "rules": null,
+                                "styles": {
+                                    "flex-direction": "column"
+                                },
+                                "type": "flex"
+                            },
+                            "version": "3.1.0"
+                        }
+                    }
                 }
             ],
             "layout": {
@@ -3055,6 +4297,10 @@ Record({
                     "items": [
                         {
                             "element_id": "handover_heading",
+                            "styles": {}
+                        },
+                        {
+                            "element_id": "handover_result_line",
                             "styles": {}
                         },
                         {
@@ -3079,10 +4325,6 @@ Record({
                         },
                         {
                             "element_id": "handover_more",
-                            "styles": {}
-                        },
-                        {
-                            "element_id": "log_area",
                             "styles": {}
                         }
                     ],
@@ -3210,7 +4452,11 @@ Record({
 ]`,
         required_translations: `[
     {
-        "message": "Change mode",
+        "message": "",
+        "comment": ""
+    },
+    {
+        "message": "Hide each part of the shift",
         "comment": ""
     },
     {
@@ -3224,6 +4470,10 @@ Record({
     {
         "message": "Save again",
         "comment": ""
+    },
+    {
+        "message": "Show each part of the shift",
+        "comment": ""
     }
 ]`,
         schema_version: '1.0.0',
@@ -3235,9 +4485,23 @@ Record({
             "type": "JSON_LITERAL",
             "value": {
                 "heading": "",
+                "result": {
+                    "label": "",
+                    "color": "low",
+                    "icon": "",
+                    "about": ""
+                },
                 "numbers": [],
+                "stars": {
+                    "rating": 0,
+                    "about": ""
+                },
                 "save": "",
                 "failed": false,
+                "look": {
+                    "icon": "circle-info-outline",
+                    "status": "info"
+                },
                 "lesson": "",
                 "facts": [],
                 "rows": []
@@ -3272,6 +4536,7 @@ Record({
     const facts = typeof sent === 'string' && sent ? JSON.parse(sent) : sent;
     if (!facts || !facts.result) return;
     const { result, log, best, practice, save } = facts;
+    const isRunbook = result.mode === 'runbook';
 
     const numbers = [[TEXT.score, num(result.score)]];
     if (!practice) {
@@ -3283,11 +4548,42 @@ Record({
     // A pause is a line of the log, but it has no points.
     const rows = log.map((line) => ({ title: line.title, points: line.kind === 'pause' ? 'the clock stopped' : pointsText(line.points), text: line.text }));
 
+    // One word for the end, and one to five stars for how far the shift came.
+    const kept = ['all_changes_used', 'shift_complete'].includes(result.endReason);
+    const RESULT = practice ? { label: 'PRACTICE', color: 'info', icon: 'circle-info-outline', about: TEXT.practice }
+        : kept ? { label: 'KEPT', color: 'positive', icon: 'circle-check-outline', about: 'The shift came to its normal end.' }
+            : { label: 'LOST', color: 'critical', icon: 'circle-exclamation-outline', about: 'The shift ended early.' };
+    const [done, all, what] = isRunbook ? [result.runbook.changesClosed, 6, 'changes closed'] : [result.hoursFinished, 8, 'hours finished'];
+    const rating = 1 + Math.round((4 * done) / all);
+    const LOOK = { saved: { icon: 'circle-check-outline', status: 'positive' }, failed: { icon: 'circle-exclamation-outline', status: 'critical' } };
+
+    // The Timeline: each change or hour takes one hour of a day from 8 o'clock. A pause is a mark between them.
+    const at = (minutes) => \`2026-01-05 \${String(8 + Math.floor(minutes / 60)).padStart(2, '0')}:\${String(minutes % 60).padStart(2, '0')}:00\`;
+    const ranges = { good: [], bad: [] };
+    const pauses = [];
+    let now = 0;
+    for (const line of log) {
+        const description = \`\${line.title}: \${line.kind === 'pause' ? '' : \`\${pointsText(line.points)}. \`}\${line.text}\`;
+        if (line.kind === 'pause') {
+            pauses.push({ formattedTimestamp: at(now), description, data: {} });
+        } else {
+            ranges[line.good ? 'good' : 'bad'].push({ formattedStart: at(now), formattedEnd: at(now + 55), description, data: {} });
+            now += 60;
+        }
+    }
+    const range = (label, color, found) => ({ name: label, color, label, ranges: found });
+    const times = {
+        empty: now === 0 && !pauses.length, start: at(0), end: at(Math.max(now, 60)),
+        events: pauses.length ? [{ name: 'Pause', icon: 'clockOutline', iconHref: '', color: '', label: 'Pause', labelPlural: 'Pauses', events: pauses }] : [],
+        ranges: [range('No loss', '#183E05', ranges.good), range('With a loss', '#B3261E', ranges.bad)].filter((one) => one.ranges.length),
+    };
+
     api.setState('sheet', () => ({
-        heading: END_HEADING[result.endReason], numbers: items(numbers), save: save.message, failed: save.state === 'failed',
-        lesson: lesson(result), facts: items(endFacts(result)), rows,
+        heading: END_HEADING[result.endReason], result: RESULT, stars: { rating, about: \`\${rating} of 5 stars: \${done} of \${all} \${what}.\` },
+        numbers: numbers.map(([label, text]) => ({ label, value: { type: 'string', value: text } })), save: save.message, failed: save.state === 'failed',
+        look: LOOK[save.state] || { icon: 'circle-info-outline', status: 'info' }, lesson: lesson(result), facts: items(endFacts(result)), rows,
     }));
-    api.emit('MACROPONENT_VIEWPORT_LOAD_REQUESTED', { viewportElementId: 'log_area', route: 'log', fields: {}, params: { rows } });
+    api.emit('MACROPONENT_VIEWPORT_LOAD_REQUESTED', { viewportElementId: 'log_area', route: 'log', fields: { mode: api.context.props.mode }, params: { rows, times } });
     // A Heading cannot take the focus, so it goes to the next action when the save has ended. It waits a moment, because
     // the last press on the board may still be on its way, and it must not start a new run.
     if (save.state !== 'saving') {
@@ -3724,9 +5020,10 @@ Record({
     table: 'sys_ux_app_route',
     data: {
         app_config: '80c58fa5df5447f1b3cba28068862cd7',
+        fields: 'mode',
         interoperable: false,
         name: 'Ops Floor Log',
-        optional_parameters: 'rows',
+        optional_parameters: 'rows,times',
         order: 0,
         parent_macroponent: 'df615ff93e00d9229c38eb03daae1339',
         parent_macroponent_composition_element_id: 'log_area',
@@ -3740,9 +5037,10 @@ Record({
     table: 'sys_ux_app_route',
     data: {
         app_config: '80c58fa5df5447f1b3cba28068862cd7',
+        fields: 'mode',
         interoperable: false,
         name: 'Ops Floor Log',
-        optional_parameters: 'rows',
+        optional_parameters: 'rows,times',
         order: 0,
         parent_macroponent: '081b5f997ba26aad9f1c28b8c9eed76c',
         parent_macroponent_composition_element_id: 'log_area',
@@ -3758,6 +5056,171 @@ Record({
         bundles: `[]`,
         category: 'page',
         composition: `[
+    {
+        "definition": {
+            "id": "d356d14b6e293a3020a244b63d278d8f",
+            "type": "MACROPONENT"
+        },
+        "elementId": "log_times",
+        "elementLabel": "Log times",
+        "eventMappings": [],
+        "isHidden": {
+            "type": "JSON_LITERAL",
+            "value": null
+        },
+        "preset": null,
+        "propertyValues": {},
+        "slot": null,
+        "styles": {
+            "default": {
+                "height": "320px",
+                "overflow": "auto",
+                "margin-bottom": "12px"
+            }
+        },
+        "overrides": {
+            "composition": [
+                {
+                    "definition": {
+                        "id": "d8e620ed91cdeed8b10d11849bde6f58",
+                        "type": "MACROPONENT"
+                    },
+                    "elementId": "log_timeline",
+                    "elementLabel": "Log timeline",
+                    "eventMappings": [],
+                    "isHidden": {
+                        "type": "JSON_LITERAL",
+                        "value": null
+                    },
+                    "preset": null,
+                    "propertyValues": {
+                        "formattedStartDate": {
+                            "type": "CONTEXT_BINDING",
+                            "binding": {
+                                "address": [
+                                    "times",
+                                    "start"
+                                ],
+                                "category": "props"
+                            }
+                        },
+                        "formattedEndDate": {
+                            "type": "CONTEXT_BINDING",
+                            "binding": {
+                                "address": [
+                                    "times",
+                                    "end"
+                                ],
+                                "category": "props"
+                            }
+                        },
+                        "formattedDisplayStartDate": {
+                            "type": "CONTEXT_BINDING",
+                            "binding": {
+                                "address": [
+                                    "times",
+                                    "start"
+                                ],
+                                "category": "props"
+                            }
+                        },
+                        "formattedDisplayEndDate": {
+                            "type": "CONTEXT_BINDING",
+                            "binding": {
+                                "address": [
+                                    "times",
+                                    "end"
+                                ],
+                                "category": "props"
+                            }
+                        },
+                        "eventData": {
+                            "type": "CONTEXT_BINDING",
+                            "binding": {
+                                "address": [
+                                    "times",
+                                    "events"
+                                ],
+                                "category": "props"
+                            }
+                        },
+                        "rangeData": {
+                            "type": "CONTEXT_BINDING",
+                            "binding": {
+                                "address": [
+                                    "times",
+                                    "ranges"
+                                ],
+                                "category": "props"
+                            }
+                        },
+                        "isEmpty": {
+                            "type": "CONTEXT_BINDING",
+                            "binding": {
+                                "address": [
+                                    "times",
+                                    "empty"
+                                ],
+                                "category": "props"
+                            }
+                        },
+                        "emptyMessage": {
+                            "type": "TRANSLATION_LITERAL",
+                            "value": {
+                                "code": null,
+                                "comment": "",
+                                "message": "Nothing happened in this shift."
+                            }
+                        },
+                        "label": {
+                            "type": "TRANSLATION_LITERAL",
+                            "value": {
+                                "code": null,
+                                "comment": "",
+                                "message": "The changes in order"
+                            }
+                        },
+                        "labelHeadingLevel": {
+                            "type": "JSON_LITERAL",
+                            "value": "3"
+                        },
+                        "hidePanZoom": {
+                            "type": "JSON_LITERAL",
+                            "value": true
+                        },
+                        "minZoomSpread": {
+                            "type": "JSON_LITERAL",
+                            "value": "H"
+                        },
+                        "inUiBuilder": {
+                            "type": "JSON_LITERAL",
+                            "value": false
+                        }
+                    },
+                    "slot": null,
+                    "styles": null
+                }
+            ],
+            "layout": {
+                "default": {
+                    "children": null,
+                    "items": [
+                        {
+                            "element_id": "log_timeline",
+                            "styles": {}
+                        }
+                    ],
+                    "root": null,
+                    "rules": null,
+                    "styles": {
+                        "flex-direction": "column"
+                    },
+                    "type": "flex"
+                },
+                "version": "3.1.0"
+            }
+        }
+    },
     {
         "definition": {
             "id": "REPEATER",
@@ -3962,6 +5425,10 @@ Record({
         "children": null,
         "items": [
             {
+                "element_id": "log_times",
+                "styles": {}
+            },
+            {
                 "element_id": "log_rows",
                 "styles": {}
             }
@@ -3990,8 +5457,20 @@ Record({
     ],
     "version": "3.1.0"
 }`,
-        name: 'Ops Floor Log',
+        name: 'Ops Floor Log Runbook',
         props: `[
+    {
+        "name": "mode",
+        "label": "mode",
+        "fieldType": "string",
+        "typeMetadata": null,
+        "valueType": "string",
+        "mandatory": true,
+        "defaultValue": null,
+        "description": null,
+        "readOnly": false,
+        "selectable": false
+    },
     {
         "name": "rows",
         "label": "rows",
@@ -4003,9 +5482,30 @@ Record({
         "description": null,
         "readOnly": false,
         "selectable": false
+    },
+    {
+        "name": "times",
+        "label": "times",
+        "fieldType": "json",
+        "typeMetadata": null,
+        "valueType": "string",
+        "mandatory": false,
+        "defaultValue": null,
+        "description": null,
+        "readOnly": false,
+        "selectable": false
     }
 ]`,
-        required_translations: `[]`,
+        required_translations: `[
+    {
+        "message": "Nothing happened in this shift.",
+        "comment": ""
+    },
+    {
+        "message": "The changes in order",
+        "comment": ""
+    }
+]`,
         schema_version: '1.0.0',
         state_properties: `[]`,
         style_config: `{}`,
@@ -4052,11 +5552,475 @@ Record({
         "value": "y"
     }
 }`,
-        name: 'Ops Floor Log',
-        order: 1000,
+        name: 'Ops Floor Log Runbook',
+        order: 100,
         parent_macroponent: 'df615ff93e00d9229c38eb03daae1339',
         required_translations: `[]`,
+        screen_condition: 'mode=runbook',
         screen_type: '24297f2d74e8f2f703ddb6ad38fe505a',
+    },
+})
+
+Record({
+    $id: Now.ID['fe5eb5a25ee7be0fd0c95a660e6a1657'],
+    table: 'sys_ux_macroponent',
+    data: {
+        bundles: `[]`,
+        category: 'page',
+        composition: `[
+    {
+        "definition": {
+            "id": "d356d14b6e293a3020a244b63d278d8f",
+            "type": "MACROPONENT"
+        },
+        "elementId": "log_times",
+        "elementLabel": "Log times",
+        "eventMappings": [],
+        "isHidden": {
+            "type": "JSON_LITERAL",
+            "value": null
+        },
+        "preset": null,
+        "propertyValues": {},
+        "slot": null,
+        "styles": {
+            "default": {
+                "height": "320px",
+                "overflow": "auto",
+                "margin-bottom": "12px"
+            }
+        },
+        "overrides": {
+            "composition": [
+                {
+                    "definition": {
+                        "id": "d8e620ed91cdeed8b10d11849bde6f58",
+                        "type": "MACROPONENT"
+                    },
+                    "elementId": "log_timeline",
+                    "elementLabel": "Log timeline",
+                    "eventMappings": [],
+                    "isHidden": {
+                        "type": "JSON_LITERAL",
+                        "value": null
+                    },
+                    "preset": null,
+                    "propertyValues": {
+                        "formattedStartDate": {
+                            "type": "CONTEXT_BINDING",
+                            "binding": {
+                                "address": [
+                                    "times",
+                                    "start"
+                                ],
+                                "category": "props"
+                            }
+                        },
+                        "formattedEndDate": {
+                            "type": "CONTEXT_BINDING",
+                            "binding": {
+                                "address": [
+                                    "times",
+                                    "end"
+                                ],
+                                "category": "props"
+                            }
+                        },
+                        "formattedDisplayStartDate": {
+                            "type": "CONTEXT_BINDING",
+                            "binding": {
+                                "address": [
+                                    "times",
+                                    "start"
+                                ],
+                                "category": "props"
+                            }
+                        },
+                        "formattedDisplayEndDate": {
+                            "type": "CONTEXT_BINDING",
+                            "binding": {
+                                "address": [
+                                    "times",
+                                    "end"
+                                ],
+                                "category": "props"
+                            }
+                        },
+                        "eventData": {
+                            "type": "CONTEXT_BINDING",
+                            "binding": {
+                                "address": [
+                                    "times",
+                                    "events"
+                                ],
+                                "category": "props"
+                            }
+                        },
+                        "rangeData": {
+                            "type": "CONTEXT_BINDING",
+                            "binding": {
+                                "address": [
+                                    "times",
+                                    "ranges"
+                                ],
+                                "category": "props"
+                            }
+                        },
+                        "isEmpty": {
+                            "type": "CONTEXT_BINDING",
+                            "binding": {
+                                "address": [
+                                    "times",
+                                    "empty"
+                                ],
+                                "category": "props"
+                            }
+                        },
+                        "emptyMessage": {
+                            "type": "TRANSLATION_LITERAL",
+                            "value": {
+                                "code": null,
+                                "comment": "",
+                                "message": "Nothing happened in this shift."
+                            }
+                        },
+                        "label": {
+                            "type": "TRANSLATION_LITERAL",
+                            "value": {
+                                "code": null,
+                                "comment": "",
+                                "message": "The hours in order"
+                            }
+                        },
+                        "labelHeadingLevel": {
+                            "type": "JSON_LITERAL",
+                            "value": "3"
+                        },
+                        "hidePanZoom": {
+                            "type": "JSON_LITERAL",
+                            "value": true
+                        },
+                        "minZoomSpread": {
+                            "type": "JSON_LITERAL",
+                            "value": "H"
+                        },
+                        "inUiBuilder": {
+                            "type": "JSON_LITERAL",
+                            "value": false
+                        }
+                    },
+                    "slot": null,
+                    "styles": null
+                }
+            ],
+            "layout": {
+                "default": {
+                    "children": null,
+                    "items": [
+                        {
+                            "element_id": "log_timeline",
+                            "styles": {}
+                        }
+                    ],
+                    "root": null,
+                    "rules": null,
+                    "styles": {
+                        "flex-direction": "column"
+                    },
+                    "type": "flex"
+                },
+                "version": "3.1.0"
+            }
+        }
+    },
+    {
+        "definition": {
+            "id": "REPEATER",
+            "type": "REPEATER"
+        },
+        "elementId": "log_rows",
+        "elementLabel": "Log rows",
+        "eventMappings": [],
+        "isHidden": {
+            "type": "JSON_LITERAL",
+            "value": null
+        },
+        "preset": null,
+        "propertyValues": {},
+        "repeatWith": {
+            "type": "CONTEXT_BINDING",
+            "binding": {
+                "address": [
+                    "rows"
+                ],
+                "category": "props"
+            }
+        },
+        "slot": null,
+        "styles": null,
+        "overrides": {
+            "composition": [
+                {
+                    "definition": {
+                        "id": "d356d14b6e293a3020a244b63d278d8f",
+                        "type": "MACROPONENT"
+                    },
+                    "elementId": "log_row",
+                    "elementLabel": "Log row",
+                    "eventMappings": [],
+                    "isHidden": {
+                        "type": "JSON_LITERAL",
+                        "value": null
+                    },
+                    "preset": null,
+                    "propertyValues": {},
+                    "slot": null,
+                    "styles": null,
+                    "overrides": {
+                        "composition": [
+                            {
+                                "definition": {
+                                    "id": "4335ba6dca80378f7ba7a67cd6667bec",
+                                    "type": "MACROPONENT"
+                                },
+                                "elementId": "log_title",
+                                "elementLabel": "Log title",
+                                "eventMappings": [],
+                                "isHidden": {
+                                    "type": "JSON_LITERAL",
+                                    "value": null
+                                },
+                                "preset": null,
+                                "propertyValues": {
+                                    "tag": {
+                                        "type": "JSON_LITERAL",
+                                        "value": "p"
+                                    },
+                                    "text": {
+                                        "type": "CLIENT_TRANSFORM",
+                                        "transform": {
+                                            "operator": "CONCAT",
+                                            "operands": {
+                                                "type": "LIST_CONTAINER",
+                                                "container": [
+                                                    {
+                                                        "type": "REPEATER_ITEM_BINDING",
+                                                        "binding": {
+                                                            "address": [
+                                                                "title"
+                                                            ],
+                                                            "category": "value"
+                                                        }
+                                                    },
+                                                    {
+                                                        "type": "JSON_LITERAL",
+                                                        "value": ", "
+                                                    },
+                                                    {
+                                                        "type": "REPEATER_ITEM_BINDING",
+                                                        "binding": {
+                                                            "address": [
+                                                                "points"
+                                                            ],
+                                                            "category": "value"
+                                                        }
+                                                    }
+                                                ]
+                                            }
+                                        }
+                                    },
+                                    "css": {
+                                        "type": "JSON_LITERAL",
+                                        "value": "p { margin: 0; font-size: 14px; line-height: 1.4; font-variant-numeric: tabular-nums; font-weight: 700; }"
+                                    }
+                                },
+                                "slot": null,
+                                "styles": null
+                            },
+                            {
+                                "definition": {
+                                    "id": "4335ba6dca80378f7ba7a67cd6667bec",
+                                    "type": "MACROPONENT"
+                                },
+                                "elementId": "log_text",
+                                "elementLabel": "Log text",
+                                "eventMappings": [],
+                                "isHidden": {
+                                    "type": "JSON_LITERAL",
+                                    "value": null
+                                },
+                                "preset": null,
+                                "propertyValues": {
+                                    "tag": {
+                                        "type": "JSON_LITERAL",
+                                        "value": "p"
+                                    },
+                                    "text": {
+                                        "type": "REPEATER_ITEM_BINDING",
+                                        "binding": {
+                                            "address": [
+                                                "text"
+                                            ],
+                                            "category": "value"
+                                        }
+                                    },
+                                    "css": {
+                                        "type": "JSON_LITERAL",
+                                        "value": "p { margin: 0; font-size: 14px; line-height: 1.4; font-variant-numeric: tabular-nums;  }"
+                                    }
+                                },
+                                "slot": null,
+                                "styles": null
+                            }
+                        ],
+                        "layout": {
+                            "default": {
+                                "children": null,
+                                "items": [
+                                    {
+                                        "element_id": "log_title",
+                                        "styles": {}
+                                    },
+                                    {
+                                        "element_id": "log_text",
+                                        "styles": {}
+                                    }
+                                ],
+                                "root": null,
+                                "rules": null,
+                                "styles": {
+                                    "flex-direction": "column",
+                                    "gap": "4px"
+                                },
+                                "type": "flex"
+                            },
+                            "version": "3.1.0"
+                        }
+                    }
+                }
+            ],
+            "layout": {
+                "default": {
+                    "children": null,
+                    "items": [
+                        {
+                            "element_id": "log_row",
+                            "styles": {}
+                        }
+                    ],
+                    "root": null,
+                    "rules": null,
+                    "styles": {
+                        "flex-direction": "column",
+                        "gap": "12px"
+                    },
+                    "type": "flex"
+                },
+                "version": "3.1.0"
+            }
+        }
+    }
+]`,
+        data: `[]`,
+        disable_auto_reflow: false,
+        extends: '19be392623033300f4b4c50947bf65ba',
+        form_factors: `{
+    "custom_ff_1": {
+        "max-width": 640,
+        "reference": "macroponent"
+    }
+}`,
+        internal_event_mappings: `{}`,
+        keyboard_shortcuts: `{}`,
+        layout: `{
+    "default": {
+        "children": null,
+        "items": [
+            {
+                "element_id": "log_times",
+                "styles": {}
+            },
+            {
+                "element_id": "log_rows",
+                "styles": {}
+            }
+        ],
+        "root": null,
+        "rules": null,
+        "styles": {
+            "flex-direction": "column"
+        },
+        "templateId": "5832fd4d53c31010e6bcddeeff7b12db",
+        "type": "flex"
+    },
+    "queries": [
+        {
+            "layout": {
+                "items": [],
+                "styles": {
+                    "flex-direction": "column",
+                    "height": "auto",
+                    "min-width": null
+                },
+                "type": "flex"
+            },
+            "queryId": "custom_ff_1"
+        }
+    ],
+    "version": "3.1.0"
+}`,
+        name: 'Ops Floor Log Live Queue',
+        props: `[
+    {
+        "name": "mode",
+        "label": "mode",
+        "fieldType": "string",
+        "typeMetadata": null,
+        "valueType": "string",
+        "mandatory": true,
+        "defaultValue": null,
+        "description": null,
+        "readOnly": false,
+        "selectable": false
+    },
+    {
+        "name": "rows",
+        "label": "rows",
+        "fieldType": "json",
+        "typeMetadata": null,
+        "valueType": "string",
+        "mandatory": false,
+        "defaultValue": null,
+        "description": null,
+        "readOnly": false,
+        "selectable": false
+    },
+    {
+        "name": "times",
+        "label": "times",
+        "fieldType": "json",
+        "typeMetadata": null,
+        "valueType": "string",
+        "mandatory": false,
+        "defaultValue": null,
+        "description": null,
+        "readOnly": false,
+        "selectable": false
+    }
+]`,
+        required_translations: `[
+    {
+        "message": "Nothing happened in this shift.",
+        "comment": ""
+    },
+    {
+        "message": "The hours in order",
+        "comment": ""
+    }
+]`,
+        schema_version: '1.0.0',
+        state_properties: `[]`,
+        style_config: `{}`,
     },
 })
 
@@ -4069,7 +6033,7 @@ Record({
         disable_auto_reflow: true,
         disable_interoperable: false,
         event_mappings: `[]`,
-        macroponent: '74d6d7d4bd53d220241d1d77f22e9d92',
+        macroponent: 'fe5eb5a25ee7be0fd0c95a660e6a1657',
         macroponent_config: `{
     "bare": {
         "type": "JSON_LITERAL",
@@ -4100,10 +6064,11 @@ Record({
         "value": "y"
     }
 }`,
-        name: 'Ops Floor Log, on Live Queue',
-        order: 1000,
+        name: 'Ops Floor Log Live Queue',
+        order: 200,
         parent_macroponent: '081b5f997ba26aad9f1c28b8c9eed76c',
         required_translations: `[]`,
+        screen_condition: 'mode=live_queue',
         screen_type: '24297f2d74e8f2f703ddb6ad38fe505a',
     },
 })

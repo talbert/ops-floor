@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<record_update table="sys_ux_theme_asset">
+  <sys_ux_theme_asset action="INSERT_OR_UPDATE">
+    <sys_id>58280ac861046e35fb3991c542987b63</sys_id>
+    <sys_scope display_value="x_906694_opsfloor">7fc419f54fb84823b81a84288b24a315</sys_scope>
+    <sys_update_name>sys_ux_theme_asset_58280ac861046e35fb3991c542987b63</sys_update_name>
+    <name>Ops Floor tab icon</name>
+    <category>image</category>
+  </sys_ux_theme_asset>
+  <sys_attachment action="INSERT_OR_UPDATE">
+    <sys_id>3541169a309fb9f33917e09a88a12bdb</sys_id>
+    <table_name>sys_ux_theme_asset</table_name>
+    <table_sys_id>58280ac861046e35fb3991c542987b63</table_sys_id>
+    <file_name>favicon.svg</file_name>
+    <content_type>image/svg+xml</content_type>
+    <compressed>true</compressed>
+    <chunk_size_bytes>700000</chunk_size_bytes>
+    <size_bytes>1028</size_bytes>
+    <size_compressed>212</size_compressed>
+    <state>pending</state>
+    <hash>bc1d4e72e62895d67e7721d6f8f23c0f77c4bd5e0e940b689c84b5a28a2e8e66</hash>
+  </sys_attachment>
+  <sys_attachment_doc action="INSERT_OR_UPDATE">
+    <sys_id>12330d5a4fc045b4b279dd284601f348</sys_id>
+    <sys_attachment>3541169a309fb9f33917e09a88a12bdb</sys_attachment>
+    <position>0</position>
+    <length>16</length>
+    <data>H4sIAAAAAAAC/w==</data>
+  </sys_attachment_doc>
+  <sys_attachment_doc action="INSERT_OR_UPDATE">
+    <sys_id>fb58907c6f588a1000f97845ad5583fe</sys_id>
+    <sys_attachment>3541169a309fb9f33917e09a88a12bdb</sys_attachment>
+    <position>1</position>
+    <length>272</length>
+    <data>rZPRCoMgFIbv9xRyuk8zG2NkF3uULUtZy1GS7e1XrVoXG4Pp4YByOP+HfGDadiXqb1XdcpDG3I8YW2tDG4e6KTElhOBhA5BVuZEcYgpIClVK87p3StiT7jkQRFBMh4YsbcTFfAsUqqo4BMVUgOflERAmgB4c2HjO4eSdTZZorWsBqDWNvooBRKbagg6+QNHeF4kyX6TFUkR9aXInrZ5+ooIoZ+x82NDmwSdX7g9bZFHiS5Y7aZXljlpN/Y8a/3a2ewITqG59BAQAAA==</data>
+  </sys_attachment_doc>
+</record_update>

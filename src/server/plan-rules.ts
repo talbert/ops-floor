@@ -1,4 +1,4 @@
-import { gs } from '@servicenow/glide'
+import { gs, GlideRecord } from '@servicenow/glide'
 
 const MAX_SEED = 2147483646
 /** What a plan is. The other fields are its state and its handover notes. */
@@ -8,6 +8,9 @@ export const PLAN_FIELDS = ['number', 'name', 'mode', 'pace', 'seed', 'owner']
 export function guardPlan(current: any, previous: any): void {
     if (current.isNewRecord()) {
         current.setValue('owner', gs.getUserID())
+        if (!gs.hasRole('admin')) {
+            current.setValue('number', nextNumber())
+        }
         if (current.getValue('state') !== 'ready') {
             current.setValue('state', 'draft')
         }
@@ -26,6 +29,13 @@ export function guardPlan(current: any, previous: any): void {
     }
 }
 
+/** The next number of the counter. A page or a REST call can send its own number, and an access rule does not stop that. */
+function nextNumber(): string {
+    const plan = new GlideRecord('x_906694_opsfloor_plan')
+    plan.newRecord() // takes the default values of the table
+    return String(plan.getValue('number'))
+}
+
 /** Why this player may not make this change, or an empty text. */
 function refuseChange(current: any, previous: any): string {
     const from = String(previous.getValue('state'))
@@ -34,7 +44,7 @@ function refuseChange(current: any, previous: any): string {
         return 'Only a lead may retire a shift plan.'
     }
     const isOwn = String(previous.getValue('owner')) === gs.getUserID()
-    if (gs.hasRole('admin') || (isOwn && from === 'draft')) {
+    if (gs.hasRole('admin') || (isOwn && from === 'draft' && (to === 'draft' || to === 'ready'))) {
         return ''
     }
     // The save of a score sets a ready plan to played, with the session of any player.

@@ -5,14 +5,15 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { ids, part } from '../../src/native/kit.mjs';
-import { records as lobbyRows } from '../../src/native/pages/page-lobby.mjs';
 import { records as shiftRows } from '../../src/native/pages/page-shift.mjs';
 import { records as subRows } from '../../src/native/pages/sub-shift.mjs';
+import { records as collections } from '../../src/native/pages/collections.mjs';
+import { shiftOf } from '../../src/native/shift-page.js';
 import { checkFacts } from '../../src/server/run-facts.js';
 import { checkResult } from '../../src/server/score-rules.js';
 import { SCOPE, importsFor, rows as includeRows, strangeNames } from './page.mjs';
 
-const RECORDS = [...shiftRows, ...subRows, ...lobbyRows];
+const RECORDS = [...shiftRows, ...subRows];
 const of = (table) => RECORDS.filter((r) => r.table === table);
 const INCLUDES = [...includeRows(), ...of('sys_ux_client_script_include').map((r) => ({ sys_id: r.sys_id, ...r.fields }))]
     .filter((row, i, all) => all.findIndex((other) => other.sys_id === row.sys_id) === i);
@@ -27,7 +28,7 @@ function screenFor(route, parent, fields) {
     const found = of('sys_ux_app_route').find((r) => r.fields.route_type === route && (!parent || r.fields.parent_macroponent === parent));
     if (!found) return null;
     const fits = ({ screen_condition: condition }) => !condition || condition.split('=')[1] === fields[condition.split('=')[0]];
-    return of('sys_ux_screen').filter((r) => r.fields.screen_type === found.fields.screen_type && fits(r.fields))
+    return of('sys_ux_screen').filter((r) => r.fields.screen_type === found.fields.screen_type && fits(r.fields) && (!parent || r.fields.parent_macroponent === parent))
         .sort((a, b) => a.fields.order - b.fields.order)[0];
 }
 
@@ -36,7 +37,7 @@ function open(route, fields = {}, params = {}, server = {}) {
     let now = 1_766_000_000_000;
     let order = 0;
     const jobs = [];
-    const seen = { calls: [], shell: [], focus: [], missed: [], aria: [], notices: [], dirty: [] };
+    const seen = { calls: [], shell: [], focus: [], missed: [], aria: [], notices: [], dirty: [], tabs: [], windows: [], rules: [] };
     const after = (ms, fn) => { order += 1; jobs.push({ id: order, when: now + ms, fn }); return order; };
     const timing = { setTimeout: (fn, ms) => after(Math.max(0, ms), fn),
         clearTimeout: (id) => { const i = jobs.findIndex((job) => job.id === id); if (i >= 0) jobs.splice(i, 1); } };
@@ -46,7 +47,7 @@ function open(route, fields = {}, params = {}, server = {}) {
         const { fields: page } = row;
         const state = Object.fromEntries(page.state_properties.map((s) => [s.name, structuredClone(s.initialValue.value)]));
         const all = nodesOf(page.composition);
-        const me = { name: page.name, state, props, areas: {} };
+        const me = { name: page.name, state, props, areas: {}, window: null };
 
         const value = (v, scope = {}) => {
             const at = (from, address) => address.reduce((x, key) => x?.[key], from);
@@ -77,6 +78,7 @@ function open(route, fields = {}, params = {}, server = {}) {
             const bare = name.replace(/^[a-z_0-9]+\./, '');
             if (bare === 'MACROPONENT_STATE_UPDATE_REQUESTED') { state[payload.propName] = payload.value; return; }
             if (bare === 'MACROPONENT_VIEWPORT_LOAD_REQUESTED') { load(payload); return; }
+            if (bare === 'MODAL_SELECTED') { moveWindow(payload); return; }
             if (bare === 'NAV_ITEM_SELECTED') { seen.shell.push(payload); return; }
             if (bare === 'SEISMIC_ARIA_LIVE_REGION_UPDATE_REQUESTED') { seen.aria.push(payload); return; }
             if (bare.startsWith('NOW_UXF_PAGE#')) { seen.notices.push([bare.split('#')[1], payload]); return; }
@@ -92,8 +94,30 @@ function open(route, fields = {}, params = {}, server = {}) {
             handle(page.internal_event_mappings[`${SCOPE}.${bare}`], { name: `${SCOPE}.${bare}`, payload });
         }
 
+        /** A window opens at once. It tells the page that it is closed after its animation of a second. */
+        function moveWindow({ modalId, showModal, ...rest }) {
+            const [, elementId] = /^\[component-id\$='(\w+)'\]$/.exec(modalId);
+            assert.equal(node(elementId).definition.id, part('Custom modal'));
+            assert.ok(!page.layout.default.items.some((i) => i.element_id === elementId), 'a window has no place in the layout');
+            assert.equal(typeof showModal, 'boolean');
+            assert.deepEqual(rest, { bare: true, displayOptions: null, headerLabel: 'Paused', preserveState: false,
+                viewportElementId: null, viewportFields: null, viewportParams: null, viewportRoute: null });
+            seen.windows.push(showModal);
+            if ((me.window === elementId) === showModal) return;
+            me.window = showModal ? elementId : null;
+            after(showModal ? 30 : 1000, () => me.fire(elementId, showModal ? 'CANVAS_MODAL#OPENED' : 'CANVAS_MODAL#CLOSED'));
+        }
+
         function load({ viewportElementId, route: to, fields: f, params: p }) {
             assert.ok(all.some((n) => n.elementId === viewportElementId && n.definition.type === 'MACROPONENT_VIEWPORT_HEADLESS'));
+            const { extensionPoints: [place] = [] } = node(viewportElementId);
+            if (place) { // a page of a collection
+                const there = collections.find((r) => r.table === 'sys_ux_app_route' && r.fields.route_type === to && r.fields.extension_point === place.sysId);
+                assert.ok(there, `the collection has no page ${to}`);
+                for (const key of Object.keys(p)) assert.ok(there.fields.optional_parameters.split(',').includes(key));
+                seen.rules.push([to, p, me.window]);
+                return;
+            }
             const next = screenFor(to, row.sys_id, f ?? {});
             assert.ok(next, `${page.name} has no sub-page ${to}`);
             const known = of('sys_ux_app_route').find((r) => r.fields.route_type === to && r.fields.parent_macroponent === row.sys_id).fields;
@@ -101,10 +125,13 @@ function open(route, fields = {}, params = {}, server = {}) {
             for (const key of Object.keys(p ?? {})) assert.ok(known.optional_parameters.split(',').includes(key), `${to} does not declare ${key}`);
             if (me.areas[viewportElementId]) me.areas[viewportElementId].gone = true;
             me.areas[viewportElementId] = mount(next, { ...f, ...JSON.parse(JSON.stringify(p ?? {})) }, me);
+            const done = page.internal_event_mappings.MACROPONENT_VIEWPORT_LOAD_COMPLETED;
+            if (done) after(5, () => handle(done, { name: 'MACROPONENT_VIEWPORT_LOAD_COMPLETED', payload: { viewportElementId, route: to } }));
         }
 
         function handle(targets, event) {
             for (const target of targets) {
+                if (target.conditional && !value(target.conditional, { payload: event.payload })) continue;
                 if (target.type === 'CLIENT_SCRIPT') script(target.clientScript.sysId, event);
                 else if (target.type === 'EVENT') send(target.event.apiName, value(target.event.payload, { payload: event.payload }));
                 else throw new Error(target.type);
@@ -113,7 +140,7 @@ function open(route, fields = {}, params = {}, server = {}) {
 
         /** A part that is hidden or gone cannot take the focus, and by its code a Heading or a text never can. */
         function focusOn(elementId) {
-            const can = !me.gone && shows(elementId) && [part('Button'), part('Input URL')].includes(node(elementId).definition.id);
+            const can = !me.gone && shows(elementId) && [part('Button'), part('Button stateful'), part('Split button'), part('Input URL')].includes(node(elementId).definition.id);
             (can ? seen.focus : seen.missed).push(elementId);
         }
 
@@ -135,20 +162,27 @@ function open(route, fields = {}, params = {}, server = {}) {
                         seen.calls.push([d.elementId, input]);
                         const [ms, name, output] = (server[d.elementId] ?? (() => [1e9]))(input, seen.calls.filter(([c]) => c === d.elementId).length);
                         const mapping = d.eventMappings.find((m) => m.sourceEventApiName === `sn_uxf.${name}`);
-                        if (name) after(ms, () => handle(mapping.targets, { name: `sn_uxf.${name}`, elementId: d.elementId, payload: { data: { output } } }));
+                        if (mapping) after(ms, () => handle(mapping.targets, { name: `sn_uxf.${name}`, elementId: d.elementId, payload: { data: { output } } }));
                     },
-                    results: server.plan,
-                    refresh() { after(50, () => handle(d.eventMappings[0].targets, { name: 'sn_uxf.DATA_FETCH_SUCCEEDED', payload: {} })); },
+                    results: server.plan, result: server.preferences,
+                    refresh() { read(d); },
                 }])),
             };
-            const helpers = { timing, focus: focusOn, screen: { updateStatus: ({ isDirty }) => seen.dirty.push(isDirty) } };
+            const helpers = { timing, focus: focusOn, screen: { updateStatus: (status) => {
+                if ('isDirty' in status) seen.dirty.push(status.isDirty); else seen.tabs.push(status);
+            } } };
             const run = new Function('Date', 'console', `"use strict"; return (${code.script});`)(globals.Date, globals.console);
             run({ api, event, helpers, imports: importsFor(code.includes ? code.includes.split(',') : [], globals, undefined, INCLUDES) });
         }
 
+        const read = (d) => after(50, () => {
+            const heard = d.eventMappings.find((m) => m.sourceEventApiName === 'sn_uxf.DATA_FETCH_SUCCEEDED');
+            handle(heard.targets, { name: 'sn_uxf.DATA_FETCH_SUCCEEDED', payload: {} });
+        });
         const node = (elementId) => all.find((n) => n.elementId === elementId) ?? assert.fail(`${page.name} has no ${elementId}`);
         /** Is it on the screen? A hidden parent hides it too. */
         const shows = (elementId, list = page.composition) => list.some((n) => !(n.isHidden && value(n.isHidden))
+            && !(n.definition.id === part('Custom modal') && me.window !== n.elementId)
             && (n.elementId === elementId || shows(elementId, n.overrides?.composition ?? [])));
         Object.assign(me, {
             send, shows, node,
@@ -159,15 +193,25 @@ function open(route, fields = {}, params = {}, server = {}) {
             },
             click(elementId) {
                 assert.ok(shows(elementId), `${elementId} is not on the screen`);
-                me.fire(elementId, 'NOW_BUTTON#CLICKED');
+                const by = { [part('Button')]: 'NOW_BUTTON#CLICKED', [part('Button stateful')]: 'NOW_BUTTON_STATEFUL#SELECTED_SET', [part('Split button')]: 'NOW_SPLIT_BUTTON#ACTION_CLICKED' };
+                me.fire(elementId, by[node(elementId).definition.id]);
             },
+            /** Esc, or the X of the window. */
+            closeWindow() { const elementId = me.window; me.window = null; after(1000, () => me.fire(elementId, 'CANVAS_MODAL#CLOSED')); },
             pressSquare(i) { me.fire('square', 'NOW_CARD#CLICKED', {}, value(node('board').repeatWith)[i]); },
+            /** An event that a part of the shell sends to this page. */
+            hear(event, payload) {
+                const known = { 'NOW_UXF_PAGE#NOTIFICATION_ACTION_CLICKED': '6288f9404ccdc73d40f5d3b13100ffb5', 'NOW_UXF_PAGE#RECORD_LINK_CLICKED': 'b94818a0cc2cebbe41369181e4c8d6a6' };
+                assert.ok(page.handled_events.split(',').includes(known[event]));
+                handle(page.internal_event_mappings[`sn_uxf_page.${event}`], { name: event, payload });
+            },
             change(name, next) {
                 props[name] = next;
                 handle(page.internal_event_mappings.MACROPONENT_PROPERTY_CHANGED, { name: 'MACROPONENT_PROPERTY_CHANGED', payload: { name, value: next } });
             },
         });
         handle(page.internal_event_mappings.MACROPONENT_READY ?? [], { name: 'MACROPONENT_READY', payload: {} });
+        for (const d of page.data ?? []) if (d.readEvaluationMode === 'EAGER') read(d);
         return me;
     }
 
@@ -205,6 +249,9 @@ for (const mode of MODES) {
         assert.deepEqual(page.seen.focus, ['start_button']);
         assert.equal(page.state.game.view.squares.length, 12);
         assert.deepEqual(page.state.game.view.tone, []);
+        assert.equal(page.seen.tabs.at(-1).title, mode === 'runbook' ? 'Runbook' : 'Live Queue');
+        assert.equal(page.seen.dirty.at(-1), false);
+        assert.equal(page.get('key_pad', 'readonly'), true);
         for (const [id, on] of [['start_button', true], ['pause_button', false], ['paused_window', false], ['end_part', false], ['count', false], ['services', true]]) {
             assert.equal(page.shows(id), on, id);
         }
@@ -217,6 +264,8 @@ for (const mode of MODES) {
         assert.equal(page.state.game.screen, 'playing');
         assert.equal(page.state.game.run.seed, SEED);
         assert.equal(page.seen.focus.at(-1), 'key_pad');
+        assert.equal(page.get('key_pad', 'readonly'), false);
+        assert.equal(page.seen.dirty.at(-1), true);
         assert.deepEqual(calls(page, 'start_run'), [{ mode, pace: 'relaxed', plan: '', round: page.state.game.round }]);
         assert.ok(page.shows('pause_button') && !page.shows('start_button'));
 
@@ -241,12 +290,22 @@ for (const mode of MODES) {
 
         const { side } = page.areas;
         assert.equal(side.name, `Ops Floor Handover ${mode === 'runbook' ? 'Runbook' : 'Live Queue'}`);
-        assert.match(side.get('handover_save', 'text'), /^Score saved\./);
+        assert.match(side.get('handover_save', 'header'), /^Score saved\./);
         assert.deepEqual(side.state.sheet.numbers.map((n) => n.label), ['Score', 'Your best', 'Rank']);
         assert.equal(side.state.sheet.facts.length, 3);
         assert.ok(side.state.sheet.lesson && side.state.sheet.heading);
         assert.equal(side.shows('handover_save_again'), false);
-        assert.equal(side.areas.log_area.props.rows.length, page.state.game.log.length);
+        const { rows, times } = side.areas.log_area.props;
+        assert.equal(rows.length, page.state.game.log.length);
+        const drawn = times.ranges.flatMap((r) => r.ranges);
+        assert.equal(drawn.length, rows.length, 'each change or hour is in the Timeline');
+        for (const { formattedStart, formattedEnd } of drawn) assert.ok(times.start <= formattedStart && formattedStart < formattedEnd && formattedEnd <= times.end);
+        assert.match(side.get('handover_result', 'label'), /^(KEPT|LOST)$/);
+        const stars = side.get('handover_stars', 'rating');
+        assert.ok(Number.isInteger(stars) && stars >= 1 && stars <= 5);
+        assert.equal(side.get('handover_numbers', 'items')[0].value.value, body.score.toLocaleString('en-US'));
+        assert.match(side.areas.log_area.name, mode === 'runbook' ? /^Ops Floor Log Runbook$/ : /^Ops Floor Log Live Queue$/);
+        assert.equal(page.get('key_pad', 'readonly'), true, 'the letters of the run go away');
         assert.equal(page.seen.focus.at(-1), 'handover_play_again');
         assert.equal(page.seen.dirty.at(-1), false);
         assert.ok(page.seen.aria.some((a) => a.message === `Score ${body.score.toLocaleString('en-US')}. ${page.state.save.message}`));
@@ -412,6 +471,7 @@ test('pause hides the board; stay, resume and leave work; another page pauses th
     page.wait(200);
     assert.ok(page.shows('paused_window') && !page.shows('services') && !page.shows('leave_window'));
     assert.equal(page.seen.focus.at(-1), 'resume_button');
+    assert.deepEqual(page.seen.rules, [['help-rules', { mode: 'live_queue' }, null]], 'the rules load before the window opens');
     page.click('ask_leave_button');
     assert.ok(page.shows('leave_window') && !page.shows('resume_button'));
     assert.equal(page.seen.aria.at(-1).message, 'Leave the run? The score is not saved.');
@@ -420,7 +480,17 @@ test('pause hides the board; stay, resume and leave work; another page pauses th
     page.click('stay_button');
     page.wait(100);
     assert.equal(page.seen.focus.at(-1), 'resume_button');
-    page.click('resume_button');
+    page.closeWindow(); // Esc: the page has the same buttons
+    page.wait(1200);
+    assert.equal(page.seen.focus.at(-1), 'page_resume_button');
+    page.click('page_leave_button');
+    page.wait(200);
+    assert.ok(page.shows('leave_window'));
+    assert.equal(page.seen.focus.at(-1), 'stay_button');
+    page.closeWindow();
+    page.wait(1200);
+    assert.equal(page.state.asking, false);
+    page.click('page_resume_button');
     assert.ok(page.shows('count') && !page.shows('services'));
     assert.equal(page.get('count', 'label'), '3');
     page.wait(3100);
@@ -428,9 +498,11 @@ test('pause hides the board; stay, resume and leave work; another page pauses th
     page.change('screen', { isActive: false });
     page.wait(10);
     assert.equal(page.state.game.screen, 'paused');
+    assert.equal(page.shows('paused_window'), false, 'no window over another page');
     page.change('screen', { isActive: true });
     assert.equal(page.state.game.screen, 'paused');
-    page.wait(100);
+    page.wait(200);
+    assert.ok(page.shows('paused_window'));
     page.click('ask_leave_button');
     page.wait(100);
     page.click('leave_button');
@@ -454,7 +526,8 @@ test('the key pad, the sound, the choice and the settings reach the game', () =>
     type('m');
     page.wait(10);
     assert.equal(page.state.settings.muted, true);
-    assert.equal(page.get('sound_button', 'label'), 'Sound: off');
+    assert.deepEqual([page.get('sound_button', 'tooltipContent'), page.get('sound_button_word', 'text'), page.get('sound_button', 'selected')], ['Sound: off', 'Sound: off', false]);
+    assert.equal(page.get('sound_button', 'configAria').button['aria-label'], 'Sound: off');
     page.click('sound_button');
     assert.equal(page.get('tone_player', 'muted'), false);
     page.click('steps_button');
@@ -495,6 +568,85 @@ test('the key pad, the sound, the choice and the settings reach the game', () =>
     page.pressSquare(0);
     page.wait(5);
     assert.equal(page.seen.focus.at(-1), 'key_pad');
+});
+
+const settingsOf = (value) => ({ preferences: [{ name: 'x_906694_opsfloor.settings', value: JSON.stringify(value) }] });
+test('the settings of the Lobby count in a shift, and the buttons and the letter M save them', () => {
+    for (const mode of MODES) {
+        const server = { ...GOOD, save_settings: () => [20, OK, {}], preferences: settingsOf({ muted: true, say_steps: true, skip_notice: false, lit: 'blue', more: 1 }) };
+        const page = open('shift', { mode }, {}, server);
+        assert.deepEqual(page.state.settings, { muted: true, say_steps: true, skip_notice: false, lit: 'blue' });
+        assert.equal(page.state.game.lit, 'blue');
+        page.click('start_button');
+        page.wait(200);
+        assert.equal(page.get('tone_player', 'muted'), true);
+        assert.equal(page.state.game.lit, 'blue', 'the start keeps the look');
+        if (mode === 'runbook') {
+            for (let i = 0; i < 100 && !page.state.game.view.squares.some((s) => / lit$|, lit/.test(s.name)); i += 1) page.wait(50);
+            assert.ok(page.state.game.view.squares.some((s) => s.css.includes('0, 63, 106')), 'a lit square is blue');
+        }
+        page.fire('key_pad', 'NOW_INPUT_URL#INPUT', { name: '', data: 'm', fieldValue: 'm' });
+        page.wait(10);
+        page.click('sound_button');
+        page.wait(10);
+        const sent = calls(page, 'save_settings');
+        assert.deepEqual(sent.map((c) => [c.name, JSON.parse(c.value).muted, JSON.parse(c.value).lit]), [['x_906694_opsfloor.settings', false, 'blue'], ['x_906694_opsfloor.settings', true, 'blue']]);
+        // The Lobby changes a setting while this page stays open.
+        page.change('screen', { isActive: false });
+        server.preferences = settingsOf({ muted: false, lit: 'green' });
+        page.change('screen', { isActive: true });
+        page.wait(200);
+        assert.deepEqual([page.state.settings.muted, page.state.game.lit, page.state.game.screen], [false, 'green', 'paused']);
+    }
+    const early = open('shift', { mode: 'runbook' }, {}, { ...GOOD, preferences: { preferences: [] }, save_settings: () => [20, BAD] });
+    early.click('sound_button');
+    early.wait(100);
+    assert.equal(JSON.parse(calls(early, 'save_settings')[0].value).muted, true);
+    assert.match(early.seen.notices.at(-1)[1].items[0].content, /not saved/);
+});
+
+test('a practice plan gives a notice, and the player can turn it off', () => {
+    const plan = [{ name: { value: 'x' }, seed: { value: '77' } }];
+    const notices = (page) => page.seen.notices.filter(([, p]) => p.items?.[0].id === 'opsfloor_practice');
+    const page = open('shift', { mode: 'runbook' }, { plan: 'c'.repeat(32) }, { ...GOOD, plan, preferences: settingsOf({ lit: 'ink' }) });
+    assert.equal(notices(page).length, 1);
+    assert.equal(notices(page)[0][1].items[0].action.type, 'acknowledge');
+    page.send('sn_uxf_page.NOW_UXF_PAGE#ADD_NOTIFICATIONS', { items: [{ id: 'x' }] });
+    page.hear('NOW_UXF_PAGE#NOTIFICATION_ACTION_CLICKED', { alertId: 'uid1_opsfloor_practice', action: { type: 'acknowledge' } });
+    page.wait(200);
+    assert.equal(JSON.parse(calls(page, 'save_settings')[0].value).skip_notice, true);
+    assert.equal(page.seen.focus.at(-1), 'start_button');
+    const next = open('shift', { mode: 'runbook' }, { plan: 'c'.repeat(32) }, { ...GOOD, plan, preferences: settingsOf({ skip_notice: true }) });
+    assert.equal(notices(next).length, 0);
+});
+
+test('the message of a saved score opens its score sheet, and the message of a failed save saves again', () => {
+    const page = open('shift', { mode: 'runbook' }, {}, { ...GOOD, save_score: (input, n) => (n === 1 ? [50, BAD] : saved(input)) });
+    page.click('start_button');
+    until(page, 'over');
+    page.wait(2000);
+    const last = () => page.seen.notices.at(-1)[1].items[0];
+    assert.deepEqual([last().id, last().action], ['opsfloor_save', { type: 'acknowledge', label: 'Save again' }]);
+    page.hear('NOW_UXF_PAGE#NOTIFICATION_ACTION_CLICKED', { alertId: 'uid1_opsfloor_save', action: { type: 'acknowledge', label: 'Save again' } });
+    page.wait(2000);
+    assert.equal(page.state.save.state, 'saved');
+    assert.equal(last().textLinkProps.href, `/x_906694_opsfloor_score.do?sys_id=${'b'.repeat(32)}`);
+    page.hear('NOW_UXF_PAGE#RECORD_LINK_CLICKED', { table: 'x_906694_opsfloor_score', sys_id: 'b'.repeat(32) });
+    assert.deepEqual(page.seen.shell.at(-1), { route: 'record', fields: { table: 'x_906694_opsfloor_score', sysId: 'b'.repeat(32) }, params: {} });
+    page.hear('NOW_UXF_PAGE#NOTIFICATION_ACTION_CLICKED', { alertId: 'uid1_opsfloor_saved', action: { type: 'dismiss' } });
+    assert.equal(calls(page, 'save_score').length, 2);
+});
+
+test('while the run starts, a loader stands in the place of the board, and Stop waiting gives a practice run', () => {
+    const page = open('shift', { mode: 'live_queue' }, {}, { ...GOOD, start_run: (input) => [4000, ...started(input).slice(1)] });
+    page.click('start_button');
+    page.wait(500);
+    assert.ok(page.shows('wait_loader') && !page.shows('services'));
+    page.click('stop_waiting_button');
+    page.wait(100);
+    assert.deepEqual([page.state.game.screen, page.state.ticket.practice, page.shows('services'), page.shows('wait')], ['playing', true, true, false]);
+    page.wait(5000);
+    assert.equal(page.state.ticket.run_id, '', 'the late answer changes nothing');
 });
 
 test('a plan with a fixed seed is a practice run with that seed, and the server is not asked', () => {
@@ -552,11 +704,13 @@ test('a new pace in the address never drops a run, and the next run takes it', (
         page.wait(3000);
         page.change('screen', { isActive: false });
         page.wait(200);
+        assert.equal(page.shows('paused_window'), false);
+        page.change('screen', { isActive: true });
+        page.wait(200);
         page.click('ask_leave_button');
         page.wait(200);
         const { run } = page.state.game;
         page.change('pace', 'relaxed');
-        page.change('screen', { isActive: true });
         page.wait(200);
         assert.equal(page.state.game.run, run);
         assert.match(page.get('title', 'label'), /Standard$/);
@@ -611,19 +765,19 @@ test('a new pace in the address leaves a failed save alone, and clears a saved o
 test('a fault gives a safe message and Start', () => {
     const page = open('shift', { mode: 'runbook' }, {}, GOOD);
     page.send('OPSFLOOR_SHIFT#FAULT', { round: 1 });
+    page.wait(10);
     assert.equal(page.seen.dirty.at(-1), false);
     assert.equal(page.seen.aria.at(-1).type, 'assertive');
     page.wait(200);
     assert.equal(page.seen.focus.at(-1), 'start_button');
 });
 
-test('the Lobby and Change mode open the right pages, and an unknown mode has its own page', () => {
-    const lobby = open('floor');
+test('each mode and pace has its page, an unknown mode has its own page, and Change mode goes to the lobby', () => {
     for (const [mode, pace] of [['runbook', 'standard'], ['runbook', 'relaxed'], ['live_queue', 'standard'], ['live_queue', 'relaxed']]) {
-        lobby.click(`${mode}_${pace}`);
-        const { route, fields, params } = lobby.seen.shell.at(-1);
-        assert.deepEqual({ route, fields, params }, { route: 'shift', fields: { mode }, params: { pace } });
-        assert.match(open(route, fields, params, GOOD).name, mode === 'runbook' ? /Runbook$/ : /Live Queue$/);
+        const { route, fields, params } = shiftOf(mode, pace); // what the lobby sends
+        const board = open(route, fields, params, GOOD);
+        assert.match(board.name, mode === 'runbook' ? /Runbook$/ : /Live Queue$/);
+        assert.equal(board.state.game.pace, pace);
     }
     const missing = open('shift', { mode: 'chess' });
     assert.equal(missing.name, 'Ops Floor Shift not found');
@@ -634,7 +788,7 @@ test('the Lobby and Change mode open the right pages, and an unknown mode has it
     page.click('start_button');
     until(page, 'over');
     page.wait(500);
-    page.areas.side.click('handover_change_mode');
+    page.areas.side.fire('handover_play_again', '#ITEM_CLICKED', { item: { id: 'mode' } });
     page.click('change_mode_button');
     assert.deepEqual(page.seen.shell.map((s) => s.route), ['floor', 'floor']);
 });
@@ -648,10 +802,41 @@ test('the rows keep the names of the contract, and the texts keep the writing ru
         assert.equal(new Set(there).size, there.length);
         for (const id of [...fixed, ...more]) assert.ok(there.includes(id), `${name} has no ${id}`);
     }
+    // A page under two parents showed "No content available" under the second one.
+    const pages = of('sys_ux_screen').map((r) => r.fields.macroponent);
+    assert.equal(new Set(pages).size, pages.length, 'each page has one screen');
+    for (const id of pages) assert.ok(of('sys_ux_macroponent').some((r) => r.sys_id === id));
     const all = RECORDS.map((r) => r.sys_id);
     assert.equal(new Set(all).size, all.length);
-    const own = ['shift-page.js', 'pages/page-shift.mjs', 'pages/sub-shift.mjs', 'pages/page-lobby.mjs']
+    const own = ['shift-page.js', 'pages/page-shift.mjs', 'pages/sub-shift.mjs']
         .map((f) => readFileSync(new URL(`../../src/native/${f}`, import.meta.url), 'utf8')).join('') + of('sys_ux_client_script').map((r) => r.fields.script).join('');
     assert.doesNotMatch(own, /[\u2013\u2014\u{1F300}-\u{1FAFF}]/u);
     assert.deepEqual(strangeNames(), []);
+});
+
+test('the board, the lines and the buttons fit in 650 px, and nothing moves during a run', () => {
+    // Heights of the parts, from their own style sheets: medium buttons, the key pad with its label and margins, a first
+    // heading, a small Stepper with one label line, a small Progress bar with a label, and one row of label and value.
+    const PX = { button: 32, keyPad: 8 + 18 + 32 + 8, heading: 30, stepper: 24 + 4 + 16, bar: 26, pair: 54 - 16 };
+    for (const mode of MODES) {
+        const { fields } = of('sys_ux_macroponent').find((r) => r.sys_id === screenFor('shift', null, { mode }).fields.macroponent);
+        const find = (elementId) => nodesOf(fields.composition).find((n) => n.elementId === elementId);
+        const gapOf = (elementId) => parseInt(find(elementId).overrides.layout.default.styles.gap ?? find(elementId).overrides.layout.default.styles['grid-gap'], 10);
+        const cssOf = (elementId) => find(elementId).styles.default;
+        const text = (elementId) => { const [, size] = /font-size: (\d+)px/.exec(find(elementId).propertyValues.css.value); return size * 1.4; };
+        assert.equal(find('head').propertyValues.align.value, 'horizontal');
+        const { css } = fields.state_properties.find((x) => x.name === 'game').initialValue.value.view.squares[0];
+        const square = Number(/min-height: clamp\(\d+px, 15vh, (\d+)px\)/.exec(css)[1]) + 8; // the small card has 4 px above and below
+        const board = 3 * square + 2 * gapOf('board');
+        const actions = Math.max(parseInt(cssOf('actions')['min-height'], 10), PX.keyPad, PX.button + 4 + 14 * 1.4);
+        const padding = 2 * parseInt(cssOf('shift_root').padding, 10);
+        const total = padding + Math.max(PX.button, PX.heading) + Math.max(PX.pair, mode === 'runbook' ? PX.stepper : PX.bar)
+            + Math.max(...(mode === 'runbook' ? ['line', 'step', 'time_line'] : ['line']).map(text)) + board + actions
+            + 3 * gapOf('shift_root') + gapOf('board_area');
+        if (process.env.OPSFLOOR_HEIGHT) console.log(mode, total);
+        assert.ok(total <= 650, `${mode}: ${total} px`);
+        const order = find('board_area').overrides.composition.map((n) => n.elementId);
+        assert.deepEqual(order, ['services', 'cover', 'actions'], 'nothing stands between the board and its buttons');
+        assert.equal(cssOf('cover')['min-height'], `calc(3 * ${/min-height: (.*?);/.exec(css)[1]} + 40px)`);
+    }
 });

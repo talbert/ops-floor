@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<record_update table="sys_ux_form_action">
+  <sys_ux_form_action action="INSERT_OR_UPDATE">
+    <sys_id>83ed9d4773131987f2179c4cf8ede325</sys_id>
+    <sys_scope display_value="x_906694_opsfloor">7fc419f54fb84823b81a84288b24a315</sys_scope>
+    <sys_update_name>sys_ux_form_action_83ed9d4773131987f2179c4cf8ede325</sys_update_name>
+    <name>Ops Floor Play this shift</name>
+    <table>x_906694_opsfloor_plan</table>
+    <active>true</active>
+    <specificity>10</specificity>
+    <action_type>declarative_action</action_type>
+    <declarative_action>2f3e752e1bd7a812f3c371469cbfab15</declarative_action>
+  </sys_ux_form_action>
+</record_update>

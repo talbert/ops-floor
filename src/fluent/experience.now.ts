@@ -55,7 +55,8 @@ Record({
         value: `{
     "privatePage": {
         "userPrefsEnabled": false,
-        "searchEnabled": false,
+        "searchEnabled": true,
+        "notificationsEnabled": true,
         "currentScreenLinkConfiguration": {},
         "globalTools": {
             "collapsingMenuId": 0,
@@ -120,7 +121,27 @@ Record({
         "comment": ""
     },
     {
+        "message": "Logbook",
+        "code": "",
+        "comment": ""
+    },
+    {
+        "message": "Debrief",
+        "code": "",
+        "comment": ""
+    },
+    {
+        "message": "Ops review",
+        "code": "",
+        "comment": ""
+    },
+    {
         "message": "How to play",
+        "code": "",
+        "comment": ""
+    },
+    {
+        "message": "Shift desk",
         "code": "",
         "comment": ""
     }
@@ -141,7 +162,7 @@ Record({
             "route": "play"
         },
         "group": "top",
-        "order": 100,
+        "order": 50,
         "badge": {},
         "presence": {},
         "availability": {},
@@ -158,7 +179,7 @@ Record({
             "route": "floor"
         },
         "group": "top",
-        "order": 150,
+        "order": 100,
         "badge": {},
         "presence": {},
         "availability": {},
@@ -172,10 +193,61 @@ Record({
         },
         "icon": "list-outline",
         "routeInfo": {
-            "route": "scores"
+            "route": "scores-next"
         },
         "group": "top",
         "order": 200,
+        "badge": {},
+        "presence": {},
+        "availability": {},
+        "viewportInfo": {}
+    },
+    {
+        "id": "list",
+        "label": {
+            "translatable": true,
+            "message": "Logbook"
+        },
+        "icon": "table-outline",
+        "routeInfo": {
+            "route": "list"
+        },
+        "group": "top",
+        "order": 300,
+        "badge": {},
+        "presence": {},
+        "availability": {},
+        "viewportInfo": {}
+    },
+    {
+        "id": "debrief",
+        "label": {
+            "translatable": true,
+            "message": "Debrief"
+        },
+        "icon": "clipboard-lines-outline",
+        "routeInfo": {
+            "route": "debrief"
+        },
+        "group": "top",
+        "order": 400,
+        "badge": {},
+        "presence": {},
+        "availability": {},
+        "viewportInfo": {}
+    },
+    {
+        "id": "home",
+        "label": {
+            "translatable": true,
+            "message": "Ops review"
+        },
+        "icon": "chart-speedometer-outline",
+        "routeInfo": {
+            "route": "home"
+        },
+        "group": "top",
+        "order": 500,
         "badge": {},
         "presence": {},
         "availability": {},
@@ -189,13 +261,34 @@ Record({
         },
         "icon": "document-outline",
         "routeInfo": {
-            "route": "how-to-play"
+            "route": "guide-next"
         },
-        "group": "top",
-        "order": 300,
+        "group": "bottom",
+        "order": 100,
         "badge": {},
         "presence": {},
         "availability": {},
+        "viewportInfo": {}
+    },
+    {
+        "id": "shiftDesk",
+        "label": {
+            "translatable": true,
+            "message": "Shift desk"
+        },
+        "icon": "headset-outline",
+        "routeInfo": {
+            "route": "shift-desk"
+        },
+        "group": "bottom",
+        "order": 200,
+        "badge": {},
+        "presence": {},
+        "availability": {
+            "roles": [
+                "x_906694_opsfloor.lead"
+            ]
+        },
         "viewportInfo": {}
     }
 ]`,
@@ -209,14 +302,79 @@ Record({
         name: 'chrome_tab',
         order: 1000,
         page: '5400b0df4a9d479d88ab8e0693b95599',
-        required_translations: `[]`,
+        required_translations: `[
+    {
+        "message": "New Runbook shift",
+        "code": "",
+        "comment": ""
+    },
+    {
+        "message": "New Live Queue shift",
+        "code": "",
+        "comment": ""
+    },
+    {
+        "message": "New shift plan",
+        "code": "",
+        "comment": ""
+    }
+]`,
         sys_domain: 'global',
         sys_domain_path: '/',
         type: 'json',
         unique_name: 'x_906694_opsfloor.5400b0df4a9d479d88ab8e0693b95599.root.global.chrome_tab',
         value: `{
-    "contextual": [],
-    "newTabMenu": [],
+    "contextual": [
+        "record"
+    ],
+    "newTabMenu": [
+        {
+            "label": {
+                "translatable": true,
+                "message": "New Runbook shift"
+            },
+            "routeInfo": {
+                "route": "shift",
+                "fields": {
+                    "mode": "runbook"
+                },
+                "multiInstField": "",
+                "params": {}
+            },
+            "condition": {}
+        },
+        {
+            "label": {
+                "translatable": true,
+                "message": "New Live Queue shift"
+            },
+            "routeInfo": {
+                "route": "shift",
+                "fields": {
+                    "mode": "live_queue"
+                },
+                "multiInstField": "",
+                "params": {}
+            },
+            "condition": {}
+        },
+        {
+            "label": {
+                "translatable": true,
+                "message": "New shift plan"
+            },
+            "routeInfo": {
+                "route": "record",
+                "fields": {
+                    "table": "x_906694_opsfloor_plan",
+                    "sysId": "-1"
+                },
+                "multiInstField": "sysId",
+                "params": {}
+            },
+            "condition": {}
+        }
+    ],
     "maxMainTabLimit": 10,
     "maxTotalSubTabLimit": 30
 }`,

@@ -4,17 +4,81 @@ function include({ imports }, api, helpers) {
     const control = imports['x_906694_opsfloor.floor_control'](api, helpers);
     const { CODES, TEXT, apiReason, num } = imports['x_906694_opsfloor.floor_text']();
 
+    const SCORE = 'x_906694_opsfloor_score';
+    const PREFERENCE = 'x_906694_opsfloor.settings';
     const LIMIT_MS = 10000; // no answer in this time counts as no answer
     const MAX_SEED = 2147483646;
+    const TABS = { runbook: { title: 'Runbook', icon: 'change-outline' }, live_queue: { title: 'Live Queue', icon: 'headset-outline' } };
     const NO_SAVE = { round: 0, state: 'none', attempt: 0, again: false, number: '', sys_id: '', rank: null, is_best: false, message: '' };
 
     const say = (text, urgent = false) => api.emit('OPSFLOOR_SHIFT#SAY', { text, urgent });
-    /** The shell shows a dot on the tab of a page that is not clean. */
-    const setDirty = (isDirty) => helpers.screen.updateStatus({ isDirty });
+    /**
+     * The shell shows a dot on the tab of a page that is not clean, and asks before the player leaves it. It keeps the dot
+     * for the part that began the events. So the page calls this in one place only: when the sub-page has loaded. The
+     * start, each answer of the save, a leave and a fault all load a sub-page, after they wrote the state.
+     */
+    const markTab = () => helpers.screen.updateStatus({ isDirty: isOn() || ['saving', 'failed'].includes(api.state.save.state) });
+    const isOn = () => ['starting', 'playing', 'paused', 'counting'].includes(api.state.game.screen);
     /** The button that had the focus is hidden now, and the next one shows a moment later. */
     const focusSoon = (elementId, ms = 100) => helpers.timing.setTimeout(() => helpers.focus(elementId), ms);
-    const notify = (id, status, icon, content) => api.emit('NOW_UXF_PAGE#ADD_NOTIFICATIONS',
-        { items: [{ id, status, icon, content, action: { type: 'dismiss' } }] });
+    const notify = (id, status, icon, content, more) => api.emit('NOW_UXF_PAGE#ADD_NOTIFICATIONS',
+        { items: [{ id, status, icon, content, action: { type: 'dismiss' }, ...more }] });
+
+    // ---- the settings ----
+
+    /** The saved settings are here. Only values that the game knows are taken over. */
+    function loaded() {
+        const { settings: old, settings_known: known, game } = api.state;
+        const found = ((api.data.preferences.result || {}).preferences || []).find((one) => one && one.name === PREFERENCE);
+        let saved = null;
+        try {
+            saved = JSON.parse((found && found.value) || 'null');
+        } catch (e) {
+            // a value that somebody typed by hand
+        }
+        const settings = !saved || typeof saved !== 'object' ? old : { muted: saved.muted === true, say_steps: saved.say_steps === true,
+            skip_notice: saved.skip_notice === true, lit: ['ink', 'blue', 'green'].includes(saved.lit) ? saved.lit : 'ink' };
+        api.setState('settings', () => settings);
+        api.setState('settings_known', () => true);
+        control.look(settings.lit);
+        if (!known) tellPractice(game.seed, settings);
+    }
+
+    /** Turns one setting over, and saves all of them with the user. Before the old ones are here, a save would lose them. */
+    function setting(name) {
+        const { settings: old, settings_known: known } = api.state;
+        const next = { ...old, [name]: !old[name] };
+        api.setState('settings', () => next);
+        if (known) api.data.save_settings.execute({ name: PREFERENCE, value: JSON.stringify(next) });
+    }
+    const settingFailed = () => notify('opsfloor_setting', 'warning', 'circle-info-outline', 'Your setting was not saved. It counts until you close this page.');
+
+    /** The notice before a run that is not saved. The player can turn it off here and in the Lobby. */
+    function tellPractice(seed, settings) {
+        if (!seed || settings.skip_notice || api.state.game.screen !== 'ready') return;
+        notify('opsfloor_practice', 'info', 'circle-info-outline', 'This plan is for practice. Each run is the same, and its score is not saved.',
+            { action: { type: 'acknowledge', label: 'Do not show this again' } });
+    }
+
+    /** The plan of the address is here. */
+    function planned(plan, seed) {
+        control.planned(plan, seed);
+        if (api.state.settings_known) tellPractice(seed, api.state.settings);
+    }
+
+    /** A press in a message. The shell puts a name of its own before the id of the message. */
+    function noticePressed({ alertId = '', action, table, sys_id: direct, sysId = direct }) {
+        if (sysId) {
+            api.emit('NAV_ITEM_SELECTED', { route: 'record', fields: { table: table || SCORE, sysId }, params: {} });
+        } else if (action && action.type === 'acknowledge') {
+            if (alertId.endsWith('opsfloor_save')) save();
+            if (alertId.endsWith('opsfloor_practice')) {
+                setting('skip_notice');
+                api.emit('NOW_UXF_PAGE#CLEAR_NOTIFICATIONS', {});
+                focusSoon('start_button');
+            }
+        }
+    }
 
     // ---- the address ----
 
@@ -29,6 +93,10 @@ function include({ imports }, api, helpers) {
         control.ready({ mode: api.state.game.mode, ...next, lit: api.state.settings.lit });
         if (next.plan) api.data.plan_row.refresh();
         focusSoon('start_button', 200);
+        // The shell gives the tab the name of the collection. It can do so a moment after this script, so the name goes out twice.
+        const nameTab = () => helpers.screen.updateStatus(TABS[api.state.game.mode]);
+        nameTab();
+        helpers.timing.setTimeout(nameTab, 100);
     }
 
     /** The address has another pace or plan. Only the player drops an open run or a score that is not saved. */
@@ -36,12 +104,11 @@ function include({ imports }, api, helpers) {
         const { game, save } = api.state;
         const next = address();
         if (next.pace === game.pace && next.plan === game.plan) return;
-        const isOn = ['starting', 'playing', 'paused', 'counting'].includes(game.screen);
-        if (!isOn && !['saving', 'failed'].includes(save.state)) {
+        if (!isOn() && !['saving', 'failed'].includes(save.state)) {
             leave();
             return;
         }
-        const words = isOn ? 'A shift is still open here. Finish it or leave it. Then the new one can start.'
+        const words = isOn() ? 'A shift is still open here. Finish it or leave it. Then the new one can start.'
             : 'The last score is not saved yet. Play again starts the new shift.';
         notify('opsfloor_address', 'info', 'circle-info-outline', words);
         say(words);
@@ -116,7 +183,6 @@ function include({ imports }, api, helpers) {
         api.setState('save', () => ({ ...NO_SAVE, round }));
         api.emit('NOW_UXF_PAGE#CLEAR_NOTIFICATIONS', {});
         showBriefing(true);
-        setDirty(true);
         // A plan with a fixed seed is for practice only.
         if (seed) {
             practice(round);
@@ -158,8 +224,11 @@ function include({ imports }, api, helpers) {
         // The end of the run is still being read out, so this waits a moment.
         const words = `${TEXT.score} ${num(api.state.game.result.score)}. ${save.message}`;
         if (save.state !== 'saving') helpers.timing.setTimeout(() => say(words), 1000);
-        setDirty(save.state === 'saving' || save.state === 'failed');
-        if (save.state === 'failed') notify('opsfloor_save', 'critical', 'circle-exclamation-outline', save.message);
+        if (save.state === 'failed') notify('opsfloor_save', 'critical', 'circle-exclamation-outline', save.message, { action: { type: 'acknowledge', label: 'Save again' } });
+        if (save.state === 'saved' && save.sys_id && !goesOn) {
+            notify('opsfloor_saved', 'positive', 'circle-check-outline', `${save.message} Number ${save.number}.`,
+                { textLinkProps: { label: 'Open the score sheet', href: `/${SCORE}.do?sys_id=${save.sys_id}`, opensWindow: false } });
+        }
         if (goesOn) api.emit('OPSFLOOR_HANDOVER#PLAY_AGAIN_REQUESTED', {});
     }
 
@@ -205,9 +274,40 @@ function include({ imports }, api, helpers) {
     /** No answer came back. */
     const saveFailed = () => failedNow(apiReason(''));
 
+    // ---- the window of a pause ----
+
+    /** The page must be on the screen, or the window would open over another page. */
+    const isHere = () => !api.context.props.screen || api.context.props.screen.isActive !== false;
+    const showWindow = (isOpen) => api.emit('OPSFLOOR_SHIFT#WINDOW', { isOpen });
+
+    /** The run has stopped, or the player is back on a page with a stopped run. */
+    function paused() {
+        if (api.state.game.screen !== 'paused' || !isHere()) return;
+        say('Paused.');
+        showWindow(true);
+    }
+
+    /** The window has opened, or closed: by a button, by Esc or by its X. Then the page shows Resume too. */
+    function windowMoved(isOpen) {
+        const { screen } = api.state.game;
+        if (isOpen) {
+            focusSoon(api.state.asking ? 'stay_button' : 'resume_button');
+        } else if (screen === 'paused') {
+            api.setState('asking', () => false);
+            focusSoon('page_resume_button');
+        } else if (screen === 'ready') {
+            focusSoon('start_button');
+        }
+    }
+
+    function resume() {
+        showWindow(false);
+        control.resume();
+    }
+
     // ---- the end without a score ----
 
-    /** Leave run asks first. */
+    /** Leave run asks first, in the same window. */
     function ask(isAsking) {
         api.setState('asking', () => isAsking);
         if (isAsking) say('Leave the run? The score is not saved.');
@@ -218,15 +318,15 @@ function include({ imports }, api, helpers) {
     function leave() {
         const old = api.state.game.plan;
         const next = address();
+        if (api.state.game.screen === 'paused') showWindow(false);
         control.leave(next);
         api.setState('asking', () => false);
         api.setState('save', () => NO_SAVE);
         api.emit('NOW_UXF_PAGE#CLEAR_NOTIFICATIONS', {});
         showBriefing(false);
-        setDirty(false);
         if (next.plan && next.plan !== old) api.data.plan_row.refresh();
         focusSoon('start_button');
     }
 
-    return { control, say, setDirty, focusSoon, showBriefing, open, moved, ask, start, issued, practice, save, saved, saveFailed, leave };
+    return { loaded, setting, settingFailed, planned, noticePressed, control, say, markTab, focusSoon, showBriefing, open, moved, paused, showWindow, windowMoved, resume, ask, start, issued, practice, save, saved, saveFailed, leave };
 }

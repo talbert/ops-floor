@@ -244,14 +244,13 @@
     },
     "sys_ux_data_broker_transform": {
       "start_run": "bcc6aa3ede2503cd4cd3268554454b03",
-      "save_score": "e1822f10f614aa70ec58382224d4869b",
-      "plan_filter": "d843978a841b5fda9314050214c186fc"
+      "save_score": "e1822f10f614aa70ec58382224d4869b"
     },
     "sys_ux_data_broker_rest": {
       "my_numbers": "b6d2b624841c7268e2b1095a856cb4b9"
     },
     "sys_ux_data_broker_scriptlet": {
-      "floor_guide": "7b5e0b938c40f641d494409a4b6a8461"
+      "plan_filter": "d843978a841b5fda9314050214c186fc"
     },
     "sys_ux_data_broker_graphql": {
       "compare_shifts": "cdc9f748e80d9e9c9225e22818e907b6"
@@ -459,8 +458,7 @@
       "Problems": "34852164d5b65cb82dffb50157dbb673"
     },
     "par_dashboard_visibility": {
-      "game": "065c72be124c9a5037fd37dbc80a44f8",
-      "wallboard": "6e23ec5ec1ed2c84fde91a4e4419632d"
+      "game": "065c72be124c9a5037fd37dbc80a44f8"
     },
     "par_dashboard_permission": {
       "player": "cdee30cf020c7ea57f4c13dedb338525"
@@ -517,12 +515,10 @@
     },
     "sys_ux_theme_asset": {
       "logo": "1d2749a4972c25a291a84df53cfd7a79",
-      "logo dark": "d4c254cbd2925b58efdaa5c6ac8eaa55",
       "style": "f6dcc4745e6045a9440d8ed637b1a68a"
     },
     "sys_ux_theme_m2m_asset": {
       "logo": "c7bf1dfcc860a68cb5e346c4ebe703e8",
-      "logo dark": "94c9ee561c41cfc5f36516a1d76bf057",
       "style": "e2f049f43f4e246ad763b0b0914215fc"
     },
     "sys_ux_page_property": {

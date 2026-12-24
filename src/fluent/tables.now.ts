@@ -169,7 +169,7 @@ export const x_906694_opsfloor_plan = Table({
     },
 })
 
-// An access rule cannot see the new value of a field. This rule sets the owner, and keeps a plan as its owner made it.
+// An access rule cannot see the new value of a field. This rule sets the owner and the number, and keeps a plan as its owner made it.
 BusinessRule({
     $id: Now.ID['eccdead1799c7d6d8bd8b362f3f98778'],
     name: 'Ops Floor: check a shift plan',
@@ -179,5 +179,5 @@ BusinessRule({
     order: 100,
     active: true,
     script: guardPlan,
-    description: 'Sets the owner of a new plan from the session. Only a lead may retire a plan. Only the owner may change a draft, and nobody but an admin changes a plan after that.',
+    description: 'Sets the owner of a new plan from the session, and its number. Only a lead may retire a plan. Only the owner may change a draft, and nobody but an admin changes a plan after that.',
 })

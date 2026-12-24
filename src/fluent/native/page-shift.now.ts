@@ -101,6 +101,50 @@ Record({
 })
 
 Record({
+    $id: Now.ID['3e4fadd28af8dd213bbe1e56f47ead18'],
+    table: 'sys_ux_event',
+    data: {
+        event_name: 'OPSFLOOR_SHIFT#WINDOW',
+        label: 'OPSFLOOR_SHIFT#WINDOW',
+        props: `[
+    {
+        "fieldType": "boolean",
+        "interfaceApiName": null,
+        "label": "isOpen",
+        "mandatory": false,
+        "name": "isOpen",
+        "readOnly": false,
+        "typeMetadata": null
+    }
+]`,
+        required_translations: `[]`,
+        schema_version: '1.0.0',
+    },
+})
+
+Record({
+    $id: Now.ID['0555482aa4dd483e40093ba4f086af5a'],
+    table: 'sys_ux_event',
+    data: {
+        event_name: 'OPSFLOOR_SHIFT#SETTING',
+        label: 'OPSFLOOR_SHIFT#SETTING',
+        props: `[
+    {
+        "fieldType": "string",
+        "interfaceApiName": null,
+        "label": "name",
+        "mandatory": false,
+        "name": "name",
+        "readOnly": false,
+        "typeMetadata": null
+    }
+]`,
+        required_translations: `[]`,
+        schema_version: '1.0.0',
+    },
+})
+
+Record({
     $id: Now.ID['f5cc0f604296c6652af573f03284cb4c'],
     table: 'sys_ux_event',
     data: {
@@ -187,17 +231,81 @@ Record({
     const control = imports['x_906694_opsfloor.floor_control'](api, helpers);
     const { CODES, TEXT, apiReason, num } = imports['x_906694_opsfloor.floor_text']();
 
+    const SCORE = 'x_906694_opsfloor_score';
+    const PREFERENCE = 'x_906694_opsfloor.settings';
     const LIMIT_MS = 10000; // no answer in this time counts as no answer
     const MAX_SEED = 2147483646;
+    const TABS = { runbook: { title: 'Runbook', icon: 'change-outline' }, live_queue: { title: 'Live Queue', icon: 'headset-outline' } };
     const NO_SAVE = { round: 0, state: 'none', attempt: 0, again: false, number: '', sys_id: '', rank: null, is_best: false, message: '' };
 
     const say = (text, urgent = false) => api.emit('OPSFLOOR_SHIFT#SAY', { text, urgent });
-    /** The shell shows a dot on the tab of a page that is not clean. */
-    const setDirty = (isDirty) => helpers.screen.updateStatus({ isDirty });
+    /**
+     * The shell shows a dot on the tab of a page that is not clean, and asks before the player leaves it. It keeps the dot
+     * for the part that began the events. So the page calls this in one place only: when the sub-page has loaded. The
+     * start, each answer of the save, a leave and a fault all load a sub-page, after they wrote the state.
+     */
+    const markTab = () => helpers.screen.updateStatus({ isDirty: isOn() || ['saving', 'failed'].includes(api.state.save.state) });
+    const isOn = () => ['starting', 'playing', 'paused', 'counting'].includes(api.state.game.screen);
     /** The button that had the focus is hidden now, and the next one shows a moment later. */
     const focusSoon = (elementId, ms = 100) => helpers.timing.setTimeout(() => helpers.focus(elementId), ms);
-    const notify = (id, status, icon, content) => api.emit('NOW_UXF_PAGE#ADD_NOTIFICATIONS',
-        { items: [{ id, status, icon, content, action: { type: 'dismiss' } }] });
+    const notify = (id, status, icon, content, more) => api.emit('NOW_UXF_PAGE#ADD_NOTIFICATIONS',
+        { items: [{ id, status, icon, content, action: { type: 'dismiss' }, ...more }] });
+
+    // ---- the settings ----
+
+    /** The saved settings are here. Only values that the game knows are taken over. */
+    function loaded() {
+        const { settings: old, settings_known: known, game } = api.state;
+        const found = ((api.data.preferences.result || {}).preferences || []).find((one) => one && one.name === PREFERENCE);
+        let saved = null;
+        try {
+            saved = JSON.parse((found && found.value) || 'null');
+        } catch (e) {
+            // a value that somebody typed by hand
+        }
+        const settings = !saved || typeof saved !== 'object' ? old : { muted: saved.muted === true, say_steps: saved.say_steps === true,
+            skip_notice: saved.skip_notice === true, lit: ['ink', 'blue', 'green'].includes(saved.lit) ? saved.lit : 'ink' };
+        api.setState('settings', () => settings);
+        api.setState('settings_known', () => true);
+        control.look(settings.lit);
+        if (!known) tellPractice(game.seed, settings);
+    }
+
+    /** Turns one setting over, and saves all of them with the user. Before the old ones are here, a save would lose them. */
+    function setting(name) {
+        const { settings: old, settings_known: known } = api.state;
+        const next = { ...old, [name]: !old[name] };
+        api.setState('settings', () => next);
+        if (known) api.data.save_settings.execute({ name: PREFERENCE, value: JSON.stringify(next) });
+    }
+    const settingFailed = () => notify('opsfloor_setting', 'warning', 'circle-info-outline', 'Your setting was not saved. It counts until you close this page.');
+
+    /** The notice before a run that is not saved. The player can turn it off here and in the Lobby. */
+    function tellPractice(seed, settings) {
+        if (!seed || settings.skip_notice || api.state.game.screen !== 'ready') return;
+        notify('opsfloor_practice', 'info', 'circle-info-outline', 'This plan is for practice. Each run is the same, and its score is not saved.',
+            { action: { type: 'acknowledge', label: 'Do not show this again' } });
+    }
+
+    /** The plan of the address is here. */
+    function planned(plan, seed) {
+        control.planned(plan, seed);
+        if (api.state.settings_known) tellPractice(seed, api.state.settings);
+    }
+
+    /** A press in a message. The shell puts a name of its own before the id of the message. */
+    function noticePressed({ alertId = '', action, table, sys_id: direct, sysId = direct }) {
+        if (sysId) {
+            api.emit('NAV_ITEM_SELECTED', { route: 'record', fields: { table: table || SCORE, sysId }, params: {} });
+        } else if (action && action.type === 'acknowledge') {
+            if (alertId.endsWith('opsfloor_save')) save();
+            if (alertId.endsWith('opsfloor_practice')) {
+                setting('skip_notice');
+                api.emit('NOW_UXF_PAGE#CLEAR_NOTIFICATIONS', {});
+                focusSoon('start_button');
+            }
+        }
+    }
 
     // ---- the address ----
 
@@ -212,6 +320,10 @@ Record({
         control.ready({ mode: api.state.game.mode, ...next, lit: api.state.settings.lit });
         if (next.plan) api.data.plan_row.refresh();
         focusSoon('start_button', 200);
+        // The shell gives the tab the name of the collection. It can do so a moment after this script, so the name goes out twice.
+        const nameTab = () => helpers.screen.updateStatus(TABS[api.state.game.mode]);
+        nameTab();
+        helpers.timing.setTimeout(nameTab, 100);
     }
 
     /** The address has another pace or plan. Only the player drops an open run or a score that is not saved. */
@@ -219,12 +331,11 @@ Record({
         const { game, save } = api.state;
         const next = address();
         if (next.pace === game.pace && next.plan === game.plan) return;
-        const isOn = ['starting', 'playing', 'paused', 'counting'].includes(game.screen);
-        if (!isOn && !['saving', 'failed'].includes(save.state)) {
+        if (!isOn() && !['saving', 'failed'].includes(save.state)) {
             leave();
             return;
         }
-        const words = isOn ? 'A shift is still open here. Finish it or leave it. Then the new one can start.'
+        const words = isOn() ? 'A shift is still open here. Finish it or leave it. Then the new one can start.'
             : 'The last score is not saved yet. Play again starts the new shift.';
         notify('opsfloor_address', 'info', 'circle-info-outline', words);
         say(words);
@@ -299,7 +410,6 @@ Record({
         api.setState('save', () => ({ ...NO_SAVE, round }));
         api.emit('NOW_UXF_PAGE#CLEAR_NOTIFICATIONS', {});
         showBriefing(true);
-        setDirty(true);
         // A plan with a fixed seed is for practice only.
         if (seed) {
             practice(round);
@@ -341,8 +451,11 @@ Record({
         // The end of the run is still being read out, so this waits a moment.
         const words = \`\${TEXT.score} \${num(api.state.game.result.score)}. \${save.message}\`;
         if (save.state !== 'saving') helpers.timing.setTimeout(() => say(words), 1000);
-        setDirty(save.state === 'saving' || save.state === 'failed');
-        if (save.state === 'failed') notify('opsfloor_save', 'critical', 'circle-exclamation-outline', save.message);
+        if (save.state === 'failed') notify('opsfloor_save', 'critical', 'circle-exclamation-outline', save.message, { action: { type: 'acknowledge', label: 'Save again' } });
+        if (save.state === 'saved' && save.sys_id && !goesOn) {
+            notify('opsfloor_saved', 'positive', 'circle-check-outline', \`\${save.message} Number \${save.number}.\`,
+                { textLinkProps: { label: 'Open the score sheet', href: \`/\${SCORE}.do?sys_id=\${save.sys_id}\`, opensWindow: false } });
+        }
         if (goesOn) api.emit('OPSFLOOR_HANDOVER#PLAY_AGAIN_REQUESTED', {});
     }
 
@@ -388,9 +501,40 @@ Record({
     /** No answer came back. */
     const saveFailed = () => failedNow(apiReason(''));
 
+    // ---- the window of a pause ----
+
+    /** The page must be on the screen, or the window would open over another page. */
+    const isHere = () => !api.context.props.screen || api.context.props.screen.isActive !== false;
+    const showWindow = (isOpen) => api.emit('OPSFLOOR_SHIFT#WINDOW', { isOpen });
+
+    /** The run has stopped, or the player is back on a page with a stopped run. */
+    function paused() {
+        if (api.state.game.screen !== 'paused' || !isHere()) return;
+        say('Paused.');
+        showWindow(true);
+    }
+
+    /** The window has opened, or closed: by a button, by Esc or by its X. Then the page shows Resume too. */
+    function windowMoved(isOpen) {
+        const { screen } = api.state.game;
+        if (isOpen) {
+            focusSoon(api.state.asking ? 'stay_button' : 'resume_button');
+        } else if (screen === 'paused') {
+            api.setState('asking', () => false);
+            focusSoon('page_resume_button');
+        } else if (screen === 'ready') {
+            focusSoon('start_button');
+        }
+    }
+
+    function resume() {
+        showWindow(false);
+        control.resume();
+    }
+
     // ---- the end without a score ----
 
-    /** Leave run asks first. */
+    /** Leave run asks first, in the same window. */
     function ask(isAsking) {
         api.setState('asking', () => isAsking);
         if (isAsking) say('Leave the run? The score is not saved.');
@@ -401,17 +545,17 @@ Record({
     function leave() {
         const old = api.state.game.plan;
         const next = address();
+        if (api.state.game.screen === 'paused') showWindow(false);
         control.leave(next);
         api.setState('asking', () => false);
         api.setState('save', () => NO_SAVE);
         api.emit('NOW_UXF_PAGE#CLEAR_NOTIFICATIONS', {});
         showBriefing(false);
-        setDirty(false);
         if (next.plan && next.plan !== old) api.data.plan_row.refresh();
         focusSoon('start_button');
     }
 
-    return { control, say, setDirty, focusSoon, showBriefing, open, moved, ask, start, issued, practice, save, saved, saveFailed, leave };
+    return { loaded, setting, settingFailed, planned, noticePressed, control, say, markTab, focusSoon, showBriefing, open, moved, paused, showWindow, windowMoved, resume, ask, start, issued, practice, save, saved, saveFailed, leave };
 }
 `,
         script_api_version: '2.0.0',
@@ -549,16 +693,12 @@ Record({
                     "comment": "",
                     "message": "Ops Floor"
                 }
-            },
-            "type": {
-                "type": "JSON_LITERAL",
-                "value": "main"
             }
         },
         "slot": null,
         "styles": {
             "default": {
-                "padding": "16px",
+                "padding": "8px 16px",
                 "max-width": "1440px"
             }
         },
@@ -722,183 +862,539 @@ Record({
                             },
                             {
                                 "definition": {
-                                    "id": "d37ce8abca89d02905fed903c8e34d8e",
+                                    "id": "d356d14b6e293a3020a244b63d278d8f",
                                     "type": "MACROPONENT"
                                 },
-                                "elementId": "steps_button",
-                                "elementLabel": "Steps button",
-                                "eventMappings": [
-                                    {
-                                        "eventMappingId": "steps_button_clicked",
-                                        "isConfiguration": false,
-                                        "offRowStorageId": null,
-                                        "sourceEventApiName": "sn_button.NOW_BUTTON#CLICKED",
-                                        "sourceEventCorrelationId": null,
-                                        "sourceEventDefinition": {
-                                            "apiName": "sn_button.NOW_BUTTON#CLICKED",
-                                            "id": null,
-                                            "type": "UXEVENT"
-                                        },
-                                        "sourceEventSysId": null,
-                                        "targets": [
-                                            {
-                                                "broker": null,
-                                                "clientScript": {
-                                                    "payload": {
-                                                        "type": "JSON_LITERAL",
-                                                        "value": {}
-                                                    },
-                                                    "sysId": "6ef676eab9e8b325f22aa27a695d43e8"
-                                                },
-                                                "conditional": null,
-                                                "declarativeAction": null,
-                                                "event": null,
-                                                "operation": null,
-                                                "targetId": "steps_button_clicked_1",
-                                                "type": "CLIENT_SCRIPT"
-                                            }
-                                        ]
-                                    }
-                                ],
+                                "elementId": "steps_button_part",
+                                "elementLabel": "Steps button part",
+                                "eventMappings": [],
                                 "isHidden": {
                                     "type": "JSON_LITERAL",
                                     "value": null
                                 },
                                 "preset": null,
-                                "propertyValues": {
-                                    "label": {
-                                        "type": "CLIENT_TRANSFORM",
-                                        "transform": {
-                                            "operator": "IF",
-                                            "operands": {
-                                                "type": "LIST_CONTAINER",
-                                                "container": [
-                                                    {
-                                                        "type": "STATE_BINDING",
-                                                        "binding": {
-                                                            "address": [
-                                                                "settings",
-                                                                "say_steps"
+                                "propertyValues": {},
+                                "slot": null,
+                                "styles": null,
+                                "overrides": {
+                                    "composition": [
+                                        {
+                                            "definition": {
+                                                "id": "0313682da64ddc3cca24c56f639e409d",
+                                                "type": "MACROPONENT"
+                                            },
+                                            "elementId": "steps_button",
+                                            "elementLabel": "Steps button",
+                                            "eventMappings": [
+                                                {
+                                                    "eventMappingId": "steps_button_selected_set",
+                                                    "isConfiguration": false,
+                                                    "offRowStorageId": null,
+                                                    "sourceEventApiName": "sn_button.NOW_BUTTON_STATEFUL#SELECTED_SET",
+                                                    "sourceEventCorrelationId": null,
+                                                    "sourceEventDefinition": {
+                                                        "apiName": "sn_button.NOW_BUTTON_STATEFUL#SELECTED_SET",
+                                                        "id": null,
+                                                        "type": "UXEVENT"
+                                                    },
+                                                    "sourceEventSysId": null,
+                                                    "targets": [
+                                                        {
+                                                            "broker": null,
+                                                            "clientScript": {
+                                                                "payload": {
+                                                                    "type": "JSON_LITERAL",
+                                                                    "value": {}
+                                                                },
+                                                                "sysId": "6ef676eab9e8b325f22aa27a695d43e8"
+                                                            },
+                                                            "conditional": null,
+                                                            "declarativeAction": null,
+                                                            "event": null,
+                                                            "operation": null,
+                                                            "targetId": "steps_button_selected_set_1",
+                                                            "type": "CLIENT_SCRIPT"
+                                                        }
+                                                    ]
+                                                }
+                                            ],
+                                            "isHidden": {
+                                                "type": "JSON_LITERAL",
+                                                "value": null
+                                            },
+                                            "preset": null,
+                                            "propertyValues": {
+                                                "icon": {
+                                                    "type": "JSON_LITERAL",
+                                                    "value": "list-outline"
+                                                },
+                                                "size": {
+                                                    "type": "JSON_LITERAL",
+                                                    "value": "md"
+                                                },
+                                                "variant": {
+                                                    "type": "JSON_LITERAL",
+                                                    "value": "tertiary"
+                                                },
+                                                "manageSelected": {
+                                                    "type": "JSON_LITERAL",
+                                                    "value": true
+                                                },
+                                                "selected": {
+                                                    "type": "STATE_BINDING",
+                                                    "binding": {
+                                                        "address": [
+                                                            "settings",
+                                                            "say_steps"
+                                                        ]
+                                                    }
+                                                },
+                                                "tooltipContent": {
+                                                    "type": "CLIENT_TRANSFORM",
+                                                    "transform": {
+                                                        "operator": "IF",
+                                                        "operands": {
+                                                            "type": "LIST_CONTAINER",
+                                                            "container": [
+                                                                {
+                                                                    "type": "STATE_BINDING",
+                                                                    "binding": {
+                                                                        "address": [
+                                                                            "settings",
+                                                                            "say_steps"
+                                                                        ]
+                                                                    }
+                                                                },
+                                                                {
+                                                                    "type": "TRANSLATION_LITERAL",
+                                                                    "value": {
+                                                                        "code": null,
+                                                                        "comment": "",
+                                                                        "message": "Show each step: on"
+                                                                    }
+                                                                },
+                                                                {
+                                                                    "type": "TRANSLATION_LITERAL",
+                                                                    "value": {
+                                                                        "code": null,
+                                                                        "comment": "",
+                                                                        "message": "Show each step: off"
+                                                                    }
+                                                                }
                                                             ]
                                                         }
-                                                    },
-                                                    {
-                                                        "type": "TRANSLATION_LITERAL",
-                                                        "value": {
-                                                            "code": null,
-                                                            "comment": "",
-                                                            "message": "Show each step: on"
-                                                        }
-                                                    },
-                                                    {
-                                                        "type": "TRANSLATION_LITERAL",
-                                                        "value": {
-                                                            "code": null,
-                                                            "comment": "",
-                                                            "message": "Show each step: off"
+                                                    }
+                                                },
+                                                "configAria": {
+                                                    "type": "MAP_CONTAINER",
+                                                    "container": {
+                                                        "button": {
+                                                            "type": "MAP_CONTAINER",
+                                                            "container": {
+                                                                "aria-label": {
+                                                                    "type": "CLIENT_TRANSFORM",
+                                                                    "transform": {
+                                                                        "operator": "IF",
+                                                                        "operands": {
+                                                                            "type": "LIST_CONTAINER",
+                                                                            "container": [
+                                                                                {
+                                                                                    "type": "STATE_BINDING",
+                                                                                    "binding": {
+                                                                                        "address": [
+                                                                                            "settings",
+                                                                                            "say_steps"
+                                                                                        ]
+                                                                                    }
+                                                                                },
+                                                                                {
+                                                                                    "type": "TRANSLATION_LITERAL",
+                                                                                    "value": {
+                                                                                        "code": null,
+                                                                                        "comment": "",
+                                                                                        "message": "Show each step: on"
+                                                                                    }
+                                                                                },
+                                                                                {
+                                                                                    "type": "TRANSLATION_LITERAL",
+                                                                                    "value": {
+                                                                                        "code": null,
+                                                                                        "comment": "",
+                                                                                        "message": "Show each step: off"
+                                                                                    }
+                                                                                }
+                                                                            ]
+                                                                        }
+                                                                    }
+                                                                }
+                                                            }
                                                         }
                                                     }
-                                                ]
-                                            }
+                                                }
+                                            },
+                                            "slot": null,
+                                            "styles": null
+                                        },
+                                        {
+                                            "definition": {
+                                                "id": "4335ba6dca80378f7ba7a67cd6667bec",
+                                                "type": "MACROPONENT"
+                                            },
+                                            "elementId": "steps_button_word",
+                                            "elementLabel": "Steps button word",
+                                            "eventMappings": [],
+                                            "isHidden": {
+                                                "type": "JSON_LITERAL",
+                                                "value": null
+                                            },
+                                            "preset": null,
+                                            "propertyValues": {
+                                                "tag": {
+                                                    "type": "JSON_LITERAL",
+                                                    "value": "p"
+                                                },
+                                                "text": {
+                                                    "type": "CLIENT_TRANSFORM",
+                                                    "transform": {
+                                                        "operator": "IF",
+                                                        "operands": {
+                                                            "type": "LIST_CONTAINER",
+                                                            "container": [
+                                                                {
+                                                                    "type": "STATE_BINDING",
+                                                                    "binding": {
+                                                                        "address": [
+                                                                            "settings",
+                                                                            "say_steps"
+                                                                        ]
+                                                                    }
+                                                                },
+                                                                {
+                                                                    "type": "TRANSLATION_LITERAL",
+                                                                    "value": {
+                                                                        "code": null,
+                                                                        "comment": "",
+                                                                        "message": "Show each step: on"
+                                                                    }
+                                                                },
+                                                                {
+                                                                    "type": "TRANSLATION_LITERAL",
+                                                                    "value": {
+                                                                        "code": null,
+                                                                        "comment": "",
+                                                                        "message": "Show each step: off"
+                                                                    }
+                                                                }
+                                                            ]
+                                                        }
+                                                    }
+                                                },
+                                                "css": {
+                                                    "type": "JSON_LITERAL",
+                                                    "value": "p { margin: 0; font-size: 14px; line-height: 1.4; font-variant-numeric: tabular-nums;  }"
+                                                }
+                                            },
+                                            "slot": null,
+                                            "styles": null
                                         }
-                                    },
-                                    "variant": {
-                                        "type": "JSON_LITERAL",
-                                        "value": "tertiary"
+                                    ],
+                                    "layout": {
+                                        "default": {
+                                            "children": null,
+                                            "items": [
+                                                {
+                                                    "element_id": "steps_button",
+                                                    "styles": {}
+                                                },
+                                                {
+                                                    "element_id": "steps_button_word",
+                                                    "styles": {}
+                                                }
+                                            ],
+                                            "root": null,
+                                            "rules": null,
+                                            "styles": {
+                                                "flex-direction": "row",
+                                                "flex-wrap": "wrap",
+                                                "align-items": "center",
+                                                "gap": "8px"
+                                            },
+                                            "type": "flex"
+                                        },
+                                        "version": "3.1.0"
                                     }
-                                },
-                                "slot": null,
-                                "styles": null
+                                }
                             },
                             {
                                 "definition": {
-                                    "id": "d37ce8abca89d02905fed903c8e34d8e",
+                                    "id": "d356d14b6e293a3020a244b63d278d8f",
                                     "type": "MACROPONENT"
                                 },
-                                "elementId": "sound_button",
-                                "elementLabel": "Sound button",
-                                "eventMappings": [
-                                    {
-                                        "eventMappingId": "sound_button_clicked",
-                                        "isConfiguration": false,
-                                        "offRowStorageId": null,
-                                        "sourceEventApiName": "sn_button.NOW_BUTTON#CLICKED",
-                                        "sourceEventCorrelationId": null,
-                                        "sourceEventDefinition": {
-                                            "apiName": "sn_button.NOW_BUTTON#CLICKED",
-                                            "id": null,
-                                            "type": "UXEVENT"
-                                        },
-                                        "sourceEventSysId": null,
-                                        "targets": [
-                                            {
-                                                "broker": null,
-                                                "clientScript": {
-                                                    "payload": {
-                                                        "type": "JSON_LITERAL",
-                                                        "value": {}
-                                                    },
-                                                    "sysId": "6ef676eab9e8b325f22aa27a695d43e8"
-                                                },
-                                                "conditional": null,
-                                                "declarativeAction": null,
-                                                "event": null,
-                                                "operation": null,
-                                                "targetId": "sound_button_clicked_1",
-                                                "type": "CLIENT_SCRIPT"
-                                            }
-                                        ]
-                                    }
-                                ],
+                                "elementId": "sound_button_part",
+                                "elementLabel": "Sound button part",
+                                "eventMappings": [],
                                 "isHidden": {
                                     "type": "JSON_LITERAL",
                                     "value": null
                                 },
                                 "preset": null,
-                                "propertyValues": {
-                                    "label": {
-                                        "type": "CLIENT_TRANSFORM",
-                                        "transform": {
-                                            "operator": "IF",
-                                            "operands": {
-                                                "type": "LIST_CONTAINER",
-                                                "container": [
-                                                    {
-                                                        "type": "STATE_BINDING",
-                                                        "binding": {
-                                                            "address": [
-                                                                "settings",
-                                                                "muted"
+                                "propertyValues": {},
+                                "slot": null,
+                                "styles": null,
+                                "overrides": {
+                                    "composition": [
+                                        {
+                                            "definition": {
+                                                "id": "0313682da64ddc3cca24c56f639e409d",
+                                                "type": "MACROPONENT"
+                                            },
+                                            "elementId": "sound_button",
+                                            "elementLabel": "Sound button",
+                                            "eventMappings": [
+                                                {
+                                                    "eventMappingId": "sound_button_selected_set",
+                                                    "isConfiguration": false,
+                                                    "offRowStorageId": null,
+                                                    "sourceEventApiName": "sn_button.NOW_BUTTON_STATEFUL#SELECTED_SET",
+                                                    "sourceEventCorrelationId": null,
+                                                    "sourceEventDefinition": {
+                                                        "apiName": "sn_button.NOW_BUTTON_STATEFUL#SELECTED_SET",
+                                                        "id": null,
+                                                        "type": "UXEVENT"
+                                                    },
+                                                    "sourceEventSysId": null,
+                                                    "targets": [
+                                                        {
+                                                            "broker": null,
+                                                            "clientScript": {
+                                                                "payload": {
+                                                                    "type": "JSON_LITERAL",
+                                                                    "value": {}
+                                                                },
+                                                                "sysId": "6ef676eab9e8b325f22aa27a695d43e8"
+                                                            },
+                                                            "conditional": null,
+                                                            "declarativeAction": null,
+                                                            "event": null,
+                                                            "operation": null,
+                                                            "targetId": "sound_button_selected_set_1",
+                                                            "type": "CLIENT_SCRIPT"
+                                                        }
+                                                    ]
+                                                }
+                                            ],
+                                            "isHidden": {
+                                                "type": "JSON_LITERAL",
+                                                "value": null
+                                            },
+                                            "preset": null,
+                                            "propertyValues": {
+                                                "icon": {
+                                                    "type": "JSON_LITERAL",
+                                                    "value": "audio-outline"
+                                                },
+                                                "size": {
+                                                    "type": "JSON_LITERAL",
+                                                    "value": "md"
+                                                },
+                                                "variant": {
+                                                    "type": "JSON_LITERAL",
+                                                    "value": "tertiary"
+                                                },
+                                                "manageSelected": {
+                                                    "type": "JSON_LITERAL",
+                                                    "value": true
+                                                },
+                                                "selected": {
+                                                    "type": "UNARY",
+                                                    "operation": {
+                                                        "operand": {
+                                                            "type": "STATE_BINDING",
+                                                            "binding": {
+                                                                "address": [
+                                                                    "settings",
+                                                                    "muted"
+                                                                ]
+                                                            }
+                                                        },
+                                                        "operator": "NOT"
+                                                    }
+                                                },
+                                                "tooltipContent": {
+                                                    "type": "CLIENT_TRANSFORM",
+                                                    "transform": {
+                                                        "operator": "IF",
+                                                        "operands": {
+                                                            "type": "LIST_CONTAINER",
+                                                            "container": [
+                                                                {
+                                                                    "type": "STATE_BINDING",
+                                                                    "binding": {
+                                                                        "address": [
+                                                                            "settings",
+                                                                            "muted"
+                                                                        ]
+                                                                    }
+                                                                },
+                                                                {
+                                                                    "type": "TRANSLATION_LITERAL",
+                                                                    "value": {
+                                                                        "code": null,
+                                                                        "comment": "",
+                                                                        "message": "Sound: off"
+                                                                    }
+                                                                },
+                                                                {
+                                                                    "type": "TRANSLATION_LITERAL",
+                                                                    "value": {
+                                                                        "code": null,
+                                                                        "comment": "",
+                                                                        "message": "Sound: on"
+                                                                    }
+                                                                }
                                                             ]
                                                         }
-                                                    },
-                                                    {
-                                                        "type": "TRANSLATION_LITERAL",
-                                                        "value": {
-                                                            "code": null,
-                                                            "comment": "",
-                                                            "message": "Sound: off"
-                                                        }
-                                                    },
-                                                    {
-                                                        "type": "TRANSLATION_LITERAL",
-                                                        "value": {
-                                                            "code": null,
-                                                            "comment": "",
-                                                            "message": "Sound: on"
+                                                    }
+                                                },
+                                                "configAria": {
+                                                    "type": "MAP_CONTAINER",
+                                                    "container": {
+                                                        "button": {
+                                                            "type": "MAP_CONTAINER",
+                                                            "container": {
+                                                                "aria-label": {
+                                                                    "type": "CLIENT_TRANSFORM",
+                                                                    "transform": {
+                                                                        "operator": "IF",
+                                                                        "operands": {
+                                                                            "type": "LIST_CONTAINER",
+                                                                            "container": [
+                                                                                {
+                                                                                    "type": "STATE_BINDING",
+                                                                                    "binding": {
+                                                                                        "address": [
+                                                                                            "settings",
+                                                                                            "muted"
+                                                                                        ]
+                                                                                    }
+                                                                                },
+                                                                                {
+                                                                                    "type": "TRANSLATION_LITERAL",
+                                                                                    "value": {
+                                                                                        "code": null,
+                                                                                        "comment": "",
+                                                                                        "message": "Sound: off"
+                                                                                    }
+                                                                                },
+                                                                                {
+                                                                                    "type": "TRANSLATION_LITERAL",
+                                                                                    "value": {
+                                                                                        "code": null,
+                                                                                        "comment": "",
+                                                                                        "message": "Sound: on"
+                                                                                    }
+                                                                                }
+                                                                            ]
+                                                                        }
+                                                                    }
+                                                                }
+                                                            }
                                                         }
                                                     }
-                                                ]
-                                            }
+                                                }
+                                            },
+                                            "slot": null,
+                                            "styles": null
+                                        },
+                                        {
+                                            "definition": {
+                                                "id": "4335ba6dca80378f7ba7a67cd6667bec",
+                                                "type": "MACROPONENT"
+                                            },
+                                            "elementId": "sound_button_word",
+                                            "elementLabel": "Sound button word",
+                                            "eventMappings": [],
+                                            "isHidden": {
+                                                "type": "JSON_LITERAL",
+                                                "value": null
+                                            },
+                                            "preset": null,
+                                            "propertyValues": {
+                                                "tag": {
+                                                    "type": "JSON_LITERAL",
+                                                    "value": "p"
+                                                },
+                                                "text": {
+                                                    "type": "CLIENT_TRANSFORM",
+                                                    "transform": {
+                                                        "operator": "IF",
+                                                        "operands": {
+                                                            "type": "LIST_CONTAINER",
+                                                            "container": [
+                                                                {
+                                                                    "type": "STATE_BINDING",
+                                                                    "binding": {
+                                                                        "address": [
+                                                                            "settings",
+                                                                            "muted"
+                                                                        ]
+                                                                    }
+                                                                },
+                                                                {
+                                                                    "type": "TRANSLATION_LITERAL",
+                                                                    "value": {
+                                                                        "code": null,
+                                                                        "comment": "",
+                                                                        "message": "Sound: off"
+                                                                    }
+                                                                },
+                                                                {
+                                                                    "type": "TRANSLATION_LITERAL",
+                                                                    "value": {
+                                                                        "code": null,
+                                                                        "comment": "",
+                                                                        "message": "Sound: on"
+                                                                    }
+                                                                }
+                                                            ]
+                                                        }
+                                                    }
+                                                },
+                                                "css": {
+                                                    "type": "JSON_LITERAL",
+                                                    "value": "p { margin: 0; font-size: 14px; line-height: 1.4; font-variant-numeric: tabular-nums;  }"
+                                                }
+                                            },
+                                            "slot": null,
+                                            "styles": null
                                         }
-                                    },
-                                    "variant": {
-                                        "type": "JSON_LITERAL",
-                                        "value": "tertiary"
+                                    ],
+                                    "layout": {
+                                        "default": {
+                                            "children": null,
+                                            "items": [
+                                                {
+                                                    "element_id": "sound_button",
+                                                    "styles": {}
+                                                },
+                                                {
+                                                    "element_id": "sound_button_word",
+                                                    "styles": {}
+                                                }
+                                            ],
+                                            "root": null,
+                                            "rules": null,
+                                            "styles": {
+                                                "flex-direction": "row",
+                                                "flex-wrap": "wrap",
+                                                "align-items": "center",
+                                                "gap": "8px"
+                                            },
+                                            "type": "flex"
+                                        },
+                                        "version": "3.1.0"
                                     }
-                                },
-                                "slot": null,
-                                "styles": null
+                                }
                             },
                             {
                                 "definition": {
@@ -994,11 +1490,11 @@ Record({
                                         "styles": {}
                                     },
                                     {
-                                        "element_id": "steps_button",
+                                        "element_id": "steps_button_part",
                                         "styles": {}
                                     },
                                     {
-                                        "element_id": "sound_button",
+                                        "element_id": "sound_button_part",
                                         "styles": {}
                                     },
                                     {
@@ -1022,71 +1518,411 @@ Record({
                 },
                 {
                     "definition": {
-                        "id": "07639c819178b528f1ece9228c9629b1",
+                        "id": "d356d14b6e293a3020a244b63d278d8f",
                         "type": "MACROPONENT"
                     },
-                    "elementId": "head",
-                    "elementLabel": "Head",
+                    "elementId": "numbers",
+                    "elementLabel": "Numbers",
                     "eventMappings": [],
                     "isHidden": {
                         "type": "JSON_LITERAL",
                         "value": null
                     },
                     "preset": null,
-                    "propertyValues": {
-                        "items": {
-                            "type": "STATE_BINDING",
-                            "binding": {
-                                "address": [
-                                    "game",
-                                    "view",
-                                    "head"
-                                ]
-                            }
-                        },
-                        "size": {
-                            "type": "JSON_LITERAL",
-                            "value": "md"
-                        }
-                    },
+                    "propertyValues": {},
                     "slot": null,
-                    "styles": null
+                    "styles": null,
+                    "overrides": {
+                        "composition": [
+                            {
+                                "definition": {
+                                    "id": "d356d14b6e293a3020a244b63d278d8f",
+                                    "type": "MACROPONENT"
+                                },
+                                "elementId": "progress_part",
+                                "elementLabel": "Progress part",
+                                "eventMappings": [],
+                                "isHidden": {
+                                    "type": "JSON_LITERAL",
+                                    "value": null
+                                },
+                                "preset": null,
+                                "propertyValues": {
+                                    "ariaRegionName": {
+                                        "type": "TRANSLATION_LITERAL",
+                                        "value": {
+                                            "code": null,
+                                            "comment": "",
+                                            "message": "Changes"
+                                        }
+                                    }
+                                },
+                                "slot": null,
+                                "styles": {
+                                    "default": {
+                                        "flex": "0 1 360px",
+                                        "min-width": "280px"
+                                    }
+                                },
+                                "overrides": {
+                                    "composition": [
+                                        {
+                                            "definition": {
+                                                "id": "e72c75f648cda0becbd28db9a44b569f",
+                                                "type": "MACROPONENT"
+                                            },
+                                            "elementId": "changes_done",
+                                            "elementLabel": "Changes done",
+                                            "eventMappings": [],
+                                            "isHidden": {
+                                                "type": "JSON_LITERAL",
+                                                "value": null
+                                            },
+                                            "preset": null,
+                                            "propertyValues": {
+                                                "items": {
+                                                    "type": "STATE_BINDING",
+                                                    "binding": {
+                                                        "address": [
+                                                            "game",
+                                                            "view",
+                                                            "progress",
+                                                            "steps"
+                                                        ]
+                                                    }
+                                                },
+                                                "selectedItem": {
+                                                    "type": "STATE_BINDING",
+                                                    "binding": {
+                                                        "address": [
+                                                            "game",
+                                                            "view",
+                                                            "progress",
+                                                            "now"
+                                                        ]
+                                                    }
+                                                },
+                                                "manageSelectedItem": {
+                                                    "type": "JSON_LITERAL",
+                                                    "value": true
+                                                },
+                                                "readonly": {
+                                                    "type": "JSON_LITERAL",
+                                                    "value": true
+                                                },
+                                                "size": {
+                                                    "type": "JSON_LITERAL",
+                                                    "value": "sm"
+                                                },
+                                                "labelPosition": {
+                                                    "type": "JSON_LITERAL",
+                                                    "value": "bottom"
+                                                }
+                                            },
+                                            "slot": null,
+                                            "styles": null
+                                        }
+                                    ],
+                                    "layout": {
+                                        "default": {
+                                            "children": null,
+                                            "items": [
+                                                {
+                                                    "element_id": "changes_done",
+                                                    "styles": {}
+                                                }
+                                            ],
+                                            "root": null,
+                                            "rules": null,
+                                            "styles": {
+                                                "flex-direction": "column"
+                                            },
+                                            "type": "flex"
+                                        },
+                                        "version": "3.1.0"
+                                    }
+                                }
+                            },
+                            {
+                                "definition": {
+                                    "id": "cfdc0486addc8811fd5249eae681d12d",
+                                    "type": "MACROPONENT"
+                                },
+                                "elementId": "head",
+                                "elementLabel": "Head",
+                                "eventMappings": [],
+                                "isHidden": {
+                                    "type": "JSON_LITERAL",
+                                    "value": null
+                                },
+                                "preset": null,
+                                "propertyValues": {
+                                    "items": {
+                                        "type": "STATE_BINDING",
+                                        "binding": {
+                                            "address": [
+                                                "game",
+                                                "view",
+                                                "head"
+                                            ]
+                                        }
+                                    },
+                                    "align": {
+                                        "type": "JSON_LITERAL",
+                                        "value": "horizontal"
+                                    },
+                                    "size": {
+                                        "type": "JSON_LITERAL",
+                                        "value": "md"
+                                    }
+                                },
+                                "slot": null,
+                                "styles": {
+                                    "default": {
+                                        "flex": "1 1 320px",
+                                        "min-width": "0"
+                                    }
+                                }
+                            }
+                        ],
+                        "layout": {
+                            "default": {
+                                "children": null,
+                                "items": [
+                                    {
+                                        "element_id": "progress_part",
+                                        "styles": {}
+                                    },
+                                    {
+                                        "element_id": "head",
+                                        "styles": {}
+                                    }
+                                ],
+                                "root": null,
+                                "rules": null,
+                                "styles": {
+                                    "flex-direction": "row",
+                                    "flex-wrap": "wrap",
+                                    "align-items": "center",
+                                    "gap": "8px"
+                                },
+                                "type": "flex"
+                            },
+                            "version": "3.1.0"
+                        }
+                    }
                 },
                 {
                     "definition": {
-                        "id": "4335ba6dca80378f7ba7a67cd6667bec",
+                        "id": "d356d14b6e293a3020a244b63d278d8f",
                         "type": "MACROPONENT"
                     },
-                    "elementId": "line",
-                    "elementLabel": "Line",
+                    "elementId": "status",
+                    "elementLabel": "Status",
                     "eventMappings": [],
                     "isHidden": {
                         "type": "JSON_LITERAL",
                         "value": null
                     },
                     "preset": null,
-                    "propertyValues": {
-                        "tag": {
-                            "type": "JSON_LITERAL",
-                            "value": "p"
-                        },
-                        "text": {
-                            "type": "STATE_BINDING",
-                            "binding": {
-                                "address": [
-                                    "game",
-                                    "view",
-                                    "line"
-                                ]
-                            }
-                        },
-                        "css": {
-                            "type": "JSON_LITERAL",
-                            "value": "p { margin: 0; font-size: 16px; line-height: 1.4; font-variant-numeric: tabular-nums; min-height: 1.4em; font-weight: 700; }"
-                        }
-                    },
+                    "propertyValues": {},
                     "slot": null,
-                    "styles": null
+                    "styles": null,
+                    "overrides": {
+                        "composition": [
+                            {
+                                "definition": {
+                                    "id": "4335ba6dca80378f7ba7a67cd6667bec",
+                                    "type": "MACROPONENT"
+                                },
+                                "elementId": "line",
+                                "elementLabel": "Line",
+                                "eventMappings": [],
+                                "isHidden": {
+                                    "type": "JSON_LITERAL",
+                                    "value": null
+                                },
+                                "preset": null,
+                                "propertyValues": {
+                                    "tag": {
+                                        "type": "JSON_LITERAL",
+                                        "value": "p"
+                                    },
+                                    "text": {
+                                        "type": "STATE_BINDING",
+                                        "binding": {
+                                            "address": [
+                                                "game",
+                                                "view",
+                                                "line"
+                                            ]
+                                        }
+                                    },
+                                    "css": {
+                                        "type": "JSON_LITERAL",
+                                        "value": "p { margin: 0; font-size: 16px; line-height: 1.4; font-variant-numeric: tabular-nums; min-height: 1.4em; font-weight: 700; }"
+                                    }
+                                },
+                                "slot": null,
+                                "styles": {
+                                    "default": {
+                                        "flex": "1 1 320px",
+                                        "min-width": "0"
+                                    }
+                                }
+                            },
+                            {
+                                "definition": {
+                                    "id": "4335ba6dca80378f7ba7a67cd6667bec",
+                                    "type": "MACROPONENT"
+                                },
+                                "elementId": "step",
+                                "elementLabel": "Step",
+                                "eventMappings": [],
+                                "isHidden": {
+                                    "type": "UNARY",
+                                    "operation": {
+                                        "operand": {
+                                            "type": "STATE_BINDING",
+                                            "binding": {
+                                                "address": [
+                                                    "settings",
+                                                    "say_steps"
+                                                ]
+                                            }
+                                        },
+                                        "operator": "NOT"
+                                    }
+                                },
+                                "preset": null,
+                                "propertyValues": {
+                                    "tag": {
+                                        "type": "JSON_LITERAL",
+                                        "value": "p"
+                                    },
+                                    "text": {
+                                        "type": "CLIENT_TRANSFORM",
+                                        "transform": {
+                                            "operator": "CONCAT",
+                                            "operands": {
+                                                "type": "LIST_CONTAINER",
+                                                "container": [
+                                                    {
+                                                        "type": "TRANSLATION_LITERAL",
+                                                        "value": {
+                                                            "code": null,
+                                                            "comment": "",
+                                                            "message": "Step "
+                                                        }
+                                                    },
+                                                    {
+                                                        "type": "STATE_BINDING",
+                                                        "binding": {
+                                                            "address": [
+                                                                "game",
+                                                                "view",
+                                                                "step"
+                                                            ]
+                                                        }
+                                                    }
+                                                ]
+                                            }
+                                        }
+                                    },
+                                    "css": {
+                                        "type": "JSON_LITERAL",
+                                        "value": "p { margin: 0; font-size: 16px; line-height: 1.4; font-variant-numeric: tabular-nums; min-height: 1.4em; }"
+                                    }
+                                },
+                                "slot": null,
+                                "styles": null
+                            },
+                            {
+                                "definition": {
+                                    "id": "4335ba6dca80378f7ba7a67cd6667bec",
+                                    "type": "MACROPONENT"
+                                },
+                                "elementId": "time_line",
+                                "elementLabel": "Time line",
+                                "eventMappings": [],
+                                "isHidden": {
+                                    "type": "JSON_LITERAL",
+                                    "value": null
+                                },
+                                "preset": null,
+                                "propertyValues": {
+                                    "tag": {
+                                        "type": "JSON_LITERAL",
+                                        "value": "p"
+                                    },
+                                    "text": {
+                                        "type": "CLIENT_TRANSFORM",
+                                        "transform": {
+                                            "operator": "CONCAT",
+                                            "operands": {
+                                                "type": "LIST_CONTAINER",
+                                                "container": [
+                                                    {
+                                                        "type": "TRANSLATION_LITERAL",
+                                                        "value": {
+                                                            "code": null,
+                                                            "comment": "",
+                                                            "message": "Time "
+                                                        }
+                                                    },
+                                                    {
+                                                        "type": "STATE_BINDING",
+                                                        "binding": {
+                                                            "address": [
+                                                                "game",
+                                                                "view",
+                                                                "time"
+                                                            ]
+                                                        }
+                                                    }
+                                                ]
+                                            }
+                                        }
+                                    },
+                                    "css": {
+                                        "type": "JSON_LITERAL",
+                                        "value": "p { margin: 0; font-size: 20px; line-height: 1.4; font-variant-numeric: tabular-nums; min-height: 1.4em; font-weight: 700; }"
+                                    }
+                                },
+                                "slot": null,
+                                "styles": null
+                            }
+                        ],
+                        "layout": {
+                            "default": {
+                                "children": null,
+                                "items": [
+                                    {
+                                        "element_id": "line",
+                                        "styles": {}
+                                    },
+                                    {
+                                        "element_id": "step",
+                                        "styles": {}
+                                    },
+                                    {
+                                        "element_id": "time_line",
+                                        "styles": {}
+                                    }
+                                ],
+                                "root": null,
+                                "rules": null,
+                                "styles": {
+                                    "flex-direction": "row",
+                                    "flex-wrap": "wrap",
+                                    "align-items": "center",
+                                    "gap": "8px"
+                                },
+                                "type": "flex"
+                            },
+                            "version": "3.1.0"
+                        }
+                    }
                 },
                 {
                     "definition": {
@@ -1123,740 +1959,12 @@ Record({
                                 "slot": null,
                                 "styles": {
                                     "default": {
-                                        "flex": "1 1 640px",
+                                        "flex": "3 1 640px",
                                         "min-width": "0"
                                     }
                                 },
                                 "overrides": {
                                     "composition": [
-                                        {
-                                            "definition": {
-                                                "id": "4335ba6dca80378f7ba7a67cd6667bec",
-                                                "type": "MACROPONENT"
-                                            },
-                                            "elementId": "time_line",
-                                            "elementLabel": "Time line",
-                                            "eventMappings": [],
-                                            "isHidden": {
-                                                "type": "JSON_LITERAL",
-                                                "value": null
-                                            },
-                                            "preset": null,
-                                            "propertyValues": {
-                                                "tag": {
-                                                    "type": "JSON_LITERAL",
-                                                    "value": "p"
-                                                },
-                                                "text": {
-                                                    "type": "CLIENT_TRANSFORM",
-                                                    "transform": {
-                                                        "operator": "CONCAT",
-                                                        "operands": {
-                                                            "type": "LIST_CONTAINER",
-                                                            "container": [
-                                                                {
-                                                                    "type": "TRANSLATION_LITERAL",
-                                                                    "value": {
-                                                                        "code": null,
-                                                                        "comment": "",
-                                                                        "message": "Time "
-                                                                    }
-                                                                },
-                                                                {
-                                                                    "type": "STATE_BINDING",
-                                                                    "binding": {
-                                                                        "address": [
-                                                                            "game",
-                                                                            "view",
-                                                                            "time"
-                                                                        ]
-                                                                    }
-                                                                }
-                                                            ]
-                                                        }
-                                                    }
-                                                },
-                                                "css": {
-                                                    "type": "JSON_LITERAL",
-                                                    "value": "p { margin: 0; font-size: 16px; line-height: 1.4; font-variant-numeric: tabular-nums; min-height: 1.4em; }"
-                                                }
-                                            },
-                                            "slot": null,
-                                            "styles": null
-                                        },
-                                        {
-                                            "definition": {
-                                                "id": "4335ba6dca80378f7ba7a67cd6667bec",
-                                                "type": "MACROPONENT"
-                                            },
-                                            "elementId": "step",
-                                            "elementLabel": "Step",
-                                            "eventMappings": [],
-                                            "isHidden": {
-                                                "type": "UNARY",
-                                                "operation": {
-                                                    "operand": {
-                                                        "type": "STATE_BINDING",
-                                                        "binding": {
-                                                            "address": [
-                                                                "settings",
-                                                                "say_steps"
-                                                            ]
-                                                        }
-                                                    },
-                                                    "operator": "NOT"
-                                                }
-                                            },
-                                            "preset": null,
-                                            "propertyValues": {
-                                                "tag": {
-                                                    "type": "JSON_LITERAL",
-                                                    "value": "p"
-                                                },
-                                                "text": {
-                                                    "type": "CLIENT_TRANSFORM",
-                                                    "transform": {
-                                                        "operator": "CONCAT",
-                                                        "operands": {
-                                                            "type": "LIST_CONTAINER",
-                                                            "container": [
-                                                                {
-                                                                    "type": "TRANSLATION_LITERAL",
-                                                                    "value": {
-                                                                        "code": null,
-                                                                        "comment": "",
-                                                                        "message": "Step "
-                                                                    }
-                                                                },
-                                                                {
-                                                                    "type": "STATE_BINDING",
-                                                                    "binding": {
-                                                                        "address": [
-                                                                            "game",
-                                                                            "view",
-                                                                            "step"
-                                                                        ]
-                                                                    }
-                                                                }
-                                                            ]
-                                                        }
-                                                    }
-                                                },
-                                                "css": {
-                                                    "type": "JSON_LITERAL",
-                                                    "value": "p { margin: 0; font-size: 16px; line-height: 1.4; font-variant-numeric: tabular-nums; min-height: 1.4em; }"
-                                                }
-                                            },
-                                            "slot": null,
-                                            "styles": null
-                                        },
-                                        {
-                                            "definition": {
-                                                "id": "1f6e0643eca7a637e36bd7833549ec9e",
-                                                "type": "MACROPONENT"
-                                            },
-                                            "elementId": "count",
-                                            "elementLabel": "Count",
-                                            "eventMappings": [],
-                                            "isHidden": {
-                                                "type": "UNARY",
-                                                "operation": {
-                                                    "operand": {
-                                                        "type": "BINARY",
-                                                        "operation": {
-                                                            "left": {
-                                                                "type": "STATE_BINDING",
-                                                                "binding": {
-                                                                    "address": [
-                                                                        "game",
-                                                                        "view",
-                                                                        "screen"
-                                                                    ]
-                                                                }
-                                                            },
-                                                            "operator": "EQUAL",
-                                                            "right": {
-                                                                "type": "JSON_LITERAL",
-                                                                "value": "counting"
-                                                            }
-                                                        }
-                                                    },
-                                                    "operator": "NOT"
-                                                }
-                                            },
-                                            "preset": null,
-                                            "propertyValues": {
-                                                "label": {
-                                                    "type": "STATE_BINDING",
-                                                    "binding": {
-                                                        "address": [
-                                                            "game",
-                                                            "view",
-                                                            "count"
-                                                        ]
-                                                    }
-                                                },
-                                                "level": {
-                                                    "type": "JSON_LITERAL",
-                                                    "value": "2"
-                                                },
-                                                "variant": {
-                                                    "type": "JSON_LITERAL",
-                                                    "value": "header-secondary"
-                                                },
-                                                "hasNoMargin": {
-                                                    "type": "JSON_LITERAL",
-                                                    "value": true
-                                                }
-                                            },
-                                            "slot": null,
-                                            "styles": null
-                                        },
-                                        {
-                                            "definition": {
-                                                "id": "d356d14b6e293a3020a244b63d278d8f",
-                                                "type": "MACROPONENT"
-                                            },
-                                            "elementId": "paused_window",
-                                            "elementLabel": "Paused window",
-                                            "eventMappings": [],
-                                            "isHidden": {
-                                                "type": "UNARY",
-                                                "operation": {
-                                                    "operand": {
-                                                        "type": "BINARY",
-                                                        "operation": {
-                                                            "left": {
-                                                                "type": "STATE_BINDING",
-                                                                "binding": {
-                                                                    "address": [
-                                                                        "game",
-                                                                        "view",
-                                                                        "screen"
-                                                                    ]
-                                                                }
-                                                            },
-                                                            "operator": "EQUAL",
-                                                            "right": {
-                                                                "type": "JSON_LITERAL",
-                                                                "value": "paused"
-                                                            }
-                                                        }
-                                                    },
-                                                    "operator": "NOT"
-                                                }
-                                            },
-                                            "preset": null,
-                                            "propertyValues": {},
-                                            "slot": null,
-                                            "styles": {
-                                                "default": {
-                                                    "border": "1px solid rgb(var(--now-color_text--primary, 0, 0, 0))",
-                                                    "padding": "16px"
-                                                }
-                                            },
-                                            "overrides": {
-                                                "composition": [
-                                                    {
-                                                        "definition": {
-                                                            "id": "1f6e0643eca7a637e36bd7833549ec9e",
-                                                            "type": "MACROPONENT"
-                                                        },
-                                                        "elementId": "paused_heading",
-                                                        "elementLabel": "Paused heading",
-                                                        "eventMappings": [],
-                                                        "isHidden": {
-                                                            "type": "JSON_LITERAL",
-                                                            "value": null
-                                                        },
-                                                        "preset": null,
-                                                        "propertyValues": {
-                                                            "label": {
-                                                                "type": "TRANSLATION_LITERAL",
-                                                                "value": {
-                                                                    "code": null,
-                                                                    "comment": "",
-                                                                    "message": "Paused."
-                                                                }
-                                                            },
-                                                            "level": {
-                                                                "type": "JSON_LITERAL",
-                                                                "value": "2"
-                                                            },
-                                                            "variant": {
-                                                                "type": "JSON_LITERAL",
-                                                                "value": "header-secondary"
-                                                            },
-                                                            "hasNoMargin": {
-                                                                "type": "JSON_LITERAL",
-                                                                "value": true
-                                                            }
-                                                        },
-                                                        "slot": null,
-                                                        "styles": null
-                                                    },
-                                                    {
-                                                        "definition": {
-                                                            "id": "d356d14b6e293a3020a244b63d278d8f",
-                                                            "type": "MACROPONENT"
-                                                        },
-                                                        "elementId": "paused_actions",
-                                                        "elementLabel": "Paused actions",
-                                                        "eventMappings": [],
-                                                        "isHidden": {
-                                                            "type": "STATE_BINDING",
-                                                            "binding": {
-                                                                "address": [
-                                                                    "asking"
-                                                                ]
-                                                            }
-                                                        },
-                                                        "preset": null,
-                                                        "propertyValues": {},
-                                                        "slot": null,
-                                                        "styles": null,
-                                                        "overrides": {
-                                                            "composition": [
-                                                                {
-                                                                    "definition": {
-                                                                        "id": "d37ce8abca89d02905fed903c8e34d8e",
-                                                                        "type": "MACROPONENT"
-                                                                    },
-                                                                    "elementId": "resume_button",
-                                                                    "elementLabel": "Resume button",
-                                                                    "eventMappings": [
-                                                                        {
-                                                                            "eventMappingId": "resume_button_clicked",
-                                                                            "isConfiguration": false,
-                                                                            "offRowStorageId": null,
-                                                                            "sourceEventApiName": "sn_button.NOW_BUTTON#CLICKED",
-                                                                            "sourceEventCorrelationId": null,
-                                                                            "sourceEventDefinition": {
-                                                                                "apiName": "sn_button.NOW_BUTTON#CLICKED",
-                                                                                "id": null,
-                                                                                "type": "UXEVENT"
-                                                                            },
-                                                                            "sourceEventSysId": null,
-                                                                            "targets": [
-                                                                                {
-                                                                                    "broker": null,
-                                                                                    "clientScript": {
-                                                                                        "payload": {
-                                                                                            "type": "JSON_LITERAL",
-                                                                                            "value": {}
-                                                                                        },
-                                                                                        "sysId": "37f9d17f47e4053d711fbd87a5aac3b8"
-                                                                                    },
-                                                                                    "conditional": null,
-                                                                                    "declarativeAction": null,
-                                                                                    "event": null,
-                                                                                    "operation": null,
-                                                                                    "targetId": "resume_button_clicked_1",
-                                                                                    "type": "CLIENT_SCRIPT"
-                                                                                }
-                                                                            ]
-                                                                        }
-                                                                    ],
-                                                                    "isHidden": {
-                                                                        "type": "JSON_LITERAL",
-                                                                        "value": null
-                                                                    },
-                                                                    "preset": null,
-                                                                    "propertyValues": {
-                                                                        "label": {
-                                                                            "type": "TRANSLATION_LITERAL",
-                                                                            "value": {
-                                                                                "code": null,
-                                                                                "comment": "",
-                                                                                "message": "Resume"
-                                                                            }
-                                                                        },
-                                                                        "variant": {
-                                                                            "type": "JSON_LITERAL",
-                                                                            "value": "primary"
-                                                                        }
-                                                                    },
-                                                                    "slot": null,
-                                                                    "styles": null
-                                                                },
-                                                                {
-                                                                    "definition": {
-                                                                        "id": "d37ce8abca89d02905fed903c8e34d8e",
-                                                                        "type": "MACROPONENT"
-                                                                    },
-                                                                    "elementId": "ask_leave_button",
-                                                                    "elementLabel": "Ask leave button",
-                                                                    "eventMappings": [
-                                                                        {
-                                                                            "eventMappingId": "ask_leave_button_clicked",
-                                                                            "isConfiguration": false,
-                                                                            "offRowStorageId": null,
-                                                                            "sourceEventApiName": "sn_button.NOW_BUTTON#CLICKED",
-                                                                            "sourceEventCorrelationId": null,
-                                                                            "sourceEventDefinition": {
-                                                                                "apiName": "sn_button.NOW_BUTTON#CLICKED",
-                                                                                "id": null,
-                                                                                "type": "UXEVENT"
-                                                                            },
-                                                                            "sourceEventSysId": null,
-                                                                            "targets": [
-                                                                                {
-                                                                                    "broker": null,
-                                                                                    "clientScript": {
-                                                                                        "payload": {
-                                                                                            "type": "JSON_LITERAL",
-                                                                                            "value": {}
-                                                                                        },
-                                                                                        "sysId": "7ca8a792cb72d48fb319ebbf2638774c"
-                                                                                    },
-                                                                                    "conditional": null,
-                                                                                    "declarativeAction": null,
-                                                                                    "event": null,
-                                                                                    "operation": null,
-                                                                                    "targetId": "ask_leave_button_clicked_1",
-                                                                                    "type": "CLIENT_SCRIPT"
-                                                                                }
-                                                                            ]
-                                                                        }
-                                                                    ],
-                                                                    "isHidden": {
-                                                                        "type": "JSON_LITERAL",
-                                                                        "value": null
-                                                                    },
-                                                                    "preset": null,
-                                                                    "propertyValues": {
-                                                                        "label": {
-                                                                            "type": "TRANSLATION_LITERAL",
-                                                                            "value": {
-                                                                                "code": null,
-                                                                                "comment": "",
-                                                                                "message": "Leave run"
-                                                                            }
-                                                                        },
-                                                                        "variant": {
-                                                                            "type": "JSON_LITERAL",
-                                                                            "value": "secondary"
-                                                                        }
-                                                                    },
-                                                                    "slot": null,
-                                                                    "styles": null
-                                                                }
-                                                            ],
-                                                            "layout": {
-                                                                "default": {
-                                                                    "children": null,
-                                                                    "items": [
-                                                                        {
-                                                                            "element_id": "resume_button",
-                                                                            "styles": {}
-                                                                        },
-                                                                        {
-                                                                            "element_id": "ask_leave_button",
-                                                                            "styles": {}
-                                                                        }
-                                                                    ],
-                                                                    "root": null,
-                                                                    "rules": null,
-                                                                    "styles": {
-                                                                        "flex-direction": "row",
-                                                                        "flex-wrap": "wrap",
-                                                                        "align-items": "center",
-                                                                        "gap": "8px"
-                                                                    },
-                                                                    "type": "flex"
-                                                                },
-                                                                "version": "3.1.0"
-                                                            }
-                                                        }
-                                                    },
-                                                    {
-                                                        "definition": {
-                                                            "id": "d356d14b6e293a3020a244b63d278d8f",
-                                                            "type": "MACROPONENT"
-                                                        },
-                                                        "elementId": "leave_window",
-                                                        "elementLabel": "Leave window",
-                                                        "eventMappings": [],
-                                                        "isHidden": {
-                                                            "type": "UNARY",
-                                                            "operation": {
-                                                                "operand": {
-                                                                    "type": "STATE_BINDING",
-                                                                    "binding": {
-                                                                        "address": [
-                                                                            "asking"
-                                                                        ]
-                                                                    }
-                                                                },
-                                                                "operator": "NOT"
-                                                            }
-                                                        },
-                                                        "preset": null,
-                                                        "propertyValues": {},
-                                                        "slot": null,
-                                                        "styles": null,
-                                                        "overrides": {
-                                                            "composition": [
-                                                                {
-                                                                    "definition": {
-                                                                        "id": "4335ba6dca80378f7ba7a67cd6667bec",
-                                                                        "type": "MACROPONENT"
-                                                                    },
-                                                                    "elementId": "leave_text",
-                                                                    "elementLabel": "Leave text",
-                                                                    "eventMappings": [],
-                                                                    "isHidden": {
-                                                                        "type": "JSON_LITERAL",
-                                                                        "value": null
-                                                                    },
-                                                                    "preset": null,
-                                                                    "propertyValues": {
-                                                                        "tag": {
-                                                                            "type": "JSON_LITERAL",
-                                                                            "value": "p"
-                                                                        },
-                                                                        "text": {
-                                                                            "type": "TRANSLATION_LITERAL",
-                                                                            "value": {
-                                                                                "code": null,
-                                                                                "comment": "",
-                                                                                "message": "Leave the run? The score is not saved."
-                                                                            }
-                                                                        },
-                                                                        "css": {
-                                                                            "type": "JSON_LITERAL",
-                                                                            "value": "p { margin: 0; font-size: 16px; line-height: 1.4; font-variant-numeric: tabular-nums;  }"
-                                                                        }
-                                                                    },
-                                                                    "slot": null,
-                                                                    "styles": null
-                                                                },
-                                                                {
-                                                                    "definition": {
-                                                                        "id": "d356d14b6e293a3020a244b63d278d8f",
-                                                                        "type": "MACROPONENT"
-                                                                    },
-                                                                    "elementId": "leave_actions",
-                                                                    "elementLabel": "Leave actions",
-                                                                    "eventMappings": [],
-                                                                    "isHidden": {
-                                                                        "type": "JSON_LITERAL",
-                                                                        "value": null
-                                                                    },
-                                                                    "preset": null,
-                                                                    "propertyValues": {},
-                                                                    "slot": null,
-                                                                    "styles": null,
-                                                                    "overrides": {
-                                                                        "composition": [
-                                                                            {
-                                                                                "definition": {
-                                                                                    "id": "d37ce8abca89d02905fed903c8e34d8e",
-                                                                                    "type": "MACROPONENT"
-                                                                                },
-                                                                                "elementId": "stay_button",
-                                                                                "elementLabel": "Stay button",
-                                                                                "eventMappings": [
-                                                                                    {
-                                                                                        "eventMappingId": "stay_button_clicked",
-                                                                                        "isConfiguration": false,
-                                                                                        "offRowStorageId": null,
-                                                                                        "sourceEventApiName": "sn_button.NOW_BUTTON#CLICKED",
-                                                                                        "sourceEventCorrelationId": null,
-                                                                                        "sourceEventDefinition": {
-                                                                                            "apiName": "sn_button.NOW_BUTTON#CLICKED",
-                                                                                            "id": null,
-                                                                                            "type": "UXEVENT"
-                                                                                        },
-                                                                                        "sourceEventSysId": null,
-                                                                                        "targets": [
-                                                                                            {
-                                                                                                "broker": null,
-                                                                                                "clientScript": {
-                                                                                                    "payload": {
-                                                                                                        "type": "JSON_LITERAL",
-                                                                                                        "value": {}
-                                                                                                    },
-                                                                                                    "sysId": "7ca8a792cb72d48fb319ebbf2638774c"
-                                                                                                },
-                                                                                                "conditional": null,
-                                                                                                "declarativeAction": null,
-                                                                                                "event": null,
-                                                                                                "operation": null,
-                                                                                                "targetId": "stay_button_clicked_1",
-                                                                                                "type": "CLIENT_SCRIPT"
-                                                                                            }
-                                                                                        ]
-                                                                                    }
-                                                                                ],
-                                                                                "isHidden": {
-                                                                                    "type": "JSON_LITERAL",
-                                                                                    "value": null
-                                                                                },
-                                                                                "preset": null,
-                                                                                "propertyValues": {
-                                                                                    "label": {
-                                                                                        "type": "TRANSLATION_LITERAL",
-                                                                                        "value": {
-                                                                                            "code": null,
-                                                                                            "comment": "",
-                                                                                            "message": "Stay"
-                                                                                        }
-                                                                                    },
-                                                                                    "variant": {
-                                                                                        "type": "JSON_LITERAL",
-                                                                                        "value": "primary"
-                                                                                    }
-                                                                                },
-                                                                                "slot": null,
-                                                                                "styles": null
-                                                                            },
-                                                                            {
-                                                                                "definition": {
-                                                                                    "id": "d37ce8abca89d02905fed903c8e34d8e",
-                                                                                    "type": "MACROPONENT"
-                                                                                },
-                                                                                "elementId": "leave_button",
-                                                                                "elementLabel": "Leave button",
-                                                                                "eventMappings": [
-                                                                                    {
-                                                                                        "eventMappingId": "leave_button_clicked",
-                                                                                        "isConfiguration": false,
-                                                                                        "offRowStorageId": null,
-                                                                                        "sourceEventApiName": "sn_button.NOW_BUTTON#CLICKED",
-                                                                                        "sourceEventCorrelationId": null,
-                                                                                        "sourceEventDefinition": {
-                                                                                            "apiName": "sn_button.NOW_BUTTON#CLICKED",
-                                                                                            "id": null,
-                                                                                            "type": "UXEVENT"
-                                                                                        },
-                                                                                        "sourceEventSysId": null,
-                                                                                        "targets": [
-                                                                                            {
-                                                                                                "broker": null,
-                                                                                                "clientScript": {
-                                                                                                    "payload": {
-                                                                                                        "type": "JSON_LITERAL",
-                                                                                                        "value": {}
-                                                                                                    },
-                                                                                                    "sysId": "7ca8a792cb72d48fb319ebbf2638774c"
-                                                                                                },
-                                                                                                "conditional": null,
-                                                                                                "declarativeAction": null,
-                                                                                                "event": null,
-                                                                                                "operation": null,
-                                                                                                "targetId": "leave_button_clicked_1",
-                                                                                                "type": "CLIENT_SCRIPT"
-                                                                                            }
-                                                                                        ]
-                                                                                    }
-                                                                                ],
-                                                                                "isHidden": {
-                                                                                    "type": "JSON_LITERAL",
-                                                                                    "value": null
-                                                                                },
-                                                                                "preset": null,
-                                                                                "propertyValues": {
-                                                                                    "label": {
-                                                                                        "type": "TRANSLATION_LITERAL",
-                                                                                        "value": {
-                                                                                            "code": null,
-                                                                                            "comment": "",
-                                                                                            "message": "Leave run"
-                                                                                        }
-                                                                                    },
-                                                                                    "variant": {
-                                                                                        "type": "JSON_LITERAL",
-                                                                                        "value": "secondary"
-                                                                                    }
-                                                                                },
-                                                                                "slot": null,
-                                                                                "styles": null
-                                                                            }
-                                                                        ],
-                                                                        "layout": {
-                                                                            "default": {
-                                                                                "children": null,
-                                                                                "items": [
-                                                                                    {
-                                                                                        "element_id": "stay_button",
-                                                                                        "styles": {}
-                                                                                    },
-                                                                                    {
-                                                                                        "element_id": "leave_button",
-                                                                                        "styles": {}
-                                                                                    }
-                                                                                ],
-                                                                                "root": null,
-                                                                                "rules": null,
-                                                                                "styles": {
-                                                                                    "flex-direction": "row",
-                                                                                    "flex-wrap": "wrap",
-                                                                                    "align-items": "center",
-                                                                                    "gap": "8px"
-                                                                                },
-                                                                                "type": "flex"
-                                                                            },
-                                                                            "version": "3.1.0"
-                                                                        }
-                                                                    }
-                                                                }
-                                                            ],
-                                                            "layout": {
-                                                                "default": {
-                                                                    "children": null,
-                                                                    "items": [
-                                                                        {
-                                                                            "element_id": "leave_text",
-                                                                            "styles": {}
-                                                                        },
-                                                                        {
-                                                                            "element_id": "leave_actions",
-                                                                            "styles": {}
-                                                                        }
-                                                                    ],
-                                                                    "root": null,
-                                                                    "rules": null,
-                                                                    "styles": {
-                                                                        "flex-direction": "column",
-                                                                        "gap": "12px"
-                                                                    },
-                                                                    "type": "flex"
-                                                                },
-                                                                "version": "3.1.0"
-                                                            }
-                                                        }
-                                                    }
-                                                ],
-                                                "layout": {
-                                                    "default": {
-                                                        "children": null,
-                                                        "items": [
-                                                            {
-                                                                "element_id": "paused_heading",
-                                                                "styles": {}
-                                                            },
-                                                            {
-                                                                "element_id": "paused_actions",
-                                                                "styles": {}
-                                                            },
-                                                            {
-                                                                "element_id": "leave_window",
-                                                                "styles": {}
-                                                            }
-                                                        ],
-                                                        "root": null,
-                                                        "rules": null,
-                                                        "styles": {
-                                                            "flex-direction": "column",
-                                                            "gap": "12px"
-                                                        },
-                                                        "type": "flex"
-                                                    },
-                                                    "version": "3.1.0"
-                                                }
-                                            }
-                                        },
                                         {
                                             "definition": {
                                                 "id": "d356d14b6e293a3020a244b63d278d8f",
@@ -1872,19 +1980,45 @@ Record({
                                                         "type": "BINARY",
                                                         "operation": {
                                                             "left": {
-                                                                "type": "STATE_BINDING",
-                                                                "binding": {
-                                                                    "address": [
-                                                                        "game",
-                                                                        "view",
-                                                                        "screen"
-                                                                    ]
+                                                                "type": "BINARY",
+                                                                "operation": {
+                                                                    "left": {
+                                                                        "type": "STATE_BINDING",
+                                                                        "binding": {
+                                                                            "address": [
+                                                                                "game",
+                                                                                "view",
+                                                                                "screen"
+                                                                            ]
+                                                                        }
+                                                                    },
+                                                                    "operator": "EQUAL",
+                                                                    "right": {
+                                                                        "type": "JSON_LITERAL",
+                                                                        "value": "paused"
+                                                                    }
                                                                 }
                                                             },
-                                                            "operator": "EQUAL",
+                                                            "operator": "OR",
                                                             "right": {
-                                                                "type": "JSON_LITERAL",
-                                                                "value": "paused"
+                                                                "type": "BINARY",
+                                                                "operation": {
+                                                                    "left": {
+                                                                        "type": "STATE_BINDING",
+                                                                        "binding": {
+                                                                            "address": [
+                                                                                "game",
+                                                                                "view",
+                                                                                "screen"
+                                                                            ]
+                                                                        }
+                                                                    },
+                                                                    "operator": "EQUAL",
+                                                                    "right": {
+                                                                        "type": "JSON_LITERAL",
+                                                                        "value": "counting"
+                                                                    }
+                                                                }
                                                             }
                                                         }
                                                     },
@@ -1905,7 +2039,7 @@ Record({
                                                             "operator": "EQUAL",
                                                             "right": {
                                                                 "type": "JSON_LITERAL",
-                                                                "value": "counting"
+                                                                "value": "starting"
                                                             }
                                                         }
                                                     }
@@ -2143,506 +2277,12 @@ Record({
                                         },
                                         {
                                             "definition": {
-                                                "id": "b14f0ac8bb74ad073bee48ebdc206756",
-                                                "type": "MACROPONENT"
-                                            },
-                                            "elementId": "key_pad",
-                                            "elementLabel": "Key pad",
-                                            "eventMappings": [
-                                                {
-                                                    "eventMappingId": "key_pad_input",
-                                                    "isConfiguration": false,
-                                                    "offRowStorageId": null,
-                                                    "sourceEventApiName": "sn_input.NOW_INPUT_URL#INPUT",
-                                                    "sourceEventCorrelationId": null,
-                                                    "sourceEventDefinition": {
-                                                        "apiName": "sn_input.NOW_INPUT_URL#INPUT",
-                                                        "id": null,
-                                                        "type": "UXEVENT"
-                                                    },
-                                                    "sourceEventSysId": null,
-                                                    "targets": [
-                                                        {
-                                                            "broker": null,
-                                                            "clientScript": {
-                                                                "payload": {
-                                                                    "type": "JSON_LITERAL",
-                                                                    "value": {}
-                                                                },
-                                                                "sysId": "823932965e9ed52c1d1344e99536ff4e"
-                                                            },
-                                                            "conditional": null,
-                                                            "declarativeAction": null,
-                                                            "event": null,
-                                                            "operation": null,
-                                                            "targetId": "key_pad_input_1",
-                                                            "type": "CLIENT_SCRIPT"
-                                                        }
-                                                    ]
-                                                },
-                                                {
-                                                    "eventMappingId": "key_pad_invalid_set",
-                                                    "isConfiguration": false,
-                                                    "offRowStorageId": null,
-                                                    "sourceEventApiName": "sn_input.NOW_INPUT_URL#INVALID_SET",
-                                                    "sourceEventCorrelationId": null,
-                                                    "sourceEventDefinition": {
-                                                        "apiName": "sn_input.NOW_INPUT_URL#INVALID_SET",
-                                                        "id": null,
-                                                        "type": "UXEVENT"
-                                                    },
-                                                    "sourceEventSysId": null,
-                                                    "targets": [
-                                                        {
-                                                            "broker": null,
-                                                            "clientScript": {
-                                                                "payload": {
-                                                                    "type": "JSON_LITERAL",
-                                                                    "value": {}
-                                                                },
-                                                                "sysId": "9ae7b154fd1149c9f3f71b2630275d38"
-                                                            },
-                                                            "conditional": null,
-                                                            "declarativeAction": null,
-                                                            "event": null,
-                                                            "operation": null,
-                                                            "targetId": "key_pad_invalid_set_1",
-                                                            "type": "CLIENT_SCRIPT"
-                                                        }
-                                                    ]
-                                                }
-                                            ],
-                                            "isHidden": {
-                                                "type": "JSON_LITERAL",
-                                                "value": null
-                                            },
-                                            "preset": null,
-                                            "propertyValues": {
-                                                "label": {
-                                                    "type": "TRANSLATION_LITERAL",
-                                                    "value": {
-                                                        "code": null,
-                                                        "comment": "",
-                                                        "message": "Key pad: Q W E R, A S D F, Z X C V, 1 close, 2 add, P pause, M sound"
-                                                    }
-                                                },
-                                                "manageInvalid": {
-                                                    "type": "JSON_LITERAL",
-                                                    "value": true
-                                                },
-                                                "invalid": {
-                                                    "type": "JSON_LITERAL",
-                                                    "value": false
-                                                },
-                                                "manageValue": {
-                                                    "type": "JSON_LITERAL",
-                                                    "value": true
-                                                },
-                                                "value": {
-                                                    "type": "JSON_LITERAL",
-                                                    "value": ""
-                                                }
-                                            },
-                                            "slot": null,
-                                            "styles": {
-                                                "default": {
-                                                    "max-width": "560px"
-                                                },
-                                                "queries": [
-                                                    {
-                                                        "queryId": "custom_ff_1",
-                                                        "value": {
-                                                            "display": "none"
-                                                        }
-                                                    }
-                                                ]
-                                            }
-                                        },
-                                        {
-                                            "definition": {
                                                 "id": "d356d14b6e293a3020a244b63d278d8f",
                                                 "type": "MACROPONENT"
                                             },
-                                            "elementId": "choices",
-                                            "elementLabel": "Choices",
+                                            "elementId": "cover",
+                                            "elementLabel": "Cover",
                                             "eventMappings": [],
-                                            "isHidden": {
-                                                "type": "UNARY",
-                                                "operation": {
-                                                    "operand": {
-                                                        "type": "STATE_BINDING",
-                                                        "binding": {
-                                                            "address": [
-                                                                "game",
-                                                                "view",
-                                                                "choice",
-                                                                "open"
-                                                            ]
-                                                        }
-                                                    },
-                                                    "operator": "NOT"
-                                                }
-                                            },
-                                            "preset": null,
-                                            "propertyValues": {},
-                                            "slot": null,
-                                            "styles": null,
-                                            "overrides": {
-                                                "composition": [
-                                                    {
-                                                        "definition": {
-                                                            "id": "d356d14b6e293a3020a244b63d278d8f",
-                                                            "type": "MACROPONENT"
-                                                        },
-                                                        "elementId": "close_button_part",
-                                                        "elementLabel": "Close button part",
-                                                        "eventMappings": [],
-                                                        "isHidden": {
-                                                            "type": "JSON_LITERAL",
-                                                            "value": null
-                                                        },
-                                                        "preset": null,
-                                                        "propertyValues": {},
-                                                        "slot": null,
-                                                        "styles": null,
-                                                        "overrides": {
-                                                            "composition": [
-                                                                {
-                                                                    "definition": {
-                                                                        "id": "d37ce8abca89d02905fed903c8e34d8e",
-                                                                        "type": "MACROPONENT"
-                                                                    },
-                                                                    "elementId": "close_button",
-                                                                    "elementLabel": "Close button",
-                                                                    "eventMappings": [
-                                                                        {
-                                                                            "eventMappingId": "close_button_clicked",
-                                                                            "isConfiguration": false,
-                                                                            "offRowStorageId": null,
-                                                                            "sourceEventApiName": "sn_button.NOW_BUTTON#CLICKED",
-                                                                            "sourceEventCorrelationId": null,
-                                                                            "sourceEventDefinition": {
-                                                                                "apiName": "sn_button.NOW_BUTTON#CLICKED",
-                                                                                "id": null,
-                                                                                "type": "UXEVENT"
-                                                                            },
-                                                                            "sourceEventSysId": null,
-                                                                            "targets": [
-                                                                                {
-                                                                                    "broker": null,
-                                                                                    "clientScript": {
-                                                                                        "payload": {
-                                                                                            "type": "JSON_LITERAL",
-                                                                                            "value": {}
-                                                                                        },
-                                                                                        "sysId": "bafd885892baaa2c6b2affc9e1882c2c"
-                                                                                    },
-                                                                                    "conditional": null,
-                                                                                    "declarativeAction": null,
-                                                                                    "event": null,
-                                                                                    "operation": null,
-                                                                                    "targetId": "close_button_clicked_1",
-                                                                                    "type": "CLIENT_SCRIPT"
-                                                                                }
-                                                                            ]
-                                                                        }
-                                                                    ],
-                                                                    "isHidden": {
-                                                                        "type": "JSON_LITERAL",
-                                                                        "value": null
-                                                                    },
-                                                                    "preset": null,
-                                                                    "propertyValues": {
-                                                                        "label": {
-                                                                            "type": "TRANSLATION_LITERAL",
-                                                                            "value": {
-                                                                                "code": null,
-                                                                                "comment": "",
-                                                                                "message": "Close the change (1)"
-                                                                            }
-                                                                        },
-                                                                        "variant": {
-                                                                            "type": "JSON_LITERAL",
-                                                                            "value": "primary"
-                                                                        }
-                                                                    },
-                                                                    "slot": null,
-                                                                    "styles": null
-                                                                },
-                                                                {
-                                                                    "definition": {
-                                                                        "id": "4335ba6dca80378f7ba7a67cd6667bec",
-                                                                        "type": "MACROPONENT"
-                                                                    },
-                                                                    "elementId": "close_button_note",
-                                                                    "elementLabel": "Close button note",
-                                                                    "eventMappings": [],
-                                                                    "isHidden": {
-                                                                        "type": "JSON_LITERAL",
-                                                                        "value": null
-                                                                    },
-                                                                    "preset": null,
-                                                                    "propertyValues": {
-                                                                        "tag": {
-                                                                            "type": "JSON_LITERAL",
-                                                                            "value": "p"
-                                                                        },
-                                                                        "text": {
-                                                                            "type": "STATE_BINDING",
-                                                                            "binding": {
-                                                                                "address": [
-                                                                                    "game",
-                                                                                    "view",
-                                                                                    "choice",
-                                                                                    "keep"
-                                                                                ]
-                                                                            }
-                                                                        },
-                                                                        "css": {
-                                                                            "type": "JSON_LITERAL",
-                                                                            "value": "p { margin: 0; font-size: 14px; line-height: 1.4; font-variant-numeric: tabular-nums;  }"
-                                                                        }
-                                                                    },
-                                                                    "slot": null,
-                                                                    "styles": null
-                                                                }
-                                                            ],
-                                                            "layout": {
-                                                                "default": {
-                                                                    "children": null,
-                                                                    "items": [
-                                                                        {
-                                                                            "element_id": "close_button",
-                                                                            "styles": {}
-                                                                        },
-                                                                        {
-                                                                            "element_id": "close_button_note",
-                                                                            "styles": {}
-                                                                        }
-                                                                    ],
-                                                                    "root": null,
-                                                                    "rules": null,
-                                                                    "styles": {
-                                                                        "flex-direction": "column",
-                                                                        "gap": "4px"
-                                                                    },
-                                                                    "type": "flex"
-                                                                },
-                                                                "version": "3.1.0"
-                                                            }
-                                                        }
-                                                    },
-                                                    {
-                                                        "definition": {
-                                                            "id": "d356d14b6e293a3020a244b63d278d8f",
-                                                            "type": "MACROPONENT"
-                                                        },
-                                                        "elementId": "extend_button_part",
-                                                        "elementLabel": "Extend button part",
-                                                        "eventMappings": [],
-                                                        "isHidden": {
-                                                            "type": "JSON_LITERAL",
-                                                            "value": null
-                                                        },
-                                                        "preset": null,
-                                                        "propertyValues": {},
-                                                        "slot": null,
-                                                        "styles": null,
-                                                        "overrides": {
-                                                            "composition": [
-                                                                {
-                                                                    "definition": {
-                                                                        "id": "d37ce8abca89d02905fed903c8e34d8e",
-                                                                        "type": "MACROPONENT"
-                                                                    },
-                                                                    "elementId": "extend_button",
-                                                                    "elementLabel": "Extend button",
-                                                                    "eventMappings": [
-                                                                        {
-                                                                            "eventMappingId": "extend_button_clicked",
-                                                                            "isConfiguration": false,
-                                                                            "offRowStorageId": null,
-                                                                            "sourceEventApiName": "sn_button.NOW_BUTTON#CLICKED",
-                                                                            "sourceEventCorrelationId": null,
-                                                                            "sourceEventDefinition": {
-                                                                                "apiName": "sn_button.NOW_BUTTON#CLICKED",
-                                                                                "id": null,
-                                                                                "type": "UXEVENT"
-                                                                            },
-                                                                            "sourceEventSysId": null,
-                                                                            "targets": [
-                                                                                {
-                                                                                    "broker": null,
-                                                                                    "clientScript": {
-                                                                                        "payload": {
-                                                                                            "type": "JSON_LITERAL",
-                                                                                            "value": {}
-                                                                                        },
-                                                                                        "sysId": "bafd885892baaa2c6b2affc9e1882c2c"
-                                                                                    },
-                                                                                    "conditional": null,
-                                                                                    "declarativeAction": null,
-                                                                                    "event": null,
-                                                                                    "operation": null,
-                                                                                    "targetId": "extend_button_clicked_1",
-                                                                                    "type": "CLIENT_SCRIPT"
-                                                                                }
-                                                                            ]
-                                                                        }
-                                                                    ],
-                                                                    "isHidden": {
-                                                                        "type": "JSON_LITERAL",
-                                                                        "value": null
-                                                                    },
-                                                                    "preset": null,
-                                                                    "propertyValues": {
-                                                                        "label": {
-                                                                            "type": "TRANSLATION_LITERAL",
-                                                                            "value": {
-                                                                                "code": null,
-                                                                                "comment": "",
-                                                                                "message": "Add a step (2)"
-                                                                            }
-                                                                        },
-                                                                        "variant": {
-                                                                            "type": "JSON_LITERAL",
-                                                                            "value": "secondary"
-                                                                        }
-                                                                    },
-                                                                    "slot": null,
-                                                                    "styles": null
-                                                                },
-                                                                {
-                                                                    "definition": {
-                                                                        "id": "4335ba6dca80378f7ba7a67cd6667bec",
-                                                                        "type": "MACROPONENT"
-                                                                    },
-                                                                    "elementId": "extend_button_note",
-                                                                    "elementLabel": "Extend button note",
-                                                                    "eventMappings": [],
-                                                                    "isHidden": {
-                                                                        "type": "JSON_LITERAL",
-                                                                        "value": null
-                                                                    },
-                                                                    "preset": null,
-                                                                    "propertyValues": {
-                                                                        "tag": {
-                                                                            "type": "JSON_LITERAL",
-                                                                            "value": "p"
-                                                                        },
-                                                                        "text": {
-                                                                            "type": "STATE_BINDING",
-                                                                            "binding": {
-                                                                                "address": [
-                                                                                    "game",
-                                                                                    "view",
-                                                                                    "choice",
-                                                                                    "next"
-                                                                                ]
-                                                                            }
-                                                                        },
-                                                                        "css": {
-                                                                            "type": "JSON_LITERAL",
-                                                                            "value": "p { margin: 0; font-size: 14px; line-height: 1.4; font-variant-numeric: tabular-nums;  }"
-                                                                        }
-                                                                    },
-                                                                    "slot": null,
-                                                                    "styles": null
-                                                                }
-                                                            ],
-                                                            "layout": {
-                                                                "default": {
-                                                                    "children": null,
-                                                                    "items": [
-                                                                        {
-                                                                            "element_id": "extend_button",
-                                                                            "styles": {}
-                                                                        },
-                                                                        {
-                                                                            "element_id": "extend_button_note",
-                                                                            "styles": {}
-                                                                        }
-                                                                    ],
-                                                                    "root": null,
-                                                                    "rules": null,
-                                                                    "styles": {
-                                                                        "flex-direction": "column",
-                                                                        "gap": "4px"
-                                                                    },
-                                                                    "type": "flex"
-                                                                },
-                                                                "version": "3.1.0"
-                                                            }
-                                                        }
-                                                    }
-                                                ],
-                                                "layout": {
-                                                    "default": {
-                                                        "children": null,
-                                                        "items": [
-                                                            {
-                                                                "element_id": "close_button_part",
-                                                                "styles": {}
-                                                            },
-                                                            {
-                                                                "element_id": "extend_button_part",
-                                                                "styles": {}
-                                                            }
-                                                        ],
-                                                        "root": null,
-                                                        "rules": null,
-                                                        "styles": {
-                                                            "flex-direction": "row",
-                                                            "flex-wrap": "wrap",
-                                                            "align-items": "center",
-                                                            "gap": "8px"
-                                                        },
-                                                        "type": "flex"
-                                                    },
-                                                    "version": "3.1.0"
-                                                }
-                                            }
-                                        },
-                                        {
-                                            "definition": {
-                                                "id": "d37ce8abca89d02905fed903c8e34d8e",
-                                                "type": "MACROPONENT"
-                                            },
-                                            "elementId": "start_button",
-                                            "elementLabel": "Start button",
-                                            "eventMappings": [
-                                                {
-                                                    "eventMappingId": "start_button_clicked",
-                                                    "isConfiguration": false,
-                                                    "offRowStorageId": null,
-                                                    "sourceEventApiName": "sn_button.NOW_BUTTON#CLICKED",
-                                                    "sourceEventCorrelationId": null,
-                                                    "sourceEventDefinition": {
-                                                        "apiName": "sn_button.NOW_BUTTON#CLICKED",
-                                                        "id": null,
-                                                        "type": "UXEVENT"
-                                                    },
-                                                    "sourceEventSysId": null,
-                                                    "targets": [
-                                                        {
-                                                            "broker": null,
-                                                            "clientScript": {
-                                                                "payload": {
-                                                                    "type": "JSON_LITERAL",
-                                                                    "value": {}
-                                                                },
-                                                                "sysId": "1691f5ef1a68ce9fe0bbaf605f002c24"
-                                                            },
-                                                            "conditional": null,
-                                                            "declarativeAction": null,
-                                                            "event": null,
-                                                            "operation": null,
-                                                            "targetId": "start_button_clicked_1",
-                                                            "type": "CLIENT_SCRIPT"
-                                                        }
-                                                    ]
-                                                }
-                                            ],
                                             "isHidden": {
                                                 "type": "UNARY",
                                                 "operation": {
@@ -2653,19 +2293,45 @@ Record({
                                                                 "type": "BINARY",
                                                                 "operation": {
                                                                     "left": {
-                                                                        "type": "STATE_BINDING",
-                                                                        "binding": {
-                                                                            "address": [
-                                                                                "game",
-                                                                                "view",
-                                                                                "screen"
-                                                                            ]
+                                                                        "type": "BINARY",
+                                                                        "operation": {
+                                                                            "left": {
+                                                                                "type": "STATE_BINDING",
+                                                                                "binding": {
+                                                                                    "address": [
+                                                                                        "game",
+                                                                                        "view",
+                                                                                        "screen"
+                                                                                    ]
+                                                                                }
+                                                                            },
+                                                                            "operator": "EQUAL",
+                                                                            "right": {
+                                                                                "type": "JSON_LITERAL",
+                                                                                "value": "paused"
+                                                                            }
                                                                         }
                                                                     },
-                                                                    "operator": "EQUAL",
+                                                                    "operator": "OR",
                                                                     "right": {
-                                                                        "type": "JSON_LITERAL",
-                                                                        "value": "ready"
+                                                                        "type": "BINARY",
+                                                                        "operation": {
+                                                                            "left": {
+                                                                                "type": "STATE_BINDING",
+                                                                                "binding": {
+                                                                                    "address": [
+                                                                                        "game",
+                                                                                        "view",
+                                                                                        "screen"
+                                                                                    ]
+                                                                                }
+                                                                            },
+                                                                            "operator": "EQUAL",
+                                                                            "right": {
+                                                                                "type": "JSON_LITERAL",
+                                                                                "value": "counting"
+                                                                            }
+                                                                        }
                                                                     }
                                                                 }
                                                             },
@@ -2686,61 +2352,9 @@ Record({
                                                                     "operator": "EQUAL",
                                                                     "right": {
                                                                         "type": "JSON_LITERAL",
-                                                                        "value": "fault"
+                                                                        "value": "starting"
                                                                     }
                                                                 }
-                                                            }
-                                                        }
-                                                    },
-                                                    "operator": "NOT"
-                                                }
-                                            },
-                                            "preset": null,
-                                            "propertyValues": {
-                                                "label": {
-                                                    "type": "TRANSLATION_LITERAL",
-                                                    "value": {
-                                                        "code": null,
-                                                        "comment": "",
-                                                        "message": "Start the shift"
-                                                    }
-                                                },
-                                                "variant": {
-                                                    "type": "JSON_LITERAL",
-                                                    "value": "primary"
-                                                }
-                                            },
-                                            "slot": null,
-                                            "styles": null
-                                        },
-                                        {
-                                            "definition": {
-                                                "id": "d356d14b6e293a3020a244b63d278d8f",
-                                                "type": "MACROPONENT"
-                                            },
-                                            "elementId": "end_part",
-                                            "elementLabel": "End part",
-                                            "eventMappings": [],
-                                            "isHidden": {
-                                                "type": "UNARY",
-                                                "operation": {
-                                                    "operand": {
-                                                        "type": "BINARY",
-                                                        "operation": {
-                                                            "left": {
-                                                                "type": "STATE_BINDING",
-                                                                "binding": {
-                                                                    "address": [
-                                                                        "game",
-                                                                        "view",
-                                                                        "screen"
-                                                                    ]
-                                                                }
-                                                            },
-                                                            "operator": "EQUAL",
-                                                            "right": {
-                                                                "type": "JSON_LITERAL",
-                                                                "value": "over"
                                                             }
                                                         }
                                                     },
@@ -2752,42 +2366,1096 @@ Record({
                                             "slot": null,
                                             "styles": {
                                                 "default": {
-                                                    "border": "1px solid rgb(var(--now-color_text--primary, 0, 0, 0))",
-                                                    "padding": "16px"
+                                                    "min-height": "calc(3 * clamp(112px, 15vh, 124px) + 40px)"
                                                 }
                                             },
                                             "overrides": {
                                                 "composition": [
                                                     {
                                                         "definition": {
-                                                            "id": "4335ba6dca80378f7ba7a67cd6667bec",
+                                                            "id": "d356d14b6e293a3020a244b63d278d8f",
                                                             "type": "MACROPONENT"
                                                         },
-                                                        "elementId": "save_line",
-                                                        "elementLabel": "Save line",
+                                                        "elementId": "paused_part",
+                                                        "elementLabel": "Paused part",
                                                         "eventMappings": [],
                                                         "isHidden": {
-                                                            "type": "JSON_LITERAL",
-                                                            "value": null
+                                                            "type": "UNARY",
+                                                            "operation": {
+                                                                "operand": {
+                                                                    "type": "BINARY",
+                                                                    "operation": {
+                                                                        "left": {
+                                                                            "type": "STATE_BINDING",
+                                                                            "binding": {
+                                                                                "address": [
+                                                                                    "game",
+                                                                                    "view",
+                                                                                    "screen"
+                                                                                ]
+                                                                            }
+                                                                        },
+                                                                        "operator": "EQUAL",
+                                                                        "right": {
+                                                                            "type": "JSON_LITERAL",
+                                                                            "value": "paused"
+                                                                        }
+                                                                    }
+                                                                },
+                                                                "operator": "NOT"
+                                                            }
+                                                        },
+                                                        "preset": null,
+                                                        "propertyValues": {},
+                                                        "slot": null,
+                                                        "styles": {
+                                                            "default": {
+                                                                "border": "1px solid rgb(var(--now-color_text--primary, 0, 0, 0))",
+                                                                "padding": "16px"
+                                                            }
+                                                        },
+                                                        "overrides": {
+                                                            "composition": [
+                                                                {
+                                                                    "definition": {
+                                                                        "id": "1f6e0643eca7a637e36bd7833549ec9e",
+                                                                        "type": "MACROPONENT"
+                                                                    },
+                                                                    "elementId": "page_paused_heading",
+                                                                    "elementLabel": "Page paused heading",
+                                                                    "eventMappings": [],
+                                                                    "isHidden": {
+                                                                        "type": "JSON_LITERAL",
+                                                                        "value": null
+                                                                    },
+                                                                    "preset": null,
+                                                                    "propertyValues": {
+                                                                        "label": {
+                                                                            "type": "TRANSLATION_LITERAL",
+                                                                            "value": {
+                                                                                "code": null,
+                                                                                "comment": "",
+                                                                                "message": "Paused"
+                                                                            }
+                                                                        },
+                                                                        "level": {
+                                                                            "type": "JSON_LITERAL",
+                                                                            "value": "2"
+                                                                        },
+                                                                        "variant": {
+                                                                            "type": "JSON_LITERAL",
+                                                                            "value": "header-secondary"
+                                                                        },
+                                                                        "hasNoMargin": {
+                                                                            "type": "JSON_LITERAL",
+                                                                            "value": true
+                                                                        }
+                                                                    },
+                                                                    "slot": null,
+                                                                    "styles": null
+                                                                },
+                                                                {
+                                                                    "definition": {
+                                                                        "id": "d356d14b6e293a3020a244b63d278d8f",
+                                                                        "type": "MACROPONENT"
+                                                                    },
+                                                                    "elementId": "page_paused_actions",
+                                                                    "elementLabel": "Page paused actions",
+                                                                    "eventMappings": [],
+                                                                    "isHidden": {
+                                                                        "type": "JSON_LITERAL",
+                                                                        "value": null
+                                                                    },
+                                                                    "preset": null,
+                                                                    "propertyValues": {},
+                                                                    "slot": null,
+                                                                    "styles": null,
+                                                                    "overrides": {
+                                                                        "composition": [
+                                                                            {
+                                                                                "definition": {
+                                                                                    "id": "d37ce8abca89d02905fed903c8e34d8e",
+                                                                                    "type": "MACROPONENT"
+                                                                                },
+                                                                                "elementId": "page_resume_button",
+                                                                                "elementLabel": "Page resume button",
+                                                                                "eventMappings": [
+                                                                                    {
+                                                                                        "eventMappingId": "page_resume_button_clicked",
+                                                                                        "isConfiguration": false,
+                                                                                        "offRowStorageId": null,
+                                                                                        "sourceEventApiName": "sn_button.NOW_BUTTON#CLICKED",
+                                                                                        "sourceEventCorrelationId": null,
+                                                                                        "sourceEventDefinition": {
+                                                                                            "apiName": "sn_button.NOW_BUTTON#CLICKED",
+                                                                                            "id": null,
+                                                                                            "type": "UXEVENT"
+                                                                                        },
+                                                                                        "sourceEventSysId": null,
+                                                                                        "targets": [
+                                                                                            {
+                                                                                                "broker": null,
+                                                                                                "clientScript": {
+                                                                                                    "payload": {
+                                                                                                        "type": "JSON_LITERAL",
+                                                                                                        "value": {}
+                                                                                                    },
+                                                                                                    "sysId": "37f9d17f47e4053d711fbd87a5aac3b8"
+                                                                                                },
+                                                                                                "conditional": null,
+                                                                                                "declarativeAction": null,
+                                                                                                "event": null,
+                                                                                                "operation": null,
+                                                                                                "targetId": "page_resume_button_clicked_1",
+                                                                                                "type": "CLIENT_SCRIPT"
+                                                                                            }
+                                                                                        ]
+                                                                                    }
+                                                                                ],
+                                                                                "isHidden": {
+                                                                                    "type": "JSON_LITERAL",
+                                                                                    "value": null
+                                                                                },
+                                                                                "preset": null,
+                                                                                "propertyValues": {
+                                                                                    "label": {
+                                                                                        "type": "TRANSLATION_LITERAL",
+                                                                                        "value": {
+                                                                                            "code": null,
+                                                                                            "comment": "",
+                                                                                            "message": "Resume"
+                                                                                        }
+                                                                                    },
+                                                                                    "variant": {
+                                                                                        "type": "JSON_LITERAL",
+                                                                                        "value": "primary"
+                                                                                    }
+                                                                                },
+                                                                                "slot": null,
+                                                                                "styles": null
+                                                                            },
+                                                                            {
+                                                                                "definition": {
+                                                                                    "id": "d37ce8abca89d02905fed903c8e34d8e",
+                                                                                    "type": "MACROPONENT"
+                                                                                },
+                                                                                "elementId": "page_leave_button",
+                                                                                "elementLabel": "Page leave button",
+                                                                                "eventMappings": [
+                                                                                    {
+                                                                                        "eventMappingId": "page_leave_button_clicked",
+                                                                                        "isConfiguration": false,
+                                                                                        "offRowStorageId": null,
+                                                                                        "sourceEventApiName": "sn_button.NOW_BUTTON#CLICKED",
+                                                                                        "sourceEventCorrelationId": null,
+                                                                                        "sourceEventDefinition": {
+                                                                                            "apiName": "sn_button.NOW_BUTTON#CLICKED",
+                                                                                            "id": null,
+                                                                                            "type": "UXEVENT"
+                                                                                        },
+                                                                                        "sourceEventSysId": null,
+                                                                                        "targets": [
+                                                                                            {
+                                                                                                "broker": null,
+                                                                                                "clientScript": {
+                                                                                                    "payload": {
+                                                                                                        "type": "JSON_LITERAL",
+                                                                                                        "value": {}
+                                                                                                    },
+                                                                                                    "sysId": "7ca8a792cb72d48fb319ebbf2638774c"
+                                                                                                },
+                                                                                                "conditional": null,
+                                                                                                "declarativeAction": null,
+                                                                                                "event": null,
+                                                                                                "operation": null,
+                                                                                                "targetId": "page_leave_button_clicked_1",
+                                                                                                "type": "CLIENT_SCRIPT"
+                                                                                            }
+                                                                                        ]
+                                                                                    }
+                                                                                ],
+                                                                                "isHidden": {
+                                                                                    "type": "JSON_LITERAL",
+                                                                                    "value": null
+                                                                                },
+                                                                                "preset": null,
+                                                                                "propertyValues": {
+                                                                                    "label": {
+                                                                                        "type": "TRANSLATION_LITERAL",
+                                                                                        "value": {
+                                                                                            "code": null,
+                                                                                            "comment": "",
+                                                                                            "message": "Leave run"
+                                                                                        }
+                                                                                    },
+                                                                                    "variant": {
+                                                                                        "type": "JSON_LITERAL",
+                                                                                        "value": "secondary"
+                                                                                    }
+                                                                                },
+                                                                                "slot": null,
+                                                                                "styles": null
+                                                                            }
+                                                                        ],
+                                                                        "layout": {
+                                                                            "default": {
+                                                                                "children": null,
+                                                                                "items": [
+                                                                                    {
+                                                                                        "element_id": "page_resume_button",
+                                                                                        "styles": {}
+                                                                                    },
+                                                                                    {
+                                                                                        "element_id": "page_leave_button",
+                                                                                        "styles": {}
+                                                                                    }
+                                                                                ],
+                                                                                "root": null,
+                                                                                "rules": null,
+                                                                                "styles": {
+                                                                                    "flex-direction": "row",
+                                                                                    "flex-wrap": "wrap",
+                                                                                    "align-items": "center",
+                                                                                    "gap": "8px"
+                                                                                },
+                                                                                "type": "flex"
+                                                                            },
+                                                                            "version": "3.1.0"
+                                                                        }
+                                                                    }
+                                                                }
+                                                            ],
+                                                            "layout": {
+                                                                "default": {
+                                                                    "children": null,
+                                                                    "items": [
+                                                                        {
+                                                                            "element_id": "page_paused_heading",
+                                                                            "styles": {}
+                                                                        },
+                                                                        {
+                                                                            "element_id": "page_paused_actions",
+                                                                            "styles": {}
+                                                                        }
+                                                                    ],
+                                                                    "root": null,
+                                                                    "rules": null,
+                                                                    "styles": {
+                                                                        "flex-direction": "column",
+                                                                        "gap": "12px"
+                                                                    },
+                                                                    "type": "flex"
+                                                                },
+                                                                "version": "3.1.0"
+                                                            }
+                                                        }
+                                                    },
+                                                    {
+                                                        "definition": {
+                                                            "id": "d356d14b6e293a3020a244b63d278d8f",
+                                                            "type": "MACROPONENT"
+                                                        },
+                                                        "elementId": "wait",
+                                                        "elementLabel": "Wait",
+                                                        "eventMappings": [],
+                                                        "isHidden": {
+                                                            "type": "UNARY",
+                                                            "operation": {
+                                                                "operand": {
+                                                                    "type": "BINARY",
+                                                                    "operation": {
+                                                                        "left": {
+                                                                            "type": "STATE_BINDING",
+                                                                            "binding": {
+                                                                                "address": [
+                                                                                    "game",
+                                                                                    "view",
+                                                                                    "screen"
+                                                                                ]
+                                                                            }
+                                                                        },
+                                                                        "operator": "EQUAL",
+                                                                        "right": {
+                                                                            "type": "JSON_LITERAL",
+                                                                            "value": "starting"
+                                                                        }
+                                                                    }
+                                                                },
+                                                                "operator": "NOT"
+                                                            }
+                                                        },
+                                                        "preset": null,
+                                                        "propertyValues": {},
+                                                        "slot": null,
+                                                        "styles": null,
+                                                        "overrides": {
+                                                            "composition": [
+                                                                {
+                                                                    "definition": {
+                                                                        "id": "b96e6ef7026af20118056436f32042ae",
+                                                                        "type": "MACROPONENT"
+                                                                    },
+                                                                    "elementId": "wait_loader",
+                                                                    "elementLabel": "Wait loader",
+                                                                    "eventMappings": [],
+                                                                    "isHidden": {
+                                                                        "type": "JSON_LITERAL",
+                                                                        "value": null
+                                                                    },
+                                                                    "preset": null,
+                                                                    "propertyValues": {
+                                                                        "label": {
+                                                                            "type": "TRANSLATION_LITERAL",
+                                                                            "value": {
+                                                                                "code": null,
+                                                                                "comment": "",
+                                                                                "message": "Starting the shift."
+                                                                            }
+                                                                        },
+                                                                        "size": {
+                                                                            "type": "JSON_LITERAL",
+                                                                            "value": "md"
+                                                                        },
+                                                                        "announceLabel": {
+                                                                            "type": "JSON_LITERAL",
+                                                                            "value": true
+                                                                        }
+                                                                    },
+                                                                    "slot": null,
+                                                                    "styles": null
+                                                                },
+                                                                {
+                                                                    "definition": {
+                                                                        "id": "d356d14b6e293a3020a244b63d278d8f",
+                                                                        "type": "MACROPONENT"
+                                                                    },
+                                                                    "elementId": "wait_actions",
+                                                                    "elementLabel": "Wait actions",
+                                                                    "eventMappings": [],
+                                                                    "isHidden": {
+                                                                        "type": "JSON_LITERAL",
+                                                                        "value": null
+                                                                    },
+                                                                    "preset": null,
+                                                                    "propertyValues": {},
+                                                                    "slot": null,
+                                                                    "styles": null,
+                                                                    "overrides": {
+                                                                        "composition": [
+                                                                            {
+                                                                                "definition": {
+                                                                                    "id": "d37ce8abca89d02905fed903c8e34d8e",
+                                                                                    "type": "MACROPONENT"
+                                                                                },
+                                                                                "elementId": "stop_waiting_button",
+                                                                                "elementLabel": "Stop waiting button",
+                                                                                "eventMappings": [
+                                                                                    {
+                                                                                        "eventMappingId": "stop_waiting_button_clicked",
+                                                                                        "isConfiguration": false,
+                                                                                        "offRowStorageId": null,
+                                                                                        "sourceEventApiName": "sn_button.NOW_BUTTON#CLICKED",
+                                                                                        "sourceEventCorrelationId": null,
+                                                                                        "sourceEventDefinition": {
+                                                                                            "apiName": "sn_button.NOW_BUTTON#CLICKED",
+                                                                                            "id": null,
+                                                                                            "type": "UXEVENT"
+                                                                                        },
+                                                                                        "sourceEventSysId": null,
+                                                                                        "targets": [
+                                                                                            {
+                                                                                                "broker": null,
+                                                                                                "clientScript": {
+                                                                                                    "payload": {
+                                                                                                        "type": "JSON_LITERAL",
+                                                                                                        "value": {}
+                                                                                                    },
+                                                                                                    "sysId": "5ac80e13cab4241e52704d4545fb9a17"
+                                                                                                },
+                                                                                                "conditional": null,
+                                                                                                "declarativeAction": null,
+                                                                                                "event": null,
+                                                                                                "operation": null,
+                                                                                                "targetId": "stop_waiting_button_clicked_1",
+                                                                                                "type": "CLIENT_SCRIPT"
+                                                                                            }
+                                                                                        ]
+                                                                                    }
+                                                                                ],
+                                                                                "isHidden": {
+                                                                                    "type": "JSON_LITERAL",
+                                                                                    "value": null
+                                                                                },
+                                                                                "preset": null,
+                                                                                "propertyValues": {
+                                                                                    "label": {
+                                                                                        "type": "TRANSLATION_LITERAL",
+                                                                                        "value": {
+                                                                                            "code": null,
+                                                                                            "comment": "",
+                                                                                            "message": "Stop waiting"
+                                                                                        }
+                                                                                    },
+                                                                                    "variant": {
+                                                                                        "type": "JSON_LITERAL",
+                                                                                        "value": "secondary"
+                                                                                    }
+                                                                                },
+                                                                                "slot": null,
+                                                                                "styles": null
+                                                                            },
+                                                                            {
+                                                                                "definition": {
+                                                                                    "id": "4335ba6dca80378f7ba7a67cd6667bec",
+                                                                                    "type": "MACROPONENT"
+                                                                                },
+                                                                                "elementId": "wait_note",
+                                                                                "elementLabel": "Wait note",
+                                                                                "eventMappings": [],
+                                                                                "isHidden": {
+                                                                                    "type": "JSON_LITERAL",
+                                                                                    "value": null
+                                                                                },
+                                                                                "preset": null,
+                                                                                "propertyValues": {
+                                                                                    "tag": {
+                                                                                        "type": "JSON_LITERAL",
+                                                                                        "value": "p"
+                                                                                    },
+                                                                                    "text": {
+                                                                                        "type": "TRANSLATION_LITERAL",
+                                                                                        "value": {
+                                                                                            "code": null,
+                                                                                            "comment": "",
+                                                                                            "message": "Then this is a practice run. Its score is not saved."
+                                                                                        }
+                                                                                    },
+                                                                                    "css": {
+                                                                                        "type": "JSON_LITERAL",
+                                                                                        "value": "p { margin: 0; font-size: 14px; line-height: 1.4; font-variant-numeric: tabular-nums;  }"
+                                                                                    }
+                                                                                },
+                                                                                "slot": null,
+                                                                                "styles": null
+                                                                            }
+                                                                        ],
+                                                                        "layout": {
+                                                                            "default": {
+                                                                                "children": null,
+                                                                                "items": [
+                                                                                    {
+                                                                                        "element_id": "stop_waiting_button",
+                                                                                        "styles": {}
+                                                                                    },
+                                                                                    {
+                                                                                        "element_id": "wait_note",
+                                                                                        "styles": {}
+                                                                                    }
+                                                                                ],
+                                                                                "root": null,
+                                                                                "rules": null,
+                                                                                "styles": {
+                                                                                    "flex-direction": "row",
+                                                                                    "flex-wrap": "wrap",
+                                                                                    "align-items": "center",
+                                                                                    "gap": "8px"
+                                                                                },
+                                                                                "type": "flex"
+                                                                            },
+                                                                            "version": "3.1.0"
+                                                                        }
+                                                                    }
+                                                                }
+                                                            ],
+                                                            "layout": {
+                                                                "default": {
+                                                                    "children": null,
+                                                                    "items": [
+                                                                        {
+                                                                            "element_id": "wait_loader",
+                                                                            "styles": {}
+                                                                        },
+                                                                        {
+                                                                            "element_id": "wait_actions",
+                                                                            "styles": {}
+                                                                        }
+                                                                    ],
+                                                                    "root": null,
+                                                                    "rules": null,
+                                                                    "styles": {
+                                                                        "flex-direction": "column",
+                                                                        "gap": "12px"
+                                                                    },
+                                                                    "type": "flex"
+                                                                },
+                                                                "version": "3.1.0"
+                                                            }
+                                                        }
+                                                    },
+                                                    {
+                                                        "definition": {
+                                                            "id": "1f6e0643eca7a637e36bd7833549ec9e",
+                                                            "type": "MACROPONENT"
+                                                        },
+                                                        "elementId": "count",
+                                                        "elementLabel": "Count",
+                                                        "eventMappings": [],
+                                                        "isHidden": {
+                                                            "type": "UNARY",
+                                                            "operation": {
+                                                                "operand": {
+                                                                    "type": "BINARY",
+                                                                    "operation": {
+                                                                        "left": {
+                                                                            "type": "STATE_BINDING",
+                                                                            "binding": {
+                                                                                "address": [
+                                                                                    "game",
+                                                                                    "view",
+                                                                                    "screen"
+                                                                                ]
+                                                                            }
+                                                                        },
+                                                                        "operator": "EQUAL",
+                                                                        "right": {
+                                                                            "type": "JSON_LITERAL",
+                                                                            "value": "counting"
+                                                                        }
+                                                                    }
+                                                                },
+                                                                "operator": "NOT"
+                                                            }
                                                         },
                                                         "preset": null,
                                                         "propertyValues": {
-                                                            "tag": {
-                                                                "type": "JSON_LITERAL",
-                                                                "value": "p"
-                                                            },
-                                                            "text": {
+                                                            "label": {
                                                                 "type": "STATE_BINDING",
                                                                 "binding": {
                                                                     "address": [
-                                                                        "save",
-                                                                        "message"
+                                                                        "game",
+                                                                        "view",
+                                                                        "count"
                                                                     ]
                                                                 }
                                                             },
-                                                            "css": {
+                                                            "level": {
                                                                 "type": "JSON_LITERAL",
-                                                                "value": "p { margin: 0; font-size: 16px; line-height: 1.4; font-variant-numeric: tabular-nums; font-weight: 700; }"
+                                                                "value": "1"
+                                                            },
+                                                            "variant": {
+                                                                "type": "JSON_LITERAL",
+                                                                "value": "header-primary"
+                                                            },
+                                                            "hasNoMargin": {
+                                                                "type": "JSON_LITERAL",
+                                                                "value": true
+                                                            }
+                                                        },
+                                                        "slot": null,
+                                                        "styles": null
+                                                    }
+                                                ],
+                                                "layout": {
+                                                    "default": {
+                                                        "children": null,
+                                                        "items": [
+                                                            {
+                                                                "element_id": "paused_part",
+                                                                "styles": {}
+                                                            },
+                                                            {
+                                                                "element_id": "wait",
+                                                                "styles": {}
+                                                            },
+                                                            {
+                                                                "element_id": "count",
+                                                                "styles": {}
+                                                            }
+                                                        ],
+                                                        "root": null,
+                                                        "rules": null,
+                                                        "styles": {
+                                                            "flex-direction": "column",
+                                                            "gap": "12px"
+                                                        },
+                                                        "type": "flex"
+                                                    },
+                                                    "version": "3.1.0"
+                                                }
+                                            }
+                                        },
+                                        {
+                                            "definition": {
+                                                "id": "d356d14b6e293a3020a244b63d278d8f",
+                                                "type": "MACROPONENT"
+                                            },
+                                            "elementId": "actions",
+                                            "elementLabel": "Actions",
+                                            "eventMappings": [],
+                                            "isHidden": {
+                                                "type": "JSON_LITERAL",
+                                                "value": null
+                                            },
+                                            "preset": null,
+                                            "propertyValues": {},
+                                            "slot": null,
+                                            "styles": {
+                                                "default": {
+                                                    "min-height": "66px"
+                                                }
+                                            },
+                                            "overrides": {
+                                                "composition": [
+                                                    {
+                                                        "definition": {
+                                                            "id": "d356d14b6e293a3020a244b63d278d8f",
+                                                            "type": "MACROPONENT"
+                                                        },
+                                                        "elementId": "choices",
+                                                        "elementLabel": "Choices",
+                                                        "eventMappings": [],
+                                                        "isHidden": {
+                                                            "type": "UNARY",
+                                                            "operation": {
+                                                                "operand": {
+                                                                    "type": "STATE_BINDING",
+                                                                    "binding": {
+                                                                        "address": [
+                                                                            "game",
+                                                                            "view",
+                                                                            "choice",
+                                                                            "open"
+                                                                        ]
+                                                                    }
+                                                                },
+                                                                "operator": "NOT"
+                                                            }
+                                                        },
+                                                        "preset": null,
+                                                        "propertyValues": {},
+                                                        "slot": null,
+                                                        "styles": null,
+                                                        "overrides": {
+                                                            "composition": [
+                                                                {
+                                                                    "definition": {
+                                                                        "id": "d356d14b6e293a3020a244b63d278d8f",
+                                                                        "type": "MACROPONENT"
+                                                                    },
+                                                                    "elementId": "close_button_part",
+                                                                    "elementLabel": "Close button part",
+                                                                    "eventMappings": [],
+                                                                    "isHidden": {
+                                                                        "type": "JSON_LITERAL",
+                                                                        "value": null
+                                                                    },
+                                                                    "preset": null,
+                                                                    "propertyValues": {},
+                                                                    "slot": null,
+                                                                    "styles": null,
+                                                                    "overrides": {
+                                                                        "composition": [
+                                                                            {
+                                                                                "definition": {
+                                                                                    "id": "d37ce8abca89d02905fed903c8e34d8e",
+                                                                                    "type": "MACROPONENT"
+                                                                                },
+                                                                                "elementId": "close_button",
+                                                                                "elementLabel": "Close button",
+                                                                                "eventMappings": [
+                                                                                    {
+                                                                                        "eventMappingId": "close_button_clicked",
+                                                                                        "isConfiguration": false,
+                                                                                        "offRowStorageId": null,
+                                                                                        "sourceEventApiName": "sn_button.NOW_BUTTON#CLICKED",
+                                                                                        "sourceEventCorrelationId": null,
+                                                                                        "sourceEventDefinition": {
+                                                                                            "apiName": "sn_button.NOW_BUTTON#CLICKED",
+                                                                                            "id": null,
+                                                                                            "type": "UXEVENT"
+                                                                                        },
+                                                                                        "sourceEventSysId": null,
+                                                                                        "targets": [
+                                                                                            {
+                                                                                                "broker": null,
+                                                                                                "clientScript": {
+                                                                                                    "payload": {
+                                                                                                        "type": "JSON_LITERAL",
+                                                                                                        "value": {}
+                                                                                                    },
+                                                                                                    "sysId": "bafd885892baaa2c6b2affc9e1882c2c"
+                                                                                                },
+                                                                                                "conditional": null,
+                                                                                                "declarativeAction": null,
+                                                                                                "event": null,
+                                                                                                "operation": null,
+                                                                                                "targetId": "close_button_clicked_1",
+                                                                                                "type": "CLIENT_SCRIPT"
+                                                                                            }
+                                                                                        ]
+                                                                                    }
+                                                                                ],
+                                                                                "isHidden": {
+                                                                                    "type": "JSON_LITERAL",
+                                                                                    "value": null
+                                                                                },
+                                                                                "preset": null,
+                                                                                "propertyValues": {
+                                                                                    "label": {
+                                                                                        "type": "TRANSLATION_LITERAL",
+                                                                                        "value": {
+                                                                                            "code": null,
+                                                                                            "comment": "",
+                                                                                            "message": "Close the change (1)"
+                                                                                        }
+                                                                                    },
+                                                                                    "variant": {
+                                                                                        "type": "JSON_LITERAL",
+                                                                                        "value": "primary"
+                                                                                    }
+                                                                                },
+                                                                                "slot": null,
+                                                                                "styles": null
+                                                                            },
+                                                                            {
+                                                                                "definition": {
+                                                                                    "id": "4335ba6dca80378f7ba7a67cd6667bec",
+                                                                                    "type": "MACROPONENT"
+                                                                                },
+                                                                                "elementId": "close_button_note",
+                                                                                "elementLabel": "Close button note",
+                                                                                "eventMappings": [],
+                                                                                "isHidden": {
+                                                                                    "type": "JSON_LITERAL",
+                                                                                    "value": null
+                                                                                },
+                                                                                "preset": null,
+                                                                                "propertyValues": {
+                                                                                    "tag": {
+                                                                                        "type": "JSON_LITERAL",
+                                                                                        "value": "p"
+                                                                                    },
+                                                                                    "text": {
+                                                                                        "type": "STATE_BINDING",
+                                                                                        "binding": {
+                                                                                            "address": [
+                                                                                                "game",
+                                                                                                "view",
+                                                                                                "choice",
+                                                                                                "keep"
+                                                                                            ]
+                                                                                        }
+                                                                                    },
+                                                                                    "css": {
+                                                                                        "type": "JSON_LITERAL",
+                                                                                        "value": "p { margin: 0; font-size: 14px; line-height: 1.4; font-variant-numeric: tabular-nums;  }"
+                                                                                    }
+                                                                                },
+                                                                                "slot": null,
+                                                                                "styles": null
+                                                                            }
+                                                                        ],
+                                                                        "layout": {
+                                                                            "default": {
+                                                                                "children": null,
+                                                                                "items": [
+                                                                                    {
+                                                                                        "element_id": "close_button",
+                                                                                        "styles": {}
+                                                                                    },
+                                                                                    {
+                                                                                        "element_id": "close_button_note",
+                                                                                        "styles": {}
+                                                                                    }
+                                                                                ],
+                                                                                "root": null,
+                                                                                "rules": null,
+                                                                                "styles": {
+                                                                                    "flex-direction": "column",
+                                                                                    "gap": "4px"
+                                                                                },
+                                                                                "type": "flex"
+                                                                            },
+                                                                            "version": "3.1.0"
+                                                                        }
+                                                                    }
+                                                                },
+                                                                {
+                                                                    "definition": {
+                                                                        "id": "d356d14b6e293a3020a244b63d278d8f",
+                                                                        "type": "MACROPONENT"
+                                                                    },
+                                                                    "elementId": "extend_button_part",
+                                                                    "elementLabel": "Extend button part",
+                                                                    "eventMappings": [],
+                                                                    "isHidden": {
+                                                                        "type": "JSON_LITERAL",
+                                                                        "value": null
+                                                                    },
+                                                                    "preset": null,
+                                                                    "propertyValues": {},
+                                                                    "slot": null,
+                                                                    "styles": null,
+                                                                    "overrides": {
+                                                                        "composition": [
+                                                                            {
+                                                                                "definition": {
+                                                                                    "id": "d37ce8abca89d02905fed903c8e34d8e",
+                                                                                    "type": "MACROPONENT"
+                                                                                },
+                                                                                "elementId": "extend_button",
+                                                                                "elementLabel": "Extend button",
+                                                                                "eventMappings": [
+                                                                                    {
+                                                                                        "eventMappingId": "extend_button_clicked",
+                                                                                        "isConfiguration": false,
+                                                                                        "offRowStorageId": null,
+                                                                                        "sourceEventApiName": "sn_button.NOW_BUTTON#CLICKED",
+                                                                                        "sourceEventCorrelationId": null,
+                                                                                        "sourceEventDefinition": {
+                                                                                            "apiName": "sn_button.NOW_BUTTON#CLICKED",
+                                                                                            "id": null,
+                                                                                            "type": "UXEVENT"
+                                                                                        },
+                                                                                        "sourceEventSysId": null,
+                                                                                        "targets": [
+                                                                                            {
+                                                                                                "broker": null,
+                                                                                                "clientScript": {
+                                                                                                    "payload": {
+                                                                                                        "type": "JSON_LITERAL",
+                                                                                                        "value": {}
+                                                                                                    },
+                                                                                                    "sysId": "bafd885892baaa2c6b2affc9e1882c2c"
+                                                                                                },
+                                                                                                "conditional": null,
+                                                                                                "declarativeAction": null,
+                                                                                                "event": null,
+                                                                                                "operation": null,
+                                                                                                "targetId": "extend_button_clicked_1",
+                                                                                                "type": "CLIENT_SCRIPT"
+                                                                                            }
+                                                                                        ]
+                                                                                    }
+                                                                                ],
+                                                                                "isHidden": {
+                                                                                    "type": "JSON_LITERAL",
+                                                                                    "value": null
+                                                                                },
+                                                                                "preset": null,
+                                                                                "propertyValues": {
+                                                                                    "label": {
+                                                                                        "type": "TRANSLATION_LITERAL",
+                                                                                        "value": {
+                                                                                            "code": null,
+                                                                                            "comment": "",
+                                                                                            "message": "Add a step (2)"
+                                                                                        }
+                                                                                    },
+                                                                                    "variant": {
+                                                                                        "type": "JSON_LITERAL",
+                                                                                        "value": "secondary"
+                                                                                    }
+                                                                                },
+                                                                                "slot": null,
+                                                                                "styles": null
+                                                                            },
+                                                                            {
+                                                                                "definition": {
+                                                                                    "id": "4335ba6dca80378f7ba7a67cd6667bec",
+                                                                                    "type": "MACROPONENT"
+                                                                                },
+                                                                                "elementId": "extend_button_note",
+                                                                                "elementLabel": "Extend button note",
+                                                                                "eventMappings": [],
+                                                                                "isHidden": {
+                                                                                    "type": "JSON_LITERAL",
+                                                                                    "value": null
+                                                                                },
+                                                                                "preset": null,
+                                                                                "propertyValues": {
+                                                                                    "tag": {
+                                                                                        "type": "JSON_LITERAL",
+                                                                                        "value": "p"
+                                                                                    },
+                                                                                    "text": {
+                                                                                        "type": "STATE_BINDING",
+                                                                                        "binding": {
+                                                                                            "address": [
+                                                                                                "game",
+                                                                                                "view",
+                                                                                                "choice",
+                                                                                                "next"
+                                                                                            ]
+                                                                                        }
+                                                                                    },
+                                                                                    "css": {
+                                                                                        "type": "JSON_LITERAL",
+                                                                                        "value": "p { margin: 0; font-size: 14px; line-height: 1.4; font-variant-numeric: tabular-nums;  }"
+                                                                                    }
+                                                                                },
+                                                                                "slot": null,
+                                                                                "styles": null
+                                                                            }
+                                                                        ],
+                                                                        "layout": {
+                                                                            "default": {
+                                                                                "children": null,
+                                                                                "items": [
+                                                                                    {
+                                                                                        "element_id": "extend_button",
+                                                                                        "styles": {}
+                                                                                    },
+                                                                                    {
+                                                                                        "element_id": "extend_button_note",
+                                                                                        "styles": {}
+                                                                                    }
+                                                                                ],
+                                                                                "root": null,
+                                                                                "rules": null,
+                                                                                "styles": {
+                                                                                    "flex-direction": "column",
+                                                                                    "gap": "4px"
+                                                                                },
+                                                                                "type": "flex"
+                                                                            },
+                                                                            "version": "3.1.0"
+                                                                        }
+                                                                    }
+                                                                }
+                                                            ],
+                                                            "layout": {
+                                                                "default": {
+                                                                    "children": null,
+                                                                    "items": [
+                                                                        {
+                                                                            "element_id": "close_button_part",
+                                                                            "styles": {}
+                                                                        },
+                                                                        {
+                                                                            "element_id": "extend_button_part",
+                                                                            "styles": {}
+                                                                        }
+                                                                    ],
+                                                                    "root": null,
+                                                                    "rules": null,
+                                                                    "styles": {
+                                                                        "flex-direction": "row",
+                                                                        "flex-wrap": "wrap",
+                                                                        "align-items": "center",
+                                                                        "gap": "8px"
+                                                                    },
+                                                                    "type": "flex"
+                                                                },
+                                                                "version": "3.1.0"
+                                                            }
+                                                        }
+                                                    },
+                                                    {
+                                                        "definition": {
+                                                            "id": "d37ce8abca89d02905fed903c8e34d8e",
+                                                            "type": "MACROPONENT"
+                                                        },
+                                                        "elementId": "start_button",
+                                                        "elementLabel": "Start button",
+                                                        "eventMappings": [
+                                                            {
+                                                                "eventMappingId": "start_button_clicked",
+                                                                "isConfiguration": false,
+                                                                "offRowStorageId": null,
+                                                                "sourceEventApiName": "sn_button.NOW_BUTTON#CLICKED",
+                                                                "sourceEventCorrelationId": null,
+                                                                "sourceEventDefinition": {
+                                                                    "apiName": "sn_button.NOW_BUTTON#CLICKED",
+                                                                    "id": null,
+                                                                    "type": "UXEVENT"
+                                                                },
+                                                                "sourceEventSysId": null,
+                                                                "targets": [
+                                                                    {
+                                                                        "broker": null,
+                                                                        "clientScript": {
+                                                                            "payload": {
+                                                                                "type": "JSON_LITERAL",
+                                                                                "value": {}
+                                                                            },
+                                                                            "sysId": "1691f5ef1a68ce9fe0bbaf605f002c24"
+                                                                        },
+                                                                        "conditional": null,
+                                                                        "declarativeAction": null,
+                                                                        "event": null,
+                                                                        "operation": null,
+                                                                        "targetId": "start_button_clicked_1",
+                                                                        "type": "CLIENT_SCRIPT"
+                                                                    }
+                                                                ]
+                                                            }
+                                                        ],
+                                                        "isHidden": {
+                                                            "type": "UNARY",
+                                                            "operation": {
+                                                                "operand": {
+                                                                    "type": "BINARY",
+                                                                    "operation": {
+                                                                        "left": {
+                                                                            "type": "BINARY",
+                                                                            "operation": {
+                                                                                "left": {
+                                                                                    "type": "STATE_BINDING",
+                                                                                    "binding": {
+                                                                                        "address": [
+                                                                                            "game",
+                                                                                            "view",
+                                                                                            "screen"
+                                                                                        ]
+                                                                                    }
+                                                                                },
+                                                                                "operator": "EQUAL",
+                                                                                "right": {
+                                                                                    "type": "JSON_LITERAL",
+                                                                                    "value": "ready"
+                                                                                }
+                                                                            }
+                                                                        },
+                                                                        "operator": "OR",
+                                                                        "right": {
+                                                                            "type": "BINARY",
+                                                                            "operation": {
+                                                                                "left": {
+                                                                                    "type": "STATE_BINDING",
+                                                                                    "binding": {
+                                                                                        "address": [
+                                                                                            "game",
+                                                                                            "view",
+                                                                                            "screen"
+                                                                                        ]
+                                                                                    }
+                                                                                },
+                                                                                "operator": "EQUAL",
+                                                                                "right": {
+                                                                                    "type": "JSON_LITERAL",
+                                                                                    "value": "fault"
+                                                                                }
+                                                                            }
+                                                                        }
+                                                                    }
+                                                                },
+                                                                "operator": "NOT"
+                                                            }
+                                                        },
+                                                        "preset": null,
+                                                        "propertyValues": {
+                                                            "label": {
+                                                                "type": "TRANSLATION_LITERAL",
+                                                                "value": {
+                                                                    "code": null,
+                                                                    "comment": "",
+                                                                    "message": "Start the shift"
+                                                                }
+                                                            },
+                                                            "variant": {
+                                                                "type": "JSON_LITERAL",
+                                                                "value": "primary"
                                                             }
                                                         },
                                                         "slot": null,
@@ -2798,12 +3466,34 @@ Record({
                                                             "id": "d356d14b6e293a3020a244b63d278d8f",
                                                             "type": "MACROPONENT"
                                                         },
-                                                        "elementId": "end_actions",
-                                                        "elementLabel": "End actions",
+                                                        "elementId": "end_part",
+                                                        "elementLabel": "End part",
                                                         "eventMappings": [],
                                                         "isHidden": {
-                                                            "type": "JSON_LITERAL",
-                                                            "value": null
+                                                            "type": "UNARY",
+                                                            "operation": {
+                                                                "operand": {
+                                                                    "type": "BINARY",
+                                                                    "operation": {
+                                                                        "left": {
+                                                                            "type": "STATE_BINDING",
+                                                                            "binding": {
+                                                                                "address": [
+                                                                                    "game",
+                                                                                    "view",
+                                                                                    "screen"
+                                                                                ]
+                                                                            }
+                                                                        },
+                                                                        "operator": "EQUAL",
+                                                                        "right": {
+                                                                            "type": "JSON_LITERAL",
+                                                                            "value": "over"
+                                                                        }
+                                                                    }
+                                                                },
+                                                                "operator": "NOT"
+                                                            }
                                                         },
                                                         "preset": null,
                                                         "propertyValues": {},
@@ -2811,6 +3501,41 @@ Record({
                                                         "styles": null,
                                                         "overrides": {
                                                             "composition": [
+                                                                {
+                                                                    "definition": {
+                                                                        "id": "4335ba6dca80378f7ba7a67cd6667bec",
+                                                                        "type": "MACROPONENT"
+                                                                    },
+                                                                    "elementId": "save_line",
+                                                                    "elementLabel": "Save line",
+                                                                    "eventMappings": [],
+                                                                    "isHidden": {
+                                                                        "type": "JSON_LITERAL",
+                                                                        "value": null
+                                                                    },
+                                                                    "preset": null,
+                                                                    "propertyValues": {
+                                                                        "tag": {
+                                                                            "type": "JSON_LITERAL",
+                                                                            "value": "p"
+                                                                        },
+                                                                        "text": {
+                                                                            "type": "STATE_BINDING",
+                                                                            "binding": {
+                                                                                "address": [
+                                                                                    "save",
+                                                                                    "message"
+                                                                                ]
+                                                                            }
+                                                                        },
+                                                                        "css": {
+                                                                            "type": "JSON_LITERAL",
+                                                                            "value": "p { margin: 0; font-size: 16px; line-height: 1.4; font-variant-numeric: tabular-nums; font-weight: 700; }"
+                                                                        }
+                                                                    },
+                                                                    "slot": null,
+                                                                    "styles": null
+                                                                },
                                                                 {
                                                                     "definition": {
                                                                         "id": "d37ce8abca89d02905fed903c8e34d8e",
@@ -3036,6 +3761,10 @@ Record({
                                                                     "children": null,
                                                                     "items": [
                                                                         {
+                                                                            "element_id": "save_line",
+                                                                            "styles": {}
+                                                                        },
+                                                                        {
                                                                             "element_id": "again_button",
                                                                             "styles": {}
                                                                         },
@@ -3061,6 +3790,197 @@ Record({
                                                                 "version": "3.1.0"
                                                             }
                                                         }
+                                                    },
+                                                    {
+                                                        "definition": {
+                                                            "id": "b14f0ac8bb74ad073bee48ebdc206756",
+                                                            "type": "MACROPONENT"
+                                                        },
+                                                        "elementId": "key_pad",
+                                                        "elementLabel": "Key pad",
+                                                        "eventMappings": [
+                                                            {
+                                                                "eventMappingId": "key_pad_input",
+                                                                "isConfiguration": false,
+                                                                "offRowStorageId": null,
+                                                                "sourceEventApiName": "sn_input.NOW_INPUT_URL#INPUT",
+                                                                "sourceEventCorrelationId": null,
+                                                                "sourceEventDefinition": {
+                                                                    "apiName": "sn_input.NOW_INPUT_URL#INPUT",
+                                                                    "id": null,
+                                                                    "type": "UXEVENT"
+                                                                },
+                                                                "sourceEventSysId": null,
+                                                                "targets": [
+                                                                    {
+                                                                        "broker": null,
+                                                                        "clientScript": {
+                                                                            "payload": {
+                                                                                "type": "JSON_LITERAL",
+                                                                                "value": {}
+                                                                            },
+                                                                            "sysId": "823932965e9ed52c1d1344e99536ff4e"
+                                                                        },
+                                                                        "conditional": null,
+                                                                        "declarativeAction": null,
+                                                                        "event": null,
+                                                                        "operation": null,
+                                                                        "targetId": "key_pad_input_1",
+                                                                        "type": "CLIENT_SCRIPT"
+                                                                    }
+                                                                ]
+                                                            },
+                                                            {
+                                                                "eventMappingId": "key_pad_invalid_set",
+                                                                "isConfiguration": false,
+                                                                "offRowStorageId": null,
+                                                                "sourceEventApiName": "sn_input.NOW_INPUT_URL#INVALID_SET",
+                                                                "sourceEventCorrelationId": null,
+                                                                "sourceEventDefinition": {
+                                                                    "apiName": "sn_input.NOW_INPUT_URL#INVALID_SET",
+                                                                    "id": null,
+                                                                    "type": "UXEVENT"
+                                                                },
+                                                                "sourceEventSysId": null,
+                                                                "targets": [
+                                                                    {
+                                                                        "broker": null,
+                                                                        "clientScript": {
+                                                                            "payload": {
+                                                                                "type": "JSON_LITERAL",
+                                                                                "value": {}
+                                                                            },
+                                                                            "sysId": "9ae7b154fd1149c9f3f71b2630275d38"
+                                                                        },
+                                                                        "conditional": null,
+                                                                        "declarativeAction": null,
+                                                                        "event": null,
+                                                                        "operation": null,
+                                                                        "targetId": "key_pad_invalid_set_1",
+                                                                        "type": "CLIENT_SCRIPT"
+                                                                    }
+                                                                ]
+                                                            }
+                                                        ],
+                                                        "isHidden": {
+                                                            "type": "JSON_LITERAL",
+                                                            "value": null
+                                                        },
+                                                        "preset": null,
+                                                        "propertyValues": {
+                                                            "label": {
+                                                                "type": "TRANSLATION_LITERAL",
+                                                                "value": {
+                                                                    "code": null,
+                                                                    "comment": "",
+                                                                    "message": "Key pad: type here. 1 close, 2 add, P pause, M sound"
+                                                                }
+                                                            },
+                                                            "manageInvalid": {
+                                                                "type": "JSON_LITERAL",
+                                                                "value": true
+                                                            },
+                                                            "invalid": {
+                                                                "type": "JSON_LITERAL",
+                                                                "value": false
+                                                            },
+                                                            "manageValue": {
+                                                                "type": "JSON_LITERAL",
+                                                                "value": true
+                                                            },
+                                                            "value": {
+                                                                "type": "JSON_LITERAL",
+                                                                "value": ""
+                                                            },
+                                                            "readonly": {
+                                                                "type": "BINARY",
+                                                                "operation": {
+                                                                    "left": {
+                                                                        "type": "BINARY",
+                                                                        "operation": {
+                                                                            "left": {
+                                                                                "type": "BINARY",
+                                                                                "operation": {
+                                                                                    "left": {
+                                                                                        "type": "STATE_BINDING",
+                                                                                        "binding": {
+                                                                                            "address": [
+                                                                                                "game",
+                                                                                                "view",
+                                                                                                "screen"
+                                                                                            ]
+                                                                                        }
+                                                                                    },
+                                                                                    "operator": "EQUAL",
+                                                                                    "right": {
+                                                                                        "type": "JSON_LITERAL",
+                                                                                        "value": "ready"
+                                                                                    }
+                                                                                }
+                                                                            },
+                                                                            "operator": "OR",
+                                                                            "right": {
+                                                                                "type": "BINARY",
+                                                                                "operation": {
+                                                                                    "left": {
+                                                                                        "type": "STATE_BINDING",
+                                                                                        "binding": {
+                                                                                            "address": [
+                                                                                                "game",
+                                                                                                "view",
+                                                                                                "screen"
+                                                                                            ]
+                                                                                        }
+                                                                                    },
+                                                                                    "operator": "EQUAL",
+                                                                                    "right": {
+                                                                                        "type": "JSON_LITERAL",
+                                                                                        "value": "fault"
+                                                                                    }
+                                                                                }
+                                                                            }
+                                                                        }
+                                                                    },
+                                                                    "operator": "OR",
+                                                                    "right": {
+                                                                        "type": "BINARY",
+                                                                        "operation": {
+                                                                            "left": {
+                                                                                "type": "STATE_BINDING",
+                                                                                "binding": {
+                                                                                    "address": [
+                                                                                        "game",
+                                                                                        "view",
+                                                                                        "screen"
+                                                                                    ]
+                                                                                }
+                                                                            },
+                                                                            "operator": "EQUAL",
+                                                                            "right": {
+                                                                                "type": "JSON_LITERAL",
+                                                                                "value": "over"
+                                                                            }
+                                                                        }
+                                                                    }
+                                                                }
+                                                            }
+                                                        },
+                                                        "slot": null,
+                                                        "styles": {
+                                                            "default": {
+                                                                "flex": "1 1 300px",
+                                                                "max-width": "560px",
+                                                                "min-width": "0"
+                                                            },
+                                                            "queries": [
+                                                                {
+                                                                    "queryId": "custom_ff_1",
+                                                                    "value": {
+                                                                        "display": "none"
+                                                                    }
+                                                                }
+                                                            ]
+                                                        }
                                                     }
                                                 ],
                                                 "layout": {
@@ -3068,19 +3988,29 @@ Record({
                                                         "children": null,
                                                         "items": [
                                                             {
-                                                                "element_id": "save_line",
+                                                                "element_id": "choices",
                                                                 "styles": {}
                                                             },
                                                             {
-                                                                "element_id": "end_actions",
+                                                                "element_id": "start_button",
+                                                                "styles": {}
+                                                            },
+                                                            {
+                                                                "element_id": "end_part",
+                                                                "styles": {}
+                                                            },
+                                                            {
+                                                                "element_id": "key_pad",
                                                                 "styles": {}
                                                             }
                                                         ],
                                                         "root": null,
                                                         "rules": null,
                                                         "styles": {
-                                                            "flex-direction": "column",
-                                                            "gap": "12px"
+                                                            "flex-direction": "row",
+                                                            "flex-wrap": "wrap",
+                                                            "align-items": "center",
+                                                            "gap": "8px"
                                                         },
                                                         "type": "flex"
                                                     },
@@ -3094,39 +4024,15 @@ Record({
                                             "children": null,
                                             "items": [
                                                 {
-                                                    "element_id": "time_line",
-                                                    "styles": {}
-                                                },
-                                                {
-                                                    "element_id": "step",
-                                                    "styles": {}
-                                                },
-                                                {
-                                                    "element_id": "count",
-                                                    "styles": {}
-                                                },
-                                                {
-                                                    "element_id": "paused_window",
-                                                    "styles": {}
-                                                },
-                                                {
                                                     "element_id": "services",
                                                     "styles": {}
                                                 },
                                                 {
-                                                    "element_id": "key_pad",
+                                                    "element_id": "cover",
                                                     "styles": {}
                                                 },
                                                 {
-                                                    "element_id": "choices",
-                                                    "styles": {}
-                                                },
-                                                {
-                                                    "element_id": "start_button",
-                                                    "styles": {}
-                                                },
-                                                {
-                                                    "element_id": "end_part",
+                                                    "element_id": "actions",
                                                     "styles": {}
                                                 }
                                             ],
@@ -3134,7 +4040,7 @@ Record({
                                             "rules": null,
                                             "styles": {
                                                 "flex-direction": "column",
-                                                "gap": "12px"
+                                                "gap": "8px"
                                             },
                                             "type": "flex"
                                         },
@@ -3333,11 +4239,11 @@ Record({
                             "styles": {}
                         },
                         {
-                            "element_id": "head",
+                            "element_id": "numbers",
                             "styles": {}
                         },
                         {
-                            "element_id": "line",
+                            "element_id": "status",
                             "styles": {}
                         },
                         {
@@ -3353,7 +4259,751 @@ Record({
                     "rules": null,
                     "styles": {
                         "flex-direction": "column",
-                        "gap": "12px"
+                        "gap": "8px"
+                    },
+                    "type": "flex"
+                },
+                "version": "3.1.0"
+            }
+        }
+    },
+    {
+        "definition": {
+            "id": "9c2e3b0978b3250ef3081204f151026a",
+            "type": "MACROPONENT"
+        },
+        "elementId": "paused_window",
+        "elementLabel": "Paused window",
+        "eventMappings": [
+            {
+                "eventMappingId": "paused_window_opened",
+                "isConfiguration": false,
+                "offRowStorageId": null,
+                "sourceEventApiName": "sn_uxf_page.CANVAS_MODAL#OPENED",
+                "sourceEventCorrelationId": null,
+                "sourceEventDefinition": {
+                    "apiName": "sn_uxf_page.CANVAS_MODAL#OPENED",
+                    "id": null,
+                    "type": "UXEVENT"
+                },
+                "sourceEventSysId": null,
+                "targets": [
+                    {
+                        "broker": null,
+                        "clientScript": {
+                            "payload": {
+                                "type": "JSON_LITERAL",
+                                "value": {}
+                            },
+                            "sysId": "bfe4ca5aa3d8ff90f296a4f4f5d16323"
+                        },
+                        "conditional": null,
+                        "declarativeAction": null,
+                        "event": null,
+                        "operation": null,
+                        "targetId": "paused_window_opened_1",
+                        "type": "CLIENT_SCRIPT"
+                    }
+                ]
+            },
+            {
+                "eventMappingId": "paused_window_closed",
+                "isConfiguration": false,
+                "offRowStorageId": null,
+                "sourceEventApiName": "sn_uxf_page.CANVAS_MODAL#CLOSED",
+                "sourceEventCorrelationId": null,
+                "sourceEventDefinition": {
+                    "apiName": "sn_uxf_page.CANVAS_MODAL#CLOSED",
+                    "id": null,
+                    "type": "UXEVENT"
+                },
+                "sourceEventSysId": null,
+                "targets": [
+                    {
+                        "broker": null,
+                        "clientScript": {
+                            "payload": {
+                                "type": "JSON_LITERAL",
+                                "value": {}
+                            },
+                            "sysId": "bfe4ca5aa3d8ff90f296a4f4f5d16323"
+                        },
+                        "conditional": null,
+                        "declarativeAction": null,
+                        "event": null,
+                        "operation": null,
+                        "targetId": "paused_window_closed_1",
+                        "type": "CLIENT_SCRIPT"
+                    }
+                ]
+            }
+        ],
+        "isHidden": {
+            "type": "JSON_LITERAL",
+            "value": null
+        },
+        "preset": null,
+        "propertyValues": {
+            "size": {
+                "type": "JSON_LITERAL",
+                "value": "md"
+            },
+            "defer": {
+                "type": "JSON_LITERAL",
+                "value": true
+            }
+        },
+        "slot": null,
+        "styles": null,
+        "overrides": {
+            "composition": [
+                {
+                    "definition": {
+                        "id": "d356d14b6e293a3020a244b63d278d8f",
+                        "type": "MACROPONENT"
+                    },
+                    "elementId": "paused_body",
+                    "elementLabel": "Paused body",
+                    "eventMappings": [],
+                    "isHidden": {
+                        "type": "JSON_LITERAL",
+                        "value": null
+                    },
+                    "preset": null,
+                    "propertyValues": {},
+                    "slot": null,
+                    "styles": {
+                        "default": {
+                            "padding": "16px"
+                        }
+                    },
+                    "overrides": {
+                        "composition": [
+                            {
+                                "definition": {
+                                    "id": "1f6e0643eca7a637e36bd7833549ec9e",
+                                    "type": "MACROPONENT"
+                                },
+                                "elementId": "paused_heading",
+                                "elementLabel": "Paused heading",
+                                "eventMappings": [],
+                                "isHidden": {
+                                    "type": "JSON_LITERAL",
+                                    "value": null
+                                },
+                                "preset": null,
+                                "propertyValues": {
+                                    "label": {
+                                        "type": "TRANSLATION_LITERAL",
+                                        "value": {
+                                            "code": null,
+                                            "comment": "",
+                                            "message": "Paused"
+                                        }
+                                    },
+                                    "level": {
+                                        "type": "JSON_LITERAL",
+                                        "value": "2"
+                                    },
+                                    "variant": {
+                                        "type": "JSON_LITERAL",
+                                        "value": "header-secondary"
+                                    },
+                                    "hasNoMargin": {
+                                        "type": "JSON_LITERAL",
+                                        "value": true
+                                    }
+                                },
+                                "slot": null,
+                                "styles": null
+                            },
+                            {
+                                "definition": {
+                                    "id": "d356d14b6e293a3020a244b63d278d8f",
+                                    "type": "MACROPONENT"
+                                },
+                                "elementId": "stay_paused",
+                                "elementLabel": "Stay paused",
+                                "eventMappings": [],
+                                "isHidden": {
+                                    "type": "STATE_BINDING",
+                                    "binding": {
+                                        "address": [
+                                            "asking"
+                                        ]
+                                    }
+                                },
+                                "preset": null,
+                                "propertyValues": {},
+                                "slot": null,
+                                "styles": null,
+                                "overrides": {
+                                    "composition": [
+                                        {
+                                            "definition": {
+                                                "id": "4335ba6dca80378f7ba7a67cd6667bec",
+                                                "type": "MACROPONENT"
+                                            },
+                                            "elementId": "paused_text",
+                                            "elementLabel": "Paused text",
+                                            "eventMappings": [],
+                                            "isHidden": {
+                                                "type": "JSON_LITERAL",
+                                                "value": null
+                                            },
+                                            "preset": null,
+                                            "propertyValues": {
+                                                "tag": {
+                                                    "type": "JSON_LITERAL",
+                                                    "value": "p"
+                                                },
+                                                "text": {
+                                                    "type": "TRANSLATION_LITERAL",
+                                                    "value": {
+                                                        "code": null,
+                                                        "comment": "",
+                                                        "message": "The clock has stopped."
+                                                    }
+                                                },
+                                                "css": {
+                                                    "type": "JSON_LITERAL",
+                                                    "value": "p { margin: 0; font-size: 16px; line-height: 1.4; font-variant-numeric: tabular-nums;  }"
+                                                }
+                                            },
+                                            "slot": null,
+                                            "styles": null
+                                        },
+                                        {
+                                            "definition": {
+                                                "id": "d356d14b6e293a3020a244b63d278d8f",
+                                                "type": "MACROPONENT"
+                                            },
+                                            "elementId": "paused_actions",
+                                            "elementLabel": "Paused actions",
+                                            "eventMappings": [],
+                                            "isHidden": {
+                                                "type": "JSON_LITERAL",
+                                                "value": null
+                                            },
+                                            "preset": null,
+                                            "propertyValues": {},
+                                            "slot": null,
+                                            "styles": null,
+                                            "overrides": {
+                                                "composition": [
+                                                    {
+                                                        "definition": {
+                                                            "id": "d37ce8abca89d02905fed903c8e34d8e",
+                                                            "type": "MACROPONENT"
+                                                        },
+                                                        "elementId": "resume_button",
+                                                        "elementLabel": "Resume button",
+                                                        "eventMappings": [
+                                                            {
+                                                                "eventMappingId": "resume_button_clicked",
+                                                                "isConfiguration": false,
+                                                                "offRowStorageId": null,
+                                                                "sourceEventApiName": "sn_button.NOW_BUTTON#CLICKED",
+                                                                "sourceEventCorrelationId": null,
+                                                                "sourceEventDefinition": {
+                                                                    "apiName": "sn_button.NOW_BUTTON#CLICKED",
+                                                                    "id": null,
+                                                                    "type": "UXEVENT"
+                                                                },
+                                                                "sourceEventSysId": null,
+                                                                "targets": [
+                                                                    {
+                                                                        "broker": null,
+                                                                        "clientScript": {
+                                                                            "payload": {
+                                                                                "type": "JSON_LITERAL",
+                                                                                "value": {}
+                                                                            },
+                                                                            "sysId": "37f9d17f47e4053d711fbd87a5aac3b8"
+                                                                        },
+                                                                        "conditional": null,
+                                                                        "declarativeAction": null,
+                                                                        "event": null,
+                                                                        "operation": null,
+                                                                        "targetId": "resume_button_clicked_1",
+                                                                        "type": "CLIENT_SCRIPT"
+                                                                    }
+                                                                ]
+                                                            }
+                                                        ],
+                                                        "isHidden": {
+                                                            "type": "JSON_LITERAL",
+                                                            "value": null
+                                                        },
+                                                        "preset": null,
+                                                        "propertyValues": {
+                                                            "label": {
+                                                                "type": "TRANSLATION_LITERAL",
+                                                                "value": {
+                                                                    "code": null,
+                                                                    "comment": "",
+                                                                    "message": "Resume"
+                                                                }
+                                                            },
+                                                            "variant": {
+                                                                "type": "JSON_LITERAL",
+                                                                "value": "primary"
+                                                            }
+                                                        },
+                                                        "slot": null,
+                                                        "styles": null
+                                                    },
+                                                    {
+                                                        "definition": {
+                                                            "id": "d37ce8abca89d02905fed903c8e34d8e",
+                                                            "type": "MACROPONENT"
+                                                        },
+                                                        "elementId": "ask_leave_button",
+                                                        "elementLabel": "Ask leave button",
+                                                        "eventMappings": [
+                                                            {
+                                                                "eventMappingId": "ask_leave_button_clicked",
+                                                                "isConfiguration": false,
+                                                                "offRowStorageId": null,
+                                                                "sourceEventApiName": "sn_button.NOW_BUTTON#CLICKED",
+                                                                "sourceEventCorrelationId": null,
+                                                                "sourceEventDefinition": {
+                                                                    "apiName": "sn_button.NOW_BUTTON#CLICKED",
+                                                                    "id": null,
+                                                                    "type": "UXEVENT"
+                                                                },
+                                                                "sourceEventSysId": null,
+                                                                "targets": [
+                                                                    {
+                                                                        "broker": null,
+                                                                        "clientScript": {
+                                                                            "payload": {
+                                                                                "type": "JSON_LITERAL",
+                                                                                "value": {}
+                                                                            },
+                                                                            "sysId": "7ca8a792cb72d48fb319ebbf2638774c"
+                                                                        },
+                                                                        "conditional": null,
+                                                                        "declarativeAction": null,
+                                                                        "event": null,
+                                                                        "operation": null,
+                                                                        "targetId": "ask_leave_button_clicked_1",
+                                                                        "type": "CLIENT_SCRIPT"
+                                                                    }
+                                                                ]
+                                                            }
+                                                        ],
+                                                        "isHidden": {
+                                                            "type": "JSON_LITERAL",
+                                                            "value": null
+                                                        },
+                                                        "preset": null,
+                                                        "propertyValues": {
+                                                            "label": {
+                                                                "type": "TRANSLATION_LITERAL",
+                                                                "value": {
+                                                                    "code": null,
+                                                                    "comment": "",
+                                                                    "message": "Leave run"
+                                                                }
+                                                            },
+                                                            "variant": {
+                                                                "type": "JSON_LITERAL",
+                                                                "value": "secondary"
+                                                            }
+                                                        },
+                                                        "slot": null,
+                                                        "styles": null
+                                                    }
+                                                ],
+                                                "layout": {
+                                                    "default": {
+                                                        "children": null,
+                                                        "items": [
+                                                            {
+                                                                "element_id": "resume_button",
+                                                                "styles": {}
+                                                            },
+                                                            {
+                                                                "element_id": "ask_leave_button",
+                                                                "styles": {}
+                                                            }
+                                                        ],
+                                                        "root": null,
+                                                        "rules": null,
+                                                        "styles": {
+                                                            "flex-direction": "row",
+                                                            "flex-wrap": "wrap",
+                                                            "align-items": "center",
+                                                            "gap": "8px"
+                                                        },
+                                                        "type": "flex"
+                                                    },
+                                                    "version": "3.1.0"
+                                                }
+                                            }
+                                        }
+                                    ],
+                                    "layout": {
+                                        "default": {
+                                            "children": null,
+                                            "items": [
+                                                {
+                                                    "element_id": "paused_text",
+                                                    "styles": {}
+                                                },
+                                                {
+                                                    "element_id": "paused_actions",
+                                                    "styles": {}
+                                                }
+                                            ],
+                                            "root": null,
+                                            "rules": null,
+                                            "styles": {
+                                                "flex-direction": "column",
+                                                "gap": "12px"
+                                            },
+                                            "type": "flex"
+                                        },
+                                        "version": "3.1.0"
+                                    }
+                                }
+                            },
+                            {
+                                "definition": {
+                                    "id": "d356d14b6e293a3020a244b63d278d8f",
+                                    "type": "MACROPONENT"
+                                },
+                                "elementId": "leave_window",
+                                "elementLabel": "Leave window",
+                                "eventMappings": [],
+                                "isHidden": {
+                                    "type": "UNARY",
+                                    "operation": {
+                                        "operand": {
+                                            "type": "STATE_BINDING",
+                                            "binding": {
+                                                "address": [
+                                                    "asking"
+                                                ]
+                                            }
+                                        },
+                                        "operator": "NOT"
+                                    }
+                                },
+                                "preset": null,
+                                "propertyValues": {},
+                                "slot": null,
+                                "styles": null,
+                                "overrides": {
+                                    "composition": [
+                                        {
+                                            "definition": {
+                                                "id": "4335ba6dca80378f7ba7a67cd6667bec",
+                                                "type": "MACROPONENT"
+                                            },
+                                            "elementId": "leave_text",
+                                            "elementLabel": "Leave text",
+                                            "eventMappings": [],
+                                            "isHidden": {
+                                                "type": "JSON_LITERAL",
+                                                "value": null
+                                            },
+                                            "preset": null,
+                                            "propertyValues": {
+                                                "tag": {
+                                                    "type": "JSON_LITERAL",
+                                                    "value": "p"
+                                                },
+                                                "text": {
+                                                    "type": "TRANSLATION_LITERAL",
+                                                    "value": {
+                                                        "code": null,
+                                                        "comment": "",
+                                                        "message": "Leave the run? The score is not saved."
+                                                    }
+                                                },
+                                                "css": {
+                                                    "type": "JSON_LITERAL",
+                                                    "value": "p { margin: 0; font-size: 16px; line-height: 1.4; font-variant-numeric: tabular-nums;  }"
+                                                }
+                                            },
+                                            "slot": null,
+                                            "styles": null
+                                        },
+                                        {
+                                            "definition": {
+                                                "id": "d356d14b6e293a3020a244b63d278d8f",
+                                                "type": "MACROPONENT"
+                                            },
+                                            "elementId": "leave_actions",
+                                            "elementLabel": "Leave actions",
+                                            "eventMappings": [],
+                                            "isHidden": {
+                                                "type": "JSON_LITERAL",
+                                                "value": null
+                                            },
+                                            "preset": null,
+                                            "propertyValues": {},
+                                            "slot": null,
+                                            "styles": null,
+                                            "overrides": {
+                                                "composition": [
+                                                    {
+                                                        "definition": {
+                                                            "id": "d37ce8abca89d02905fed903c8e34d8e",
+                                                            "type": "MACROPONENT"
+                                                        },
+                                                        "elementId": "stay_button",
+                                                        "elementLabel": "Stay button",
+                                                        "eventMappings": [
+                                                            {
+                                                                "eventMappingId": "stay_button_clicked",
+                                                                "isConfiguration": false,
+                                                                "offRowStorageId": null,
+                                                                "sourceEventApiName": "sn_button.NOW_BUTTON#CLICKED",
+                                                                "sourceEventCorrelationId": null,
+                                                                "sourceEventDefinition": {
+                                                                    "apiName": "sn_button.NOW_BUTTON#CLICKED",
+                                                                    "id": null,
+                                                                    "type": "UXEVENT"
+                                                                },
+                                                                "sourceEventSysId": null,
+                                                                "targets": [
+                                                                    {
+                                                                        "broker": null,
+                                                                        "clientScript": {
+                                                                            "payload": {
+                                                                                "type": "JSON_LITERAL",
+                                                                                "value": {}
+                                                                            },
+                                                                            "sysId": "7ca8a792cb72d48fb319ebbf2638774c"
+                                                                        },
+                                                                        "conditional": null,
+                                                                        "declarativeAction": null,
+                                                                        "event": null,
+                                                                        "operation": null,
+                                                                        "targetId": "stay_button_clicked_1",
+                                                                        "type": "CLIENT_SCRIPT"
+                                                                    }
+                                                                ]
+                                                            }
+                                                        ],
+                                                        "isHidden": {
+                                                            "type": "JSON_LITERAL",
+                                                            "value": null
+                                                        },
+                                                        "preset": null,
+                                                        "propertyValues": {
+                                                            "label": {
+                                                                "type": "TRANSLATION_LITERAL",
+                                                                "value": {
+                                                                    "code": null,
+                                                                    "comment": "",
+                                                                    "message": "Stay"
+                                                                }
+                                                            },
+                                                            "variant": {
+                                                                "type": "JSON_LITERAL",
+                                                                "value": "primary"
+                                                            }
+                                                        },
+                                                        "slot": null,
+                                                        "styles": null
+                                                    },
+                                                    {
+                                                        "definition": {
+                                                            "id": "d37ce8abca89d02905fed903c8e34d8e",
+                                                            "type": "MACROPONENT"
+                                                        },
+                                                        "elementId": "leave_button",
+                                                        "elementLabel": "Leave button",
+                                                        "eventMappings": [
+                                                            {
+                                                                "eventMappingId": "leave_button_clicked",
+                                                                "isConfiguration": false,
+                                                                "offRowStorageId": null,
+                                                                "sourceEventApiName": "sn_button.NOW_BUTTON#CLICKED",
+                                                                "sourceEventCorrelationId": null,
+                                                                "sourceEventDefinition": {
+                                                                    "apiName": "sn_button.NOW_BUTTON#CLICKED",
+                                                                    "id": null,
+                                                                    "type": "UXEVENT"
+                                                                },
+                                                                "sourceEventSysId": null,
+                                                                "targets": [
+                                                                    {
+                                                                        "broker": null,
+                                                                        "clientScript": {
+                                                                            "payload": {
+                                                                                "type": "JSON_LITERAL",
+                                                                                "value": {}
+                                                                            },
+                                                                            "sysId": "7ca8a792cb72d48fb319ebbf2638774c"
+                                                                        },
+                                                                        "conditional": null,
+                                                                        "declarativeAction": null,
+                                                                        "event": null,
+                                                                        "operation": null,
+                                                                        "targetId": "leave_button_clicked_1",
+                                                                        "type": "CLIENT_SCRIPT"
+                                                                    }
+                                                                ]
+                                                            }
+                                                        ],
+                                                        "isHidden": {
+                                                            "type": "JSON_LITERAL",
+                                                            "value": null
+                                                        },
+                                                        "preset": null,
+                                                        "propertyValues": {
+                                                            "label": {
+                                                                "type": "TRANSLATION_LITERAL",
+                                                                "value": {
+                                                                    "code": null,
+                                                                    "comment": "",
+                                                                    "message": "Leave run"
+                                                                }
+                                                            },
+                                                            "variant": {
+                                                                "type": "JSON_LITERAL",
+                                                                "value": "secondary"
+                                                            }
+                                                        },
+                                                        "slot": null,
+                                                        "styles": null
+                                                    }
+                                                ],
+                                                "layout": {
+                                                    "default": {
+                                                        "children": null,
+                                                        "items": [
+                                                            {
+                                                                "element_id": "stay_button",
+                                                                "styles": {}
+                                                            },
+                                                            {
+                                                                "element_id": "leave_button",
+                                                                "styles": {}
+                                                            }
+                                                        ],
+                                                        "root": null,
+                                                        "rules": null,
+                                                        "styles": {
+                                                            "flex-direction": "row",
+                                                            "flex-wrap": "wrap",
+                                                            "align-items": "center",
+                                                            "gap": "8px"
+                                                        },
+                                                        "type": "flex"
+                                                    },
+                                                    "version": "3.1.0"
+                                                }
+                                            }
+                                        }
+                                    ],
+                                    "layout": {
+                                        "default": {
+                                            "children": null,
+                                            "items": [
+                                                {
+                                                    "element_id": "leave_text",
+                                                    "styles": {}
+                                                },
+                                                {
+                                                    "element_id": "leave_actions",
+                                                    "styles": {}
+                                                }
+                                            ],
+                                            "root": null,
+                                            "rules": null,
+                                            "styles": {
+                                                "flex-direction": "column",
+                                                "gap": "12px"
+                                            },
+                                            "type": "flex"
+                                        },
+                                        "version": "3.1.0"
+                                    }
+                                }
+                            },
+                            {
+                                "definition": {
+                                    "id": "MACROPONENT_VIEWPORT_HEADLESS",
+                                    "type": "MACROPONENT_VIEWPORT_HEADLESS"
+                                },
+                                "elementId": "help_area",
+                                "elementLabel": "Help area",
+                                "eventMappings": [],
+                                "isHidden": {
+                                    "type": "JSON_LITERAL",
+                                    "value": null
+                                },
+                                "preset": null,
+                                "propertyValues": {
+                                    "pageCollectionMode": {
+                                        "type": "JSON_LITERAL",
+                                        "value": true
+                                    }
+                                },
+                                "slot": null,
+                                "styles": null,
+                                "extensionPoints": [
+                                    {
+                                        "controllerDependencyMap": {},
+                                        "name": "Ops Floor help",
+                                        "sysId": "949089d47301a2d6d016d3e9df8c9cc8"
+                                    }
+                                ]
+                            }
+                        ],
+                        "layout": {
+                            "default": {
+                                "children": null,
+                                "items": [
+                                    {
+                                        "element_id": "paused_heading",
+                                        "styles": {}
+                                    },
+                                    {
+                                        "element_id": "stay_paused",
+                                        "styles": {}
+                                    },
+                                    {
+                                        "element_id": "leave_window",
+                                        "styles": {}
+                                    },
+                                    {
+                                        "element_id": "help_area",
+                                        "styles": {}
+                                    }
+                                ],
+                                "root": null,
+                                "rules": null,
+                                "styles": {
+                                    "flex-direction": "column",
+                                    "gap": "12px"
+                                },
+                                "type": "flex"
+                            },
+                            "version": "3.1.0"
+                        }
+                    }
+                }
+            ],
+            "layout": {
+                "default": {
+                    "children": null,
+                    "items": [
+                        {
+                            "element_id": "paused_body",
+                            "styles": {}
+                        }
+                    ],
+                    "root": null,
+                    "rules": null,
+                    "styles": {
+                        "flex-direction": "column"
                     },
                     "type": "flex"
                 },
@@ -3363,6 +5013,110 @@ Record({
     }
 ]`,
         data: `[
+    {
+        "definition": {
+            "id": "83114bc453231010c495ddeeff7b12d9",
+            "type": "COMPOSITE"
+        },
+        "elementId": "preferences",
+        "elementLabel": "preferences",
+        "inputValues": {
+            "preferences": {
+                "type": "JSON_LITERAL",
+                "value": "x_906694_opsfloor.settings"
+            },
+            "includeRoles": {
+                "type": "JSON_LITERAL",
+                "value": false
+            }
+        },
+        "eventMappings": [
+            {
+                "eventMappingId": "preferences_data_fetch_succeeded",
+                "isConfiguration": false,
+                "offRowStorageId": null,
+                "sourceEventApiName": "sn_uxf.DATA_FETCH_SUCCEEDED",
+                "sourceEventCorrelationId": null,
+                "sourceEventDefinition": {
+                    "apiName": "sn_uxf.DATA_FETCH_SUCCEEDED",
+                    "id": null,
+                    "type": "UXEVENT"
+                },
+                "sourceEventSysId": null,
+                "targets": [
+                    {
+                        "broker": null,
+                        "clientScript": {
+                            "payload": {
+                                "type": "JSON_LITERAL",
+                                "value": {}
+                            },
+                            "sysId": "8002c8dd7bfba5b2c3eaa5c9e801a4b7"
+                        },
+                        "conditional": null,
+                        "declarativeAction": null,
+                        "event": null,
+                        "operation": null,
+                        "targetId": "preferences_data_fetch_succeeded_1",
+                        "type": "CLIENT_SCRIPT"
+                    }
+                ]
+            }
+        ],
+        "readEvaluationMode": "EAGER"
+    },
+    {
+        "definition": {
+            "id": "0b84084c536910105a20ddeeff7b124b",
+            "type": "GRAPHQL"
+        },
+        "elementId": "save_settings",
+        "elementLabel": "save_settings",
+        "inputValues": {
+            "name": {
+                "type": "JSON_LITERAL",
+                "value": "x_906694_opsfloor.settings"
+            },
+            "value": {
+                "type": "JSON_LITERAL",
+                "value": ""
+            }
+        },
+        "eventMappings": [
+            {
+                "eventMappingId": "save_settings_data_op_failed",
+                "isConfiguration": false,
+                "offRowStorageId": null,
+                "sourceEventApiName": "sn_uxf.DATA_OP_FAILED",
+                "sourceEventCorrelationId": null,
+                "sourceEventDefinition": {
+                    "apiName": "sn_uxf.DATA_OP_FAILED",
+                    "id": null,
+                    "type": "UXEVENT"
+                },
+                "sourceEventSysId": null,
+                "targets": [
+                    {
+                        "broker": null,
+                        "clientScript": {
+                            "payload": {
+                                "type": "JSON_LITERAL",
+                                "value": {}
+                            },
+                            "sysId": "6ef676eab9e8b325f22aa27a695d43e8"
+                        },
+                        "conditional": null,
+                        "declarativeAction": null,
+                        "event": null,
+                        "operation": null,
+                        "targetId": "save_settings_data_op_failed_1",
+                        "type": "CLIENT_SCRIPT"
+                    }
+                ]
+            }
+        ],
+        "readEvaluationMode": "EXPLICIT"
+    },
     {
         "definition": {
             "id": "bcc6aa3ede2503cd4cd3268554454b03",
@@ -3655,7 +5409,7 @@ Record({
         "reference": "macroponent"
     }
 }`,
-        handled_events: '51d0f77f60ba5a0b69d643a472daf24a,bcbbcd5cb78f88415f20c60de5636ed6,8d4a7967e19f987d9a439fdd3eb8d747,ef51621dbee53b4ee5455df6765fb2f1,f5cc0f604296c6652af573f03284cb4c,75bf0456347e6ac2906a8c38c6098927,aa97b703aea60c63371bd6487d03a4ce,9c199dfaef4697272177b4c919ec6703',
+        handled_events: '51d0f77f60ba5a0b69d643a472daf24a,bcbbcd5cb78f88415f20c60de5636ed6,8d4a7967e19f987d9a439fdd3eb8d747,ef51621dbee53b4ee5455df6765fb2f1,f5cc0f604296c6652af573f03284cb4c,75bf0456347e6ac2906a8c38c6098927,aa97b703aea60c63371bd6487d03a4ce,0555482aa4dd483e40093ba4f086af5a,9c199dfaef4697272177b4c919ec6703,3e4fadd28af8dd213bbe1e56f47ead18,6288f9404ccdc73d40f5d3b13100ffb5,b94818a0cc2cebbe41369181e4c8d6a6',
         internal_event_mappings: `{
     "MACROPONENT_READY": [
         {
@@ -3730,6 +5484,169 @@ Record({
             "event": null,
             "operation": null,
             "targetId": "page_macroponent_property_changed_2",
+            "type": "CLIENT_SCRIPT"
+        }
+    ],
+    "MACROPONENT_VIEWPORT_LOAD_COMPLETED": [
+        {
+            "broker": null,
+            "clientScript": {
+                "payload": {
+                    "type": "JSON_LITERAL",
+                    "value": {}
+                },
+                "sysId": "757cc585d1c3fe7e4b01427cdc51c5b5"
+            },
+            "conditional": null,
+            "declarativeAction": null,
+            "event": null,
+            "operation": null,
+            "targetId": "page_macroponent_viewport_load_completed_1",
+            "type": "CLIENT_SCRIPT"
+        }
+    ],
+    "x_906694_opsfloor.OPSFLOOR_SHIFT#WINDOW": [
+        {
+            "broker": null,
+            "clientScript": null,
+            "conditional": {
+                "type": "BINARY",
+                "operation": {
+                    "left": {
+                        "type": "EVENT_PAYLOAD_BINDING",
+                        "binding": {
+                            "address": [
+                                "isOpen"
+                            ]
+                        }
+                    },
+                    "operator": "EQUAL",
+                    "right": {
+                        "type": "JSON_LITERAL",
+                        "value": true
+                    }
+                }
+            },
+            "declarativeAction": null,
+            "event": {
+                "apiName": "sn_uxf.MACROPONENT_VIEWPORT_LOAD_REQUESTED",
+                "sysId": "f49aa75023071010b1e3c50947bf65de",
+                "payload": {
+                    "type": "JSON_LITERAL",
+                    "value": {
+                        "fields": {},
+                        "params": {
+                            "mode": "runbook"
+                        },
+                        "route": "help-rules",
+                        "viewportElementId": "help_area"
+                    }
+                }
+            },
+            "operation": null,
+            "targetId": "page_window_1",
+            "type": "EVENT"
+        },
+        {
+            "broker": null,
+            "clientScript": null,
+            "conditional": null,
+            "declarativeAction": null,
+            "event": {
+                "apiName": "sn_canvas_core.MODAL_SELECTED",
+                "sysId": "882eed4091382d3a41f1bb3f382ae089",
+                "payload": {
+                    "type": "MAP_CONTAINER",
+                    "container": {
+                        "bare": {
+                            "type": "JSON_LITERAL",
+                            "value": true
+                        },
+                        "displayOptions": {
+                            "type": "JSON_LITERAL",
+                            "value": null
+                        },
+                        "headerLabel": {
+                            "type": "TRANSLATION_LITERAL",
+                            "value": {
+                                "code": null,
+                                "comment": "",
+                                "message": "Paused"
+                            }
+                        },
+                        "modalId": {
+                            "type": "JSON_LITERAL",
+                            "value": "[component-id$='paused_window']"
+                        },
+                        "preserveState": {
+                            "type": "JSON_LITERAL",
+                            "value": false
+                        },
+                        "showModal": {
+                            "type": "EVENT_PAYLOAD_BINDING",
+                            "binding": {
+                                "address": [
+                                    "isOpen"
+                                ]
+                            }
+                        },
+                        "viewportElementId": {
+                            "type": "JSON_LITERAL",
+                            "value": null
+                        },
+                        "viewportFields": {
+                            "type": "JSON_LITERAL",
+                            "value": null
+                        },
+                        "viewportParams": {
+                            "type": "JSON_LITERAL",
+                            "value": null
+                        },
+                        "viewportRoute": {
+                            "type": "JSON_LITERAL",
+                            "value": null
+                        }
+                    }
+                }
+            },
+            "operation": null,
+            "targetId": "page_window_2",
+            "type": "EVENT"
+        }
+    ],
+    "sn_uxf_page.NOW_UXF_PAGE#NOTIFICATION_ACTION_CLICKED": [
+        {
+            "broker": null,
+            "clientScript": {
+                "payload": {
+                    "type": "JSON_LITERAL",
+                    "value": {}
+                },
+                "sysId": "761f95238cc92642e19e08513d269432"
+            },
+            "conditional": null,
+            "declarativeAction": null,
+            "event": null,
+            "operation": null,
+            "targetId": "page_notification_action_clicked_1",
+            "type": "CLIENT_SCRIPT"
+        }
+    ],
+    "sn_uxf_page.NOW_UXF_PAGE#RECORD_LINK_CLICKED": [
+        {
+            "broker": null,
+            "clientScript": {
+                "payload": {
+                    "type": "JSON_LITERAL",
+                    "value": {}
+                },
+                "sysId": "761f95238cc92642e19e08513d269432"
+            },
+            "conditional": null,
+            "declarativeAction": null,
+            "event": null,
+            "operation": null,
+            "targetId": "page_record_link_clicked_1",
             "type": "CLIENT_SCRIPT"
         }
     ],
@@ -3859,6 +5776,24 @@ Record({
             "type": "CLIENT_SCRIPT"
         }
     ],
+    "x_906694_opsfloor.OPSFLOOR_SHIFT#SETTING": [
+        {
+            "broker": null,
+            "clientScript": {
+                "payload": {
+                    "type": "JSON_LITERAL",
+                    "value": {}
+                },
+                "sysId": "6ef676eab9e8b325f22aa27a695d43e8"
+            },
+            "conditional": null,
+            "declarativeAction": null,
+            "event": null,
+            "operation": null,
+            "targetId": "page_setting_1",
+            "type": "CLIENT_SCRIPT"
+        }
+    ],
     "x_906694_opsfloor.OPSFLOOR_HANDOVER#CHANGE_MODE_REQUESTED": [
         {
             "broker": null,
@@ -3985,11 +5920,15 @@ Record({
         "comment": ""
     },
     {
+        "message": "Changes",
+        "comment": ""
+    },
+    {
         "message": "Close the change (1)",
         "comment": ""
     },
     {
-        "message": "Key pad: Q W E R, A S D F, Z X C V, 1 close, 2 add, P pause, M sound",
+        "message": "Key pad: type here. 1 close, 2 add, P pause, M sound",
         "comment": ""
     },
     {
@@ -4009,7 +5948,7 @@ Record({
         "comment": ""
     },
     {
-        "message": "Paused.",
+        "message": "Paused",
         "comment": ""
     },
     {
@@ -4061,11 +6000,27 @@ Record({
         "comment": ""
     },
     {
+        "message": "Starting the shift.",
+        "comment": ""
+    },
+    {
         "message": "Stay",
         "comment": ""
     },
     {
         "message": "Step ",
+        "comment": ""
+    },
+    {
+        "message": "Stop waiting",
+        "comment": ""
+    },
+    {
+        "message": "The clock has stopped.",
+        "comment": ""
+    },
+    {
+        "message": "Then this is a practice run. Its score is not saved.",
         "comment": ""
     },
     {
@@ -4120,82 +6075,78 @@ Record({
                     "squares": [
                         {
                             "square": 0,
-                            "css": "p { box-sizing: border-box; min-height: clamp(96px, 12.5vw, 128px); margin: 0 -1rem; padding: 4px; white-space: pre-line; font-size: clamp(12px, 1.4vw, 14px); line-height: 1.2; font-weight: 400; font-variant-numeric: tabular-nums; border-radius: 0; background-color: rgb(var(--now-color_background--primary, 255, 255, 255)); color: rgb(var(--now-color_text--primary, 0, 0, 0)); border: 1px solid rgb(var(--now-color_text--primary, 0, 0, 0)); }",
-                            "text": "Q Website",
+                            "css": "p { box-sizing: border-box; min-height: clamp(112px, 15vh, 124px); margin: 0 -1rem; padding: 7px; white-space: pre-line; font-size: clamp(12px, 1.9vw, 16px); line-height: 1.25; font-weight: 400; font-variant-numeric: tabular-nums; border-radius: 0; background-color: rgb(var(--now-color_background--primary, 255, 255, 255)); color: rgb(var(--now-color_text--primary, 0, 0, 0)); border: 1px solid rgb(var(--now-color_text--primary, 0, 0, 0)); } p::first-line { font-size: clamp(12px, 3.3vw, 28px); font-weight: 700; line-height: 1.2; }",
+                            "text": "\\u00a0\\nQ Website",
                             "name": "Website, idle"
                         },
                         {
                             "square": 1,
-                            "css": "p { box-sizing: border-box; min-height: clamp(96px, 12.5vw, 128px); margin: 0 -1rem; padding: 4px; white-space: pre-line; font-size: clamp(12px, 1.4vw, 14px); line-height: 1.2; font-weight: 400; font-variant-numeric: tabular-nums; border-radius: 0; background-color: rgb(var(--now-color_background--primary, 255, 255, 255)); color: rgb(var(--now-color_text--primary, 0, 0, 0)); border: 1px solid rgb(var(--now-color_text--primary, 0, 0, 0)); }",
-                            "text": "W Email",
+                            "css": "p { box-sizing: border-box; min-height: clamp(112px, 15vh, 124px); margin: 0 -1rem; padding: 7px; white-space: pre-line; font-size: clamp(12px, 1.9vw, 16px); line-height: 1.25; font-weight: 400; font-variant-numeric: tabular-nums; border-radius: 0; background-color: rgb(var(--now-color_background--primary, 255, 255, 255)); color: rgb(var(--now-color_text--primary, 0, 0, 0)); border: 1px solid rgb(var(--now-color_text--primary, 0, 0, 0)); } p::first-line { font-size: clamp(12px, 3.3vw, 28px); font-weight: 700; line-height: 1.2; }",
+                            "text": "\\u00a0\\nW Email",
                             "name": "Email, idle"
                         },
                         {
                             "square": 2,
-                            "css": "p { box-sizing: border-box; min-height: clamp(96px, 12.5vw, 128px); margin: 0 -1rem; padding: 4px; white-space: pre-line; font-size: clamp(12px, 1.4vw, 14px); line-height: 1.2; font-weight: 400; font-variant-numeric: tabular-nums; border-radius: 0; background-color: rgb(var(--now-color_background--primary, 255, 255, 255)); color: rgb(var(--now-color_text--primary, 0, 0, 0)); border: 1px solid rgb(var(--now-color_text--primary, 0, 0, 0)); }",
-                            "text": "E Payroll",
+                            "css": "p { box-sizing: border-box; min-height: clamp(112px, 15vh, 124px); margin: 0 -1rem; padding: 7px; white-space: pre-line; font-size: clamp(12px, 1.9vw, 16px); line-height: 1.25; font-weight: 400; font-variant-numeric: tabular-nums; border-radius: 0; background-color: rgb(var(--now-color_background--primary, 255, 255, 255)); color: rgb(var(--now-color_text--primary, 0, 0, 0)); border: 1px solid rgb(var(--now-color_text--primary, 0, 0, 0)); } p::first-line { font-size: clamp(12px, 3.3vw, 28px); font-weight: 700; line-height: 1.2; }",
+                            "text": "\\u00a0\\nE Payroll",
                             "name": "Payroll, idle"
                         },
                         {
                             "square": 3,
-                            "css": "p { box-sizing: border-box; min-height: clamp(96px, 12.5vw, 128px); margin: 0 -1rem; padding: 4px; white-space: pre-line; font-size: clamp(12px, 1.4vw, 14px); line-height: 1.2; font-weight: 400; font-variant-numeric: tabular-nums; border-radius: 0; background-color: rgb(var(--now-color_background--primary, 255, 255, 255)); color: rgb(var(--now-color_text--primary, 0, 0, 0)); border: 1px solid rgb(var(--now-color_text--primary, 0, 0, 0)); }",
-                            "text": "R Service Desk",
+                            "css": "p { box-sizing: border-box; min-height: clamp(112px, 15vh, 124px); margin: 0 -1rem; padding: 7px; white-space: pre-line; font-size: clamp(12px, 1.9vw, 16px); line-height: 1.25; font-weight: 400; font-variant-numeric: tabular-nums; border-radius: 0; background-color: rgb(var(--now-color_background--primary, 255, 255, 255)); color: rgb(var(--now-color_text--primary, 0, 0, 0)); border: 1px solid rgb(var(--now-color_text--primary, 0, 0, 0)); } p::first-line { font-size: clamp(12px, 3.3vw, 28px); font-weight: 700; line-height: 1.2; }",
+                            "text": "\\u00a0\\nR Service Desk",
                             "name": "Service Desk, idle"
                         },
                         {
                             "square": 4,
-                            "css": "p { box-sizing: border-box; min-height: clamp(96px, 12.5vw, 128px); margin: 0 -1rem; padding: 4px; white-space: pre-line; font-size: clamp(12px, 1.4vw, 14px); line-height: 1.2; font-weight: 400; font-variant-numeric: tabular-nums; border-radius: 0; background-color: rgb(var(--now-color_background--primary, 255, 255, 255)); color: rgb(var(--now-color_text--primary, 0, 0, 0)); border: 1px solid rgb(var(--now-color_text--primary, 0, 0, 0)); }",
-                            "text": "A Web Server",
+                            "css": "p { box-sizing: border-box; min-height: clamp(112px, 15vh, 124px); margin: 0 -1rem; padding: 7px; white-space: pre-line; font-size: clamp(12px, 1.9vw, 16px); line-height: 1.25; font-weight: 400; font-variant-numeric: tabular-nums; border-radius: 0; background-color: rgb(var(--now-color_background--primary, 255, 255, 255)); color: rgb(var(--now-color_text--primary, 0, 0, 0)); border: 1px solid rgb(var(--now-color_text--primary, 0, 0, 0)); } p::first-line { font-size: clamp(12px, 3.3vw, 28px); font-weight: 700; line-height: 1.2; }",
+                            "text": "\\u00a0\\nA Web Server",
                             "name": "Web Server, idle"
                         },
                         {
                             "square": 5,
-                            "css": "p { box-sizing: border-box; min-height: clamp(96px, 12.5vw, 128px); margin: 0 -1rem; padding: 4px; white-space: pre-line; font-size: clamp(12px, 1.4vw, 14px); line-height: 1.2; font-weight: 400; font-variant-numeric: tabular-nums; border-radius: 0; background-color: rgb(var(--now-color_background--primary, 255, 255, 255)); color: rgb(var(--now-color_text--primary, 0, 0, 0)); border: 1px solid rgb(var(--now-color_text--primary, 0, 0, 0)); }",
-                            "text": "S DNS",
+                            "css": "p { box-sizing: border-box; min-height: clamp(112px, 15vh, 124px); margin: 0 -1rem; padding: 7px; white-space: pre-line; font-size: clamp(12px, 1.9vw, 16px); line-height: 1.25; font-weight: 400; font-variant-numeric: tabular-nums; border-radius: 0; background-color: rgb(var(--now-color_background--primary, 255, 255, 255)); color: rgb(var(--now-color_text--primary, 0, 0, 0)); border: 1px solid rgb(var(--now-color_text--primary, 0, 0, 0)); } p::first-line { font-size: clamp(12px, 3.3vw, 28px); font-weight: 700; line-height: 1.2; }",
+                            "text": "\\u00a0\\nS DNS",
                             "name": "DNS, idle"
                         },
                         {
                             "square": 6,
-                            "css": "p { box-sizing: border-box; min-height: clamp(96px, 12.5vw, 128px); margin: 0 -1rem; padding: 4px; white-space: pre-line; font-size: clamp(12px, 1.4vw, 14px); line-height: 1.2; font-weight: 400; font-variant-numeric: tabular-nums; border-radius: 0; background-color: rgb(var(--now-color_background--primary, 255, 255, 255)); color: rgb(var(--now-color_text--primary, 0, 0, 0)); border: 1px solid rgb(var(--now-color_text--primary, 0, 0, 0)); }",
-                            "text": "D Database",
+                            "css": "p { box-sizing: border-box; min-height: clamp(112px, 15vh, 124px); margin: 0 -1rem; padding: 7px; white-space: pre-line; font-size: clamp(12px, 1.9vw, 16px); line-height: 1.25; font-weight: 400; font-variant-numeric: tabular-nums; border-radius: 0; background-color: rgb(var(--now-color_background--primary, 255, 255, 255)); color: rgb(var(--now-color_text--primary, 0, 0, 0)); border: 1px solid rgb(var(--now-color_text--primary, 0, 0, 0)); } p::first-line { font-size: clamp(12px, 3.3vw, 28px); font-weight: 700; line-height: 1.2; }",
+                            "text": "\\u00a0\\nD Database",
                             "name": "Database, idle"
                         },
                         {
                             "square": 7,
-                            "css": "p { box-sizing: border-box; min-height: clamp(96px, 12.5vw, 128px); margin: 0 -1rem; padding: 4px; white-space: pre-line; font-size: clamp(12px, 1.4vw, 14px); line-height: 1.2; font-weight: 400; font-variant-numeric: tabular-nums; border-radius: 0; background-color: rgb(var(--now-color_background--primary, 255, 255, 255)); color: rgb(var(--now-color_text--primary, 0, 0, 0)); border: 1px solid rgb(var(--now-color_text--primary, 0, 0, 0)); }",
-                            "text": "F Sign-in",
+                            "css": "p { box-sizing: border-box; min-height: clamp(112px, 15vh, 124px); margin: 0 -1rem; padding: 7px; white-space: pre-line; font-size: clamp(12px, 1.9vw, 16px); line-height: 1.25; font-weight: 400; font-variant-numeric: tabular-nums; border-radius: 0; background-color: rgb(var(--now-color_background--primary, 255, 255, 255)); color: rgb(var(--now-color_text--primary, 0, 0, 0)); border: 1px solid rgb(var(--now-color_text--primary, 0, 0, 0)); } p::first-line { font-size: clamp(12px, 3.3vw, 28px); font-weight: 700; line-height: 1.2; }",
+                            "text": "\\u00a0\\nF Sign-in",
                             "name": "Sign-in, idle"
                         },
                         {
                             "square": 8,
-                            "css": "p { box-sizing: border-box; min-height: clamp(96px, 12.5vw, 128px); margin: 0 -1rem; padding: 4px; white-space: pre-line; font-size: clamp(12px, 1.4vw, 14px); line-height: 1.2; font-weight: 400; font-variant-numeric: tabular-nums; border-radius: 0; background-color: rgb(var(--now-color_background--primary, 255, 255, 255)); color: rgb(var(--now-color_text--primary, 0, 0, 0)); border: 1px solid rgb(var(--now-color_text--primary, 0, 0, 0)); }",
-                            "text": "Z Power",
+                            "css": "p { box-sizing: border-box; min-height: clamp(112px, 15vh, 124px); margin: 0 -1rem; padding: 7px; white-space: pre-line; font-size: clamp(12px, 1.9vw, 16px); line-height: 1.25; font-weight: 400; font-variant-numeric: tabular-nums; border-radius: 0; background-color: rgb(var(--now-color_background--primary, 255, 255, 255)); color: rgb(var(--now-color_text--primary, 0, 0, 0)); border: 1px solid rgb(var(--now-color_text--primary, 0, 0, 0)); } p::first-line { font-size: clamp(12px, 3.3vw, 28px); font-weight: 700; line-height: 1.2; }",
+                            "text": "\\u00a0\\nZ Power",
                             "name": "Power, idle"
                         },
                         {
                             "square": 9,
-                            "css": "p { box-sizing: border-box; min-height: clamp(96px, 12.5vw, 128px); margin: 0 -1rem; padding: 4px; white-space: pre-line; font-size: clamp(12px, 1.4vw, 14px); line-height: 1.2; font-weight: 400; font-variant-numeric: tabular-nums; border-radius: 0; background-color: rgb(var(--now-color_background--primary, 255, 255, 255)); color: rgb(var(--now-color_text--primary, 0, 0, 0)); border: 1px solid rgb(var(--now-color_text--primary, 0, 0, 0)); }",
-                            "text": "X Network",
+                            "css": "p { box-sizing: border-box; min-height: clamp(112px, 15vh, 124px); margin: 0 -1rem; padding: 7px; white-space: pre-line; font-size: clamp(12px, 1.9vw, 16px); line-height: 1.25; font-weight: 400; font-variant-numeric: tabular-nums; border-radius: 0; background-color: rgb(var(--now-color_background--primary, 255, 255, 255)); color: rgb(var(--now-color_text--primary, 0, 0, 0)); border: 1px solid rgb(var(--now-color_text--primary, 0, 0, 0)); } p::first-line { font-size: clamp(12px, 3.3vw, 28px); font-weight: 700; line-height: 1.2; }",
+                            "text": "\\u00a0\\nX Network",
                             "name": "Network, idle"
                         },
                         {
                             "square": 10,
-                            "css": "p { box-sizing: border-box; min-height: clamp(96px, 12.5vw, 128px); margin: 0 -1rem; padding: 4px; white-space: pre-line; font-size: clamp(12px, 1.4vw, 14px); line-height: 1.2; font-weight: 400; font-variant-numeric: tabular-nums; border-radius: 0; background-color: rgb(var(--now-color_background--primary, 255, 255, 255)); color: rgb(var(--now-color_text--primary, 0, 0, 0)); border: 1px solid rgb(var(--now-color_text--primary, 0, 0, 0)); }",
-                            "text": "C Storage",
+                            "css": "p { box-sizing: border-box; min-height: clamp(112px, 15vh, 124px); margin: 0 -1rem; padding: 7px; white-space: pre-line; font-size: clamp(12px, 1.9vw, 16px); line-height: 1.25; font-weight: 400; font-variant-numeric: tabular-nums; border-radius: 0; background-color: rgb(var(--now-color_background--primary, 255, 255, 255)); color: rgb(var(--now-color_text--primary, 0, 0, 0)); border: 1px solid rgb(var(--now-color_text--primary, 0, 0, 0)); } p::first-line { font-size: clamp(12px, 3.3vw, 28px); font-weight: 700; line-height: 1.2; }",
+                            "text": "\\u00a0\\nC Storage",
                             "name": "Storage, idle"
                         },
                         {
                             "square": 11,
-                            "css": "p { box-sizing: border-box; min-height: clamp(96px, 12.5vw, 128px); margin: 0 -1rem; padding: 4px; white-space: pre-line; font-size: clamp(12px, 1.4vw, 14px); line-height: 1.2; font-weight: 400; font-variant-numeric: tabular-nums; border-radius: 0; background-color: rgb(var(--now-color_background--primary, 255, 255, 255)); color: rgb(var(--now-color_text--primary, 0, 0, 0)); border: 1px solid rgb(var(--now-color_text--primary, 0, 0, 0)); }",
-                            "text": "V Directory",
+                            "css": "p { box-sizing: border-box; min-height: clamp(112px, 15vh, 124px); margin: 0 -1rem; padding: 7px; white-space: pre-line; font-size: clamp(12px, 1.9vw, 16px); line-height: 1.25; font-weight: 400; font-variant-numeric: tabular-nums; border-radius: 0; background-color: rgb(var(--now-color_background--primary, 255, 255, 255)); color: rgb(var(--now-color_text--primary, 0, 0, 0)); border: 1px solid rgb(var(--now-color_text--primary, 0, 0, 0)); } p::first-line { font-size: clamp(12px, 3.3vw, 28px); font-weight: 700; line-height: 1.2; }",
+                            "text": "\\u00a0\\nV Directory",
                             "name": "Directory, idle"
                         }
                     ],
                     "head": [
-                        {
-                            "label": "Change",
-                            "value": "1 of 6"
-                        },
                         {
                             "label": "Failed",
                             "value": "0 of 3"
@@ -4217,6 +6168,41 @@ Record({
                             "value": "x1"
                         }
                     ],
+                    "progress": {
+                        "steps": [
+                            {
+                                "id": "1",
+                                "label": "",
+                                "progress": "none"
+                            },
+                            {
+                                "id": "2",
+                                "label": "",
+                                "progress": "none"
+                            },
+                            {
+                                "id": "3",
+                                "label": "",
+                                "progress": "none"
+                            },
+                            {
+                                "id": "4",
+                                "label": "",
+                                "progress": "none"
+                            },
+                            {
+                                "id": "5",
+                                "label": "",
+                                "progress": "none"
+                            },
+                            {
+                                "id": "6",
+                                "label": "",
+                                "progress": "none"
+                            }
+                        ],
+                        "now": ""
+                    },
                     "time": "",
                     "line": "Ready. Press Start the shift.",
                     "step": "",
@@ -4290,6 +6276,18 @@ Record({
         "name": "settings",
         "shape": "",
         "valueType": "json"
+    },
+    {
+        "description": null,
+        "fieldType": "boolean",
+        "initialValue": {
+            "type": "JSON_LITERAL",
+            "value": false
+        },
+        "label": "settings_known",
+        "name": "settings_known",
+        "shape": "",
+        "valueType": "boolean"
     },
     {
         "description": null,
@@ -4379,7 +6377,7 @@ Record({
         name: 'shift_practice',
         required_translations: `[]`,
         script: `function handler({ api, event, helpers, imports }) {
-    // start_run has failed, so this run is not saved.
+    // start_run has failed, or the player does not want to wait for it. So this run is not saved.
     const shift = imports['x_906694_opsfloor.floor_shift'](api, helpers);
     if (api.state.game.screen === 'starting') shift.practice(api.state.game.round);
 }
@@ -4501,7 +6499,7 @@ Record({
         script: `function handler({ api, event, helpers, imports }) {
     // Resume: 3, 2, 1, and the clock runs again.
     const shift = imports['x_906694_opsfloor.floor_shift'](api, helpers);
-    shift.control.resume();
+    shift.resume();
 }
 `,
         script_api_version: '2.0.0',
@@ -4521,8 +6519,12 @@ Record({
         script: `function handler({ api, event, helpers, imports }) {
     // Leave run asks first. Stay goes back to the pause. The second Leave run drops the run.
     const shift = imports['x_906694_opsfloor.floor_shift'](api, helpers);
-    if (event.elementId === 'leave_button') shift.leave();
-    else shift.ask(event.elementId === 'ask_leave_button');
+    if (event.elementId === 'leave_button') {
+        shift.leave();
+        return;
+    }
+    shift.ask(event.elementId !== 'stay_button');
+    if (event.elementId === 'page_leave_button') shift.showWindow(true);
 }
 `,
         script_api_version: '2.0.0',
@@ -4540,10 +6542,15 @@ Record({
         name: 'shift_active',
         required_translations: `[]`,
         script: `function handler({ api, event, helpers, imports }) {
-    // The player went to another page, so the run is paused.
+    // The player went to another page, so the run is paused. Back on this page, the window of the pause opens.
     const shift = imports['x_906694_opsfloor.floor_shift'](api, helpers);
     const { name, value } = event.payload || {};
-    if (name === 'screen' && value && value.isActive === false) shift.control.pause();
+    if (name !== 'screen' || !value) return;
+    if (value.isActive === false) shift.control.pause();
+    else if (value.isActive === true) {
+        api.data.preferences.refresh(); // the Lobby can have changed them
+        shift.paused();
+    }
 }
 `,
         script_api_version: '2.0.0',
@@ -4641,11 +6648,17 @@ Record({
         name: 'shift_settings',
         required_translations: `[]`,
         script: `function handler({ api, event, helpers, imports }) {
-    // The buttons for the sound and for showing each step.
+    // The buttons for the sound and for showing each step, the letter M of the key pad, and a setting that did not reach the server.
     const shift = imports['x_906694_opsfloor.floor_shift'](api, helpers);
-    const name = event.elementId === 'sound_button' ? 'muted' : 'say_steps';
-    api.setState('settings', ({ currentValue }) => ({ ...currentValue, [name]: !currentValue[name] }));
-    shift.control.refocus(Date.now());
+    if (String(event.name).endsWith('DATA_OP_FAILED')) {
+        shift.settingFailed();
+        return;
+    }
+    const pressed = { sound_button: 'muted', steps_button: 'say_steps' }[event.elementId];
+    const { name } = event.payload || {};
+    if (!pressed && name !== 'muted') return;
+    shift.setting(pressed || name);
+    if (pressed) shift.control.refocus(Date.now());
 }
 `,
         script_api_version: '2.0.0',
@@ -4666,7 +6679,6 @@ Record({
     // The game has stopped because of a fault. The board shows Start again.
     const shift = imports['x_906694_opsfloor.floor_shift'](api, helpers);
     shift.showBriefing(false);
-    shift.setDirty(false);
     shift.say(api.state.game.line, true);
     shift.focusSoon('start_button');
 }
@@ -4706,10 +6718,9 @@ Record({
         name: 'shift_paused',
         required_translations: `[]`,
         script: `function handler({ api, event, helpers, imports }) {
-    // The run is paused. The board is hidden now, so the focus goes to Resume.
+    // The run is paused. The board is hidden now, and the window opens.
     const shift = imports['x_906694_opsfloor.floor_shift'](api, helpers);
-    shift.say('Paused.');
-    shift.focusSoon('resume_button');
+    shift.paused();
 }
 `,
         script_api_version: '2.0.0',
@@ -4731,7 +6742,87 @@ Record({
     const shift = imports['x_906694_opsfloor.floor_shift'](api, helpers);
     const [plan] = api.data.plan_row.results || []; // the event of a read carries no data
     const seed = Number(plan && plan.seed && plan.seed.value);
-    if (seed >= 1) shift.control.planned(api.context.props.plan, seed);
+    if (seed >= 1) shift.planned(api.context.props.plan, seed);
+}
+`,
+        script_api_version: '2.0.0',
+        target: 'macroponent',
+        type: 'default',
+    },
+})
+
+Record({
+    $id: Now.ID['757cc585d1c3fe7e4b01427cdc51c5b5'],
+    table: 'sys_ux_client_script',
+    data: {
+        includes: '23c5afe68d85a1a81a1142d1914245a7,beb4f5fd8e1da096317844db38240533,2b1b265e89bd9b9338551b485d15b4dc,cc93fdeeea9d292bc4976336d2d70c92,b70e023f26d25b372c753a1588072ba0,e716da9c9ba46d91ec907a860a7af55c',
+        macroponent: '9d1f85ea3f8cffdad04ecc5bfe005390',
+        name: 'shift_side',
+        required_translations: `[]`,
+        script: `function handler({ api, event, helpers, imports }) {
+    // The sub-page beside the board has loaded. Now the tab gets its dot, or loses it.
+    const shift = imports['x_906694_opsfloor.floor_shift'](api, helpers);
+    if ((event.payload || {}).viewportElementId === 'side') shift.markTab();
+}
+`,
+        script_api_version: '2.0.0',
+        target: 'macroponent',
+        type: 'default',
+    },
+})
+
+Record({
+    $id: Now.ID['bfe4ca5aa3d8ff90f296a4f4f5d16323'],
+    table: 'sys_ux_client_script',
+    data: {
+        includes: '23c5afe68d85a1a81a1142d1914245a7,beb4f5fd8e1da096317844db38240533,2b1b265e89bd9b9338551b485d15b4dc,cc93fdeeea9d292bc4976336d2d70c92,b70e023f26d25b372c753a1588072ba0,e716da9c9ba46d91ec907a860a7af55c',
+        macroponent: '9d1f85ea3f8cffdad04ecc5bfe005390',
+        name: 'shift_window',
+        required_translations: `[]`,
+        script: `function handler({ api, event, helpers, imports }) {
+    // The window of the pause has opened or closed.
+    const shift = imports['x_906694_opsfloor.floor_shift'](api, helpers);
+    shift.windowMoved(event.name.endsWith('#OPENED'));
+}
+`,
+        script_api_version: '2.0.0',
+        target: 'macroponent',
+        type: 'default',
+    },
+})
+
+Record({
+    $id: Now.ID['8002c8dd7bfba5b2c3eaa5c9e801a4b7'],
+    table: 'sys_ux_client_script',
+    data: {
+        includes: '23c5afe68d85a1a81a1142d1914245a7,beb4f5fd8e1da096317844db38240533,2b1b265e89bd9b9338551b485d15b4dc,cc93fdeeea9d292bc4976336d2d70c92,b70e023f26d25b372c753a1588072ba0,e716da9c9ba46d91ec907a860a7af55c',
+        macroponent: '9d1f85ea3f8cffdad04ecc5bfe005390',
+        name: 'shift_loaded',
+        required_translations: `[]`,
+        script: `function handler({ api, event, helpers, imports }) {
+    // The saved settings of the player are here: the sound, the steps in words, the practice notice and the look of a lit square.
+    const shift = imports['x_906694_opsfloor.floor_shift'](api, helpers);
+    shift.loaded();
+}
+`,
+        script_api_version: '2.0.0',
+        target: 'macroponent',
+        type: 'default',
+    },
+})
+
+Record({
+    $id: Now.ID['761f95238cc92642e19e08513d269432'],
+    table: 'sys_ux_client_script',
+    data: {
+        includes: '23c5afe68d85a1a81a1142d1914245a7,beb4f5fd8e1da096317844db38240533,2b1b265e89bd9b9338551b485d15b4dc,cc93fdeeea9d292bc4976336d2d70c92,b70e023f26d25b372c753a1588072ba0,e716da9c9ba46d91ec907a860a7af55c',
+        macroponent: '9d1f85ea3f8cffdad04ecc5bfe005390',
+        name: 'shift_notice',
+        required_translations: `[]`,
+        script: `function handler({ api, event, helpers, imports }) {
+    // A press in a message at the top: Save again, the link to the saved score, or no practice notice any more.
+    const shift = imports['x_906694_opsfloor.floor_shift'](api, helpers);
+    shift.noticePressed(event.payload || {});
 }
 `,
         script_api_version: '2.0.0',
@@ -5034,16 +7125,12 @@ Record({
                     "comment": "",
                     "message": "Ops Floor"
                 }
-            },
-            "type": {
-                "type": "JSON_LITERAL",
-                "value": "main"
             }
         },
         "slot": null,
         "styles": {
             "default": {
-                "padding": "16px",
+                "padding": "8px 16px",
                 "max-width": "1440px"
             }
         },
@@ -5207,93 +7294,274 @@ Record({
                             },
                             {
                                 "definition": {
-                                    "id": "d37ce8abca89d02905fed903c8e34d8e",
+                                    "id": "d356d14b6e293a3020a244b63d278d8f",
                                     "type": "MACROPONENT"
                                 },
-                                "elementId": "sound_button",
-                                "elementLabel": "Sound button",
-                                "eventMappings": [
-                                    {
-                                        "eventMappingId": "sound_button_clicked",
-                                        "isConfiguration": false,
-                                        "offRowStorageId": null,
-                                        "sourceEventApiName": "sn_button.NOW_BUTTON#CLICKED",
-                                        "sourceEventCorrelationId": null,
-                                        "sourceEventDefinition": {
-                                            "apiName": "sn_button.NOW_BUTTON#CLICKED",
-                                            "id": null,
-                                            "type": "UXEVENT"
-                                        },
-                                        "sourceEventSysId": null,
-                                        "targets": [
-                                            {
-                                                "broker": null,
-                                                "clientScript": {
-                                                    "payload": {
-                                                        "type": "JSON_LITERAL",
-                                                        "value": {}
-                                                    },
-                                                    "sysId": "6ea2b0e8bf572d11ae17d22e210dd384"
-                                                },
-                                                "conditional": null,
-                                                "declarativeAction": null,
-                                                "event": null,
-                                                "operation": null,
-                                                "targetId": "sound_button_clicked_1",
-                                                "type": "CLIENT_SCRIPT"
-                                            }
-                                        ]
-                                    }
-                                ],
+                                "elementId": "sound_button_part",
+                                "elementLabel": "Sound button part",
+                                "eventMappings": [],
                                 "isHidden": {
                                     "type": "JSON_LITERAL",
                                     "value": null
                                 },
                                 "preset": null,
-                                "propertyValues": {
-                                    "label": {
-                                        "type": "CLIENT_TRANSFORM",
-                                        "transform": {
-                                            "operator": "IF",
-                                            "operands": {
-                                                "type": "LIST_CONTAINER",
-                                                "container": [
-                                                    {
-                                                        "type": "STATE_BINDING",
-                                                        "binding": {
-                                                            "address": [
-                                                                "settings",
-                                                                "muted"
+                                "propertyValues": {},
+                                "slot": null,
+                                "styles": null,
+                                "overrides": {
+                                    "composition": [
+                                        {
+                                            "definition": {
+                                                "id": "0313682da64ddc3cca24c56f639e409d",
+                                                "type": "MACROPONENT"
+                                            },
+                                            "elementId": "sound_button",
+                                            "elementLabel": "Sound button",
+                                            "eventMappings": [
+                                                {
+                                                    "eventMappingId": "sound_button_selected_set",
+                                                    "isConfiguration": false,
+                                                    "offRowStorageId": null,
+                                                    "sourceEventApiName": "sn_button.NOW_BUTTON_STATEFUL#SELECTED_SET",
+                                                    "sourceEventCorrelationId": null,
+                                                    "sourceEventDefinition": {
+                                                        "apiName": "sn_button.NOW_BUTTON_STATEFUL#SELECTED_SET",
+                                                        "id": null,
+                                                        "type": "UXEVENT"
+                                                    },
+                                                    "sourceEventSysId": null,
+                                                    "targets": [
+                                                        {
+                                                            "broker": null,
+                                                            "clientScript": {
+                                                                "payload": {
+                                                                    "type": "JSON_LITERAL",
+                                                                    "value": {}
+                                                                },
+                                                                "sysId": "6ea2b0e8bf572d11ae17d22e210dd384"
+                                                            },
+                                                            "conditional": null,
+                                                            "declarativeAction": null,
+                                                            "event": null,
+                                                            "operation": null,
+                                                            "targetId": "sound_button_selected_set_1",
+                                                            "type": "CLIENT_SCRIPT"
+                                                        }
+                                                    ]
+                                                }
+                                            ],
+                                            "isHidden": {
+                                                "type": "JSON_LITERAL",
+                                                "value": null
+                                            },
+                                            "preset": null,
+                                            "propertyValues": {
+                                                "icon": {
+                                                    "type": "JSON_LITERAL",
+                                                    "value": "audio-outline"
+                                                },
+                                                "size": {
+                                                    "type": "JSON_LITERAL",
+                                                    "value": "md"
+                                                },
+                                                "variant": {
+                                                    "type": "JSON_LITERAL",
+                                                    "value": "tertiary"
+                                                },
+                                                "manageSelected": {
+                                                    "type": "JSON_LITERAL",
+                                                    "value": true
+                                                },
+                                                "selected": {
+                                                    "type": "UNARY",
+                                                    "operation": {
+                                                        "operand": {
+                                                            "type": "STATE_BINDING",
+                                                            "binding": {
+                                                                "address": [
+                                                                    "settings",
+                                                                    "muted"
+                                                                ]
+                                                            }
+                                                        },
+                                                        "operator": "NOT"
+                                                    }
+                                                },
+                                                "tooltipContent": {
+                                                    "type": "CLIENT_TRANSFORM",
+                                                    "transform": {
+                                                        "operator": "IF",
+                                                        "operands": {
+                                                            "type": "LIST_CONTAINER",
+                                                            "container": [
+                                                                {
+                                                                    "type": "STATE_BINDING",
+                                                                    "binding": {
+                                                                        "address": [
+                                                                            "settings",
+                                                                            "muted"
+                                                                        ]
+                                                                    }
+                                                                },
+                                                                {
+                                                                    "type": "TRANSLATION_LITERAL",
+                                                                    "value": {
+                                                                        "code": null,
+                                                                        "comment": "",
+                                                                        "message": "Sound: off"
+                                                                    }
+                                                                },
+                                                                {
+                                                                    "type": "TRANSLATION_LITERAL",
+                                                                    "value": {
+                                                                        "code": null,
+                                                                        "comment": "",
+                                                                        "message": "Sound: on"
+                                                                    }
+                                                                }
                                                             ]
                                                         }
-                                                    },
-                                                    {
-                                                        "type": "TRANSLATION_LITERAL",
-                                                        "value": {
-                                                            "code": null,
-                                                            "comment": "",
-                                                            "message": "Sound: off"
-                                                        }
-                                                    },
-                                                    {
-                                                        "type": "TRANSLATION_LITERAL",
-                                                        "value": {
-                                                            "code": null,
-                                                            "comment": "",
-                                                            "message": "Sound: on"
+                                                    }
+                                                },
+                                                "configAria": {
+                                                    "type": "MAP_CONTAINER",
+                                                    "container": {
+                                                        "button": {
+                                                            "type": "MAP_CONTAINER",
+                                                            "container": {
+                                                                "aria-label": {
+                                                                    "type": "CLIENT_TRANSFORM",
+                                                                    "transform": {
+                                                                        "operator": "IF",
+                                                                        "operands": {
+                                                                            "type": "LIST_CONTAINER",
+                                                                            "container": [
+                                                                                {
+                                                                                    "type": "STATE_BINDING",
+                                                                                    "binding": {
+                                                                                        "address": [
+                                                                                            "settings",
+                                                                                            "muted"
+                                                                                        ]
+                                                                                    }
+                                                                                },
+                                                                                {
+                                                                                    "type": "TRANSLATION_LITERAL",
+                                                                                    "value": {
+                                                                                        "code": null,
+                                                                                        "comment": "",
+                                                                                        "message": "Sound: off"
+                                                                                    }
+                                                                                },
+                                                                                {
+                                                                                    "type": "TRANSLATION_LITERAL",
+                                                                                    "value": {
+                                                                                        "code": null,
+                                                                                        "comment": "",
+                                                                                        "message": "Sound: on"
+                                                                                    }
+                                                                                }
+                                                                            ]
+                                                                        }
+                                                                    }
+                                                                }
+                                                            }
                                                         }
                                                     }
-                                                ]
-                                            }
+                                                }
+                                            },
+                                            "slot": null,
+                                            "styles": null
+                                        },
+                                        {
+                                            "definition": {
+                                                "id": "4335ba6dca80378f7ba7a67cd6667bec",
+                                                "type": "MACROPONENT"
+                                            },
+                                            "elementId": "sound_button_word",
+                                            "elementLabel": "Sound button word",
+                                            "eventMappings": [],
+                                            "isHidden": {
+                                                "type": "JSON_LITERAL",
+                                                "value": null
+                                            },
+                                            "preset": null,
+                                            "propertyValues": {
+                                                "tag": {
+                                                    "type": "JSON_LITERAL",
+                                                    "value": "p"
+                                                },
+                                                "text": {
+                                                    "type": "CLIENT_TRANSFORM",
+                                                    "transform": {
+                                                        "operator": "IF",
+                                                        "operands": {
+                                                            "type": "LIST_CONTAINER",
+                                                            "container": [
+                                                                {
+                                                                    "type": "STATE_BINDING",
+                                                                    "binding": {
+                                                                        "address": [
+                                                                            "settings",
+                                                                            "muted"
+                                                                        ]
+                                                                    }
+                                                                },
+                                                                {
+                                                                    "type": "TRANSLATION_LITERAL",
+                                                                    "value": {
+                                                                        "code": null,
+                                                                        "comment": "",
+                                                                        "message": "Sound: off"
+                                                                    }
+                                                                },
+                                                                {
+                                                                    "type": "TRANSLATION_LITERAL",
+                                                                    "value": {
+                                                                        "code": null,
+                                                                        "comment": "",
+                                                                        "message": "Sound: on"
+                                                                    }
+                                                                }
+                                                            ]
+                                                        }
+                                                    }
+                                                },
+                                                "css": {
+                                                    "type": "JSON_LITERAL",
+                                                    "value": "p { margin: 0; font-size: 14px; line-height: 1.4; font-variant-numeric: tabular-nums;  }"
+                                                }
+                                            },
+                                            "slot": null,
+                                            "styles": null
                                         }
-                                    },
-                                    "variant": {
-                                        "type": "JSON_LITERAL",
-                                        "value": "tertiary"
+                                    ],
+                                    "layout": {
+                                        "default": {
+                                            "children": null,
+                                            "items": [
+                                                {
+                                                    "element_id": "sound_button",
+                                                    "styles": {}
+                                                },
+                                                {
+                                                    "element_id": "sound_button_word",
+                                                    "styles": {}
+                                                }
+                                            ],
+                                            "root": null,
+                                            "rules": null,
+                                            "styles": {
+                                                "flex-direction": "row",
+                                                "flex-wrap": "wrap",
+                                                "align-items": "center",
+                                                "gap": "8px"
+                                            },
+                                            "type": "flex"
+                                        },
+                                        "version": "3.1.0"
                                     }
-                                },
-                                "slot": null,
-                                "styles": null
+                                }
                             },
                             {
                                 "definition": {
@@ -5389,7 +7657,7 @@ Record({
                                         "styles": {}
                                     },
                                     {
-                                        "element_id": "sound_button",
+                                        "element_id": "sound_button_part",
                                         "styles": {}
                                     },
                                     {
@@ -5413,71 +7681,285 @@ Record({
                 },
                 {
                     "definition": {
-                        "id": "07639c819178b528f1ece9228c9629b1",
+                        "id": "d356d14b6e293a3020a244b63d278d8f",
                         "type": "MACROPONENT"
                     },
-                    "elementId": "head",
-                    "elementLabel": "Head",
+                    "elementId": "numbers",
+                    "elementLabel": "Numbers",
                     "eventMappings": [],
                     "isHidden": {
                         "type": "JSON_LITERAL",
                         "value": null
                     },
                     "preset": null,
-                    "propertyValues": {
-                        "items": {
-                            "type": "STATE_BINDING",
-                            "binding": {
-                                "address": [
-                                    "game",
-                                    "view",
-                                    "head"
-                                ]
-                            }
-                        },
-                        "size": {
-                            "type": "JSON_LITERAL",
-                            "value": "md"
-                        }
-                    },
+                    "propertyValues": {},
                     "slot": null,
-                    "styles": null
+                    "styles": null,
+                    "overrides": {
+                        "composition": [
+                            {
+                                "definition": {
+                                    "id": "d356d14b6e293a3020a244b63d278d8f",
+                                    "type": "MACROPONENT"
+                                },
+                                "elementId": "progress_part",
+                                "elementLabel": "Progress part",
+                                "eventMappings": [],
+                                "isHidden": {
+                                    "type": "JSON_LITERAL",
+                                    "value": null
+                                },
+                                "preset": null,
+                                "propertyValues": {
+                                    "ariaRegionName": {
+                                        "type": "TRANSLATION_LITERAL",
+                                        "value": {
+                                            "code": null,
+                                            "comment": "",
+                                            "message": "Hours"
+                                        }
+                                    }
+                                },
+                                "slot": null,
+                                "styles": {
+                                    "default": {
+                                        "flex": "0 1 360px",
+                                        "min-width": "160px"
+                                    }
+                                },
+                                "overrides": {
+                                    "composition": [
+                                        {
+                                            "definition": {
+                                                "id": "1e035d1ebdcb47612f5b00382e2c3474",
+                                                "type": "MACROPONENT"
+                                            },
+                                            "elementId": "hours_done",
+                                            "elementLabel": "Hours done",
+                                            "eventMappings": [],
+                                            "isHidden": {
+                                                "type": "JSON_LITERAL",
+                                                "value": null
+                                            },
+                                            "preset": null,
+                                            "propertyValues": {
+                                                "label": {
+                                                    "type": "STATE_BINDING",
+                                                    "binding": {
+                                                        "address": [
+                                                            "game",
+                                                            "view",
+                                                            "progress",
+                                                            "label"
+                                                        ]
+                                                    }
+                                                },
+                                                "value": {
+                                                    "type": "STATE_BINDING",
+                                                    "binding": {
+                                                        "address": [
+                                                            "game",
+                                                            "view",
+                                                            "progress",
+                                                            "value"
+                                                        ]
+                                                    }
+                                                },
+                                                "max": {
+                                                    "type": "STATE_BINDING",
+                                                    "binding": {
+                                                        "address": [
+                                                            "game",
+                                                            "view",
+                                                            "progress",
+                                                            "max"
+                                                        ]
+                                                    }
+                                                },
+                                                "size": {
+                                                    "type": "JSON_LITERAL",
+                                                    "value": "sm"
+                                                },
+                                                "labelPosition": {
+                                                    "type": "JSON_LITERAL",
+                                                    "value": "top"
+                                                }
+                                            },
+                                            "slot": null,
+                                            "styles": null
+                                        }
+                                    ],
+                                    "layout": {
+                                        "default": {
+                                            "children": null,
+                                            "items": [
+                                                {
+                                                    "element_id": "hours_done",
+                                                    "styles": {}
+                                                }
+                                            ],
+                                            "root": null,
+                                            "rules": null,
+                                            "styles": {
+                                                "flex-direction": "column"
+                                            },
+                                            "type": "flex"
+                                        },
+                                        "version": "3.1.0"
+                                    }
+                                }
+                            },
+                            {
+                                "definition": {
+                                    "id": "cfdc0486addc8811fd5249eae681d12d",
+                                    "type": "MACROPONENT"
+                                },
+                                "elementId": "head",
+                                "elementLabel": "Head",
+                                "eventMappings": [],
+                                "isHidden": {
+                                    "type": "JSON_LITERAL",
+                                    "value": null
+                                },
+                                "preset": null,
+                                "propertyValues": {
+                                    "items": {
+                                        "type": "STATE_BINDING",
+                                        "binding": {
+                                            "address": [
+                                                "game",
+                                                "view",
+                                                "head"
+                                            ]
+                                        }
+                                    },
+                                    "align": {
+                                        "type": "JSON_LITERAL",
+                                        "value": "horizontal"
+                                    },
+                                    "size": {
+                                        "type": "JSON_LITERAL",
+                                        "value": "md"
+                                    }
+                                },
+                                "slot": null,
+                                "styles": {
+                                    "default": {
+                                        "flex": "1 1 320px",
+                                        "min-width": "0"
+                                    }
+                                }
+                            }
+                        ],
+                        "layout": {
+                            "default": {
+                                "children": null,
+                                "items": [
+                                    {
+                                        "element_id": "progress_part",
+                                        "styles": {}
+                                    },
+                                    {
+                                        "element_id": "head",
+                                        "styles": {}
+                                    }
+                                ],
+                                "root": null,
+                                "rules": null,
+                                "styles": {
+                                    "flex-direction": "row",
+                                    "flex-wrap": "wrap",
+                                    "align-items": "center",
+                                    "gap": "8px"
+                                },
+                                "type": "flex"
+                            },
+                            "version": "3.1.0"
+                        }
+                    }
                 },
                 {
                     "definition": {
-                        "id": "4335ba6dca80378f7ba7a67cd6667bec",
+                        "id": "d356d14b6e293a3020a244b63d278d8f",
                         "type": "MACROPONENT"
                     },
-                    "elementId": "line",
-                    "elementLabel": "Line",
+                    "elementId": "status",
+                    "elementLabel": "Status",
                     "eventMappings": [],
                     "isHidden": {
                         "type": "JSON_LITERAL",
                         "value": null
                     },
                     "preset": null,
-                    "propertyValues": {
-                        "tag": {
-                            "type": "JSON_LITERAL",
-                            "value": "p"
-                        },
-                        "text": {
-                            "type": "STATE_BINDING",
-                            "binding": {
-                                "address": [
-                                    "game",
-                                    "view",
-                                    "line"
-                                ]
-                            }
-                        },
-                        "css": {
-                            "type": "JSON_LITERAL",
-                            "value": "p { margin: 0; font-size: 16px; line-height: 1.4; font-variant-numeric: tabular-nums; min-height: 1.4em; font-weight: 700; }"
-                        }
-                    },
+                    "propertyValues": {},
                     "slot": null,
-                    "styles": null
+                    "styles": null,
+                    "overrides": {
+                        "composition": [
+                            {
+                                "definition": {
+                                    "id": "4335ba6dca80378f7ba7a67cd6667bec",
+                                    "type": "MACROPONENT"
+                                },
+                                "elementId": "line",
+                                "elementLabel": "Line",
+                                "eventMappings": [],
+                                "isHidden": {
+                                    "type": "JSON_LITERAL",
+                                    "value": null
+                                },
+                                "preset": null,
+                                "propertyValues": {
+                                    "tag": {
+                                        "type": "JSON_LITERAL",
+                                        "value": "p"
+                                    },
+                                    "text": {
+                                        "type": "STATE_BINDING",
+                                        "binding": {
+                                            "address": [
+                                                "game",
+                                                "view",
+                                                "line"
+                                            ]
+                                        }
+                                    },
+                                    "css": {
+                                        "type": "JSON_LITERAL",
+                                        "value": "p { margin: 0; font-size: 16px; line-height: 1.4; font-variant-numeric: tabular-nums; min-height: 1.4em; font-weight: 700; }"
+                                    }
+                                },
+                                "slot": null,
+                                "styles": {
+                                    "default": {
+                                        "flex": "1 1 320px",
+                                        "min-width": "0"
+                                    }
+                                }
+                            }
+                        ],
+                        "layout": {
+                            "default": {
+                                "children": null,
+                                "items": [
+                                    {
+                                        "element_id": "line",
+                                        "styles": {}
+                                    }
+                                ],
+                                "root": null,
+                                "rules": null,
+                                "styles": {
+                                    "flex-direction": "row",
+                                    "flex-wrap": "wrap",
+                                    "align-items": "center",
+                                    "gap": "8px"
+                                },
+                                "type": "flex"
+                            },
+                            "version": "3.1.0"
+                        }
+                    }
                 },
                 {
                     "definition": {
@@ -5514,619 +7996,12 @@ Record({
                                 "slot": null,
                                 "styles": {
                                     "default": {
-                                        "flex": "1 1 640px",
+                                        "flex": "3 1 640px",
                                         "min-width": "0"
                                     }
                                 },
                                 "overrides": {
                                     "composition": [
-                                        {
-                                            "definition": {
-                                                "id": "1f6e0643eca7a637e36bd7833549ec9e",
-                                                "type": "MACROPONENT"
-                                            },
-                                            "elementId": "count",
-                                            "elementLabel": "Count",
-                                            "eventMappings": [],
-                                            "isHidden": {
-                                                "type": "UNARY",
-                                                "operation": {
-                                                    "operand": {
-                                                        "type": "BINARY",
-                                                        "operation": {
-                                                            "left": {
-                                                                "type": "STATE_BINDING",
-                                                                "binding": {
-                                                                    "address": [
-                                                                        "game",
-                                                                        "view",
-                                                                        "screen"
-                                                                    ]
-                                                                }
-                                                            },
-                                                            "operator": "EQUAL",
-                                                            "right": {
-                                                                "type": "JSON_LITERAL",
-                                                                "value": "counting"
-                                                            }
-                                                        }
-                                                    },
-                                                    "operator": "NOT"
-                                                }
-                                            },
-                                            "preset": null,
-                                            "propertyValues": {
-                                                "label": {
-                                                    "type": "STATE_BINDING",
-                                                    "binding": {
-                                                        "address": [
-                                                            "game",
-                                                            "view",
-                                                            "count"
-                                                        ]
-                                                    }
-                                                },
-                                                "level": {
-                                                    "type": "JSON_LITERAL",
-                                                    "value": "2"
-                                                },
-                                                "variant": {
-                                                    "type": "JSON_LITERAL",
-                                                    "value": "header-secondary"
-                                                },
-                                                "hasNoMargin": {
-                                                    "type": "JSON_LITERAL",
-                                                    "value": true
-                                                }
-                                            },
-                                            "slot": null,
-                                            "styles": null
-                                        },
-                                        {
-                                            "definition": {
-                                                "id": "d356d14b6e293a3020a244b63d278d8f",
-                                                "type": "MACROPONENT"
-                                            },
-                                            "elementId": "paused_window",
-                                            "elementLabel": "Paused window",
-                                            "eventMappings": [],
-                                            "isHidden": {
-                                                "type": "UNARY",
-                                                "operation": {
-                                                    "operand": {
-                                                        "type": "BINARY",
-                                                        "operation": {
-                                                            "left": {
-                                                                "type": "STATE_BINDING",
-                                                                "binding": {
-                                                                    "address": [
-                                                                        "game",
-                                                                        "view",
-                                                                        "screen"
-                                                                    ]
-                                                                }
-                                                            },
-                                                            "operator": "EQUAL",
-                                                            "right": {
-                                                                "type": "JSON_LITERAL",
-                                                                "value": "paused"
-                                                            }
-                                                        }
-                                                    },
-                                                    "operator": "NOT"
-                                                }
-                                            },
-                                            "preset": null,
-                                            "propertyValues": {},
-                                            "slot": null,
-                                            "styles": {
-                                                "default": {
-                                                    "border": "1px solid rgb(var(--now-color_text--primary, 0, 0, 0))",
-                                                    "padding": "16px"
-                                                }
-                                            },
-                                            "overrides": {
-                                                "composition": [
-                                                    {
-                                                        "definition": {
-                                                            "id": "1f6e0643eca7a637e36bd7833549ec9e",
-                                                            "type": "MACROPONENT"
-                                                        },
-                                                        "elementId": "paused_heading",
-                                                        "elementLabel": "Paused heading",
-                                                        "eventMappings": [],
-                                                        "isHidden": {
-                                                            "type": "JSON_LITERAL",
-                                                            "value": null
-                                                        },
-                                                        "preset": null,
-                                                        "propertyValues": {
-                                                            "label": {
-                                                                "type": "TRANSLATION_LITERAL",
-                                                                "value": {
-                                                                    "code": null,
-                                                                    "comment": "",
-                                                                    "message": "Paused."
-                                                                }
-                                                            },
-                                                            "level": {
-                                                                "type": "JSON_LITERAL",
-                                                                "value": "2"
-                                                            },
-                                                            "variant": {
-                                                                "type": "JSON_LITERAL",
-                                                                "value": "header-secondary"
-                                                            },
-                                                            "hasNoMargin": {
-                                                                "type": "JSON_LITERAL",
-                                                                "value": true
-                                                            }
-                                                        },
-                                                        "slot": null,
-                                                        "styles": null
-                                                    },
-                                                    {
-                                                        "definition": {
-                                                            "id": "d356d14b6e293a3020a244b63d278d8f",
-                                                            "type": "MACROPONENT"
-                                                        },
-                                                        "elementId": "paused_actions",
-                                                        "elementLabel": "Paused actions",
-                                                        "eventMappings": [],
-                                                        "isHidden": {
-                                                            "type": "STATE_BINDING",
-                                                            "binding": {
-                                                                "address": [
-                                                                    "asking"
-                                                                ]
-                                                            }
-                                                        },
-                                                        "preset": null,
-                                                        "propertyValues": {},
-                                                        "slot": null,
-                                                        "styles": null,
-                                                        "overrides": {
-                                                            "composition": [
-                                                                {
-                                                                    "definition": {
-                                                                        "id": "d37ce8abca89d02905fed903c8e34d8e",
-                                                                        "type": "MACROPONENT"
-                                                                    },
-                                                                    "elementId": "resume_button",
-                                                                    "elementLabel": "Resume button",
-                                                                    "eventMappings": [
-                                                                        {
-                                                                            "eventMappingId": "resume_button_clicked",
-                                                                            "isConfiguration": false,
-                                                                            "offRowStorageId": null,
-                                                                            "sourceEventApiName": "sn_button.NOW_BUTTON#CLICKED",
-                                                                            "sourceEventCorrelationId": null,
-                                                                            "sourceEventDefinition": {
-                                                                                "apiName": "sn_button.NOW_BUTTON#CLICKED",
-                                                                                "id": null,
-                                                                                "type": "UXEVENT"
-                                                                            },
-                                                                            "sourceEventSysId": null,
-                                                                            "targets": [
-                                                                                {
-                                                                                    "broker": null,
-                                                                                    "clientScript": {
-                                                                                        "payload": {
-                                                                                            "type": "JSON_LITERAL",
-                                                                                            "value": {}
-                                                                                        },
-                                                                                        "sysId": "d51651894b069d6a534685d9d34de6cd"
-                                                                                    },
-                                                                                    "conditional": null,
-                                                                                    "declarativeAction": null,
-                                                                                    "event": null,
-                                                                                    "operation": null,
-                                                                                    "targetId": "resume_button_clicked_1",
-                                                                                    "type": "CLIENT_SCRIPT"
-                                                                                }
-                                                                            ]
-                                                                        }
-                                                                    ],
-                                                                    "isHidden": {
-                                                                        "type": "JSON_LITERAL",
-                                                                        "value": null
-                                                                    },
-                                                                    "preset": null,
-                                                                    "propertyValues": {
-                                                                        "label": {
-                                                                            "type": "TRANSLATION_LITERAL",
-                                                                            "value": {
-                                                                                "code": null,
-                                                                                "comment": "",
-                                                                                "message": "Resume"
-                                                                            }
-                                                                        },
-                                                                        "variant": {
-                                                                            "type": "JSON_LITERAL",
-                                                                            "value": "primary"
-                                                                        }
-                                                                    },
-                                                                    "slot": null,
-                                                                    "styles": null
-                                                                },
-                                                                {
-                                                                    "definition": {
-                                                                        "id": "d37ce8abca89d02905fed903c8e34d8e",
-                                                                        "type": "MACROPONENT"
-                                                                    },
-                                                                    "elementId": "ask_leave_button",
-                                                                    "elementLabel": "Ask leave button",
-                                                                    "eventMappings": [
-                                                                        {
-                                                                            "eventMappingId": "ask_leave_button_clicked",
-                                                                            "isConfiguration": false,
-                                                                            "offRowStorageId": null,
-                                                                            "sourceEventApiName": "sn_button.NOW_BUTTON#CLICKED",
-                                                                            "sourceEventCorrelationId": null,
-                                                                            "sourceEventDefinition": {
-                                                                                "apiName": "sn_button.NOW_BUTTON#CLICKED",
-                                                                                "id": null,
-                                                                                "type": "UXEVENT"
-                                                                            },
-                                                                            "sourceEventSysId": null,
-                                                                            "targets": [
-                                                                                {
-                                                                                    "broker": null,
-                                                                                    "clientScript": {
-                                                                                        "payload": {
-                                                                                            "type": "JSON_LITERAL",
-                                                                                            "value": {}
-                                                                                        },
-                                                                                        "sysId": "b590c47310a187337847195c82f6930e"
-                                                                                    },
-                                                                                    "conditional": null,
-                                                                                    "declarativeAction": null,
-                                                                                    "event": null,
-                                                                                    "operation": null,
-                                                                                    "targetId": "ask_leave_button_clicked_1",
-                                                                                    "type": "CLIENT_SCRIPT"
-                                                                                }
-                                                                            ]
-                                                                        }
-                                                                    ],
-                                                                    "isHidden": {
-                                                                        "type": "JSON_LITERAL",
-                                                                        "value": null
-                                                                    },
-                                                                    "preset": null,
-                                                                    "propertyValues": {
-                                                                        "label": {
-                                                                            "type": "TRANSLATION_LITERAL",
-                                                                            "value": {
-                                                                                "code": null,
-                                                                                "comment": "",
-                                                                                "message": "Leave run"
-                                                                            }
-                                                                        },
-                                                                        "variant": {
-                                                                            "type": "JSON_LITERAL",
-                                                                            "value": "secondary"
-                                                                        }
-                                                                    },
-                                                                    "slot": null,
-                                                                    "styles": null
-                                                                }
-                                                            ],
-                                                            "layout": {
-                                                                "default": {
-                                                                    "children": null,
-                                                                    "items": [
-                                                                        {
-                                                                            "element_id": "resume_button",
-                                                                            "styles": {}
-                                                                        },
-                                                                        {
-                                                                            "element_id": "ask_leave_button",
-                                                                            "styles": {}
-                                                                        }
-                                                                    ],
-                                                                    "root": null,
-                                                                    "rules": null,
-                                                                    "styles": {
-                                                                        "flex-direction": "row",
-                                                                        "flex-wrap": "wrap",
-                                                                        "align-items": "center",
-                                                                        "gap": "8px"
-                                                                    },
-                                                                    "type": "flex"
-                                                                },
-                                                                "version": "3.1.0"
-                                                            }
-                                                        }
-                                                    },
-                                                    {
-                                                        "definition": {
-                                                            "id": "d356d14b6e293a3020a244b63d278d8f",
-                                                            "type": "MACROPONENT"
-                                                        },
-                                                        "elementId": "leave_window",
-                                                        "elementLabel": "Leave window",
-                                                        "eventMappings": [],
-                                                        "isHidden": {
-                                                            "type": "UNARY",
-                                                            "operation": {
-                                                                "operand": {
-                                                                    "type": "STATE_BINDING",
-                                                                    "binding": {
-                                                                        "address": [
-                                                                            "asking"
-                                                                        ]
-                                                                    }
-                                                                },
-                                                                "operator": "NOT"
-                                                            }
-                                                        },
-                                                        "preset": null,
-                                                        "propertyValues": {},
-                                                        "slot": null,
-                                                        "styles": null,
-                                                        "overrides": {
-                                                            "composition": [
-                                                                {
-                                                                    "definition": {
-                                                                        "id": "4335ba6dca80378f7ba7a67cd6667bec",
-                                                                        "type": "MACROPONENT"
-                                                                    },
-                                                                    "elementId": "leave_text",
-                                                                    "elementLabel": "Leave text",
-                                                                    "eventMappings": [],
-                                                                    "isHidden": {
-                                                                        "type": "JSON_LITERAL",
-                                                                        "value": null
-                                                                    },
-                                                                    "preset": null,
-                                                                    "propertyValues": {
-                                                                        "tag": {
-                                                                            "type": "JSON_LITERAL",
-                                                                            "value": "p"
-                                                                        },
-                                                                        "text": {
-                                                                            "type": "TRANSLATION_LITERAL",
-                                                                            "value": {
-                                                                                "code": null,
-                                                                                "comment": "",
-                                                                                "message": "Leave the run? The score is not saved."
-                                                                            }
-                                                                        },
-                                                                        "css": {
-                                                                            "type": "JSON_LITERAL",
-                                                                            "value": "p { margin: 0; font-size: 16px; line-height: 1.4; font-variant-numeric: tabular-nums;  }"
-                                                                        }
-                                                                    },
-                                                                    "slot": null,
-                                                                    "styles": null
-                                                                },
-                                                                {
-                                                                    "definition": {
-                                                                        "id": "d356d14b6e293a3020a244b63d278d8f",
-                                                                        "type": "MACROPONENT"
-                                                                    },
-                                                                    "elementId": "leave_actions",
-                                                                    "elementLabel": "Leave actions",
-                                                                    "eventMappings": [],
-                                                                    "isHidden": {
-                                                                        "type": "JSON_LITERAL",
-                                                                        "value": null
-                                                                    },
-                                                                    "preset": null,
-                                                                    "propertyValues": {},
-                                                                    "slot": null,
-                                                                    "styles": null,
-                                                                    "overrides": {
-                                                                        "composition": [
-                                                                            {
-                                                                                "definition": {
-                                                                                    "id": "d37ce8abca89d02905fed903c8e34d8e",
-                                                                                    "type": "MACROPONENT"
-                                                                                },
-                                                                                "elementId": "stay_button",
-                                                                                "elementLabel": "Stay button",
-                                                                                "eventMappings": [
-                                                                                    {
-                                                                                        "eventMappingId": "stay_button_clicked",
-                                                                                        "isConfiguration": false,
-                                                                                        "offRowStorageId": null,
-                                                                                        "sourceEventApiName": "sn_button.NOW_BUTTON#CLICKED",
-                                                                                        "sourceEventCorrelationId": null,
-                                                                                        "sourceEventDefinition": {
-                                                                                            "apiName": "sn_button.NOW_BUTTON#CLICKED",
-                                                                                            "id": null,
-                                                                                            "type": "UXEVENT"
-                                                                                        },
-                                                                                        "sourceEventSysId": null,
-                                                                                        "targets": [
-                                                                                            {
-                                                                                                "broker": null,
-                                                                                                "clientScript": {
-                                                                                                    "payload": {
-                                                                                                        "type": "JSON_LITERAL",
-                                                                                                        "value": {}
-                                                                                                    },
-                                                                                                    "sysId": "b590c47310a187337847195c82f6930e"
-                                                                                                },
-                                                                                                "conditional": null,
-                                                                                                "declarativeAction": null,
-                                                                                                "event": null,
-                                                                                                "operation": null,
-                                                                                                "targetId": "stay_button_clicked_1",
-                                                                                                "type": "CLIENT_SCRIPT"
-                                                                                            }
-                                                                                        ]
-                                                                                    }
-                                                                                ],
-                                                                                "isHidden": {
-                                                                                    "type": "JSON_LITERAL",
-                                                                                    "value": null
-                                                                                },
-                                                                                "preset": null,
-                                                                                "propertyValues": {
-                                                                                    "label": {
-                                                                                        "type": "TRANSLATION_LITERAL",
-                                                                                        "value": {
-                                                                                            "code": null,
-                                                                                            "comment": "",
-                                                                                            "message": "Stay"
-                                                                                        }
-                                                                                    },
-                                                                                    "variant": {
-                                                                                        "type": "JSON_LITERAL",
-                                                                                        "value": "primary"
-                                                                                    }
-                                                                                },
-                                                                                "slot": null,
-                                                                                "styles": null
-                                                                            },
-                                                                            {
-                                                                                "definition": {
-                                                                                    "id": "d37ce8abca89d02905fed903c8e34d8e",
-                                                                                    "type": "MACROPONENT"
-                                                                                },
-                                                                                "elementId": "leave_button",
-                                                                                "elementLabel": "Leave button",
-                                                                                "eventMappings": [
-                                                                                    {
-                                                                                        "eventMappingId": "leave_button_clicked",
-                                                                                        "isConfiguration": false,
-                                                                                        "offRowStorageId": null,
-                                                                                        "sourceEventApiName": "sn_button.NOW_BUTTON#CLICKED",
-                                                                                        "sourceEventCorrelationId": null,
-                                                                                        "sourceEventDefinition": {
-                                                                                            "apiName": "sn_button.NOW_BUTTON#CLICKED",
-                                                                                            "id": null,
-                                                                                            "type": "UXEVENT"
-                                                                                        },
-                                                                                        "sourceEventSysId": null,
-                                                                                        "targets": [
-                                                                                            {
-                                                                                                "broker": null,
-                                                                                                "clientScript": {
-                                                                                                    "payload": {
-                                                                                                        "type": "JSON_LITERAL",
-                                                                                                        "value": {}
-                                                                                                    },
-                                                                                                    "sysId": "b590c47310a187337847195c82f6930e"
-                                                                                                },
-                                                                                                "conditional": null,
-                                                                                                "declarativeAction": null,
-                                                                                                "event": null,
-                                                                                                "operation": null,
-                                                                                                "targetId": "leave_button_clicked_1",
-                                                                                                "type": "CLIENT_SCRIPT"
-                                                                                            }
-                                                                                        ]
-                                                                                    }
-                                                                                ],
-                                                                                "isHidden": {
-                                                                                    "type": "JSON_LITERAL",
-                                                                                    "value": null
-                                                                                },
-                                                                                "preset": null,
-                                                                                "propertyValues": {
-                                                                                    "label": {
-                                                                                        "type": "TRANSLATION_LITERAL",
-                                                                                        "value": {
-                                                                                            "code": null,
-                                                                                            "comment": "",
-                                                                                            "message": "Leave run"
-                                                                                        }
-                                                                                    },
-                                                                                    "variant": {
-                                                                                        "type": "JSON_LITERAL",
-                                                                                        "value": "secondary"
-                                                                                    }
-                                                                                },
-                                                                                "slot": null,
-                                                                                "styles": null
-                                                                            }
-                                                                        ],
-                                                                        "layout": {
-                                                                            "default": {
-                                                                                "children": null,
-                                                                                "items": [
-                                                                                    {
-                                                                                        "element_id": "stay_button",
-                                                                                        "styles": {}
-                                                                                    },
-                                                                                    {
-                                                                                        "element_id": "leave_button",
-                                                                                        "styles": {}
-                                                                                    }
-                                                                                ],
-                                                                                "root": null,
-                                                                                "rules": null,
-                                                                                "styles": {
-                                                                                    "flex-direction": "row",
-                                                                                    "flex-wrap": "wrap",
-                                                                                    "align-items": "center",
-                                                                                    "gap": "8px"
-                                                                                },
-                                                                                "type": "flex"
-                                                                            },
-                                                                            "version": "3.1.0"
-                                                                        }
-                                                                    }
-                                                                }
-                                                            ],
-                                                            "layout": {
-                                                                "default": {
-                                                                    "children": null,
-                                                                    "items": [
-                                                                        {
-                                                                            "element_id": "leave_text",
-                                                                            "styles": {}
-                                                                        },
-                                                                        {
-                                                                            "element_id": "leave_actions",
-                                                                            "styles": {}
-                                                                        }
-                                                                    ],
-                                                                    "root": null,
-                                                                    "rules": null,
-                                                                    "styles": {
-                                                                        "flex-direction": "column",
-                                                                        "gap": "12px"
-                                                                    },
-                                                                    "type": "flex"
-                                                                },
-                                                                "version": "3.1.0"
-                                                            }
-                                                        }
-                                                    }
-                                                ],
-                                                "layout": {
-                                                    "default": {
-                                                        "children": null,
-                                                        "items": [
-                                                            {
-                                                                "element_id": "paused_heading",
-                                                                "styles": {}
-                                                            },
-                                                            {
-                                                                "element_id": "paused_actions",
-                                                                "styles": {}
-                                                            },
-                                                            {
-                                                                "element_id": "leave_window",
-                                                                "styles": {}
-                                                            }
-                                                        ],
-                                                        "root": null,
-                                                        "rules": null,
-                                                        "styles": {
-                                                            "flex-direction": "column",
-                                                            "gap": "12px"
-                                                        },
-                                                        "type": "flex"
-                                                    },
-                                                    "version": "3.1.0"
-                                                }
-                                            }
-                                        },
                                         {
                                             "definition": {
                                                 "id": "d356d14b6e293a3020a244b63d278d8f",
@@ -6142,19 +8017,45 @@ Record({
                                                         "type": "BINARY",
                                                         "operation": {
                                                             "left": {
-                                                                "type": "STATE_BINDING",
-                                                                "binding": {
-                                                                    "address": [
-                                                                        "game",
-                                                                        "view",
-                                                                        "screen"
-                                                                    ]
+                                                                "type": "BINARY",
+                                                                "operation": {
+                                                                    "left": {
+                                                                        "type": "STATE_BINDING",
+                                                                        "binding": {
+                                                                            "address": [
+                                                                                "game",
+                                                                                "view",
+                                                                                "screen"
+                                                                            ]
+                                                                        }
+                                                                    },
+                                                                    "operator": "EQUAL",
+                                                                    "right": {
+                                                                        "type": "JSON_LITERAL",
+                                                                        "value": "paused"
+                                                                    }
                                                                 }
                                                             },
-                                                            "operator": "EQUAL",
+                                                            "operator": "OR",
                                                             "right": {
-                                                                "type": "JSON_LITERAL",
-                                                                "value": "paused"
+                                                                "type": "BINARY",
+                                                                "operation": {
+                                                                    "left": {
+                                                                        "type": "STATE_BINDING",
+                                                                        "binding": {
+                                                                            "address": [
+                                                                                "game",
+                                                                                "view",
+                                                                                "screen"
+                                                                            ]
+                                                                        }
+                                                                    },
+                                                                    "operator": "EQUAL",
+                                                                    "right": {
+                                                                        "type": "JSON_LITERAL",
+                                                                        "value": "counting"
+                                                                    }
+                                                                }
                                                             }
                                                         }
                                                     },
@@ -6175,7 +8076,7 @@ Record({
                                                             "operator": "EQUAL",
                                                             "right": {
                                                                 "type": "JSON_LITERAL",
-                                                                "value": "counting"
+                                                                "value": "starting"
                                                             }
                                                         }
                                                     }
@@ -6413,161 +8314,12 @@ Record({
                                         },
                                         {
                                             "definition": {
-                                                "id": "b14f0ac8bb74ad073bee48ebdc206756",
+                                                "id": "d356d14b6e293a3020a244b63d278d8f",
                                                 "type": "MACROPONENT"
                                             },
-                                            "elementId": "key_pad",
-                                            "elementLabel": "Key pad",
-                                            "eventMappings": [
-                                                {
-                                                    "eventMappingId": "key_pad_input",
-                                                    "isConfiguration": false,
-                                                    "offRowStorageId": null,
-                                                    "sourceEventApiName": "sn_input.NOW_INPUT_URL#INPUT",
-                                                    "sourceEventCorrelationId": null,
-                                                    "sourceEventDefinition": {
-                                                        "apiName": "sn_input.NOW_INPUT_URL#INPUT",
-                                                        "id": null,
-                                                        "type": "UXEVENT"
-                                                    },
-                                                    "sourceEventSysId": null,
-                                                    "targets": [
-                                                        {
-                                                            "broker": null,
-                                                            "clientScript": {
-                                                                "payload": {
-                                                                    "type": "JSON_LITERAL",
-                                                                    "value": {}
-                                                                },
-                                                                "sysId": "9b416a2ae49889b73bf7cc20d5f584bb"
-                                                            },
-                                                            "conditional": null,
-                                                            "declarativeAction": null,
-                                                            "event": null,
-                                                            "operation": null,
-                                                            "targetId": "key_pad_input_1",
-                                                            "type": "CLIENT_SCRIPT"
-                                                        }
-                                                    ]
-                                                },
-                                                {
-                                                    "eventMappingId": "key_pad_invalid_set",
-                                                    "isConfiguration": false,
-                                                    "offRowStorageId": null,
-                                                    "sourceEventApiName": "sn_input.NOW_INPUT_URL#INVALID_SET",
-                                                    "sourceEventCorrelationId": null,
-                                                    "sourceEventDefinition": {
-                                                        "apiName": "sn_input.NOW_INPUT_URL#INVALID_SET",
-                                                        "id": null,
-                                                        "type": "UXEVENT"
-                                                    },
-                                                    "sourceEventSysId": null,
-                                                    "targets": [
-                                                        {
-                                                            "broker": null,
-                                                            "clientScript": {
-                                                                "payload": {
-                                                                    "type": "JSON_LITERAL",
-                                                                    "value": {}
-                                                                },
-                                                                "sysId": "a4c73e83533c750bffbb4d65cf99658f"
-                                                            },
-                                                            "conditional": null,
-                                                            "declarativeAction": null,
-                                                            "event": null,
-                                                            "operation": null,
-                                                            "targetId": "key_pad_invalid_set_1",
-                                                            "type": "CLIENT_SCRIPT"
-                                                        }
-                                                    ]
-                                                }
-                                            ],
-                                            "isHidden": {
-                                                "type": "JSON_LITERAL",
-                                                "value": null
-                                            },
-                                            "preset": null,
-                                            "propertyValues": {
-                                                "label": {
-                                                    "type": "TRANSLATION_LITERAL",
-                                                    "value": {
-                                                        "code": null,
-                                                        "comment": "",
-                                                        "message": "Key pad: Q W E R, A S D F, Z X C V, P pause, M sound"
-                                                    }
-                                                },
-                                                "manageInvalid": {
-                                                    "type": "JSON_LITERAL",
-                                                    "value": true
-                                                },
-                                                "invalid": {
-                                                    "type": "JSON_LITERAL",
-                                                    "value": false
-                                                },
-                                                "manageValue": {
-                                                    "type": "JSON_LITERAL",
-                                                    "value": true
-                                                },
-                                                "value": {
-                                                    "type": "JSON_LITERAL",
-                                                    "value": ""
-                                                }
-                                            },
-                                            "slot": null,
-                                            "styles": {
-                                                "default": {
-                                                    "max-width": "560px"
-                                                },
-                                                "queries": [
-                                                    {
-                                                        "queryId": "custom_ff_1",
-                                                        "value": {
-                                                            "display": "none"
-                                                        }
-                                                    }
-                                                ]
-                                            }
-                                        },
-                                        {
-                                            "definition": {
-                                                "id": "d37ce8abca89d02905fed903c8e34d8e",
-                                                "type": "MACROPONENT"
-                                            },
-                                            "elementId": "start_button",
-                                            "elementLabel": "Start button",
-                                            "eventMappings": [
-                                                {
-                                                    "eventMappingId": "start_button_clicked",
-                                                    "isConfiguration": false,
-                                                    "offRowStorageId": null,
-                                                    "sourceEventApiName": "sn_button.NOW_BUTTON#CLICKED",
-                                                    "sourceEventCorrelationId": null,
-                                                    "sourceEventDefinition": {
-                                                        "apiName": "sn_button.NOW_BUTTON#CLICKED",
-                                                        "id": null,
-                                                        "type": "UXEVENT"
-                                                    },
-                                                    "sourceEventSysId": null,
-                                                    "targets": [
-                                                        {
-                                                            "broker": null,
-                                                            "clientScript": {
-                                                                "payload": {
-                                                                    "type": "JSON_LITERAL",
-                                                                    "value": {}
-                                                                },
-                                                                "sysId": "506511bdabd4a1e22e79f5286ee7de39"
-                                                            },
-                                                            "conditional": null,
-                                                            "declarativeAction": null,
-                                                            "event": null,
-                                                            "operation": null,
-                                                            "targetId": "start_button_clicked_1",
-                                                            "type": "CLIENT_SCRIPT"
-                                                        }
-                                                    ]
-                                                }
-                                            ],
+                                            "elementId": "cover",
+                                            "elementLabel": "Cover",
+                                            "eventMappings": [],
                                             "isHidden": {
                                                 "type": "UNARY",
                                                 "operation": {
@@ -6578,19 +8330,45 @@ Record({
                                                                 "type": "BINARY",
                                                                 "operation": {
                                                                     "left": {
-                                                                        "type": "STATE_BINDING",
-                                                                        "binding": {
-                                                                            "address": [
-                                                                                "game",
-                                                                                "view",
-                                                                                "screen"
-                                                                            ]
+                                                                        "type": "BINARY",
+                                                                        "operation": {
+                                                                            "left": {
+                                                                                "type": "STATE_BINDING",
+                                                                                "binding": {
+                                                                                    "address": [
+                                                                                        "game",
+                                                                                        "view",
+                                                                                        "screen"
+                                                                                    ]
+                                                                                }
+                                                                            },
+                                                                            "operator": "EQUAL",
+                                                                            "right": {
+                                                                                "type": "JSON_LITERAL",
+                                                                                "value": "paused"
+                                                                            }
                                                                         }
                                                                     },
-                                                                    "operator": "EQUAL",
+                                                                    "operator": "OR",
                                                                     "right": {
-                                                                        "type": "JSON_LITERAL",
-                                                                        "value": "ready"
+                                                                        "type": "BINARY",
+                                                                        "operation": {
+                                                                            "left": {
+                                                                                "type": "STATE_BINDING",
+                                                                                "binding": {
+                                                                                    "address": [
+                                                                                        "game",
+                                                                                        "view",
+                                                                                        "screen"
+                                                                                    ]
+                                                                                }
+                                                                            },
+                                                                            "operator": "EQUAL",
+                                                                            "right": {
+                                                                                "type": "JSON_LITERAL",
+                                                                                "value": "counting"
+                                                                            }
+                                                                        }
                                                                     }
                                                                 }
                                                             },
@@ -6611,61 +8389,9 @@ Record({
                                                                     "operator": "EQUAL",
                                                                     "right": {
                                                                         "type": "JSON_LITERAL",
-                                                                        "value": "fault"
+                                                                        "value": "starting"
                                                                     }
                                                                 }
-                                                            }
-                                                        }
-                                                    },
-                                                    "operator": "NOT"
-                                                }
-                                            },
-                                            "preset": null,
-                                            "propertyValues": {
-                                                "label": {
-                                                    "type": "TRANSLATION_LITERAL",
-                                                    "value": {
-                                                        "code": null,
-                                                        "comment": "",
-                                                        "message": "Start the shift"
-                                                    }
-                                                },
-                                                "variant": {
-                                                    "type": "JSON_LITERAL",
-                                                    "value": "primary"
-                                                }
-                                            },
-                                            "slot": null,
-                                            "styles": null
-                                        },
-                                        {
-                                            "definition": {
-                                                "id": "d356d14b6e293a3020a244b63d278d8f",
-                                                "type": "MACROPONENT"
-                                            },
-                                            "elementId": "end_part",
-                                            "elementLabel": "End part",
-                                            "eventMappings": [],
-                                            "isHidden": {
-                                                "type": "UNARY",
-                                                "operation": {
-                                                    "operand": {
-                                                        "type": "BINARY",
-                                                        "operation": {
-                                                            "left": {
-                                                                "type": "STATE_BINDING",
-                                                                "binding": {
-                                                                    "address": [
-                                                                        "game",
-                                                                        "view",
-                                                                        "screen"
-                                                                    ]
-                                                                }
-                                                            },
-                                                            "operator": "EQUAL",
-                                                            "right": {
-                                                                "type": "JSON_LITERAL",
-                                                                "value": "over"
                                                             }
                                                         }
                                                     },
@@ -6677,42 +8403,751 @@ Record({
                                             "slot": null,
                                             "styles": {
                                                 "default": {
-                                                    "border": "1px solid rgb(var(--now-color_text--primary, 0, 0, 0))",
-                                                    "padding": "16px"
+                                                    "min-height": "calc(3 * clamp(112px, 15vh, 124px) + 40px)"
                                                 }
                                             },
                                             "overrides": {
                                                 "composition": [
                                                     {
                                                         "definition": {
-                                                            "id": "4335ba6dca80378f7ba7a67cd6667bec",
+                                                            "id": "d356d14b6e293a3020a244b63d278d8f",
                                                             "type": "MACROPONENT"
                                                         },
-                                                        "elementId": "save_line",
-                                                        "elementLabel": "Save line",
+                                                        "elementId": "paused_part",
+                                                        "elementLabel": "Paused part",
                                                         "eventMappings": [],
                                                         "isHidden": {
-                                                            "type": "JSON_LITERAL",
-                                                            "value": null
+                                                            "type": "UNARY",
+                                                            "operation": {
+                                                                "operand": {
+                                                                    "type": "BINARY",
+                                                                    "operation": {
+                                                                        "left": {
+                                                                            "type": "STATE_BINDING",
+                                                                            "binding": {
+                                                                                "address": [
+                                                                                    "game",
+                                                                                    "view",
+                                                                                    "screen"
+                                                                                ]
+                                                                            }
+                                                                        },
+                                                                        "operator": "EQUAL",
+                                                                        "right": {
+                                                                            "type": "JSON_LITERAL",
+                                                                            "value": "paused"
+                                                                        }
+                                                                    }
+                                                                },
+                                                                "operator": "NOT"
+                                                            }
+                                                        },
+                                                        "preset": null,
+                                                        "propertyValues": {},
+                                                        "slot": null,
+                                                        "styles": {
+                                                            "default": {
+                                                                "border": "1px solid rgb(var(--now-color_text--primary, 0, 0, 0))",
+                                                                "padding": "16px"
+                                                            }
+                                                        },
+                                                        "overrides": {
+                                                            "composition": [
+                                                                {
+                                                                    "definition": {
+                                                                        "id": "1f6e0643eca7a637e36bd7833549ec9e",
+                                                                        "type": "MACROPONENT"
+                                                                    },
+                                                                    "elementId": "page_paused_heading",
+                                                                    "elementLabel": "Page paused heading",
+                                                                    "eventMappings": [],
+                                                                    "isHidden": {
+                                                                        "type": "JSON_LITERAL",
+                                                                        "value": null
+                                                                    },
+                                                                    "preset": null,
+                                                                    "propertyValues": {
+                                                                        "label": {
+                                                                            "type": "TRANSLATION_LITERAL",
+                                                                            "value": {
+                                                                                "code": null,
+                                                                                "comment": "",
+                                                                                "message": "Paused"
+                                                                            }
+                                                                        },
+                                                                        "level": {
+                                                                            "type": "JSON_LITERAL",
+                                                                            "value": "2"
+                                                                        },
+                                                                        "variant": {
+                                                                            "type": "JSON_LITERAL",
+                                                                            "value": "header-secondary"
+                                                                        },
+                                                                        "hasNoMargin": {
+                                                                            "type": "JSON_LITERAL",
+                                                                            "value": true
+                                                                        }
+                                                                    },
+                                                                    "slot": null,
+                                                                    "styles": null
+                                                                },
+                                                                {
+                                                                    "definition": {
+                                                                        "id": "d356d14b6e293a3020a244b63d278d8f",
+                                                                        "type": "MACROPONENT"
+                                                                    },
+                                                                    "elementId": "page_paused_actions",
+                                                                    "elementLabel": "Page paused actions",
+                                                                    "eventMappings": [],
+                                                                    "isHidden": {
+                                                                        "type": "JSON_LITERAL",
+                                                                        "value": null
+                                                                    },
+                                                                    "preset": null,
+                                                                    "propertyValues": {},
+                                                                    "slot": null,
+                                                                    "styles": null,
+                                                                    "overrides": {
+                                                                        "composition": [
+                                                                            {
+                                                                                "definition": {
+                                                                                    "id": "d37ce8abca89d02905fed903c8e34d8e",
+                                                                                    "type": "MACROPONENT"
+                                                                                },
+                                                                                "elementId": "page_resume_button",
+                                                                                "elementLabel": "Page resume button",
+                                                                                "eventMappings": [
+                                                                                    {
+                                                                                        "eventMappingId": "page_resume_button_clicked",
+                                                                                        "isConfiguration": false,
+                                                                                        "offRowStorageId": null,
+                                                                                        "sourceEventApiName": "sn_button.NOW_BUTTON#CLICKED",
+                                                                                        "sourceEventCorrelationId": null,
+                                                                                        "sourceEventDefinition": {
+                                                                                            "apiName": "sn_button.NOW_BUTTON#CLICKED",
+                                                                                            "id": null,
+                                                                                            "type": "UXEVENT"
+                                                                                        },
+                                                                                        "sourceEventSysId": null,
+                                                                                        "targets": [
+                                                                                            {
+                                                                                                "broker": null,
+                                                                                                "clientScript": {
+                                                                                                    "payload": {
+                                                                                                        "type": "JSON_LITERAL",
+                                                                                                        "value": {}
+                                                                                                    },
+                                                                                                    "sysId": "d51651894b069d6a534685d9d34de6cd"
+                                                                                                },
+                                                                                                "conditional": null,
+                                                                                                "declarativeAction": null,
+                                                                                                "event": null,
+                                                                                                "operation": null,
+                                                                                                "targetId": "page_resume_button_clicked_1",
+                                                                                                "type": "CLIENT_SCRIPT"
+                                                                                            }
+                                                                                        ]
+                                                                                    }
+                                                                                ],
+                                                                                "isHidden": {
+                                                                                    "type": "JSON_LITERAL",
+                                                                                    "value": null
+                                                                                },
+                                                                                "preset": null,
+                                                                                "propertyValues": {
+                                                                                    "label": {
+                                                                                        "type": "TRANSLATION_LITERAL",
+                                                                                        "value": {
+                                                                                            "code": null,
+                                                                                            "comment": "",
+                                                                                            "message": "Resume"
+                                                                                        }
+                                                                                    },
+                                                                                    "variant": {
+                                                                                        "type": "JSON_LITERAL",
+                                                                                        "value": "primary"
+                                                                                    }
+                                                                                },
+                                                                                "slot": null,
+                                                                                "styles": null
+                                                                            },
+                                                                            {
+                                                                                "definition": {
+                                                                                    "id": "d37ce8abca89d02905fed903c8e34d8e",
+                                                                                    "type": "MACROPONENT"
+                                                                                },
+                                                                                "elementId": "page_leave_button",
+                                                                                "elementLabel": "Page leave button",
+                                                                                "eventMappings": [
+                                                                                    {
+                                                                                        "eventMappingId": "page_leave_button_clicked",
+                                                                                        "isConfiguration": false,
+                                                                                        "offRowStorageId": null,
+                                                                                        "sourceEventApiName": "sn_button.NOW_BUTTON#CLICKED",
+                                                                                        "sourceEventCorrelationId": null,
+                                                                                        "sourceEventDefinition": {
+                                                                                            "apiName": "sn_button.NOW_BUTTON#CLICKED",
+                                                                                            "id": null,
+                                                                                            "type": "UXEVENT"
+                                                                                        },
+                                                                                        "sourceEventSysId": null,
+                                                                                        "targets": [
+                                                                                            {
+                                                                                                "broker": null,
+                                                                                                "clientScript": {
+                                                                                                    "payload": {
+                                                                                                        "type": "JSON_LITERAL",
+                                                                                                        "value": {}
+                                                                                                    },
+                                                                                                    "sysId": "b590c47310a187337847195c82f6930e"
+                                                                                                },
+                                                                                                "conditional": null,
+                                                                                                "declarativeAction": null,
+                                                                                                "event": null,
+                                                                                                "operation": null,
+                                                                                                "targetId": "page_leave_button_clicked_1",
+                                                                                                "type": "CLIENT_SCRIPT"
+                                                                                            }
+                                                                                        ]
+                                                                                    }
+                                                                                ],
+                                                                                "isHidden": {
+                                                                                    "type": "JSON_LITERAL",
+                                                                                    "value": null
+                                                                                },
+                                                                                "preset": null,
+                                                                                "propertyValues": {
+                                                                                    "label": {
+                                                                                        "type": "TRANSLATION_LITERAL",
+                                                                                        "value": {
+                                                                                            "code": null,
+                                                                                            "comment": "",
+                                                                                            "message": "Leave run"
+                                                                                        }
+                                                                                    },
+                                                                                    "variant": {
+                                                                                        "type": "JSON_LITERAL",
+                                                                                        "value": "secondary"
+                                                                                    }
+                                                                                },
+                                                                                "slot": null,
+                                                                                "styles": null
+                                                                            }
+                                                                        ],
+                                                                        "layout": {
+                                                                            "default": {
+                                                                                "children": null,
+                                                                                "items": [
+                                                                                    {
+                                                                                        "element_id": "page_resume_button",
+                                                                                        "styles": {}
+                                                                                    },
+                                                                                    {
+                                                                                        "element_id": "page_leave_button",
+                                                                                        "styles": {}
+                                                                                    }
+                                                                                ],
+                                                                                "root": null,
+                                                                                "rules": null,
+                                                                                "styles": {
+                                                                                    "flex-direction": "row",
+                                                                                    "flex-wrap": "wrap",
+                                                                                    "align-items": "center",
+                                                                                    "gap": "8px"
+                                                                                },
+                                                                                "type": "flex"
+                                                                            },
+                                                                            "version": "3.1.0"
+                                                                        }
+                                                                    }
+                                                                }
+                                                            ],
+                                                            "layout": {
+                                                                "default": {
+                                                                    "children": null,
+                                                                    "items": [
+                                                                        {
+                                                                            "element_id": "page_paused_heading",
+                                                                            "styles": {}
+                                                                        },
+                                                                        {
+                                                                            "element_id": "page_paused_actions",
+                                                                            "styles": {}
+                                                                        }
+                                                                    ],
+                                                                    "root": null,
+                                                                    "rules": null,
+                                                                    "styles": {
+                                                                        "flex-direction": "column",
+                                                                        "gap": "12px"
+                                                                    },
+                                                                    "type": "flex"
+                                                                },
+                                                                "version": "3.1.0"
+                                                            }
+                                                        }
+                                                    },
+                                                    {
+                                                        "definition": {
+                                                            "id": "d356d14b6e293a3020a244b63d278d8f",
+                                                            "type": "MACROPONENT"
+                                                        },
+                                                        "elementId": "wait",
+                                                        "elementLabel": "Wait",
+                                                        "eventMappings": [],
+                                                        "isHidden": {
+                                                            "type": "UNARY",
+                                                            "operation": {
+                                                                "operand": {
+                                                                    "type": "BINARY",
+                                                                    "operation": {
+                                                                        "left": {
+                                                                            "type": "STATE_BINDING",
+                                                                            "binding": {
+                                                                                "address": [
+                                                                                    "game",
+                                                                                    "view",
+                                                                                    "screen"
+                                                                                ]
+                                                                            }
+                                                                        },
+                                                                        "operator": "EQUAL",
+                                                                        "right": {
+                                                                            "type": "JSON_LITERAL",
+                                                                            "value": "starting"
+                                                                        }
+                                                                    }
+                                                                },
+                                                                "operator": "NOT"
+                                                            }
+                                                        },
+                                                        "preset": null,
+                                                        "propertyValues": {},
+                                                        "slot": null,
+                                                        "styles": null,
+                                                        "overrides": {
+                                                            "composition": [
+                                                                {
+                                                                    "definition": {
+                                                                        "id": "b96e6ef7026af20118056436f32042ae",
+                                                                        "type": "MACROPONENT"
+                                                                    },
+                                                                    "elementId": "wait_loader",
+                                                                    "elementLabel": "Wait loader",
+                                                                    "eventMappings": [],
+                                                                    "isHidden": {
+                                                                        "type": "JSON_LITERAL",
+                                                                        "value": null
+                                                                    },
+                                                                    "preset": null,
+                                                                    "propertyValues": {
+                                                                        "label": {
+                                                                            "type": "TRANSLATION_LITERAL",
+                                                                            "value": {
+                                                                                "code": null,
+                                                                                "comment": "",
+                                                                                "message": "Starting the shift."
+                                                                            }
+                                                                        },
+                                                                        "size": {
+                                                                            "type": "JSON_LITERAL",
+                                                                            "value": "md"
+                                                                        },
+                                                                        "announceLabel": {
+                                                                            "type": "JSON_LITERAL",
+                                                                            "value": true
+                                                                        }
+                                                                    },
+                                                                    "slot": null,
+                                                                    "styles": null
+                                                                },
+                                                                {
+                                                                    "definition": {
+                                                                        "id": "d356d14b6e293a3020a244b63d278d8f",
+                                                                        "type": "MACROPONENT"
+                                                                    },
+                                                                    "elementId": "wait_actions",
+                                                                    "elementLabel": "Wait actions",
+                                                                    "eventMappings": [],
+                                                                    "isHidden": {
+                                                                        "type": "JSON_LITERAL",
+                                                                        "value": null
+                                                                    },
+                                                                    "preset": null,
+                                                                    "propertyValues": {},
+                                                                    "slot": null,
+                                                                    "styles": null,
+                                                                    "overrides": {
+                                                                        "composition": [
+                                                                            {
+                                                                                "definition": {
+                                                                                    "id": "d37ce8abca89d02905fed903c8e34d8e",
+                                                                                    "type": "MACROPONENT"
+                                                                                },
+                                                                                "elementId": "stop_waiting_button",
+                                                                                "elementLabel": "Stop waiting button",
+                                                                                "eventMappings": [
+                                                                                    {
+                                                                                        "eventMappingId": "stop_waiting_button_clicked",
+                                                                                        "isConfiguration": false,
+                                                                                        "offRowStorageId": null,
+                                                                                        "sourceEventApiName": "sn_button.NOW_BUTTON#CLICKED",
+                                                                                        "sourceEventCorrelationId": null,
+                                                                                        "sourceEventDefinition": {
+                                                                                            "apiName": "sn_button.NOW_BUTTON#CLICKED",
+                                                                                            "id": null,
+                                                                                            "type": "UXEVENT"
+                                                                                        },
+                                                                                        "sourceEventSysId": null,
+                                                                                        "targets": [
+                                                                                            {
+                                                                                                "broker": null,
+                                                                                                "clientScript": {
+                                                                                                    "payload": {
+                                                                                                        "type": "JSON_LITERAL",
+                                                                                                        "value": {}
+                                                                                                    },
+                                                                                                    "sysId": "58f7566d6a3198bb2dd0bb3a34f8fad7"
+                                                                                                },
+                                                                                                "conditional": null,
+                                                                                                "declarativeAction": null,
+                                                                                                "event": null,
+                                                                                                "operation": null,
+                                                                                                "targetId": "stop_waiting_button_clicked_1",
+                                                                                                "type": "CLIENT_SCRIPT"
+                                                                                            }
+                                                                                        ]
+                                                                                    }
+                                                                                ],
+                                                                                "isHidden": {
+                                                                                    "type": "JSON_LITERAL",
+                                                                                    "value": null
+                                                                                },
+                                                                                "preset": null,
+                                                                                "propertyValues": {
+                                                                                    "label": {
+                                                                                        "type": "TRANSLATION_LITERAL",
+                                                                                        "value": {
+                                                                                            "code": null,
+                                                                                            "comment": "",
+                                                                                            "message": "Stop waiting"
+                                                                                        }
+                                                                                    },
+                                                                                    "variant": {
+                                                                                        "type": "JSON_LITERAL",
+                                                                                        "value": "secondary"
+                                                                                    }
+                                                                                },
+                                                                                "slot": null,
+                                                                                "styles": null
+                                                                            },
+                                                                            {
+                                                                                "definition": {
+                                                                                    "id": "4335ba6dca80378f7ba7a67cd6667bec",
+                                                                                    "type": "MACROPONENT"
+                                                                                },
+                                                                                "elementId": "wait_note",
+                                                                                "elementLabel": "Wait note",
+                                                                                "eventMappings": [],
+                                                                                "isHidden": {
+                                                                                    "type": "JSON_LITERAL",
+                                                                                    "value": null
+                                                                                },
+                                                                                "preset": null,
+                                                                                "propertyValues": {
+                                                                                    "tag": {
+                                                                                        "type": "JSON_LITERAL",
+                                                                                        "value": "p"
+                                                                                    },
+                                                                                    "text": {
+                                                                                        "type": "TRANSLATION_LITERAL",
+                                                                                        "value": {
+                                                                                            "code": null,
+                                                                                            "comment": "",
+                                                                                            "message": "Then this is a practice run. Its score is not saved."
+                                                                                        }
+                                                                                    },
+                                                                                    "css": {
+                                                                                        "type": "JSON_LITERAL",
+                                                                                        "value": "p { margin: 0; font-size: 14px; line-height: 1.4; font-variant-numeric: tabular-nums;  }"
+                                                                                    }
+                                                                                },
+                                                                                "slot": null,
+                                                                                "styles": null
+                                                                            }
+                                                                        ],
+                                                                        "layout": {
+                                                                            "default": {
+                                                                                "children": null,
+                                                                                "items": [
+                                                                                    {
+                                                                                        "element_id": "stop_waiting_button",
+                                                                                        "styles": {}
+                                                                                    },
+                                                                                    {
+                                                                                        "element_id": "wait_note",
+                                                                                        "styles": {}
+                                                                                    }
+                                                                                ],
+                                                                                "root": null,
+                                                                                "rules": null,
+                                                                                "styles": {
+                                                                                    "flex-direction": "row",
+                                                                                    "flex-wrap": "wrap",
+                                                                                    "align-items": "center",
+                                                                                    "gap": "8px"
+                                                                                },
+                                                                                "type": "flex"
+                                                                            },
+                                                                            "version": "3.1.0"
+                                                                        }
+                                                                    }
+                                                                }
+                                                            ],
+                                                            "layout": {
+                                                                "default": {
+                                                                    "children": null,
+                                                                    "items": [
+                                                                        {
+                                                                            "element_id": "wait_loader",
+                                                                            "styles": {}
+                                                                        },
+                                                                        {
+                                                                            "element_id": "wait_actions",
+                                                                            "styles": {}
+                                                                        }
+                                                                    ],
+                                                                    "root": null,
+                                                                    "rules": null,
+                                                                    "styles": {
+                                                                        "flex-direction": "column",
+                                                                        "gap": "12px"
+                                                                    },
+                                                                    "type": "flex"
+                                                                },
+                                                                "version": "3.1.0"
+                                                            }
+                                                        }
+                                                    },
+                                                    {
+                                                        "definition": {
+                                                            "id": "1f6e0643eca7a637e36bd7833549ec9e",
+                                                            "type": "MACROPONENT"
+                                                        },
+                                                        "elementId": "count",
+                                                        "elementLabel": "Count",
+                                                        "eventMappings": [],
+                                                        "isHidden": {
+                                                            "type": "UNARY",
+                                                            "operation": {
+                                                                "operand": {
+                                                                    "type": "BINARY",
+                                                                    "operation": {
+                                                                        "left": {
+                                                                            "type": "STATE_BINDING",
+                                                                            "binding": {
+                                                                                "address": [
+                                                                                    "game",
+                                                                                    "view",
+                                                                                    "screen"
+                                                                                ]
+                                                                            }
+                                                                        },
+                                                                        "operator": "EQUAL",
+                                                                        "right": {
+                                                                            "type": "JSON_LITERAL",
+                                                                            "value": "counting"
+                                                                        }
+                                                                    }
+                                                                },
+                                                                "operator": "NOT"
+                                                            }
                                                         },
                                                         "preset": null,
                                                         "propertyValues": {
-                                                            "tag": {
-                                                                "type": "JSON_LITERAL",
-                                                                "value": "p"
-                                                            },
-                                                            "text": {
+                                                            "label": {
                                                                 "type": "STATE_BINDING",
                                                                 "binding": {
                                                                     "address": [
-                                                                        "save",
-                                                                        "message"
+                                                                        "game",
+                                                                        "view",
+                                                                        "count"
                                                                     ]
                                                                 }
                                                             },
-                                                            "css": {
+                                                            "level": {
                                                                 "type": "JSON_LITERAL",
-                                                                "value": "p { margin: 0; font-size: 16px; line-height: 1.4; font-variant-numeric: tabular-nums; font-weight: 700; }"
+                                                                "value": "1"
+                                                            },
+                                                            "variant": {
+                                                                "type": "JSON_LITERAL",
+                                                                "value": "header-primary"
+                                                            },
+                                                            "hasNoMargin": {
+                                                                "type": "JSON_LITERAL",
+                                                                "value": true
+                                                            }
+                                                        },
+                                                        "slot": null,
+                                                        "styles": null
+                                                    }
+                                                ],
+                                                "layout": {
+                                                    "default": {
+                                                        "children": null,
+                                                        "items": [
+                                                            {
+                                                                "element_id": "paused_part",
+                                                                "styles": {}
+                                                            },
+                                                            {
+                                                                "element_id": "wait",
+                                                                "styles": {}
+                                                            },
+                                                            {
+                                                                "element_id": "count",
+                                                                "styles": {}
+                                                            }
+                                                        ],
+                                                        "root": null,
+                                                        "rules": null,
+                                                        "styles": {
+                                                            "flex-direction": "column",
+                                                            "gap": "12px"
+                                                        },
+                                                        "type": "flex"
+                                                    },
+                                                    "version": "3.1.0"
+                                                }
+                                            }
+                                        },
+                                        {
+                                            "definition": {
+                                                "id": "d356d14b6e293a3020a244b63d278d8f",
+                                                "type": "MACROPONENT"
+                                            },
+                                            "elementId": "actions",
+                                            "elementLabel": "Actions",
+                                            "eventMappings": [],
+                                            "isHidden": {
+                                                "type": "JSON_LITERAL",
+                                                "value": null
+                                            },
+                                            "preset": null,
+                                            "propertyValues": {},
+                                            "slot": null,
+                                            "styles": {
+                                                "default": {
+                                                    "min-height": "66px"
+                                                }
+                                            },
+                                            "overrides": {
+                                                "composition": [
+                                                    {
+                                                        "definition": {
+                                                            "id": "d37ce8abca89d02905fed903c8e34d8e",
+                                                            "type": "MACROPONENT"
+                                                        },
+                                                        "elementId": "start_button",
+                                                        "elementLabel": "Start button",
+                                                        "eventMappings": [
+                                                            {
+                                                                "eventMappingId": "start_button_clicked",
+                                                                "isConfiguration": false,
+                                                                "offRowStorageId": null,
+                                                                "sourceEventApiName": "sn_button.NOW_BUTTON#CLICKED",
+                                                                "sourceEventCorrelationId": null,
+                                                                "sourceEventDefinition": {
+                                                                    "apiName": "sn_button.NOW_BUTTON#CLICKED",
+                                                                    "id": null,
+                                                                    "type": "UXEVENT"
+                                                                },
+                                                                "sourceEventSysId": null,
+                                                                "targets": [
+                                                                    {
+                                                                        "broker": null,
+                                                                        "clientScript": {
+                                                                            "payload": {
+                                                                                "type": "JSON_LITERAL",
+                                                                                "value": {}
+                                                                            },
+                                                                            "sysId": "506511bdabd4a1e22e79f5286ee7de39"
+                                                                        },
+                                                                        "conditional": null,
+                                                                        "declarativeAction": null,
+                                                                        "event": null,
+                                                                        "operation": null,
+                                                                        "targetId": "start_button_clicked_1",
+                                                                        "type": "CLIENT_SCRIPT"
+                                                                    }
+                                                                ]
+                                                            }
+                                                        ],
+                                                        "isHidden": {
+                                                            "type": "UNARY",
+                                                            "operation": {
+                                                                "operand": {
+                                                                    "type": "BINARY",
+                                                                    "operation": {
+                                                                        "left": {
+                                                                            "type": "BINARY",
+                                                                            "operation": {
+                                                                                "left": {
+                                                                                    "type": "STATE_BINDING",
+                                                                                    "binding": {
+                                                                                        "address": [
+                                                                                            "game",
+                                                                                            "view",
+                                                                                            "screen"
+                                                                                        ]
+                                                                                    }
+                                                                                },
+                                                                                "operator": "EQUAL",
+                                                                                "right": {
+                                                                                    "type": "JSON_LITERAL",
+                                                                                    "value": "ready"
+                                                                                }
+                                                                            }
+                                                                        },
+                                                                        "operator": "OR",
+                                                                        "right": {
+                                                                            "type": "BINARY",
+                                                                            "operation": {
+                                                                                "left": {
+                                                                                    "type": "STATE_BINDING",
+                                                                                    "binding": {
+                                                                                        "address": [
+                                                                                            "game",
+                                                                                            "view",
+                                                                                            "screen"
+                                                                                        ]
+                                                                                    }
+                                                                                },
+                                                                                "operator": "EQUAL",
+                                                                                "right": {
+                                                                                    "type": "JSON_LITERAL",
+                                                                                    "value": "fault"
+                                                                                }
+                                                                            }
+                                                                        }
+                                                                    }
+                                                                },
+                                                                "operator": "NOT"
+                                                            }
+                                                        },
+                                                        "preset": null,
+                                                        "propertyValues": {
+                                                            "label": {
+                                                                "type": "TRANSLATION_LITERAL",
+                                                                "value": {
+                                                                    "code": null,
+                                                                    "comment": "",
+                                                                    "message": "Start the shift"
+                                                                }
+                                                            },
+                                                            "variant": {
+                                                                "type": "JSON_LITERAL",
+                                                                "value": "primary"
                                                             }
                                                         },
                                                         "slot": null,
@@ -6723,12 +9158,34 @@ Record({
                                                             "id": "d356d14b6e293a3020a244b63d278d8f",
                                                             "type": "MACROPONENT"
                                                         },
-                                                        "elementId": "end_actions",
-                                                        "elementLabel": "End actions",
+                                                        "elementId": "end_part",
+                                                        "elementLabel": "End part",
                                                         "eventMappings": [],
                                                         "isHidden": {
-                                                            "type": "JSON_LITERAL",
-                                                            "value": null
+                                                            "type": "UNARY",
+                                                            "operation": {
+                                                                "operand": {
+                                                                    "type": "BINARY",
+                                                                    "operation": {
+                                                                        "left": {
+                                                                            "type": "STATE_BINDING",
+                                                                            "binding": {
+                                                                                "address": [
+                                                                                    "game",
+                                                                                    "view",
+                                                                                    "screen"
+                                                                                ]
+                                                                            }
+                                                                        },
+                                                                        "operator": "EQUAL",
+                                                                        "right": {
+                                                                            "type": "JSON_LITERAL",
+                                                                            "value": "over"
+                                                                        }
+                                                                    }
+                                                                },
+                                                                "operator": "NOT"
+                                                            }
                                                         },
                                                         "preset": null,
                                                         "propertyValues": {},
@@ -6736,6 +9193,41 @@ Record({
                                                         "styles": null,
                                                         "overrides": {
                                                             "composition": [
+                                                                {
+                                                                    "definition": {
+                                                                        "id": "4335ba6dca80378f7ba7a67cd6667bec",
+                                                                        "type": "MACROPONENT"
+                                                                    },
+                                                                    "elementId": "save_line",
+                                                                    "elementLabel": "Save line",
+                                                                    "eventMappings": [],
+                                                                    "isHidden": {
+                                                                        "type": "JSON_LITERAL",
+                                                                        "value": null
+                                                                    },
+                                                                    "preset": null,
+                                                                    "propertyValues": {
+                                                                        "tag": {
+                                                                            "type": "JSON_LITERAL",
+                                                                            "value": "p"
+                                                                        },
+                                                                        "text": {
+                                                                            "type": "STATE_BINDING",
+                                                                            "binding": {
+                                                                                "address": [
+                                                                                    "save",
+                                                                                    "message"
+                                                                                ]
+                                                                            }
+                                                                        },
+                                                                        "css": {
+                                                                            "type": "JSON_LITERAL",
+                                                                            "value": "p { margin: 0; font-size: 16px; line-height: 1.4; font-variant-numeric: tabular-nums; font-weight: 700; }"
+                                                                        }
+                                                                    },
+                                                                    "slot": null,
+                                                                    "styles": null
+                                                                },
                                                                 {
                                                                     "definition": {
                                                                         "id": "d37ce8abca89d02905fed903c8e34d8e",
@@ -6961,6 +9453,10 @@ Record({
                                                                     "children": null,
                                                                     "items": [
                                                                         {
+                                                                            "element_id": "save_line",
+                                                                            "styles": {}
+                                                                        },
+                                                                        {
                                                                             "element_id": "again_button",
                                                                             "styles": {}
                                                                         },
@@ -6986,6 +9482,197 @@ Record({
                                                                 "version": "3.1.0"
                                                             }
                                                         }
+                                                    },
+                                                    {
+                                                        "definition": {
+                                                            "id": "b14f0ac8bb74ad073bee48ebdc206756",
+                                                            "type": "MACROPONENT"
+                                                        },
+                                                        "elementId": "key_pad",
+                                                        "elementLabel": "Key pad",
+                                                        "eventMappings": [
+                                                            {
+                                                                "eventMappingId": "key_pad_input",
+                                                                "isConfiguration": false,
+                                                                "offRowStorageId": null,
+                                                                "sourceEventApiName": "sn_input.NOW_INPUT_URL#INPUT",
+                                                                "sourceEventCorrelationId": null,
+                                                                "sourceEventDefinition": {
+                                                                    "apiName": "sn_input.NOW_INPUT_URL#INPUT",
+                                                                    "id": null,
+                                                                    "type": "UXEVENT"
+                                                                },
+                                                                "sourceEventSysId": null,
+                                                                "targets": [
+                                                                    {
+                                                                        "broker": null,
+                                                                        "clientScript": {
+                                                                            "payload": {
+                                                                                "type": "JSON_LITERAL",
+                                                                                "value": {}
+                                                                            },
+                                                                            "sysId": "9b416a2ae49889b73bf7cc20d5f584bb"
+                                                                        },
+                                                                        "conditional": null,
+                                                                        "declarativeAction": null,
+                                                                        "event": null,
+                                                                        "operation": null,
+                                                                        "targetId": "key_pad_input_1",
+                                                                        "type": "CLIENT_SCRIPT"
+                                                                    }
+                                                                ]
+                                                            },
+                                                            {
+                                                                "eventMappingId": "key_pad_invalid_set",
+                                                                "isConfiguration": false,
+                                                                "offRowStorageId": null,
+                                                                "sourceEventApiName": "sn_input.NOW_INPUT_URL#INVALID_SET",
+                                                                "sourceEventCorrelationId": null,
+                                                                "sourceEventDefinition": {
+                                                                    "apiName": "sn_input.NOW_INPUT_URL#INVALID_SET",
+                                                                    "id": null,
+                                                                    "type": "UXEVENT"
+                                                                },
+                                                                "sourceEventSysId": null,
+                                                                "targets": [
+                                                                    {
+                                                                        "broker": null,
+                                                                        "clientScript": {
+                                                                            "payload": {
+                                                                                "type": "JSON_LITERAL",
+                                                                                "value": {}
+                                                                            },
+                                                                            "sysId": "a4c73e83533c750bffbb4d65cf99658f"
+                                                                        },
+                                                                        "conditional": null,
+                                                                        "declarativeAction": null,
+                                                                        "event": null,
+                                                                        "operation": null,
+                                                                        "targetId": "key_pad_invalid_set_1",
+                                                                        "type": "CLIENT_SCRIPT"
+                                                                    }
+                                                                ]
+                                                            }
+                                                        ],
+                                                        "isHidden": {
+                                                            "type": "JSON_LITERAL",
+                                                            "value": null
+                                                        },
+                                                        "preset": null,
+                                                        "propertyValues": {
+                                                            "label": {
+                                                                "type": "TRANSLATION_LITERAL",
+                                                                "value": {
+                                                                    "code": null,
+                                                                    "comment": "",
+                                                                    "message": "Key pad: type here. P pause, M sound"
+                                                                }
+                                                            },
+                                                            "manageInvalid": {
+                                                                "type": "JSON_LITERAL",
+                                                                "value": true
+                                                            },
+                                                            "invalid": {
+                                                                "type": "JSON_LITERAL",
+                                                                "value": false
+                                                            },
+                                                            "manageValue": {
+                                                                "type": "JSON_LITERAL",
+                                                                "value": true
+                                                            },
+                                                            "value": {
+                                                                "type": "JSON_LITERAL",
+                                                                "value": ""
+                                                            },
+                                                            "readonly": {
+                                                                "type": "BINARY",
+                                                                "operation": {
+                                                                    "left": {
+                                                                        "type": "BINARY",
+                                                                        "operation": {
+                                                                            "left": {
+                                                                                "type": "BINARY",
+                                                                                "operation": {
+                                                                                    "left": {
+                                                                                        "type": "STATE_BINDING",
+                                                                                        "binding": {
+                                                                                            "address": [
+                                                                                                "game",
+                                                                                                "view",
+                                                                                                "screen"
+                                                                                            ]
+                                                                                        }
+                                                                                    },
+                                                                                    "operator": "EQUAL",
+                                                                                    "right": {
+                                                                                        "type": "JSON_LITERAL",
+                                                                                        "value": "ready"
+                                                                                    }
+                                                                                }
+                                                                            },
+                                                                            "operator": "OR",
+                                                                            "right": {
+                                                                                "type": "BINARY",
+                                                                                "operation": {
+                                                                                    "left": {
+                                                                                        "type": "STATE_BINDING",
+                                                                                        "binding": {
+                                                                                            "address": [
+                                                                                                "game",
+                                                                                                "view",
+                                                                                                "screen"
+                                                                                            ]
+                                                                                        }
+                                                                                    },
+                                                                                    "operator": "EQUAL",
+                                                                                    "right": {
+                                                                                        "type": "JSON_LITERAL",
+                                                                                        "value": "fault"
+                                                                                    }
+                                                                                }
+                                                                            }
+                                                                        }
+                                                                    },
+                                                                    "operator": "OR",
+                                                                    "right": {
+                                                                        "type": "BINARY",
+                                                                        "operation": {
+                                                                            "left": {
+                                                                                "type": "STATE_BINDING",
+                                                                                "binding": {
+                                                                                    "address": [
+                                                                                        "game",
+                                                                                        "view",
+                                                                                        "screen"
+                                                                                    ]
+                                                                                }
+                                                                            },
+                                                                            "operator": "EQUAL",
+                                                                            "right": {
+                                                                                "type": "JSON_LITERAL",
+                                                                                "value": "over"
+                                                                            }
+                                                                        }
+                                                                    }
+                                                                }
+                                                            }
+                                                        },
+                                                        "slot": null,
+                                                        "styles": {
+                                                            "default": {
+                                                                "flex": "1 1 300px",
+                                                                "max-width": "560px",
+                                                                "min-width": "0"
+                                                            },
+                                                            "queries": [
+                                                                {
+                                                                    "queryId": "custom_ff_1",
+                                                                    "value": {
+                                                                        "display": "none"
+                                                                    }
+                                                                }
+                                                            ]
+                                                        }
                                                     }
                                                 ],
                                                 "layout": {
@@ -6993,19 +9680,25 @@ Record({
                                                         "children": null,
                                                         "items": [
                                                             {
-                                                                "element_id": "save_line",
+                                                                "element_id": "start_button",
                                                                 "styles": {}
                                                             },
                                                             {
-                                                                "element_id": "end_actions",
+                                                                "element_id": "end_part",
+                                                                "styles": {}
+                                                            },
+                                                            {
+                                                                "element_id": "key_pad",
                                                                 "styles": {}
                                                             }
                                                         ],
                                                         "root": null,
                                                         "rules": null,
                                                         "styles": {
-                                                            "flex-direction": "column",
-                                                            "gap": "12px"
+                                                            "flex-direction": "row",
+                                                            "flex-wrap": "wrap",
+                                                            "align-items": "center",
+                                                            "gap": "8px"
                                                         },
                                                         "type": "flex"
                                                     },
@@ -7019,27 +9712,15 @@ Record({
                                             "children": null,
                                             "items": [
                                                 {
-                                                    "element_id": "count",
-                                                    "styles": {}
-                                                },
-                                                {
-                                                    "element_id": "paused_window",
-                                                    "styles": {}
-                                                },
-                                                {
                                                     "element_id": "services",
                                                     "styles": {}
                                                 },
                                                 {
-                                                    "element_id": "key_pad",
+                                                    "element_id": "cover",
                                                     "styles": {}
                                                 },
                                                 {
-                                                    "element_id": "start_button",
-                                                    "styles": {}
-                                                },
-                                                {
-                                                    "element_id": "end_part",
+                                                    "element_id": "actions",
                                                     "styles": {}
                                                 }
                                             ],
@@ -7047,7 +9728,7 @@ Record({
                                             "rules": null,
                                             "styles": {
                                                 "flex-direction": "column",
-                                                "gap": "12px"
+                                                "gap": "8px"
                                             },
                                             "type": "flex"
                                         },
@@ -7246,11 +9927,11 @@ Record({
                             "styles": {}
                         },
                         {
-                            "element_id": "head",
+                            "element_id": "numbers",
                             "styles": {}
                         },
                         {
-                            "element_id": "line",
+                            "element_id": "status",
                             "styles": {}
                         },
                         {
@@ -7266,7 +9947,751 @@ Record({
                     "rules": null,
                     "styles": {
                         "flex-direction": "column",
-                        "gap": "12px"
+                        "gap": "8px"
+                    },
+                    "type": "flex"
+                },
+                "version": "3.1.0"
+            }
+        }
+    },
+    {
+        "definition": {
+            "id": "9c2e3b0978b3250ef3081204f151026a",
+            "type": "MACROPONENT"
+        },
+        "elementId": "paused_window",
+        "elementLabel": "Paused window",
+        "eventMappings": [
+            {
+                "eventMappingId": "paused_window_opened",
+                "isConfiguration": false,
+                "offRowStorageId": null,
+                "sourceEventApiName": "sn_uxf_page.CANVAS_MODAL#OPENED",
+                "sourceEventCorrelationId": null,
+                "sourceEventDefinition": {
+                    "apiName": "sn_uxf_page.CANVAS_MODAL#OPENED",
+                    "id": null,
+                    "type": "UXEVENT"
+                },
+                "sourceEventSysId": null,
+                "targets": [
+                    {
+                        "broker": null,
+                        "clientScript": {
+                            "payload": {
+                                "type": "JSON_LITERAL",
+                                "value": {}
+                            },
+                            "sysId": "9ad02cdf21b33970d56a0f3b675fdbc4"
+                        },
+                        "conditional": null,
+                        "declarativeAction": null,
+                        "event": null,
+                        "operation": null,
+                        "targetId": "paused_window_opened_1",
+                        "type": "CLIENT_SCRIPT"
+                    }
+                ]
+            },
+            {
+                "eventMappingId": "paused_window_closed",
+                "isConfiguration": false,
+                "offRowStorageId": null,
+                "sourceEventApiName": "sn_uxf_page.CANVAS_MODAL#CLOSED",
+                "sourceEventCorrelationId": null,
+                "sourceEventDefinition": {
+                    "apiName": "sn_uxf_page.CANVAS_MODAL#CLOSED",
+                    "id": null,
+                    "type": "UXEVENT"
+                },
+                "sourceEventSysId": null,
+                "targets": [
+                    {
+                        "broker": null,
+                        "clientScript": {
+                            "payload": {
+                                "type": "JSON_LITERAL",
+                                "value": {}
+                            },
+                            "sysId": "9ad02cdf21b33970d56a0f3b675fdbc4"
+                        },
+                        "conditional": null,
+                        "declarativeAction": null,
+                        "event": null,
+                        "operation": null,
+                        "targetId": "paused_window_closed_1",
+                        "type": "CLIENT_SCRIPT"
+                    }
+                ]
+            }
+        ],
+        "isHidden": {
+            "type": "JSON_LITERAL",
+            "value": null
+        },
+        "preset": null,
+        "propertyValues": {
+            "size": {
+                "type": "JSON_LITERAL",
+                "value": "md"
+            },
+            "defer": {
+                "type": "JSON_LITERAL",
+                "value": true
+            }
+        },
+        "slot": null,
+        "styles": null,
+        "overrides": {
+            "composition": [
+                {
+                    "definition": {
+                        "id": "d356d14b6e293a3020a244b63d278d8f",
+                        "type": "MACROPONENT"
+                    },
+                    "elementId": "paused_body",
+                    "elementLabel": "Paused body",
+                    "eventMappings": [],
+                    "isHidden": {
+                        "type": "JSON_LITERAL",
+                        "value": null
+                    },
+                    "preset": null,
+                    "propertyValues": {},
+                    "slot": null,
+                    "styles": {
+                        "default": {
+                            "padding": "16px"
+                        }
+                    },
+                    "overrides": {
+                        "composition": [
+                            {
+                                "definition": {
+                                    "id": "1f6e0643eca7a637e36bd7833549ec9e",
+                                    "type": "MACROPONENT"
+                                },
+                                "elementId": "paused_heading",
+                                "elementLabel": "Paused heading",
+                                "eventMappings": [],
+                                "isHidden": {
+                                    "type": "JSON_LITERAL",
+                                    "value": null
+                                },
+                                "preset": null,
+                                "propertyValues": {
+                                    "label": {
+                                        "type": "TRANSLATION_LITERAL",
+                                        "value": {
+                                            "code": null,
+                                            "comment": "",
+                                            "message": "Paused"
+                                        }
+                                    },
+                                    "level": {
+                                        "type": "JSON_LITERAL",
+                                        "value": "2"
+                                    },
+                                    "variant": {
+                                        "type": "JSON_LITERAL",
+                                        "value": "header-secondary"
+                                    },
+                                    "hasNoMargin": {
+                                        "type": "JSON_LITERAL",
+                                        "value": true
+                                    }
+                                },
+                                "slot": null,
+                                "styles": null
+                            },
+                            {
+                                "definition": {
+                                    "id": "d356d14b6e293a3020a244b63d278d8f",
+                                    "type": "MACROPONENT"
+                                },
+                                "elementId": "stay_paused",
+                                "elementLabel": "Stay paused",
+                                "eventMappings": [],
+                                "isHidden": {
+                                    "type": "STATE_BINDING",
+                                    "binding": {
+                                        "address": [
+                                            "asking"
+                                        ]
+                                    }
+                                },
+                                "preset": null,
+                                "propertyValues": {},
+                                "slot": null,
+                                "styles": null,
+                                "overrides": {
+                                    "composition": [
+                                        {
+                                            "definition": {
+                                                "id": "4335ba6dca80378f7ba7a67cd6667bec",
+                                                "type": "MACROPONENT"
+                                            },
+                                            "elementId": "paused_text",
+                                            "elementLabel": "Paused text",
+                                            "eventMappings": [],
+                                            "isHidden": {
+                                                "type": "JSON_LITERAL",
+                                                "value": null
+                                            },
+                                            "preset": null,
+                                            "propertyValues": {
+                                                "tag": {
+                                                    "type": "JSON_LITERAL",
+                                                    "value": "p"
+                                                },
+                                                "text": {
+                                                    "type": "TRANSLATION_LITERAL",
+                                                    "value": {
+                                                        "code": null,
+                                                        "comment": "",
+                                                        "message": "The clock has stopped."
+                                                    }
+                                                },
+                                                "css": {
+                                                    "type": "JSON_LITERAL",
+                                                    "value": "p { margin: 0; font-size: 16px; line-height: 1.4; font-variant-numeric: tabular-nums;  }"
+                                                }
+                                            },
+                                            "slot": null,
+                                            "styles": null
+                                        },
+                                        {
+                                            "definition": {
+                                                "id": "d356d14b6e293a3020a244b63d278d8f",
+                                                "type": "MACROPONENT"
+                                            },
+                                            "elementId": "paused_actions",
+                                            "elementLabel": "Paused actions",
+                                            "eventMappings": [],
+                                            "isHidden": {
+                                                "type": "JSON_LITERAL",
+                                                "value": null
+                                            },
+                                            "preset": null,
+                                            "propertyValues": {},
+                                            "slot": null,
+                                            "styles": null,
+                                            "overrides": {
+                                                "composition": [
+                                                    {
+                                                        "definition": {
+                                                            "id": "d37ce8abca89d02905fed903c8e34d8e",
+                                                            "type": "MACROPONENT"
+                                                        },
+                                                        "elementId": "resume_button",
+                                                        "elementLabel": "Resume button",
+                                                        "eventMappings": [
+                                                            {
+                                                                "eventMappingId": "resume_button_clicked",
+                                                                "isConfiguration": false,
+                                                                "offRowStorageId": null,
+                                                                "sourceEventApiName": "sn_button.NOW_BUTTON#CLICKED",
+                                                                "sourceEventCorrelationId": null,
+                                                                "sourceEventDefinition": {
+                                                                    "apiName": "sn_button.NOW_BUTTON#CLICKED",
+                                                                    "id": null,
+                                                                    "type": "UXEVENT"
+                                                                },
+                                                                "sourceEventSysId": null,
+                                                                "targets": [
+                                                                    {
+                                                                        "broker": null,
+                                                                        "clientScript": {
+                                                                            "payload": {
+                                                                                "type": "JSON_LITERAL",
+                                                                                "value": {}
+                                                                            },
+                                                                            "sysId": "d51651894b069d6a534685d9d34de6cd"
+                                                                        },
+                                                                        "conditional": null,
+                                                                        "declarativeAction": null,
+                                                                        "event": null,
+                                                                        "operation": null,
+                                                                        "targetId": "resume_button_clicked_1",
+                                                                        "type": "CLIENT_SCRIPT"
+                                                                    }
+                                                                ]
+                                                            }
+                                                        ],
+                                                        "isHidden": {
+                                                            "type": "JSON_LITERAL",
+                                                            "value": null
+                                                        },
+                                                        "preset": null,
+                                                        "propertyValues": {
+                                                            "label": {
+                                                                "type": "TRANSLATION_LITERAL",
+                                                                "value": {
+                                                                    "code": null,
+                                                                    "comment": "",
+                                                                    "message": "Resume"
+                                                                }
+                                                            },
+                                                            "variant": {
+                                                                "type": "JSON_LITERAL",
+                                                                "value": "primary"
+                                                            }
+                                                        },
+                                                        "slot": null,
+                                                        "styles": null
+                                                    },
+                                                    {
+                                                        "definition": {
+                                                            "id": "d37ce8abca89d02905fed903c8e34d8e",
+                                                            "type": "MACROPONENT"
+                                                        },
+                                                        "elementId": "ask_leave_button",
+                                                        "elementLabel": "Ask leave button",
+                                                        "eventMappings": [
+                                                            {
+                                                                "eventMappingId": "ask_leave_button_clicked",
+                                                                "isConfiguration": false,
+                                                                "offRowStorageId": null,
+                                                                "sourceEventApiName": "sn_button.NOW_BUTTON#CLICKED",
+                                                                "sourceEventCorrelationId": null,
+                                                                "sourceEventDefinition": {
+                                                                    "apiName": "sn_button.NOW_BUTTON#CLICKED",
+                                                                    "id": null,
+                                                                    "type": "UXEVENT"
+                                                                },
+                                                                "sourceEventSysId": null,
+                                                                "targets": [
+                                                                    {
+                                                                        "broker": null,
+                                                                        "clientScript": {
+                                                                            "payload": {
+                                                                                "type": "JSON_LITERAL",
+                                                                                "value": {}
+                                                                            },
+                                                                            "sysId": "b590c47310a187337847195c82f6930e"
+                                                                        },
+                                                                        "conditional": null,
+                                                                        "declarativeAction": null,
+                                                                        "event": null,
+                                                                        "operation": null,
+                                                                        "targetId": "ask_leave_button_clicked_1",
+                                                                        "type": "CLIENT_SCRIPT"
+                                                                    }
+                                                                ]
+                                                            }
+                                                        ],
+                                                        "isHidden": {
+                                                            "type": "JSON_LITERAL",
+                                                            "value": null
+                                                        },
+                                                        "preset": null,
+                                                        "propertyValues": {
+                                                            "label": {
+                                                                "type": "TRANSLATION_LITERAL",
+                                                                "value": {
+                                                                    "code": null,
+                                                                    "comment": "",
+                                                                    "message": "Leave run"
+                                                                }
+                                                            },
+                                                            "variant": {
+                                                                "type": "JSON_LITERAL",
+                                                                "value": "secondary"
+                                                            }
+                                                        },
+                                                        "slot": null,
+                                                        "styles": null
+                                                    }
+                                                ],
+                                                "layout": {
+                                                    "default": {
+                                                        "children": null,
+                                                        "items": [
+                                                            {
+                                                                "element_id": "resume_button",
+                                                                "styles": {}
+                                                            },
+                                                            {
+                                                                "element_id": "ask_leave_button",
+                                                                "styles": {}
+                                                            }
+                                                        ],
+                                                        "root": null,
+                                                        "rules": null,
+                                                        "styles": {
+                                                            "flex-direction": "row",
+                                                            "flex-wrap": "wrap",
+                                                            "align-items": "center",
+                                                            "gap": "8px"
+                                                        },
+                                                        "type": "flex"
+                                                    },
+                                                    "version": "3.1.0"
+                                                }
+                                            }
+                                        }
+                                    ],
+                                    "layout": {
+                                        "default": {
+                                            "children": null,
+                                            "items": [
+                                                {
+                                                    "element_id": "paused_text",
+                                                    "styles": {}
+                                                },
+                                                {
+                                                    "element_id": "paused_actions",
+                                                    "styles": {}
+                                                }
+                                            ],
+                                            "root": null,
+                                            "rules": null,
+                                            "styles": {
+                                                "flex-direction": "column",
+                                                "gap": "12px"
+                                            },
+                                            "type": "flex"
+                                        },
+                                        "version": "3.1.0"
+                                    }
+                                }
+                            },
+                            {
+                                "definition": {
+                                    "id": "d356d14b6e293a3020a244b63d278d8f",
+                                    "type": "MACROPONENT"
+                                },
+                                "elementId": "leave_window",
+                                "elementLabel": "Leave window",
+                                "eventMappings": [],
+                                "isHidden": {
+                                    "type": "UNARY",
+                                    "operation": {
+                                        "operand": {
+                                            "type": "STATE_BINDING",
+                                            "binding": {
+                                                "address": [
+                                                    "asking"
+                                                ]
+                                            }
+                                        },
+                                        "operator": "NOT"
+                                    }
+                                },
+                                "preset": null,
+                                "propertyValues": {},
+                                "slot": null,
+                                "styles": null,
+                                "overrides": {
+                                    "composition": [
+                                        {
+                                            "definition": {
+                                                "id": "4335ba6dca80378f7ba7a67cd6667bec",
+                                                "type": "MACROPONENT"
+                                            },
+                                            "elementId": "leave_text",
+                                            "elementLabel": "Leave text",
+                                            "eventMappings": [],
+                                            "isHidden": {
+                                                "type": "JSON_LITERAL",
+                                                "value": null
+                                            },
+                                            "preset": null,
+                                            "propertyValues": {
+                                                "tag": {
+                                                    "type": "JSON_LITERAL",
+                                                    "value": "p"
+                                                },
+                                                "text": {
+                                                    "type": "TRANSLATION_LITERAL",
+                                                    "value": {
+                                                        "code": null,
+                                                        "comment": "",
+                                                        "message": "Leave the run? The score is not saved."
+                                                    }
+                                                },
+                                                "css": {
+                                                    "type": "JSON_LITERAL",
+                                                    "value": "p { margin: 0; font-size: 16px; line-height: 1.4; font-variant-numeric: tabular-nums;  }"
+                                                }
+                                            },
+                                            "slot": null,
+                                            "styles": null
+                                        },
+                                        {
+                                            "definition": {
+                                                "id": "d356d14b6e293a3020a244b63d278d8f",
+                                                "type": "MACROPONENT"
+                                            },
+                                            "elementId": "leave_actions",
+                                            "elementLabel": "Leave actions",
+                                            "eventMappings": [],
+                                            "isHidden": {
+                                                "type": "JSON_LITERAL",
+                                                "value": null
+                                            },
+                                            "preset": null,
+                                            "propertyValues": {},
+                                            "slot": null,
+                                            "styles": null,
+                                            "overrides": {
+                                                "composition": [
+                                                    {
+                                                        "definition": {
+                                                            "id": "d37ce8abca89d02905fed903c8e34d8e",
+                                                            "type": "MACROPONENT"
+                                                        },
+                                                        "elementId": "stay_button",
+                                                        "elementLabel": "Stay button",
+                                                        "eventMappings": [
+                                                            {
+                                                                "eventMappingId": "stay_button_clicked",
+                                                                "isConfiguration": false,
+                                                                "offRowStorageId": null,
+                                                                "sourceEventApiName": "sn_button.NOW_BUTTON#CLICKED",
+                                                                "sourceEventCorrelationId": null,
+                                                                "sourceEventDefinition": {
+                                                                    "apiName": "sn_button.NOW_BUTTON#CLICKED",
+                                                                    "id": null,
+                                                                    "type": "UXEVENT"
+                                                                },
+                                                                "sourceEventSysId": null,
+                                                                "targets": [
+                                                                    {
+                                                                        "broker": null,
+                                                                        "clientScript": {
+                                                                            "payload": {
+                                                                                "type": "JSON_LITERAL",
+                                                                                "value": {}
+                                                                            },
+                                                                            "sysId": "b590c47310a187337847195c82f6930e"
+                                                                        },
+                                                                        "conditional": null,
+                                                                        "declarativeAction": null,
+                                                                        "event": null,
+                                                                        "operation": null,
+                                                                        "targetId": "stay_button_clicked_1",
+                                                                        "type": "CLIENT_SCRIPT"
+                                                                    }
+                                                                ]
+                                                            }
+                                                        ],
+                                                        "isHidden": {
+                                                            "type": "JSON_LITERAL",
+                                                            "value": null
+                                                        },
+                                                        "preset": null,
+                                                        "propertyValues": {
+                                                            "label": {
+                                                                "type": "TRANSLATION_LITERAL",
+                                                                "value": {
+                                                                    "code": null,
+                                                                    "comment": "",
+                                                                    "message": "Stay"
+                                                                }
+                                                            },
+                                                            "variant": {
+                                                                "type": "JSON_LITERAL",
+                                                                "value": "primary"
+                                                            }
+                                                        },
+                                                        "slot": null,
+                                                        "styles": null
+                                                    },
+                                                    {
+                                                        "definition": {
+                                                            "id": "d37ce8abca89d02905fed903c8e34d8e",
+                                                            "type": "MACROPONENT"
+                                                        },
+                                                        "elementId": "leave_button",
+                                                        "elementLabel": "Leave button",
+                                                        "eventMappings": [
+                                                            {
+                                                                "eventMappingId": "leave_button_clicked",
+                                                                "isConfiguration": false,
+                                                                "offRowStorageId": null,
+                                                                "sourceEventApiName": "sn_button.NOW_BUTTON#CLICKED",
+                                                                "sourceEventCorrelationId": null,
+                                                                "sourceEventDefinition": {
+                                                                    "apiName": "sn_button.NOW_BUTTON#CLICKED",
+                                                                    "id": null,
+                                                                    "type": "UXEVENT"
+                                                                },
+                                                                "sourceEventSysId": null,
+                                                                "targets": [
+                                                                    {
+                                                                        "broker": null,
+                                                                        "clientScript": {
+                                                                            "payload": {
+                                                                                "type": "JSON_LITERAL",
+                                                                                "value": {}
+                                                                            },
+                                                                            "sysId": "b590c47310a187337847195c82f6930e"
+                                                                        },
+                                                                        "conditional": null,
+                                                                        "declarativeAction": null,
+                                                                        "event": null,
+                                                                        "operation": null,
+                                                                        "targetId": "leave_button_clicked_1",
+                                                                        "type": "CLIENT_SCRIPT"
+                                                                    }
+                                                                ]
+                                                            }
+                                                        ],
+                                                        "isHidden": {
+                                                            "type": "JSON_LITERAL",
+                                                            "value": null
+                                                        },
+                                                        "preset": null,
+                                                        "propertyValues": {
+                                                            "label": {
+                                                                "type": "TRANSLATION_LITERAL",
+                                                                "value": {
+                                                                    "code": null,
+                                                                    "comment": "",
+                                                                    "message": "Leave run"
+                                                                }
+                                                            },
+                                                            "variant": {
+                                                                "type": "JSON_LITERAL",
+                                                                "value": "secondary"
+                                                            }
+                                                        },
+                                                        "slot": null,
+                                                        "styles": null
+                                                    }
+                                                ],
+                                                "layout": {
+                                                    "default": {
+                                                        "children": null,
+                                                        "items": [
+                                                            {
+                                                                "element_id": "stay_button",
+                                                                "styles": {}
+                                                            },
+                                                            {
+                                                                "element_id": "leave_button",
+                                                                "styles": {}
+                                                            }
+                                                        ],
+                                                        "root": null,
+                                                        "rules": null,
+                                                        "styles": {
+                                                            "flex-direction": "row",
+                                                            "flex-wrap": "wrap",
+                                                            "align-items": "center",
+                                                            "gap": "8px"
+                                                        },
+                                                        "type": "flex"
+                                                    },
+                                                    "version": "3.1.0"
+                                                }
+                                            }
+                                        }
+                                    ],
+                                    "layout": {
+                                        "default": {
+                                            "children": null,
+                                            "items": [
+                                                {
+                                                    "element_id": "leave_text",
+                                                    "styles": {}
+                                                },
+                                                {
+                                                    "element_id": "leave_actions",
+                                                    "styles": {}
+                                                }
+                                            ],
+                                            "root": null,
+                                            "rules": null,
+                                            "styles": {
+                                                "flex-direction": "column",
+                                                "gap": "12px"
+                                            },
+                                            "type": "flex"
+                                        },
+                                        "version": "3.1.0"
+                                    }
+                                }
+                            },
+                            {
+                                "definition": {
+                                    "id": "MACROPONENT_VIEWPORT_HEADLESS",
+                                    "type": "MACROPONENT_VIEWPORT_HEADLESS"
+                                },
+                                "elementId": "help_area",
+                                "elementLabel": "Help area",
+                                "eventMappings": [],
+                                "isHidden": {
+                                    "type": "JSON_LITERAL",
+                                    "value": null
+                                },
+                                "preset": null,
+                                "propertyValues": {
+                                    "pageCollectionMode": {
+                                        "type": "JSON_LITERAL",
+                                        "value": true
+                                    }
+                                },
+                                "slot": null,
+                                "styles": null,
+                                "extensionPoints": [
+                                    {
+                                        "controllerDependencyMap": {},
+                                        "name": "Ops Floor help",
+                                        "sysId": "949089d47301a2d6d016d3e9df8c9cc8"
+                                    }
+                                ]
+                            }
+                        ],
+                        "layout": {
+                            "default": {
+                                "children": null,
+                                "items": [
+                                    {
+                                        "element_id": "paused_heading",
+                                        "styles": {}
+                                    },
+                                    {
+                                        "element_id": "stay_paused",
+                                        "styles": {}
+                                    },
+                                    {
+                                        "element_id": "leave_window",
+                                        "styles": {}
+                                    },
+                                    {
+                                        "element_id": "help_area",
+                                        "styles": {}
+                                    }
+                                ],
+                                "root": null,
+                                "rules": null,
+                                "styles": {
+                                    "flex-direction": "column",
+                                    "gap": "12px"
+                                },
+                                "type": "flex"
+                            },
+                            "version": "3.1.0"
+                        }
+                    }
+                }
+            ],
+            "layout": {
+                "default": {
+                    "children": null,
+                    "items": [
+                        {
+                            "element_id": "paused_body",
+                            "styles": {}
+                        }
+                    ],
+                    "root": null,
+                    "rules": null,
+                    "styles": {
+                        "flex-direction": "column"
                     },
                     "type": "flex"
                 },
@@ -7276,6 +10701,110 @@ Record({
     }
 ]`,
         data: `[
+    {
+        "definition": {
+            "id": "83114bc453231010c495ddeeff7b12d9",
+            "type": "COMPOSITE"
+        },
+        "elementId": "preferences",
+        "elementLabel": "preferences",
+        "inputValues": {
+            "preferences": {
+                "type": "JSON_LITERAL",
+                "value": "x_906694_opsfloor.settings"
+            },
+            "includeRoles": {
+                "type": "JSON_LITERAL",
+                "value": false
+            }
+        },
+        "eventMappings": [
+            {
+                "eventMappingId": "preferences_data_fetch_succeeded",
+                "isConfiguration": false,
+                "offRowStorageId": null,
+                "sourceEventApiName": "sn_uxf.DATA_FETCH_SUCCEEDED",
+                "sourceEventCorrelationId": null,
+                "sourceEventDefinition": {
+                    "apiName": "sn_uxf.DATA_FETCH_SUCCEEDED",
+                    "id": null,
+                    "type": "UXEVENT"
+                },
+                "sourceEventSysId": null,
+                "targets": [
+                    {
+                        "broker": null,
+                        "clientScript": {
+                            "payload": {
+                                "type": "JSON_LITERAL",
+                                "value": {}
+                            },
+                            "sysId": "9582f36a11ed29bc18e681b0f39aae15"
+                        },
+                        "conditional": null,
+                        "declarativeAction": null,
+                        "event": null,
+                        "operation": null,
+                        "targetId": "preferences_data_fetch_succeeded_1",
+                        "type": "CLIENT_SCRIPT"
+                    }
+                ]
+            }
+        ],
+        "readEvaluationMode": "EAGER"
+    },
+    {
+        "definition": {
+            "id": "0b84084c536910105a20ddeeff7b124b",
+            "type": "GRAPHQL"
+        },
+        "elementId": "save_settings",
+        "elementLabel": "save_settings",
+        "inputValues": {
+            "name": {
+                "type": "JSON_LITERAL",
+                "value": "x_906694_opsfloor.settings"
+            },
+            "value": {
+                "type": "JSON_LITERAL",
+                "value": ""
+            }
+        },
+        "eventMappings": [
+            {
+                "eventMappingId": "save_settings_data_op_failed",
+                "isConfiguration": false,
+                "offRowStorageId": null,
+                "sourceEventApiName": "sn_uxf.DATA_OP_FAILED",
+                "sourceEventCorrelationId": null,
+                "sourceEventDefinition": {
+                    "apiName": "sn_uxf.DATA_OP_FAILED",
+                    "id": null,
+                    "type": "UXEVENT"
+                },
+                "sourceEventSysId": null,
+                "targets": [
+                    {
+                        "broker": null,
+                        "clientScript": {
+                            "payload": {
+                                "type": "JSON_LITERAL",
+                                "value": {}
+                            },
+                            "sysId": "6ea2b0e8bf572d11ae17d22e210dd384"
+                        },
+                        "conditional": null,
+                        "declarativeAction": null,
+                        "event": null,
+                        "operation": null,
+                        "targetId": "save_settings_data_op_failed_1",
+                        "type": "CLIENT_SCRIPT"
+                    }
+                ]
+            }
+        ],
+        "readEvaluationMode": "EXPLICIT"
+    },
     {
         "definition": {
             "id": "bcc6aa3ede2503cd4cd3268554454b03",
@@ -7568,7 +11097,7 @@ Record({
         "reference": "macroponent"
     }
 }`,
-        handled_events: '51d0f77f60ba5a0b69d643a472daf24a,bcbbcd5cb78f88415f20c60de5636ed6,8d4a7967e19f987d9a439fdd3eb8d747,ef51621dbee53b4ee5455df6765fb2f1,f5cc0f604296c6652af573f03284cb4c,75bf0456347e6ac2906a8c38c6098927,aa97b703aea60c63371bd6487d03a4ce,9c199dfaef4697272177b4c919ec6703',
+        handled_events: '51d0f77f60ba5a0b69d643a472daf24a,bcbbcd5cb78f88415f20c60de5636ed6,8d4a7967e19f987d9a439fdd3eb8d747,ef51621dbee53b4ee5455df6765fb2f1,f5cc0f604296c6652af573f03284cb4c,75bf0456347e6ac2906a8c38c6098927,aa97b703aea60c63371bd6487d03a4ce,0555482aa4dd483e40093ba4f086af5a,9c199dfaef4697272177b4c919ec6703,3e4fadd28af8dd213bbe1e56f47ead18,6288f9404ccdc73d40f5d3b13100ffb5,b94818a0cc2cebbe41369181e4c8d6a6',
         internal_event_mappings: `{
     "MACROPONENT_READY": [
         {
@@ -7643,6 +11172,169 @@ Record({
             "event": null,
             "operation": null,
             "targetId": "page_macroponent_property_changed_2",
+            "type": "CLIENT_SCRIPT"
+        }
+    ],
+    "MACROPONENT_VIEWPORT_LOAD_COMPLETED": [
+        {
+            "broker": null,
+            "clientScript": {
+                "payload": {
+                    "type": "JSON_LITERAL",
+                    "value": {}
+                },
+                "sysId": "515396b4306bf4a90d62277e696e5cf5"
+            },
+            "conditional": null,
+            "declarativeAction": null,
+            "event": null,
+            "operation": null,
+            "targetId": "page_macroponent_viewport_load_completed_1",
+            "type": "CLIENT_SCRIPT"
+        }
+    ],
+    "x_906694_opsfloor.OPSFLOOR_SHIFT#WINDOW": [
+        {
+            "broker": null,
+            "clientScript": null,
+            "conditional": {
+                "type": "BINARY",
+                "operation": {
+                    "left": {
+                        "type": "EVENT_PAYLOAD_BINDING",
+                        "binding": {
+                            "address": [
+                                "isOpen"
+                            ]
+                        }
+                    },
+                    "operator": "EQUAL",
+                    "right": {
+                        "type": "JSON_LITERAL",
+                        "value": true
+                    }
+                }
+            },
+            "declarativeAction": null,
+            "event": {
+                "apiName": "sn_uxf.MACROPONENT_VIEWPORT_LOAD_REQUESTED",
+                "sysId": "f49aa75023071010b1e3c50947bf65de",
+                "payload": {
+                    "type": "JSON_LITERAL",
+                    "value": {
+                        "fields": {},
+                        "params": {
+                            "mode": "live_queue"
+                        },
+                        "route": "help-rules",
+                        "viewportElementId": "help_area"
+                    }
+                }
+            },
+            "operation": null,
+            "targetId": "page_window_1",
+            "type": "EVENT"
+        },
+        {
+            "broker": null,
+            "clientScript": null,
+            "conditional": null,
+            "declarativeAction": null,
+            "event": {
+                "apiName": "sn_canvas_core.MODAL_SELECTED",
+                "sysId": "882eed4091382d3a41f1bb3f382ae089",
+                "payload": {
+                    "type": "MAP_CONTAINER",
+                    "container": {
+                        "bare": {
+                            "type": "JSON_LITERAL",
+                            "value": true
+                        },
+                        "displayOptions": {
+                            "type": "JSON_LITERAL",
+                            "value": null
+                        },
+                        "headerLabel": {
+                            "type": "TRANSLATION_LITERAL",
+                            "value": {
+                                "code": null,
+                                "comment": "",
+                                "message": "Paused"
+                            }
+                        },
+                        "modalId": {
+                            "type": "JSON_LITERAL",
+                            "value": "[component-id$='paused_window']"
+                        },
+                        "preserveState": {
+                            "type": "JSON_LITERAL",
+                            "value": false
+                        },
+                        "showModal": {
+                            "type": "EVENT_PAYLOAD_BINDING",
+                            "binding": {
+                                "address": [
+                                    "isOpen"
+                                ]
+                            }
+                        },
+                        "viewportElementId": {
+                            "type": "JSON_LITERAL",
+                            "value": null
+                        },
+                        "viewportFields": {
+                            "type": "JSON_LITERAL",
+                            "value": null
+                        },
+                        "viewportParams": {
+                            "type": "JSON_LITERAL",
+                            "value": null
+                        },
+                        "viewportRoute": {
+                            "type": "JSON_LITERAL",
+                            "value": null
+                        }
+                    }
+                }
+            },
+            "operation": null,
+            "targetId": "page_window_2",
+            "type": "EVENT"
+        }
+    ],
+    "sn_uxf_page.NOW_UXF_PAGE#NOTIFICATION_ACTION_CLICKED": [
+        {
+            "broker": null,
+            "clientScript": {
+                "payload": {
+                    "type": "JSON_LITERAL",
+                    "value": {}
+                },
+                "sysId": "6372964d859c7873fa97893ede8e5a59"
+            },
+            "conditional": null,
+            "declarativeAction": null,
+            "event": null,
+            "operation": null,
+            "targetId": "page_notification_action_clicked_1",
+            "type": "CLIENT_SCRIPT"
+        }
+    ],
+    "sn_uxf_page.NOW_UXF_PAGE#RECORD_LINK_CLICKED": [
+        {
+            "broker": null,
+            "clientScript": {
+                "payload": {
+                    "type": "JSON_LITERAL",
+                    "value": {}
+                },
+                "sysId": "6372964d859c7873fa97893ede8e5a59"
+            },
+            "conditional": null,
+            "declarativeAction": null,
+            "event": null,
+            "operation": null,
+            "targetId": "page_record_link_clicked_1",
             "type": "CLIENT_SCRIPT"
         }
     ],
@@ -7772,6 +11464,24 @@ Record({
             "type": "CLIENT_SCRIPT"
         }
     ],
+    "x_906694_opsfloor.OPSFLOOR_SHIFT#SETTING": [
+        {
+            "broker": null,
+            "clientScript": {
+                "payload": {
+                    "type": "JSON_LITERAL",
+                    "value": {}
+                },
+                "sysId": "6ea2b0e8bf572d11ae17d22e210dd384"
+            },
+            "conditional": null,
+            "declarativeAction": null,
+            "event": null,
+            "operation": null,
+            "targetId": "page_setting_1",
+            "type": "CLIENT_SCRIPT"
+        }
+    ],
     "x_906694_opsfloor.OPSFLOOR_HANDOVER#CHANGE_MODE_REQUESTED": [
         {
             "broker": null,
@@ -7894,7 +11604,11 @@ Record({
         "comment": ""
     },
     {
-        "message": "Key pad: Q W E R, A S D F, Z X C V, P pause, M sound",
+        "message": "Hours",
+        "comment": ""
+    },
+    {
+        "message": "Key pad: type here. P pause, M sound",
         "comment": ""
     },
     {
@@ -7918,7 +11632,7 @@ Record({
         "comment": ""
     },
     {
-        "message": "Paused.",
+        "message": "Paused",
         "comment": ""
     },
     {
@@ -7958,7 +11672,23 @@ Record({
         "comment": ""
     },
     {
+        "message": "Starting the shift.",
+        "comment": ""
+    },
+    {
         "message": "Stay",
+        "comment": ""
+    },
+    {
+        "message": "Stop waiting",
+        "comment": ""
+    },
+    {
+        "message": "The clock has stopped.",
+        "comment": ""
+    },
+    {
+        "message": "Then this is a practice run. Its score is not saved.",
         "comment": ""
     }
 ]`,
@@ -8009,82 +11739,78 @@ Record({
                     "squares": [
                         {
                             "square": 0,
-                            "css": "p { box-sizing: border-box; min-height: clamp(96px, 12.5vw, 128px); margin: 0 -1rem; padding: 4px; white-space: pre-line; font-size: clamp(12px, 1.4vw, 14px); line-height: 1.2; font-weight: 400; font-variant-numeric: tabular-nums; border-radius: 0; background-color: rgb(var(--now-color_background--primary, 255, 255, 255)); color: rgb(var(--now-color_text--primary, 0, 0, 0)); border: 1px solid rgb(var(--now-color_text--primary, 0, 0, 0)); }",
-                            "text": "Q Website",
+                            "css": "p { box-sizing: border-box; min-height: clamp(112px, 15vh, 124px); margin: 0 -1rem; padding: 7px; white-space: pre-line; font-size: clamp(12px, 1.9vw, 16px); line-height: 1.25; font-weight: 400; font-variant-numeric: tabular-nums; border-radius: 0; background-color: rgb(var(--now-color_background--primary, 255, 255, 255)); color: rgb(var(--now-color_text--primary, 0, 0, 0)); border: 1px solid rgb(var(--now-color_text--primary, 0, 0, 0)); } p::first-line { font-size: clamp(12px, 3.3vw, 28px); font-weight: 700; line-height: 1.2; }",
+                            "text": "\\u00a0\\nQ Website",
                             "name": "Website, idle"
                         },
                         {
                             "square": 1,
-                            "css": "p { box-sizing: border-box; min-height: clamp(96px, 12.5vw, 128px); margin: 0 -1rem; padding: 4px; white-space: pre-line; font-size: clamp(12px, 1.4vw, 14px); line-height: 1.2; font-weight: 400; font-variant-numeric: tabular-nums; border-radius: 0; background-color: rgb(var(--now-color_background--primary, 255, 255, 255)); color: rgb(var(--now-color_text--primary, 0, 0, 0)); border: 1px solid rgb(var(--now-color_text--primary, 0, 0, 0)); }",
-                            "text": "W Email",
+                            "css": "p { box-sizing: border-box; min-height: clamp(112px, 15vh, 124px); margin: 0 -1rem; padding: 7px; white-space: pre-line; font-size: clamp(12px, 1.9vw, 16px); line-height: 1.25; font-weight: 400; font-variant-numeric: tabular-nums; border-radius: 0; background-color: rgb(var(--now-color_background--primary, 255, 255, 255)); color: rgb(var(--now-color_text--primary, 0, 0, 0)); border: 1px solid rgb(var(--now-color_text--primary, 0, 0, 0)); } p::first-line { font-size: clamp(12px, 3.3vw, 28px); font-weight: 700; line-height: 1.2; }",
+                            "text": "\\u00a0\\nW Email",
                             "name": "Email, idle"
                         },
                         {
                             "square": 2,
-                            "css": "p { box-sizing: border-box; min-height: clamp(96px, 12.5vw, 128px); margin: 0 -1rem; padding: 4px; white-space: pre-line; font-size: clamp(12px, 1.4vw, 14px); line-height: 1.2; font-weight: 400; font-variant-numeric: tabular-nums; border-radius: 0; background-color: rgb(var(--now-color_background--primary, 255, 255, 255)); color: rgb(var(--now-color_text--primary, 0, 0, 0)); border: 1px solid rgb(var(--now-color_text--primary, 0, 0, 0)); }",
-                            "text": "E Payroll",
+                            "css": "p { box-sizing: border-box; min-height: clamp(112px, 15vh, 124px); margin: 0 -1rem; padding: 7px; white-space: pre-line; font-size: clamp(12px, 1.9vw, 16px); line-height: 1.25; font-weight: 400; font-variant-numeric: tabular-nums; border-radius: 0; background-color: rgb(var(--now-color_background--primary, 255, 255, 255)); color: rgb(var(--now-color_text--primary, 0, 0, 0)); border: 1px solid rgb(var(--now-color_text--primary, 0, 0, 0)); } p::first-line { font-size: clamp(12px, 3.3vw, 28px); font-weight: 700; line-height: 1.2; }",
+                            "text": "\\u00a0\\nE Payroll",
                             "name": "Payroll, idle"
                         },
                         {
                             "square": 3,
-                            "css": "p { box-sizing: border-box; min-height: clamp(96px, 12.5vw, 128px); margin: 0 -1rem; padding: 4px; white-space: pre-line; font-size: clamp(12px, 1.4vw, 14px); line-height: 1.2; font-weight: 400; font-variant-numeric: tabular-nums; border-radius: 0; background-color: rgb(var(--now-color_background--primary, 255, 255, 255)); color: rgb(var(--now-color_text--primary, 0, 0, 0)); border: 1px solid rgb(var(--now-color_text--primary, 0, 0, 0)); }",
-                            "text": "R Service Desk",
+                            "css": "p { box-sizing: border-box; min-height: clamp(112px, 15vh, 124px); margin: 0 -1rem; padding: 7px; white-space: pre-line; font-size: clamp(12px, 1.9vw, 16px); line-height: 1.25; font-weight: 400; font-variant-numeric: tabular-nums; border-radius: 0; background-color: rgb(var(--now-color_background--primary, 255, 255, 255)); color: rgb(var(--now-color_text--primary, 0, 0, 0)); border: 1px solid rgb(var(--now-color_text--primary, 0, 0, 0)); } p::first-line { font-size: clamp(12px, 3.3vw, 28px); font-weight: 700; line-height: 1.2; }",
+                            "text": "\\u00a0\\nR Service Desk",
                             "name": "Service Desk, idle"
                         },
                         {
                             "square": 4,
-                            "css": "p { box-sizing: border-box; min-height: clamp(96px, 12.5vw, 128px); margin: 0 -1rem; padding: 4px; white-space: pre-line; font-size: clamp(12px, 1.4vw, 14px); line-height: 1.2; font-weight: 400; font-variant-numeric: tabular-nums; border-radius: 0; background-color: rgb(var(--now-color_background--primary, 255, 255, 255)); color: rgb(var(--now-color_text--primary, 0, 0, 0)); border: 1px solid rgb(var(--now-color_text--primary, 0, 0, 0)); }",
-                            "text": "A Web Server",
+                            "css": "p { box-sizing: border-box; min-height: clamp(112px, 15vh, 124px); margin: 0 -1rem; padding: 7px; white-space: pre-line; font-size: clamp(12px, 1.9vw, 16px); line-height: 1.25; font-weight: 400; font-variant-numeric: tabular-nums; border-radius: 0; background-color: rgb(var(--now-color_background--primary, 255, 255, 255)); color: rgb(var(--now-color_text--primary, 0, 0, 0)); border: 1px solid rgb(var(--now-color_text--primary, 0, 0, 0)); } p::first-line { font-size: clamp(12px, 3.3vw, 28px); font-weight: 700; line-height: 1.2; }",
+                            "text": "\\u00a0\\nA Web Server",
                             "name": "Web Server, idle"
                         },
                         {
                             "square": 5,
-                            "css": "p { box-sizing: border-box; min-height: clamp(96px, 12.5vw, 128px); margin: 0 -1rem; padding: 4px; white-space: pre-line; font-size: clamp(12px, 1.4vw, 14px); line-height: 1.2; font-weight: 400; font-variant-numeric: tabular-nums; border-radius: 0; background-color: rgb(var(--now-color_background--primary, 255, 255, 255)); color: rgb(var(--now-color_text--primary, 0, 0, 0)); border: 1px solid rgb(var(--now-color_text--primary, 0, 0, 0)); }",
-                            "text": "S DNS",
+                            "css": "p { box-sizing: border-box; min-height: clamp(112px, 15vh, 124px); margin: 0 -1rem; padding: 7px; white-space: pre-line; font-size: clamp(12px, 1.9vw, 16px); line-height: 1.25; font-weight: 400; font-variant-numeric: tabular-nums; border-radius: 0; background-color: rgb(var(--now-color_background--primary, 255, 255, 255)); color: rgb(var(--now-color_text--primary, 0, 0, 0)); border: 1px solid rgb(var(--now-color_text--primary, 0, 0, 0)); } p::first-line { font-size: clamp(12px, 3.3vw, 28px); font-weight: 700; line-height: 1.2; }",
+                            "text": "\\u00a0\\nS DNS",
                             "name": "DNS, idle"
                         },
                         {
                             "square": 6,
-                            "css": "p { box-sizing: border-box; min-height: clamp(96px, 12.5vw, 128px); margin: 0 -1rem; padding: 4px; white-space: pre-line; font-size: clamp(12px, 1.4vw, 14px); line-height: 1.2; font-weight: 400; font-variant-numeric: tabular-nums; border-radius: 0; background-color: rgb(var(--now-color_background--primary, 255, 255, 255)); color: rgb(var(--now-color_text--primary, 0, 0, 0)); border: 1px solid rgb(var(--now-color_text--primary, 0, 0, 0)); }",
-                            "text": "D Database",
+                            "css": "p { box-sizing: border-box; min-height: clamp(112px, 15vh, 124px); margin: 0 -1rem; padding: 7px; white-space: pre-line; font-size: clamp(12px, 1.9vw, 16px); line-height: 1.25; font-weight: 400; font-variant-numeric: tabular-nums; border-radius: 0; background-color: rgb(var(--now-color_background--primary, 255, 255, 255)); color: rgb(var(--now-color_text--primary, 0, 0, 0)); border: 1px solid rgb(var(--now-color_text--primary, 0, 0, 0)); } p::first-line { font-size: clamp(12px, 3.3vw, 28px); font-weight: 700; line-height: 1.2; }",
+                            "text": "\\u00a0\\nD Database",
                             "name": "Database, idle"
                         },
                         {
                             "square": 7,
-                            "css": "p { box-sizing: border-box; min-height: clamp(96px, 12.5vw, 128px); margin: 0 -1rem; padding: 4px; white-space: pre-line; font-size: clamp(12px, 1.4vw, 14px); line-height: 1.2; font-weight: 400; font-variant-numeric: tabular-nums; border-radius: 0; background-color: rgb(var(--now-color_background--primary, 255, 255, 255)); color: rgb(var(--now-color_text--primary, 0, 0, 0)); border: 1px solid rgb(var(--now-color_text--primary, 0, 0, 0)); }",
-                            "text": "F Sign-in",
+                            "css": "p { box-sizing: border-box; min-height: clamp(112px, 15vh, 124px); margin: 0 -1rem; padding: 7px; white-space: pre-line; font-size: clamp(12px, 1.9vw, 16px); line-height: 1.25; font-weight: 400; font-variant-numeric: tabular-nums; border-radius: 0; background-color: rgb(var(--now-color_background--primary, 255, 255, 255)); color: rgb(var(--now-color_text--primary, 0, 0, 0)); border: 1px solid rgb(var(--now-color_text--primary, 0, 0, 0)); } p::first-line { font-size: clamp(12px, 3.3vw, 28px); font-weight: 700; line-height: 1.2; }",
+                            "text": "\\u00a0\\nF Sign-in",
                             "name": "Sign-in, idle"
                         },
                         {
                             "square": 8,
-                            "css": "p { box-sizing: border-box; min-height: clamp(96px, 12.5vw, 128px); margin: 0 -1rem; padding: 4px; white-space: pre-line; font-size: clamp(12px, 1.4vw, 14px); line-height: 1.2; font-weight: 400; font-variant-numeric: tabular-nums; border-radius: 0; background-color: rgb(var(--now-color_background--primary, 255, 255, 255)); color: rgb(var(--now-color_text--primary, 0, 0, 0)); border: 1px solid rgb(var(--now-color_text--primary, 0, 0, 0)); }",
-                            "text": "Z Power",
+                            "css": "p { box-sizing: border-box; min-height: clamp(112px, 15vh, 124px); margin: 0 -1rem; padding: 7px; white-space: pre-line; font-size: clamp(12px, 1.9vw, 16px); line-height: 1.25; font-weight: 400; font-variant-numeric: tabular-nums; border-radius: 0; background-color: rgb(var(--now-color_background--primary, 255, 255, 255)); color: rgb(var(--now-color_text--primary, 0, 0, 0)); border: 1px solid rgb(var(--now-color_text--primary, 0, 0, 0)); } p::first-line { font-size: clamp(12px, 3.3vw, 28px); font-weight: 700; line-height: 1.2; }",
+                            "text": "\\u00a0\\nZ Power",
                             "name": "Power, idle"
                         },
                         {
                             "square": 9,
-                            "css": "p { box-sizing: border-box; min-height: clamp(96px, 12.5vw, 128px); margin: 0 -1rem; padding: 4px; white-space: pre-line; font-size: clamp(12px, 1.4vw, 14px); line-height: 1.2; font-weight: 400; font-variant-numeric: tabular-nums; border-radius: 0; background-color: rgb(var(--now-color_background--primary, 255, 255, 255)); color: rgb(var(--now-color_text--primary, 0, 0, 0)); border: 1px solid rgb(var(--now-color_text--primary, 0, 0, 0)); }",
-                            "text": "X Network",
+                            "css": "p { box-sizing: border-box; min-height: clamp(112px, 15vh, 124px); margin: 0 -1rem; padding: 7px; white-space: pre-line; font-size: clamp(12px, 1.9vw, 16px); line-height: 1.25; font-weight: 400; font-variant-numeric: tabular-nums; border-radius: 0; background-color: rgb(var(--now-color_background--primary, 255, 255, 255)); color: rgb(var(--now-color_text--primary, 0, 0, 0)); border: 1px solid rgb(var(--now-color_text--primary, 0, 0, 0)); } p::first-line { font-size: clamp(12px, 3.3vw, 28px); font-weight: 700; line-height: 1.2; }",
+                            "text": "\\u00a0\\nX Network",
                             "name": "Network, idle"
                         },
                         {
                             "square": 10,
-                            "css": "p { box-sizing: border-box; min-height: clamp(96px, 12.5vw, 128px); margin: 0 -1rem; padding: 4px; white-space: pre-line; font-size: clamp(12px, 1.4vw, 14px); line-height: 1.2; font-weight: 400; font-variant-numeric: tabular-nums; border-radius: 0; background-color: rgb(var(--now-color_background--primary, 255, 255, 255)); color: rgb(var(--now-color_text--primary, 0, 0, 0)); border: 1px solid rgb(var(--now-color_text--primary, 0, 0, 0)); }",
-                            "text": "C Storage",
+                            "css": "p { box-sizing: border-box; min-height: clamp(112px, 15vh, 124px); margin: 0 -1rem; padding: 7px; white-space: pre-line; font-size: clamp(12px, 1.9vw, 16px); line-height: 1.25; font-weight: 400; font-variant-numeric: tabular-nums; border-radius: 0; background-color: rgb(var(--now-color_background--primary, 255, 255, 255)); color: rgb(var(--now-color_text--primary, 0, 0, 0)); border: 1px solid rgb(var(--now-color_text--primary, 0, 0, 0)); } p::first-line { font-size: clamp(12px, 3.3vw, 28px); font-weight: 700; line-height: 1.2; }",
+                            "text": "\\u00a0\\nC Storage",
                             "name": "Storage, idle"
                         },
                         {
                             "square": 11,
-                            "css": "p { box-sizing: border-box; min-height: clamp(96px, 12.5vw, 128px); margin: 0 -1rem; padding: 4px; white-space: pre-line; font-size: clamp(12px, 1.4vw, 14px); line-height: 1.2; font-weight: 400; font-variant-numeric: tabular-nums; border-radius: 0; background-color: rgb(var(--now-color_background--primary, 255, 255, 255)); color: rgb(var(--now-color_text--primary, 0, 0, 0)); border: 1px solid rgb(var(--now-color_text--primary, 0, 0, 0)); }",
-                            "text": "V Directory",
+                            "css": "p { box-sizing: border-box; min-height: clamp(112px, 15vh, 124px); margin: 0 -1rem; padding: 7px; white-space: pre-line; font-size: clamp(12px, 1.9vw, 16px); line-height: 1.25; font-weight: 400; font-variant-numeric: tabular-nums; border-radius: 0; background-color: rgb(var(--now-color_background--primary, 255, 255, 255)); color: rgb(var(--now-color_text--primary, 0, 0, 0)); border: 1px solid rgb(var(--now-color_text--primary, 0, 0, 0)); } p::first-line { font-size: clamp(12px, 3.3vw, 28px); font-weight: 700; line-height: 1.2; }",
+                            "text": "\\u00a0\\nV Directory",
                             "name": "Directory, idle"
                         }
                     ],
                     "head": [
-                        {
-                            "label": "Hour",
-                            "value": "1 of 8"
-                        },
                         {
                             "label": "Error budget",
                             "value": "5 of 5"
@@ -8098,6 +11824,11 @@ Record({
                             "value": "0"
                         }
                     ],
+                    "progress": {
+                        "label": "Hour 1 of 8",
+                        "value": 1,
+                        "max": 8
+                    },
                     "time": "",
                     "line": "Ready. Press Start the shift.",
                     "step": "",
@@ -8171,6 +11902,18 @@ Record({
         "name": "settings",
         "shape": "",
         "valueType": "json"
+    },
+    {
+        "description": null,
+        "fieldType": "boolean",
+        "initialValue": {
+            "type": "JSON_LITERAL",
+            "value": false
+        },
+        "label": "settings_known",
+        "name": "settings_known",
+        "shape": "",
+        "valueType": "boolean"
     },
     {
         "description": null,
@@ -8260,7 +12003,7 @@ Record({
         name: 'shift_practice',
         required_translations: `[]`,
         script: `function handler({ api, event, helpers, imports }) {
-    // start_run has failed, so this run is not saved.
+    // start_run has failed, or the player does not want to wait for it. So this run is not saved.
     const shift = imports['x_906694_opsfloor.floor_shift'](api, helpers);
     if (api.state.game.screen === 'starting') shift.practice(api.state.game.round);
 }
@@ -8382,7 +12125,7 @@ Record({
         script: `function handler({ api, event, helpers, imports }) {
     // Resume: 3, 2, 1, and the clock runs again.
     const shift = imports['x_906694_opsfloor.floor_shift'](api, helpers);
-    shift.control.resume();
+    shift.resume();
 }
 `,
         script_api_version: '2.0.0',
@@ -8402,8 +12145,12 @@ Record({
         script: `function handler({ api, event, helpers, imports }) {
     // Leave run asks first. Stay goes back to the pause. The second Leave run drops the run.
     const shift = imports['x_906694_opsfloor.floor_shift'](api, helpers);
-    if (event.elementId === 'leave_button') shift.leave();
-    else shift.ask(event.elementId === 'ask_leave_button');
+    if (event.elementId === 'leave_button') {
+        shift.leave();
+        return;
+    }
+    shift.ask(event.elementId !== 'stay_button');
+    if (event.elementId === 'page_leave_button') shift.showWindow(true);
 }
 `,
         script_api_version: '2.0.0',
@@ -8421,10 +12168,15 @@ Record({
         name: 'shift_active',
         required_translations: `[]`,
         script: `function handler({ api, event, helpers, imports }) {
-    // The player went to another page, so the run is paused.
+    // The player went to another page, so the run is paused. Back on this page, the window of the pause opens.
     const shift = imports['x_906694_opsfloor.floor_shift'](api, helpers);
     const { name, value } = event.payload || {};
-    if (name === 'screen' && value && value.isActive === false) shift.control.pause();
+    if (name !== 'screen' || !value) return;
+    if (value.isActive === false) shift.control.pause();
+    else if (value.isActive === true) {
+        api.data.preferences.refresh(); // the Lobby can have changed them
+        shift.paused();
+    }
 }
 `,
         script_api_version: '2.0.0',
@@ -8522,11 +12274,17 @@ Record({
         name: 'shift_settings',
         required_translations: `[]`,
         script: `function handler({ api, event, helpers, imports }) {
-    // The buttons for the sound and for showing each step.
+    // The buttons for the sound and for showing each step, the letter M of the key pad, and a setting that did not reach the server.
     const shift = imports['x_906694_opsfloor.floor_shift'](api, helpers);
-    const name = event.elementId === 'sound_button' ? 'muted' : 'say_steps';
-    api.setState('settings', ({ currentValue }) => ({ ...currentValue, [name]: !currentValue[name] }));
-    shift.control.refocus(Date.now());
+    if (String(event.name).endsWith('DATA_OP_FAILED')) {
+        shift.settingFailed();
+        return;
+    }
+    const pressed = { sound_button: 'muted', steps_button: 'say_steps' }[event.elementId];
+    const { name } = event.payload || {};
+    if (!pressed && name !== 'muted') return;
+    shift.setting(pressed || name);
+    if (pressed) shift.control.refocus(Date.now());
 }
 `,
         script_api_version: '2.0.0',
@@ -8547,7 +12305,6 @@ Record({
     // The game has stopped because of a fault. The board shows Start again.
     const shift = imports['x_906694_opsfloor.floor_shift'](api, helpers);
     shift.showBriefing(false);
-    shift.setDirty(false);
     shift.say(api.state.game.line, true);
     shift.focusSoon('start_button');
 }
@@ -8587,10 +12344,9 @@ Record({
         name: 'shift_paused',
         required_translations: `[]`,
         script: `function handler({ api, event, helpers, imports }) {
-    // The run is paused. The board is hidden now, so the focus goes to Resume.
+    // The run is paused. The board is hidden now, and the window opens.
     const shift = imports['x_906694_opsfloor.floor_shift'](api, helpers);
-    shift.say('Paused.');
-    shift.focusSoon('resume_button');
+    shift.paused();
 }
 `,
         script_api_version: '2.0.0',
@@ -8612,7 +12368,87 @@ Record({
     const shift = imports['x_906694_opsfloor.floor_shift'](api, helpers);
     const [plan] = api.data.plan_row.results || []; // the event of a read carries no data
     const seed = Number(plan && plan.seed && plan.seed.value);
-    if (seed >= 1) shift.control.planned(api.context.props.plan, seed);
+    if (seed >= 1) shift.planned(api.context.props.plan, seed);
+}
+`,
+        script_api_version: '2.0.0',
+        target: 'macroponent',
+        type: 'default',
+    },
+})
+
+Record({
+    $id: Now.ID['515396b4306bf4a90d62277e696e5cf5'],
+    table: 'sys_ux_client_script',
+    data: {
+        includes: '23c5afe68d85a1a81a1142d1914245a7,beb4f5fd8e1da096317844db38240533,2b1b265e89bd9b9338551b485d15b4dc,cc93fdeeea9d292bc4976336d2d70c92,b70e023f26d25b372c753a1588072ba0,e716da9c9ba46d91ec907a860a7af55c',
+        macroponent: '09f10976dfc97bbcd6d1e376cb4be0bd',
+        name: 'shift_side',
+        required_translations: `[]`,
+        script: `function handler({ api, event, helpers, imports }) {
+    // The sub-page beside the board has loaded. Now the tab gets its dot, or loses it.
+    const shift = imports['x_906694_opsfloor.floor_shift'](api, helpers);
+    if ((event.payload || {}).viewportElementId === 'side') shift.markTab();
+}
+`,
+        script_api_version: '2.0.0',
+        target: 'macroponent',
+        type: 'default',
+    },
+})
+
+Record({
+    $id: Now.ID['9ad02cdf21b33970d56a0f3b675fdbc4'],
+    table: 'sys_ux_client_script',
+    data: {
+        includes: '23c5afe68d85a1a81a1142d1914245a7,beb4f5fd8e1da096317844db38240533,2b1b265e89bd9b9338551b485d15b4dc,cc93fdeeea9d292bc4976336d2d70c92,b70e023f26d25b372c753a1588072ba0,e716da9c9ba46d91ec907a860a7af55c',
+        macroponent: '09f10976dfc97bbcd6d1e376cb4be0bd',
+        name: 'shift_window',
+        required_translations: `[]`,
+        script: `function handler({ api, event, helpers, imports }) {
+    // The window of the pause has opened or closed.
+    const shift = imports['x_906694_opsfloor.floor_shift'](api, helpers);
+    shift.windowMoved(event.name.endsWith('#OPENED'));
+}
+`,
+        script_api_version: '2.0.0',
+        target: 'macroponent',
+        type: 'default',
+    },
+})
+
+Record({
+    $id: Now.ID['9582f36a11ed29bc18e681b0f39aae15'],
+    table: 'sys_ux_client_script',
+    data: {
+        includes: '23c5afe68d85a1a81a1142d1914245a7,beb4f5fd8e1da096317844db38240533,2b1b265e89bd9b9338551b485d15b4dc,cc93fdeeea9d292bc4976336d2d70c92,b70e023f26d25b372c753a1588072ba0,e716da9c9ba46d91ec907a860a7af55c',
+        macroponent: '09f10976dfc97bbcd6d1e376cb4be0bd',
+        name: 'shift_loaded',
+        required_translations: `[]`,
+        script: `function handler({ api, event, helpers, imports }) {
+    // The saved settings of the player are here: the sound, the steps in words, the practice notice and the look of a lit square.
+    const shift = imports['x_906694_opsfloor.floor_shift'](api, helpers);
+    shift.loaded();
+}
+`,
+        script_api_version: '2.0.0',
+        target: 'macroponent',
+        type: 'default',
+    },
+})
+
+Record({
+    $id: Now.ID['6372964d859c7873fa97893ede8e5a59'],
+    table: 'sys_ux_client_script',
+    data: {
+        includes: '23c5afe68d85a1a81a1142d1914245a7,beb4f5fd8e1da096317844db38240533,2b1b265e89bd9b9338551b485d15b4dc,cc93fdeeea9d292bc4976336d2d70c92,b70e023f26d25b372c753a1588072ba0,e716da9c9ba46d91ec907a860a7af55c',
+        macroponent: '09f10976dfc97bbcd6d1e376cb4be0bd',
+        name: 'shift_notice',
+        required_translations: `[]`,
+        script: `function handler({ api, event, helpers, imports }) {
+    // A press in a message at the top: Save again, the link to the saved score, or no practice notice any more.
+    const shift = imports['x_906694_opsfloor.floor_shift'](api, helpers);
+    shift.noticePressed(event.payload || {});
 }
 `,
         script_api_version: '2.0.0',

@@ -9,6 +9,7 @@ function handler({ api, event, helpers, imports }) {
     const facts = typeof sent === 'string' && sent ? JSON.parse(sent) : sent;
     if (!facts || !facts.result) return;
     const { result, log, best, practice, save } = facts;
+    const isRunbook = result.mode === 'runbook';
 
     const numbers = [[TEXT.score, num(result.score)]];
     if (!practice) {
@@ -20,11 +21,42 @@ function handler({ api, event, helpers, imports }) {
     // A pause is a line of the log, but it has no points.
     const rows = log.map((line) => ({ title: line.title, points: line.kind === 'pause' ? 'the clock stopped' : pointsText(line.points), text: line.text }));
 
+    // One word for the end, and one to five stars for how far the shift came.
+    const kept = ['all_changes_used', 'shift_complete'].includes(result.endReason);
+    const RESULT = practice ? { label: 'PRACTICE', color: 'info', icon: 'circle-info-outline', about: TEXT.practice }
+        : kept ? { label: 'KEPT', color: 'positive', icon: 'circle-check-outline', about: 'The shift came to its normal end.' }
+            : { label: 'LOST', color: 'critical', icon: 'circle-exclamation-outline', about: 'The shift ended early.' };
+    const [done, all, what] = isRunbook ? [result.runbook.changesClosed, 6, 'changes closed'] : [result.hoursFinished, 8, 'hours finished'];
+    const rating = 1 + Math.round((4 * done) / all);
+    const LOOK = { saved: { icon: 'circle-check-outline', status: 'positive' }, failed: { icon: 'circle-exclamation-outline', status: 'critical' } };
+
+    // The Timeline: each change or hour takes one hour of a day from 8 o'clock. A pause is a mark between them.
+    const at = (minutes) => `2026-01-05 ${String(8 + Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}:00`;
+    const ranges = { good: [], bad: [] };
+    const pauses = [];
+    let now = 0;
+    for (const line of log) {
+        const description = `${line.title}: ${line.kind === 'pause' ? '' : `${pointsText(line.points)}. `}${line.text}`;
+        if (line.kind === 'pause') {
+            pauses.push({ formattedTimestamp: at(now), description, data: {} });
+        } else {
+            ranges[line.good ? 'good' : 'bad'].push({ formattedStart: at(now), formattedEnd: at(now + 55), description, data: {} });
+            now += 60;
+        }
+    }
+    const range = (label, color, found) => ({ name: label, color, label, ranges: found });
+    const times = {
+        empty: now === 0 && !pauses.length, start: at(0), end: at(Math.max(now, 60)),
+        events: pauses.length ? [{ name: 'Pause', icon: 'clockOutline', iconHref: '', color: '', label: 'Pause', labelPlural: 'Pauses', events: pauses }] : [],
+        ranges: [range('No loss', '#183E05', ranges.good), range('With a loss', '#B3261E', ranges.bad)].filter((one) => one.ranges.length),
+    };
+
     api.setState('sheet', () => ({
-        heading: END_HEADING[result.endReason], numbers: items(numbers), save: save.message, failed: save.state === 'failed',
-        lesson: lesson(result), facts: items(endFacts(result)), rows,
+        heading: END_HEADING[result.endReason], result: RESULT, stars: { rating, about: `${rating} of 5 stars: ${done} of ${all} ${what}.` },
+        numbers: numbers.map(([label, text]) => ({ label, value: { type: 'string', value: text } })), save: save.message, failed: save.state === 'failed',
+        look: LOOK[save.state] || { icon: 'circle-info-outline', status: 'info' }, lesson: lesson(result), facts: items(endFacts(result)), rows,
     }));
-    api.emit('MACROPONENT_VIEWPORT_LOAD_REQUESTED', { viewportElementId: 'log_area', route: 'log', fields: {}, params: { rows } });
+    api.emit('MACROPONENT_VIEWPORT_LOAD_REQUESTED', { viewportElementId: 'log_area', route: 'log', fields: { mode: api.context.props.mode }, params: { rows, times } });
     // A Heading cannot take the focus, so it goes to the next action when the save has ended. It waits a moment, because
     // the last press on the board may still be on its way, and it must not start a new run.
     if (save.state !== 'saving') {

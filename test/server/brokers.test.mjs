@@ -66,10 +66,13 @@ function started(input) {
 
 beforeEach(resetDb)
 
+const SERVER = ['Ops Floor Start run', 'Ops Floor Save score', 'Ops Floor My numbers']
+const READERS = ['Ops Floor Compare shifts', 'Ops Floor Plan rows', 'Ops Floor Plan filter', 'Ops Floor Plan cards']
 test('each broker has the fields it needs and an execute rule for players', () => {
-    assert.deepEqual(Object.keys(brokers), ['Ops Floor Start run', 'Ops Floor Save score', 'Ops Floor My numbers'])
+    assert.deepEqual(Object.keys(brokers).sort(), [...SERVER, ...READERS].sort())
     const rules = calls.filter((text) => text.startsWith('Acl'))
-    for (const [label, { text, key }] of Object.entries(brokers)) {
+    for (const label of SERVER) {
+        const { text, key } = brokers[label]
         assert.ok(text.includes(`api_name: 'x_906694_opsfloor.${label}'`))
         assert.match(text, /private: false/)
         assert.match(text, label === 'Ops Floor My numbers' ? /mutates_server_data: false/ : /mutates_server_data: true/)
@@ -79,6 +82,28 @@ test('each broker has the fields it needs and an execute rule for players', () =
         assert.match(rule[0], /roles: \[player\]/)
     }
     assert.match(brokers['Ops Floor My numbers'].text, /api_url: '\/api\/x_906694_opsfloor\/game\/numbers'/)
+})
+
+test('the brokers that only read change nothing, and the composite joins the two plan brokers', () => {
+    for (const label of READERS) {
+        const { text } = brokers[label]
+        assert.ok(text.includes(`api_name: 'x_906694_opsfloor.${label}'`))
+        assert.match(text, /private: false/)
+        if (label !== 'Ops Floor Plan cards') assert.match(text, /mutates_server_data: false/)
+    }
+    const drivers = JSON.parse(/data_drivers: `([\s\S]*?)`/.exec(brokers['Ops Floor Plan cards'].text)[1])
+    const used = Object.values(drivers).map(({ definition }) => [definition.id, definition.type])
+    assert.deepEqual(used, [[brokers['Ops Floor Plan rows'].key, 'GRAPHQL'], [brokers['Ops Floor Plan filter'].key, 'SCRIPTLET']])
+})
+
+test('plan filter: the plans that fit the choice come first, and the order stays inside a group', () => {
+    const transform = new Function(`${brokers['Ops Floor Plan filter'].script}\nreturn transform`)()
+    const row = (name, mode, pace) => ({ name: { value: name }, mode: { value: mode }, pace: { value: pace } })
+    const _results = [row('a', 'live_queue', 'relaxed'), row('b', 'runbook', 'relaxed'), row('c', 'runbook', 'standard'), row('d', 'runbook', 'relaxed')]
+    const names = (plans) => transform({ plans, mode: 'runbook', pace: 'relaxed' }).map((plan) => plan.name).join('')
+    assert.equal(names({ data: { GlideRecord_Query: { x_906694_opsfloor_plan: { _results } } } }), 'bdca')
+    assert.equal(names({ GlideRecord_Query: { x_906694_opsfloor_plan: { _results } } }), 'bdca')
+    assert.equal(names(''), '')
 })
 
 test('no access rule is without a role', () => {
@@ -318,6 +343,16 @@ test('plan rule: the server sets the owner, and a new plan is a draft or ready',
     }
 })
 
+test('plan rule: the server sets the number, and only an admin may bring one', () => {
+    const row = pending({ number: 'OFP9999999' })
+    guardPlan(row, null)
+    assert.equal(row.values.number, 'OFP1001')
+    db.isAdmin = true
+    const import_ = pending({ number: 'OFP0000007' })
+    guardPlan(import_, null)
+    assert.equal(import_.values.number, 'OFP0000007')
+})
+
 /** Is this change of a plan refused? `owner` has the plan, and user-a makes the change. */
 const refuses = (owner, from, to, more = {}) => {
     const old = { number: 'OFP1', name: 'Plan', mode: 'runbook', pace: 'standard', seed: '', owner, state: from }
@@ -332,6 +367,13 @@ test('plan rule: only a lead retires a plan', () => {
     assert.equal(db.messages.length, 1)
     db.isLead = true
     for (const from of ['draft', 'ready', 'played']) assert.equal(refuses('user-b', from, 'retired'), false)
+})
+
+test('plan rule: the owner of a draft can only keep it or mark it ready', () => {
+    assert.deepEqual(['draft', 'ready', 'played', 'retired'].map((to) => refuses('user-a', 'draft', to)), [false, false, true, true])
+    db.isLead = true
+    assert.equal(refuses('user-a', 'draft', 'played'), true)
+    assert.equal(refuses('user-a', 'draft', 'retired'), false, 'a lead may retire an own draft too')
 })
 
 test('plan rule: a lead cannot change the plan of another player, and nobody but an admin changes a plan after the draft', () => {

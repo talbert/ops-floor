@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<record_update table="sys_ux_theme_asset">
+  <sys_ux_theme_asset action="INSERT_OR_UPDATE">
+    <sys_id>1d2749a4972c25a291a84df53cfd7a79</sys_id>
+    <sys_scope display_value="x_906694_opsfloor">7fc419f54fb84823b81a84288b24a315</sys_scope>
+    <sys_update_name>sys_ux_theme_asset_1d2749a4972c25a291a84df53cfd7a79</sys_update_name>
+    <name>Ops Floor logo</name>
+    <category>image</category>
+  </sys_ux_theme_asset>
+  <sys_attachment action="INSERT_OR_UPDATE">
+    <sys_id>91faca8ad55b32a74a35ae03600d06c4</sys_id>
+    <table_name>sys_ux_theme_asset</table_name>
+    <table_sys_id>1d2749a4972c25a291a84df53cfd7a79</table_sys_id>
+    <file_name>logo.svg</file_name>
+    <content_type>image/svg+xml</content_type>
+    <compressed>true</compressed>
+    <chunk_size_bytes>700000</chunk_size_bytes>
+    <size_bytes>1188</size_bytes>
+    <size_compressed>327</size_compressed>
+    <state>pending</state>
+    <hash>46dd8a7444e877c3e0b17615fd54e60a0b202c3b83abe2dedd08e4fccd789f39</hash>
+  </sys_attachment>
+  <sys_attachment_doc action="INSERT_OR_UPDATE">
+    <sys_id>bcfff2ae9268a01e20a56edcc04c4895</sys_id>
+    <sys_attachment>91faca8ad55b32a74a35ae03600d06c4</sys_attachment>
+    <position>0</position>
+    <length>16</length>
+    <data>H4sIAAAAAAAC/w==</data>
+  </sys_attachment_doc>
+  <sys_attachment_doc action="INSERT_OR_UPDATE">
+    <sys_id>8788a79c98a7e9dfe524dcb7aebd17e4</sys_id>
+    <sys_attachment>91faca8ad55b32a74a35ae03600d06c4</sys_attachment>
+    <position>1</position>
+    <length>424</length>
+    <data>rZRNbsIwEIX3PcVoWLAB4oSkhCqJ1C4qddUF6gECOIlVEyPbxbSn7wAuFKlSpdbe2J6xvzd6/inMroX9RvamxM7a7V0UOecmbjpRuo0SxlhEKxCcWNuuxDhJETou2s6WmOQIO8Hdg9qXyIABZeEQ1EryEsWG9tVa1GNZL7ks8Xlr4FEqpbEqrLCSV+dIEZ0CheYrC4SLJxnCO2kcei+eXaRp2AhJzF71HMFYrV5JcsCODaMLaB4KFM9CkZIsWE0eFLNQNv2fdPbpV9QgXqfpMv9G84GfvApQ2BcpD2ZWHs6sPNit+jvK8v0RlSYn0Px8Un4NNKq346beCEn54UK96RWHRd0bmA5HMFzwVnF4eaLxPT18OQJDubHhWjR+sxEfJBrf+qnzxc2IfvUdUClVcfh7qptPqlE8S6QEAAA=</data>
+  </sys_attachment_doc>
+</record_update>

@@ -1659,31 +1659,38 @@ Record({
     // The ground of a lit square, by the setting of the player. The words on it are always paper.
     const LIT = { ink: INK, blue: color('alert--info-4', '0, 63, 106'), green: color('alert--positive-4', '24, 62, 5') };
 
-    // state: [ground, ink, rule]
+    // state: [ground, ink, width of the rule in px, its kind, weight of the small words]
     const LOOKS = {
-        idle: [PAPER, INK, '1px solid'],
-        incident: [PAPER, INK, '2px solid'],
-        major: [PAPER, INK, '4px solid'],
-        problem: [SURFACE, INK, '4px double'],
-        hold: [SURFACE, MUTED, '1px dashed'],
-        right: [PAPER, INK, '4px solid'],
-        wrong: [PAPER, ALARM, '4px solid'],
-        missed: [PAPER, ALARM, '4px solid'],
+        idle: [PAPER, INK, 1, 'solid', 400],
+        incident: [PAPER, INK, 2, 'solid', 700],
+        major: [PAPER, INK, 4, 'solid', 700],
+        problem: [SURFACE, INK, 6, 'double', 700],
+        hold: [SURFACE, MUTED, 1, 'dashed', 400],
+        right: [PAPER, INK, 4, 'solid', 700],
+        wrong: [PAPER, ALARM, 4, 'solid', 700],
+        missed: [PAPER, ALARM, 4, 'solid', 700],
     };
     const READY = 'Ready. Press Start the shift.';
     const PRACTICE = \`\${text.TEXT.practice} Press Start the shift.\`; // a plan with a fixed seed
+    // The height of the text on a square. The board page takes the height of the hidden board from it.
+    const SQUARE_HEIGHT = 'clamp(112px, 15vh, 124px)';
+    const NO_WORD = '\\u00a0'; // an empty line that keeps its height
+    const QUIET = { type: 'highlighted-value', label: text.TEXT.quiet, color: 'positive', variant: 'secondary', showIcon: false };
     const SHARED_MS = 100; // time blocks go out on this grid, so that several squares share a write
 
-    // One rule, because the text component puts its prefix only before the first selector. The box grows with its
-    // words: a text that is taller than its box would take the focus and the press away from the card.
+    // The first line is the big word of the ticket. It is there on an idle square too, but empty, so the letter and the
+    // name never move. A wide rule takes its room from the padding for the same reason. The whole text needs 110 px, and
+    // the box is never smaller: a text that is taller than its box would take the focus and the press away from the card.
+    // The text component puts its prefix only before the first selector. The second rule needs none: it stays in its shadow.
     function css(state, late, lit) {
-        let [ground, ink, rule] = LOOKS[state] || [LIT[lit] || INK, PAPER, '1px solid'];
-        const line = late ? ACCENT : state === 'lit' ? ground : ink;
+        let [ground, ink, width, kind, weight] = LOOKS[state] || [LIT[lit] || INK, PAPER, 1, 'solid', 700];
+        const line = late ? ACCENT : LOOKS[state] ? ink : ground;
         if (late) ink = ACCENT;
-        return 'p { box-sizing: border-box; min-height: clamp(96px, 12.5vw, 128px); margin: 0 -1rem; padding: 4px;'
-            + ' white-space: pre-line; font-size: clamp(12px, 1.4vw, 14px); line-height: 1.2;'
-            + \` font-weight: \${state === 'idle' ? 400 : 700}; font-variant-numeric: tabular-nums; border-radius: 0;\`
-            + \` background-color: \${ground}; color: \${ink}; border: \${rule} \${line}; }\`;
+        return \`p { box-sizing: border-box; min-height: \${SQUARE_HEIGHT}; margin: 0 -1rem; padding: \${8 - width}px;\`
+            + ' white-space: pre-line; font-size: clamp(12px, 1.9vw, 16px); line-height: 1.25;'
+            + \` font-weight: \${weight}; font-variant-numeric: tabular-nums; border-radius: 0;\`
+            + \` background-color: \${ground}; color: \${ink}; border: \${width}px \${kind} \${line}; }\`
+            + ' p::first-line { font-size: clamp(12px, 3.3vw, 28px); font-weight: 700; line-height: 1.2; }';
     }
 
     // Four blocks that go out one by one. The last one comes with the word LATE.
@@ -1693,11 +1700,13 @@ Record({
     }
 
     function square(i, state, left, blocks, lit) {
-        const word = text.STATE_WORD[state];
+        // A lit square is inverted, and it has a mark for a screen that shows no grounds.
+        const word = LOOKS[state] ? text.STATE_WORD[state] : '●';
         const lines = [
+            word || NO_WORD,
             \`\${text.LETTERS[i]} \${text.NAMES[i]}\`,
-            left > 1 || state === 'problem' || state === 'major' ? \`\${word}, \${left} left\` : word,
             blocksText(blocks),
+            left > 0 ? \`\${'●'.repeat(left)} \${left} left\` : '',
         ];
         return {
             square: i,
@@ -1726,11 +1735,32 @@ Record({
         return next.every((item, i) => item === old[i]) ? old : next;
     }
 
+    const item = ([label, value]) => ({ label, value });
+
+    /** The numbers in one row. The change and the hour are not here, because \`progress\` shows them. */
     function head(seen) {
-        if (seen.runbook) return text.runbookStats(seen.runbook).map(([label, value]) => ({ label, value }));
-        const [hour, budget, streak, multiplier, score] = text.liveStats(seen.live, seen.score).map(([label, value]) => ({ label, value }));
-        const items = [hour, budget, { ...streak, value: \`\${streak.value}, \${multiplier.value}\` }, score];
-        return seen.live.quiet ? [...items, { label: 'Queue', value: text.TEXT.quiet }] : items;
+        if (seen.runbook) return text.runbookStats(seen.runbook).slice(1).map(item);
+        const [budget, streak, multiplier, score] = text.liveStats(seen.live, seen.score).slice(1).map(item);
+        const items = [budget, { ...streak, value: \`\${streak.value}, \${multiplier.value}\` }, score];
+        return seen.live.quiet ? [...items, item(['Queue', QUIET])] : items;
+    }
+
+    /** Runbook: a Stepper with a word under each change. Live Queue: a Progress bar for the hours. */
+    function progress(g, seen) {
+        if (seen.live) {
+            const { hour, hours } = seen.live;
+            return { label: \`Hour \${hour} of \${hours}\`, value: hour, max: hours };
+        }
+        const { change, changes } = seen.runbook;
+        const steps = Array.from({ length: changes }, (_, i) => {
+            const id = String(i + 1);
+            const past = g.log.find((entry) => entry.kind === 'change' && entry.number === i + 1);
+            if (past) return { id, label: past.good ? 'Kept' : past.points > 0 ? 'Half' : 'Failed', progress: past.good ? 'done' : 'none' };
+            const isNow = g.screen !== 'ready' && change === i + 1;
+            return { id, label: isNow ? 'Now' : '', progress: isNow ? 'partial' : 'none' };
+        });
+        const now = steps.find((step) => step.progress === 'partial');
+        return { steps, now: now ? now.id : '' };
     }
 
     /** The view of the state \`g\` of the run. A part that did not change is the same object as before. */
@@ -1744,6 +1774,7 @@ Record({
             screen: g.screen,
             squares: squares(g, seen),
             head: keep(g.view.head, head(seen)),
+            progress: keep(g.view.progress, progress(g, seen)),
             time: blocksText(blocks),
             line: g.line,
             step: g.step,
@@ -1760,7 +1791,7 @@ Record({
 
     /** The view before the first run. */
     function empty(mode, pace) {
-        return draw({ mode, pace, screen: 'ready', run: null, marks: [], line: READY, step: '', count: '', tone: [], lit: 'ink', view: {} });
+        return draw({ mode, pace, screen: 'ready', run: null, marks: [], line: READY, step: '', count: '', tone: [], log: [], lit: 'ink', view: {} });
     }
 
     /** The play time of the next write in which a time block goes out, or null. */
@@ -1783,7 +1814,7 @@ Record({
         return next;
     }
 
-    return { READY, PRACTICE, draw, empty, nextBlockAt };
+    return { READY, PRACTICE, SQUARE_HEIGHT, draw, empty, nextBlockAt };
 }
 `,
         script_api_version: '2.0.0',
@@ -1891,11 +1922,11 @@ Record({
     }
     const drawn = (g) => ({ ...g, view: view.draw(g) });
 
-    /** A new round with nothing in it. The text in the key pad stays, and so does the last tone, or it would play again. */
+    /** A new round with nothing in it. The page empties the key pad outside a run. The last tone stays, or it would play again. */
     function fresh(g, more) {
         const { round, seq } = stopTimer(g);
-        const { mode, pace, plan, seed, lit, typed, padLeft, last, tone } = g;
-        const next = { ...blank(mode, pace), plan, seed, lit, typed, padLeft, last, tone, round: round + 1, seq, view: g.view, line: '', ...more };
+        const { mode, pace, plan, seed, lit, padLeft, last, tone } = g;
+        const next = { ...blank(mode, pace), plan, seed, lit, padLeft, last, tone, round: round + 1, seq, view: g.view, line: '', ...more };
         return { ...next, line: next.line || (next.seed ? view.PRACTICE : view.READY) };
     }
 
@@ -2110,7 +2141,7 @@ Record({
         if (letter === '1') return act(next, now, (run, t) => engine.choose(run, 'close', t));
         if (letter === '2') return act(next, now, (run, t) => engine.choose(run, 'extend', t));
         if (letter === 'p') return paused(next, now);
-        later(next, 'sound', () => api.setState('settings', ({ currentValue }) => ({ ...currentValue, muted: !currentValue.muted })));
+        later(next, 'sound', () => api.emit('OPSFLOOR_SHIFT#SETTING', { name: 'muted' })); // the page changes it and saves it
         return next;
     }
 
@@ -2126,6 +2157,11 @@ Record({
                 if ((g.run || g.screen === 'starting') && g.mode === mode && g.pace === pace && g.plan === plan) return g;
                 return drawn(fresh(g, { mode, pace, plan, seed, lit }));
             });
+        },
+
+        /** The saved look of a lit square is here. A run that is on goes on. */
+        look(lit) {
+            change((g) => (g.lit === lit ? g : drawn({ ...g, lit })));
         },
 
         /** The plan has a fixed seed, so its runs are for practice. A run that is on goes on. */

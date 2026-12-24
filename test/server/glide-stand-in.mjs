@@ -3,7 +3,7 @@
 import { registerHooks } from 'node:module'
 
 export const db = {
-    runs: [], scores: [], plans: [], now: 0, user: 'user-a', isLead: false, isAdmin: false, errors: [], warnings: [], messages: [],
+    runs: [], scores: [], plans: [], counter: 1000, now: 0, user: 'user-a', isLead: false, isAdmin: false, errors: [], warnings: [], messages: [],
     beforeInsert: null, failInsert: false, throwOnRepeat: false, failUpdate: false,
 }
 const RUN = 'x_906694_opsfloor_run'
@@ -63,6 +63,12 @@ class Rows {
         return this.getValue('sys_id')
     }
     initialize() {}
+    /** Takes the default values of the table: here only the number. */
+    newRecord() {
+        db.counter += 1
+        this.found = [{ number: `OFP${db.counter}` }]
+        this.at = 0
+    }
     setValue(field, value) {
         this.values[field] = value
     }
@@ -160,6 +166,7 @@ export function resetDb() {
         runs: [],
         scores: [],
         plans: [],
+        counter: 1000,
         now: Date.UTC(2030, 0, 1),
         user: 'user-a',
         isLead: false,

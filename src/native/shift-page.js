@@ -20,6 +20,8 @@ export const heading = (elementId, label, level, more) => node(elementId, 'Headi
         hasNoMargin: lit(true) }, more);
 const INK = 'rgb(var(--now-color_text--primary, 0, 0, 0))';
 export const FRAME = { border: `1px solid ${INK}`, padding: '16px' };
+/** Label and value pairs in one row. */
+export const numbers = (elementId, items, more) => node(elementId, 'Label value stacked', { items, align: lit('horizontal'), size: lit('md') }, more);
 /** One rule: the text component puts its own prefix only before the first selector. */
 export const type = (size, more = '') => `p { margin: 0; font-size: ${size}px; line-height: 1.4; font-variant-numeric: tabular-nums; ${more} }`;
 export const paragraph = (elementId, value, css = type(16), more = {}) => text(elementId, 'p', typeof value === 'string' ? words(value) : value, css, more);
@@ -29,6 +31,17 @@ export const resource = (elementId, broker, kind, inputs, { eager = false, targe
     definition: { id: broker, type: kind }, elementId, elementLabel: elementId, inputValues: inputs,
     eventMappings: Object.entries(targets).map(([event, t]) => on(elementId, event, ...t)), readEvaluationMode: eager ? 'EAGER' : 'EXPLICIT',
 });
+
+// ---- the settings of the player ----
+
+/** They stay in one user preference, so they are there on each device. */
+export const PREFERENCE = `${SCOPE}.settings`;
+const READ_PREFERENCES = '83114bc453231010c495ddeeff7b12d9';
+export const SAVE_PREFERENCE = '0b84084c536910105a20ddeeff7b124b';
+export const preferences = (targets) => resource('preferences', READ_PREFERENCES, 'COMPOSITE',
+    { preferences: lit(PREFERENCE), includeRoles: lit(false) }, { eager: true, targets });
+/** A stock writer uses only what the script sends with EXECUTE. */
+export const saveSettings = (targets) => resource('save_settings', SAVE_PREFERENCE, 'GRAPHQL', { name: lit(PREFERENCE), value: lit('') }, { targets });
 
 // ---- relays: how a page tells its shell, and a sub-page its parent, that something happened ----
 
@@ -62,6 +75,8 @@ export function relay(pageName, event, key) {
 }
 /** Opens another page of the game: go.send({ route: 'floor' }). */
 export const navigation = (pageName, key = `NAV_ITEM_SELECTED_RELAY, on ${pageName}`) => relay(pageName, NAVIGATE, key);
+/** Shift events that only the boards use, so they are not in ids.json: name to id. */
+export const SHIFT_EVENTS = { 'OPSFLOOR_SHIFT#WINDOW': spare('C_shift', 18), 'OPSFLOOR_SHIFT#SETTING': spare('C_shift', 28) };
 /** Tells the Shift page one of the events of design section 9. */
 export const toParent = (pageName, eventName, key) => relay(pageName, ours(eventName), key);
 /** The parts of page() that a list of relays needs. */
@@ -86,10 +101,13 @@ const SAVE_SCORE = 'e1822f10f614aa70ec58382224d4869b';
 const LOOK_UP = 'b997a84053021010cbc2ddeeff7b1228';
 const DONE = 'sn_uxf.DATA_OP_SUCCEEDED';
 const FAILED = 'sn_uxf.DATA_OP_FAILED';
+/** What a player can press in a message at the top of the page. */
+const NOTICES = { 'NOW_UXF_PAGE#NOTIFICATION_ACTION_CLICKED': '6288f9404ccdc73d40f5d3b13100ffb5', 'NOW_UXF_PAGE#RECORD_LINK_CLICKED': 'b94818a0cc2cebbe41369181e4c8d6a6' };
+const HELP_PLACE = { controllerDependencyMap: {}, name: 'Ops Floor help', sysId: id('sys_ux_extension_point', 'Ops Floor help') };
 const SCRIPTS = ['shift_ready', 'shift_start', 'shift_run_issued', 'shift_practice', 'shift_press', 'shift_key', 'shift_pad_left', 'shift_choice',
     'shift_pause', 'shift_resume', 'shift_leave', 'shift_active', 'shift_run_over', 'shift_save', 'shift_saved', 'shift_save_failed',
     'shift_settings', 'shift_fault'];
-const MORE_SCRIPTS = ['shift_say', 'shift_paused', 'shift_plan']; // no names in ids.json: they take spare ids
+const MORE_SCRIPTS = ['shift_say', 'shift_paused', 'shift_plan', 'shift_side', 'shift_window', 'shift_loaded', 'shift_notice']; // no names in ids.json: they take spare ids
 
 /** @param {{ mode: 'runbook' | 'live_queue', name: string, order: number, spares: number[] }} board */
 export function shiftPage({ mode, name, order, spares }) {
@@ -111,15 +129,16 @@ export function shiftPage({ mode, name, order, spares }) {
         ...inside([text('square_text', 'p', item('text'), item('css'))]),
     })], { type: 'grid', layout: { 'grid-template-columns': 'repeat(4, minmax(0, 1fr))', gap: '8px' } });
 
-    // These four settings keep the field free of the line "URL is invalid" and never turn it into a link.
+    // The first settings keep the field free of the line "URL is invalid" and never turn it into a link. Outside a run the
+    // field is read only. It then shows a dash, and when it opens again it is empty: the letters of the last run are gone.
     const keyPad = node('key_pad', 'Input URL', {
-        label: words(`Key pad: Q W E R, A S D F, Z X C V${runbook ? ', 1 close, 2 add' : ''}, P pause, M sound`),
-        manageInvalid: lit(true), invalid: lit(false), manageValue: lit(true), value: lit(''),
+        label: words(`Key pad: type here.${runbook ? ' 1 close, 2 add,' : ''} P pause, M sound`),
+        manageInvalid: lit(true), invalid: lit(false), manageValue: lit(true), value: lit(''), readonly: either(canStart, is('over')),
     }, {
         eventMappings: [on('key_pad', 'sn_input.NOW_INPUT_URL#INPUT', script('shift_key')),
             on('key_pad', 'sn_input.NOW_INPUT_URL#INVALID_SET', script('shift_pad_left'))],
         // A phone must not open its own keyboard over the board.
-        styles: { default: { 'max-width': '560px' }, queries: [{ queryId: 'custom_ff_1', value: { display: 'none' } }] },
+        styles: { default: { flex: '1 1 300px', 'max-width': '560px', 'min-width': '0' }, queries: [{ queryId: 'custom_ff_1', value: { display: 'none' } }] },
     });
 
     const choice = (elementId, label, note, variant) => column(`${elementId}_part`, [press(elementId, label, 'shift_choice', { variant }),
@@ -127,77 +146,133 @@ export function shiftPage({ mode, name, order, spares }) {
     const choices = line('choices', [choice('close_button', 'Close the change (1)', 'keep', 'primary'),
         choice('extend_button', 'Add a step (2)', 'next', 'secondary')], { isHidden: not(seen('choice', 'open')) });
 
-    // The fallback for probe P10: a framed part of the page in place of the window.
-    const pausedWindow = column('paused_window', [
-        heading('paused_heading', 'Paused.', '2'),
-        line('paused_actions', [press('resume_button', 'Resume', 'shift_resume', { variant: 'primary' }),
-            press('ask_leave_button', 'Leave run', 'shift_leave', { variant: 'secondary' })], { isHidden: asking }),
-        column('leave_window', [
-            paragraph('leave_text', 'Leave the run? The score is not saved.'),
-            line('leave_actions', [press('stay_button', 'Stay', 'shift_leave', { variant: 'primary' }),
-                press('leave_button', 'Leave run', 'shift_leave', { variant: 'secondary' })]),
-        ], { isHidden: not(asking) }),
+    // The end of the run, also when Handover does not load beside the board.
+    const endPart = line('end_part', [
+        paragraph('save_line', state('save', 'message'), type(16, 'font-weight: 700;')),
+        press('again_button', 'Play again', 'shift_start', { variant: 'primary' }),
+        press('save_again_button', 'Save again', 'shift_save', { variant: 'secondary', isHidden: not(equal(state('save', 'state'), lit('failed'))) }),
+        button('change_mode_button', 'Change mode', { variant: 'secondary' }, go.send({ route: 'floor' })),
+    ], { isHidden: not(is('over')) });
+
+    // The window of a pause. Leave run asks in the same window, because the shell shows one window at a time.
+    const moved = (what) => on('paused_window', `sn_uxf_page.CANVAS_MODAL#${what}`, script('shift_window'));
+    const pausedWindow = node('paused_window', 'Custom modal', { size: lit('md'), defer: lit(true) }, {
+        eventMappings: [moved('OPENED'), moved('CLOSED')],
+        ...inside([column('paused_body', [
+            heading('paused_heading', 'Paused', '2'),
+            column('stay_paused', [
+                paragraph('paused_text', 'The clock has stopped.'),
+                line('paused_actions', [press('resume_button', 'Resume', 'shift_resume', { variant: 'primary' }),
+                    press('ask_leave_button', 'Leave run', 'shift_leave', { variant: 'secondary' })]),
+            ], { isHidden: asking }),
+            column('leave_window', [
+                paragraph('leave_text', 'Leave the run? The score is not saved.'),
+                line('leave_actions', [press('stay_button', 'Stay', 'shift_leave', { variant: 'primary' }),
+                    press('leave_button', 'Leave run', 'shift_leave', { variant: 'secondary' })]),
+            ], { isHidden: not(asking) }),
+            // The rules are the page of the collection "Ops Floor help", the same one as beside a score sheet.
+            viewport('help_area', { propertyValues: { pageCollectionMode: lit(true) }, extensionPoints: [HELP_PLACE] }),
+        ], { css: { padding: '16px' } })]),
+    });
+    // The same buttons on the page, for a player who has closed the window with Esc or its X.
+    const pausedPart = column('paused_part', [
+        heading('page_paused_heading', 'Paused', '2'),
+        line('page_paused_actions', [press('page_resume_button', 'Resume', 'shift_resume', { variant: 'primary' }),
+            press('page_leave_button', 'Leave run', 'shift_leave', { variant: 'secondary' })]),
     ], { css: FRAME, isHidden: not(is('paused')) });
 
-    // The fallback for probe P11: the end of the run, also when Handover does not load beside the board.
-    const endPart = column('end_part', [
-        paragraph('save_line', state('save', 'message'), type(16, 'font-weight: 700;')),
-        line('end_actions', [press('again_button', 'Play again', 'shift_start', { variant: 'primary' }),
-            press('save_again_button', 'Save again', 'shift_save', { variant: 'secondary', isHidden: not(equal(state('save', 'state'), lit('failed'))) }),
-            button('change_mode_button', 'Change mode', { variant: 'secondary' }, go.send({ route: 'floor' }))]),
-    ], { css: FRAME, isHidden: not(is('over')) });
+    // The server gives a run in a moment. A player who does not want to wait for a slow answer plays a practice run.
+    const waitPart = column('wait', [
+        node('wait_loader', 'Loader Custom', { label: words('Starting the shift.'), size: lit('md'), announceLabel: lit(true) }),
+        line('wait_actions', [press('stop_waiting_button', 'Stop waiting', 'shift_practice', { variant: 'secondary' }),
+            paragraph('wait_note', 'Then this is a practice run. Its score is not saved.', type(14))]),
+    ], { isHidden: not(is('starting')) });
+    const covered = either(either(is('paused'), is('counting')), is('starting'));
 
     const pace = when(equal(state('game', 'pace'), lit('relaxed')), words('Relaxed'), words('Standard'));
     const onOff = (setting, on_, off) => when(state('settings', setting), words(on_), words(off));
-    const setting = (elementId, label) => node(elementId, 'Button', { label, variant: lit('tertiary') },
-        { eventMappings: [on(elementId, 'sn_button.NOW_BUTTON#CLICKED', script('shift_settings'))] });
+    /** A button that stays pressed while its setting is on, with the setting in words beside it. */
+    const setting = (elementId, icon, isOn, label) => line(`${elementId}_part`, [node(elementId, 'Button stateful', { icon: lit(icon), size: lit('md'),
+        variant: lit('tertiary'), manageSelected: lit(true), selected: isOn, tooltipContent: label, configAria: map({ button: map({ 'aria-label': label }) }) },
+    { eventMappings: [on(elementId, 'sn_button.NOW_BUTTON_STATEFUL#SELECTED_SET', script('shift_settings'))] }), paragraph(`${elementId}_word`, label, type(14))]);
 
+    // Changes and hours. The two parts get a new value only at a new change or a new hour.
+    const progress = runbook
+        ? node('changes_done', 'Stepper', { items: seen('progress', 'steps'), selectedItem: seen('progress', 'now'), manageSelectedItem: lit(true),
+            readonly: lit(true), size: lit('sm'), labelPosition: lit('bottom') })
+        : node('hours_done', 'Progress bar', { label: seen('progress', 'label'), value: seen('progress', 'value'), max: seen('progress', 'max'),
+            size: lit('sm'), labelPosition: lit('top') });
+
+    const game = firstGame(mode);
+    // While the board is hidden, its place keeps its height: three rows of squares, each with 8 px of its card, and two gaps.
+    const [, squareHeight] = /min-height: (.*?);/.exec(game.view.squares[0].css);
+    const stage = { 'min-height': `calc(3 * ${squareHeight} + 40px)` };
+
+    // From the top of the page to the buttons under the board: at most 650 px. shift-page.test.mjs adds it up.
     const body = [column('shift_root', [
         line('top_bar', [
             box('title_part', [heading('title', concat(words(`${name}, `), pace), '1')], { css: { flex: '1 1 auto' } }),
-            ...(runbook ? [setting('steps_button', onOff('say_steps', 'Show each step: on', 'Show each step: off'))] : []),
-            setting('sound_button', onOff('muted', 'Sound: off', 'Sound: on')),
+            ...(runbook ? [setting('steps_button', 'list-outline', state('settings', 'say_steps'), onOff('say_steps', 'Show each step: on', 'Show each step: off'))] : []),
+            setting('sound_button', 'audio-outline', not(state('settings', 'muted')), onOff('muted', 'Sound: off', 'Sound: on')),
             press('pause_button', 'Pause', 'shift_pause', { variant: 'secondary', isHidden: not(is('playing')) }),
         ]),
-        node('head', 'Label value tabbed', { items: seen('head'), size: lit('md') }),
-        paragraph('line', seen('line'), type(16, 'min-height: 1.4em; font-weight: 700;')),
+        line('numbers', [
+            box('progress_part', [progress], { css: { flex: '0 1 360px', 'min-width': runbook ? '280px' : '160px' }, props: {
+                ariaRegionName: words(runbook ? 'Changes' : 'Hours') } }),
+            numbers('head', seen('head'), { styles: { default: { flex: '1 1 320px', 'min-width': '0' } } }),
+        ]),
+        line('status', [
+            paragraph('line', seen('line'), type(16, 'min-height: 1.4em; font-weight: 700;'), { styles: { default: { flex: '1 1 320px', 'min-width': '0' } } }),
+            ...(runbook ? [paragraph('step', concat(words('Step '), seen('step')), type(16, 'min-height: 1.4em;'), { isHidden: not(state('settings', 'say_steps')) }),
+                paragraph('time_line', concat(words('Time '), seen('time')), type(20, 'min-height: 1.4em; font-weight: 700;'))] : []),
+        ]),
         line('floor', [
             column('board_area', [
-                ...(runbook ? [paragraph('time_line', concat(words('Time '), seen('time')), type(16, 'min-height: 1.4em;')),
-                    paragraph('step', concat(words('Step '), seen('step')), type(16, 'min-height: 1.4em;'), { isHidden: not(state('settings', 'say_steps')) })] : []),
-                heading('count', seen('count'), '2', { isHidden: not(is('counting')) }),
-                pausedWindow,
                 // Nobody can study the board in a pause.
-                column('services', [board], { props: { ariaRegionName: words('Services') }, isHidden: either(is('paused'), is('counting')) }),
-                keyPad,
-                ...(runbook ? [choices] : []),
-                press('start_button', 'Start the shift', 'shift_start', { variant: 'primary', isHidden: not(canStart) }),
-                endPart,
-            ], { css: { flex: '1 1 640px', 'min-width': '0' } }),
+                column('services', [board], { props: { ariaRegionName: words('Services') }, isHidden: covered }),
+                column('cover', [pausedPart, waitPart, heading('count', seen('count'), '1', { isHidden: not(is('counting')) })],
+                    { css: stage, isHidden: not(covered) }),
+                line('actions', [
+                    ...(runbook ? [choices] : []),
+                    press('start_button', 'Start the shift', 'shift_start', { variant: 'primary', isHidden: not(canStart) }),
+                    endPart,
+                    keyPad,
+                ], { css: { 'min-height': '66px' } }),
+            ], { gap: '8px', css: { flex: '3 1 640px', 'min-width': '0' } }),
             column('side_area', [viewport('side')], { css: { flex: '1 1 300px', 'min-width': '0' } }),
         ], { align: 'flex-start' }),
         // The player draws no controls in here. It starts with no source, because it plays its first one at once.
         box('sound_box', [node('tone_player', 'Audio player', { sources: seen('tone'), muted: state('settings', 'muted'), autoplay: lit(true), loop: lit(false) })],
             { css: { visibility: 'hidden', overflow: 'hidden', width: '1px', height: '1px' } }),
-    ], { css: { padding: '16px', 'max-width': '1440px' }, props: { ariaRegionName: words('Ops Floor'), type: lit('main') } })];
+    ], { gap: '8px', css: { padding: '8px 16px', 'max-width': '1440px' }, props: { ariaRegionName: words('Ops Floor') } })];
 
     const heard = (event) => `${SCOPE}.${event}`;
+    const eventId = (event) => SHIFT_EVENTS[event] ?? id('sys_ux_event', event);
+    /** The place in the window gets its page before the window opens. The window event itself does not load a page. */
+    const loadRules = loadViewport('help_area', 'help-rules', {}, { mode }, { conditional: equal(payload('isOpen'), lit(true)) });
+    /** Opens or closes the window, in the form that worked in probe P10. With no viewport every key of one is null. */
+    const moveWindow = send('sn_canvas_core.MODAL_SELECTED', '882eed4091382d3a41f1bb3f382ae089', map({
+        bare: lit(true), displayOptions: lit(null), headerLabel: words('Paused'), modalId: lit("[component-id$='paused_window']"), preserveState: lit(false),
+        showModal: payload('isOpen'), viewportElementId: lit(null), viewportFields: lit(null), viewportParams: lit(null), viewportRoute: lit(null) }));
     const HANDLED = {
         'OPSFLOOR_SHIFT#SAY': ['shift_say'], 'OPSFLOOR_SHIFT#PAUSED': ['shift_paused'], 'OPSFLOOR_SHIFT#RUN_OVER': ['shift_run_over'],
         'OPSFLOOR_SHIFT#FAULT': ['shift_fault'], 'OPSFLOOR_BRIEFING#START_REQUESTED': ['shift_start'],
         'OPSFLOOR_HANDOVER#PLAY_AGAIN_REQUESTED': ['shift_start'], 'OPSFLOOR_HANDOVER#SAVE_AGAIN_REQUESTED': ['shift_save'],
+        'OPSFLOOR_SHIFT#SETTING': ['shift_settings'],
     };
     const links = relayed([go]);
     const rows = page(pageName, {
-        collection: 'Ops Floor Shift', body, props: [input('mode', { mandatory: true }), input('pace'), input('plan'), SCREEN],
+        collection: 'Ops Floor Shift', body, overlays: [pausedWindow], props: [input('mode', { mandatory: true }), input('pace'), input('plan'), SCREEN],
         first: {
-            game: firstGame(mode),
+            game,
             ticket: { round: 0, run_id: '', best: null, practice: false },
             save: { round: 0, state: 'none', attempt: 0, again: false, number: '', sys_id: '', rank: null, is_best: false, message: '' },
             settings: { muted: false, say_steps: false, skip_notice: false, lit: 'ink' },
-            asking: false,
+            settings_known: false, asking: false,
         },
         resources: [
+            preferences({ 'sn_uxf.DATA_FETCH_SUCCEEDED': [script('shift_loaded')] }),
+            saveSettings({ [FAILED]: [script('shift_settings')] }),
             resource('start_run', START_RUN, 'TRANSFORM', { mode: lit(mode), pace: lit('standard'), plan: lit(''), round: lit(0) },
                 { targets: { [DONE]: [script('shift_run_issued')], [FAILED]: [script('shift_practice')] } }),
             resource('save_score', SAVE_SCORE, 'TRANSFORM', { run_id: lit(''), score: lit({}), facts: lit({}), round: lit(0) },
@@ -207,11 +282,14 @@ export function shiftPage({ mode, name, order, spares }) {
                 returnFields: lit('name,seed'), orderBy: lit(''), sortType: lit('asc'), limit: lit('1'), offset: lit(null), queryCategory: lit(''),
                 returnFieldMetadata: lit(false) }, { targets: { 'sn_uxf.DATA_FETCH_SUCCEEDED': [script('shift_plan')] } }),
         ],
-        handled: [...Object.keys(HANDLED), 'OPSFLOOR_HANDOVER#CHANGE_MODE_REQUESTED'].map((event) => id('sys_ux_event', event)),
+        handled: [...Object.keys(HANDLED), 'OPSFLOOR_HANDOVER#CHANGE_MODE_REQUESTED', 'OPSFLOOR_SHIFT#WINDOW'].map(eventId).concat(Object.values(NOTICES)),
         dispatched: links.dispatched,
         events: {
             MACROPONENT_READY: [loadViewport('side', 'briefing', { mode }, {}), script('shift_ready')],
             MACROPONENT_PROPERTY_CHANGED: [script('shift_active'), script('shift_ready')],
+            MACROPONENT_VIEWPORT_LOAD_COMPLETED: [script('shift_side')],
+            [heard('OPSFLOOR_SHIFT#WINDOW')]: [loadRules, moveWindow],
+            ...Object.fromEntries(Object.keys(NOTICES).map((event) => [`sn_uxf_page.${event}`, [script('shift_notice')]])),
             ...Object.fromEntries(Object.entries(HANDLED).map(([event, scripts]) => [heard(event), scripts.map(script)])),
             [heard('OPSFLOOR_HANDOVER#CHANGE_MODE_REQUESTED')]: [go.send({ route: 'floor' })],
         },

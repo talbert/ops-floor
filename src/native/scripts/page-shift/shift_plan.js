@@ -3,5 +3,5 @@ function handler({ api, event, helpers, imports }) {
     const shift = imports['x_906694_opsfloor.floor_shift'](api, helpers);
     const [plan] = api.data.plan_row.results || []; // the event of a read carries no data
     const seed = Number(plan && plan.seed && plan.seed.value);
-    if (seed >= 1) shift.control.planned(api.context.props.plan, seed);
+    if (seed >= 1) shift.planned(api.context.props.plan, seed);
 }
