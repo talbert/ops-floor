@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { ENGINE_VERSION } from '../../src/client/game/engine/config.js';
 import { createBrowserFetch } from '../../src/client/public/browser-scores.js';
 
 function open(storage = new Map(), blocked = false) {
@@ -42,7 +43,7 @@ test('scores stay after a reload; bad or blocked storage does not stop the game'
   const s = open(storage);
   await s.save((await s.begin()).run_id, 70);
   assert.equal((await open(storage).begin()).best, 70);
-  assert.equal((await open(new Map([['opsfloor.scores', '{broken']])).begin()).best, null);
+  assert.equal((await open(new Map([[`opsfloor.scores.${ENGINE_VERSION}`, '{broken']])).begin()).best, null);
   const b = open(new Map(), true);
   assert.equal((await b.save((await b.begin()).run_id, 55)).rank, 1);
   assert.equal((await b.begin()).best, 55);
@@ -50,4 +51,14 @@ test('scores stay after a reload; bad or blocked storage does not stop the game'
 
 test('an unknown run is refused', async () => {
   assert.equal((await open().save('nope', 5)).status, 404);
+});
+
+test('a score of season 1 is no best of season 2, and it stays in the browser', async () => {
+  const old = JSON.stringify([{ id: 'old', mode: 'runbook', pace: 'standard', score: 9999 }]);
+  const storage = new Map([['opsfloor.scores', old]]);
+  const s = open(storage);
+  const run = await s.begin();
+  assert.equal(run.best, null);
+  assert.equal((await s.save(run.run_id, 10)).is_best, true);
+  assert.equal(storage.get('opsfloor.scores'), old);
 });

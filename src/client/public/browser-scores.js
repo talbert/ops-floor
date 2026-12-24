@@ -1,6 +1,8 @@
 // The score service of the public pages. Nothing leaves the browser.
 // It answers the two calls of the score API from localStorage.
-const KEY = 'opsfloor.scores';
+import { ENGINE_VERSION } from '../game/engine/config.js';
+
+const KEY = `opsfloor.scores.${ENGINE_VERSION}`; // each season has its own list, because the rules give other points
 const KEEP = 50; // scores for each list
 
 function load(storage) {

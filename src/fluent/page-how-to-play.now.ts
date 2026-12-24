@@ -215,7 +215,7 @@ Record({
                 "value": {
                     "code": null,
                     "comment": "",
-                    "message": "Press each ticket once for each dot, before its time runs out. INCIDENT: 1 press. MAJOR: 3 presses. PROBLEM: 5 presses, and then the queue goes quiet for 3 seconds. A PROBLEM you leave becomes a MAJOR that earns no points. HOLD is planned maintenance: do not press. You have 5 marks of error budget. An hour with no loss gives one back."
+                    "message": "Press each ticket once for each dot, before its time runs out. INCIDENT: 1 press. MAJOR: 3 presses. PROBLEM: 5 presses, and then the queue goes quiet for 2 seconds. A PROBLEM you leave becomes a MAJOR that earns no points. HOLD is planned maintenance: do not press. You have 5 marks of error budget. An hour with no loss gives one back."
                 }
             }
         },
@@ -611,7 +611,7 @@ Record({
         "comment": ""
     },
     {
-        "message": "Press each ticket once for each dot, before its time runs out. INCIDENT: 1 press. MAJOR: 3 presses. PROBLEM: 5 presses, and then the queue goes quiet for 3 seconds. A PROBLEM you leave becomes a MAJOR that earns no points. HOLD is planned maintenance: do not press. You have 5 marks of error budget. An hour with no loss gives one back.",
+        "message": "Press each ticket once for each dot, before its time runs out. INCIDENT: 1 press. MAJOR: 3 presses. PROBLEM: 5 presses, and then the queue goes quiet for 2 seconds. A PROBLEM you leave becomes a MAJOR that earns no points. HOLD is planned maintenance: do not press. You have 5 marks of error budget. An hour with no loss gives one back.",
         "comment": ""
     },
     {

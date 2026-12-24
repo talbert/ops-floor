@@ -167,7 +167,7 @@ One frame, five screens. Text is exact. All of it lives in `text.js`.
    - Runbook top bar: Change 2 of 6, Failed 1 of 3, Steps 4 of 6, At risk 150, Kept 850, Next x4.
    - Live Queue top bar: Hour 3 of 8, Error budget (5 square marks and the text "4 of 5"), Streak 12, x2, Score 4,310. The word QUIET shows during quiet time.
    - Choice in Runbook: **Close the change (1)** "Keep 150." and **Add a step (2)** "Next clean run: 240."
-   - Live Queue, at the start of an hour with a new kind: hour 2 "New: HOLD is planned maintenance. Do not press." Hour 3 "New: a MAJOR needs 3 presses." Hour 4 "New: fix a PROBLEM to quiet the queue." It shows in the status line. It never stops play.
+   - Live Queue, at the start of an hour with a new kind: hour 2 "New: HOLD is planned maintenance. Do not press." Hour 3 "New: a MAJOR needs 3 presses." Hour 5 "New: fix a PROBLEM to quiet the queue." Hours 4, 6 and 7 name their special hour, and hour 8 says "Last hour. Double points." It shows in the status line. It never stops play.
 3. **Paused.** The board is hidden. "Paused." Buttons **Resume** and **Leave run** ("The score is not saved."). Resume counts 3, 2, 1 and then the clock runs.
 4. **End.**
    - Heading by `endReason`: `all_changes_used` "All changes used. Shift handed over." `three_failed` "Three failed changes. The change board wants a word." `shift_complete` "Shift complete. Handover signed." `budget_spent` "Error budget spent. The next team takes over."
@@ -578,7 +578,7 @@ Write path C (Fluent) of the UI Builder prompt, version 1.9. Start from its `flu
 
 - Heading level 1 "High scores", then a Button "Refresh" that sends `REFRESH` to all four look-ups.
 - Four blocks in this order: "Runbook", "Live Queue", "Runbook, relaxed pace", "Live Queue, relaxed pace". Each has a level 2 Heading, a header row and a Repeater.
-- Each block has one "Look up multiple records" `b997a84053021010cbc2ddeeff7b1228`, `EAGER`: table `x_906694_opsfloor_score`, `encodedQuery` `mode=<mode>^pace=<pace>`, `orderBy` `score`, `sortType` `desc`, `limit` 10, `returnFields` `player,score,best_length,hours_finished,sys_created_on`.
+- Each block has one "Look up multiple records" `b997a84053021010cbc2ddeeff7b1228`, `EAGER`: table `x_906694_opsfloor_score`, `encodedQuery` `mode=<mode>^pace=<pace>^engine_version=2`, `orderBy` `score`, `sortType` `desc`, `limit` 10, `returnFields` `player,score,best_length,hours_finished,sys_created_on`.
 - Columns: Player, Score, then "Longest runbook" or "Hours finished", then Date. Use Stylized text with `tag` set, and `displayValue` bindings.
 - With no rows, show "No scores yet. Be the first." by `isHidden` on the look-up's `results` length.
 - `repeatWith` is a key of the Repeater node. Every `overrides.layout` has a `version`.
@@ -589,7 +589,7 @@ Write path C (Fluent) of the UI Builder prompt, version 1.9. Start from its `flu
 >
 > **Runbook.** Watch the steps. Repeat them in order. Then close the change to keep your points, or add a step to earn more. A wrong press fails the change. Then back out to save half: leave out the newest step and press the others, last one first. You have 6 changes. Three failed changes end the run.
 >
-> **Live Queue.** Press each ticket once for each dot, before its time runs out. INCIDENT: 1 press. MAJOR: 3 presses. PROBLEM: 5 presses, and then the queue goes quiet for 3 seconds. A PROBLEM you leave becomes a MAJOR that earns no points. HOLD is planned maintenance: do not press. You have 5 marks of error budget. An hour with no loss gives one back.
+> **Live Queue.** Press each ticket once for each dot, before its time runs out. INCIDENT: 1 press. MAJOR: 3 presses. PROBLEM: 5 presses, and then the queue goes quiet for 2 seconds. A PROBLEM you leave becomes a MAJOR that earns no points. HOLD is planned maintenance: do not press. You have 5 marks of error budget. An hour with no loss gives one back.
 >
 > **Keys.** Q W E R, A S D F and Z X C V match the squares. Or use the arrow keys and Space. In Runbook, 1 closes the change and 2 adds a step. Esc pauses. You may pause at any time, also to think. M turns the sound on or off. Click Start first, so that the game gets your keys.
 >
