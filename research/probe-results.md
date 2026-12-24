@@ -84,3 +84,8 @@ Bar, column, horizontal bar and donut draw. They showed only a title because the
 7. Search from the header finds the shift but shows "No Title". It opens the shell's own search page, not ours. An address search/ops-floor/<word> typed by hand gave "Page not found"; check the route and what stock does.
 8. One exception at load of the Shift page only: nds-bundle, "Cannot read properties of undefined (reading 'default')", from SEISMIC_COMPONENT_RENDER_REQUESTED. Probably a name (icon or illustration) that does not exist.
 9. Lists: Created shows the full date and time; End reason is wide. Fine as it is.
+
+# Third play (2026-12-24), after the fixes
+
+All eight faults of the second play are gone in the browser: labels, record page, High scores filters, Lobby services row, chart numbers, dashboard filter, search title, and the exception on the Shift page. A full Live Queue run saved 50,133 points. The Lobby settings Sound and Show each step reach the shift and survive a reload. The first load of a record page just after an install stayed white for more than 10 seconds, and was normal after that.
+Not tested: a user with only the player role, phone width, dark mode, sound by ear, touch, held key, screen reader, the playbook (still a draft), saving a plan, the native landing page switch.
