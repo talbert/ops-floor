@@ -83,6 +83,11 @@ export function choose(state, choice, t) {
 const idleSquare = () => ({ state: 'idle', pressesLeft: 0, pressesTotal: 0, blocks: null });
 const blocksLeft = (left, limit) => Math.ceil((4 * left) / limit);
 
+/** The play time of the next thing that happens by itself. Null after the end and while a choice is open. */
+export function nextDueAt(state) {
+  return state.endReason === null ? RULES[state.mode].nextDueAt(state) : null;
+}
+
 /** What the screen shows at `t`. Reading it does not move the run on. */
 export function view(state, t) {
   const now = advance(state, t).state;

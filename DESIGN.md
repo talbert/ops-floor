@@ -446,7 +446,7 @@ Scripted REST, name "Ops Floor API", `serviceId: 'game'`, no version, JSON in an
 { "result": { "run_id": "32 hex characters", "mode": "runbook", "pace": "standard", "seed": 123456789, "best": 850 } }
 ```
 
-`best` is the player's best saved score for that mode and pace, or `null`. This call also deletes the player's other run rows, so each player has one open run. A run in a second tab can then no longer be saved.
+`best` is the player's best saved score for that mode and pace, or `null`. This call also deletes the player's other run rows of the same mode, so each player has one open run in each mode. A run of the same mode in a second tab can then no longer be saved.
 
 **Save a score.** `POST /api/x_906694_opsfloor/game/runs/{run_id}/score`
 

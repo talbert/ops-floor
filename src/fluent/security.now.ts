@@ -1,12 +1,19 @@
 import '@servicenow/sdk/global'
 import { Acl, Role } from '@servicenow/sdk/core'
 
-// The one role of the game: open the experience, play, save own scores, read all scores.
+// A player may open the experience, play, save own scores and read all scores.
 export const player = Role({
     name: 'x_906694_opsfloor.player',
     description: 'May open Ops Floor, play, save own scores and read all scores.',
     // canvas_user, by its fixed platform sys_id, so that the install cannot link a role of the same name.
     containsRoles: ['8536f54bc713330072b211d4d8c26080'],
+})
+
+// A lead is a player who may also open the Shift desk and retire shift plans.
+export const lead = Role({
+    name: 'x_906694_opsfloor.lead',
+    description: 'May do all that a player may do, read all shift plans and retire them, and open the Shift desk.',
+    containsRoles: [player],
 })
 
 // The experience. The name form for this scope is x.<company code>.<path>.*
@@ -39,7 +46,7 @@ export const apiAcl = Acl({
     roles: [player],
 })
 
-// Players read scores. Only the REST scripts write them.
+// Players read scores. Only the score core on the server writes them.
 Acl({
     $id: Now.ID['74059f7eefb546c69278704980557bd6'],
     type: 'record',
@@ -86,7 +93,7 @@ Acl({
     roles: ['admin'],
 })
 
-// Run rows are for admins and the REST scripts only.
+// Run rows are for admins and the score core only.
 Acl({
     $id: Now.ID['6bb10c678f384d648298a046d523af27'],
     type: 'record',
@@ -120,5 +127,183 @@ Acl({
     operation: 'delete',
     localOrExisting: 'Existing',
     table: 'x_906694_opsfloor_run',
+    roles: ['admin'],
+})
+
+// ---- The native game ----
+
+// Two pages are for leads only. The rule of one route replaces the wide rule above.
+Acl({
+    $id: Now.ID['0398c7c5b93e5ffb0e2960997ec878f6'],
+    type: 'ux_route',
+    operation: 'read',
+    localOrExisting: 'Existing',
+    name: 'x.906694.ops-floor.shift-desk',
+    roles: [lead],
+})
+
+Acl({
+    $id: Now.ID['5d21bc5c0eac9d3f6ccbdb158cdfcb52'],
+    type: 'ux_route',
+    operation: 'read',
+    localOrExisting: 'Existing',
+    name: 'x.906694.ops-floor.theme-check',
+    roles: [lead],
+})
+
+// The Wallboard, an experience of its own.
+Acl({
+    $id: Now.ID['c084e1b4dc7a4e4ea817d16df63c391f'],
+    type: 'ux_route',
+    operation: 'read',
+    localOrExisting: 'Existing',
+    name: 'x.906694.ops-floor-wallboard.*',
+    roles: [player],
+})
+
+// Shift plans: a player reads ready and played plans and own plans, and changes only an own draft.
+// A lead may write each plan, but the business rule on the table lets a lead only retire the plans of others.
+Acl({
+    $id: Now.ID['9931bc461c3a5932409752932c7c0bb3'],
+    type: 'record',
+    operation: 'read',
+    localOrExisting: 'Existing',
+    table: 'x_906694_opsfloor_plan',
+    condition: 'stateINready,played^ORownerDYNAMIC90d1921e5f510100a9ad2572f2b477fe^EQ',
+    roles: [player],
+})
+
+Acl({
+    $id: Now.ID['83ce2942aeea43d049005ed2de856540'],
+    type: 'record',
+    operation: 'read',
+    localOrExisting: 'Existing',
+    table: 'x_906694_opsfloor_plan',
+    roles: [lead],
+})
+
+Acl({
+    $id: Now.ID['02422bcd741f5818876b8a9f6a49dd5e'],
+    type: 'record',
+    operation: 'read',
+    localOrExisting: 'Existing',
+    table: 'x_906694_opsfloor_plan',
+    roles: ['admin'],
+})
+
+Acl({
+    $id: Now.ID['a8675b698f604f7ee916c3c0633a4baa'],
+    type: 'record',
+    operation: 'create',
+    localOrExisting: 'Existing',
+    table: 'x_906694_opsfloor_plan',
+    roles: [player],
+})
+
+Acl({
+    $id: Now.ID['252138b613d2e0d9cc415e3b05286c29'],
+    type: 'record',
+    operation: 'write',
+    localOrExisting: 'Existing',
+    table: 'x_906694_opsfloor_plan',
+    condition: 'state=draft^ownerDYNAMIC90d1921e5f510100a9ad2572f2b477fe^EQ',
+    roles: [player],
+})
+
+Acl({
+    $id: Now.ID['e126074b724a89f1dc811b57b0dcdae3'],
+    type: 'record',
+    operation: 'write',
+    localOrExisting: 'Existing',
+    table: 'x_906694_opsfloor_plan',
+    roles: [lead],
+})
+
+Acl({
+    $id: Now.ID['c28bb67d57233b5085859d51e2e9a1ee'],
+    type: 'record',
+    operation: 'write',
+    localOrExisting: 'Existing',
+    table: 'x_906694_opsfloor_plan',
+    roles: ['admin'],
+})
+
+Acl({
+    $id: Now.ID['a14fefd1584b3a06e1161fc360dfcf29'],
+    type: 'record',
+    operation: 'delete',
+    localOrExisting: 'Existing',
+    table: 'x_906694_opsfloor_plan',
+    condition: 'state=draft^ownerDYNAMIC90d1921e5f510100a9ad2572f2b477fe^EQ',
+    roles: [player],
+})
+
+Acl({
+    $id: Now.ID['7f7bc4f787c7a639ce642d74fd047a0a'],
+    type: 'record',
+    operation: 'delete',
+    localOrExisting: 'Existing',
+    table: 'x_906694_opsfloor_plan',
+    roles: ['admin'],
+})
+
+// The fields of a plan. The server sets the number and the owner.
+Acl({
+    $id: Now.ID['970ecc8ca9e48969a2f059f855405e8d'],
+    type: 'record',
+    operation: 'read',
+    localOrExisting: 'Existing',
+    table: 'x_906694_opsfloor_plan',
+    field: '*',
+    roles: [player],
+})
+
+Acl({
+    $id: Now.ID['8e5091a7615203ac15d4a077e14f9598'],
+    type: 'record',
+    operation: 'create',
+    localOrExisting: 'Existing',
+    table: 'x_906694_opsfloor_plan',
+    field: '*',
+    roles: [player],
+})
+
+Acl({
+    $id: Now.ID['63118e0fbd7df4052fe97ac4eb15e7d8'],
+    type: 'record',
+    operation: 'write',
+    localOrExisting: 'Existing',
+    table: 'x_906694_opsfloor_plan',
+    field: '*',
+    roles: [player],
+})
+
+Acl({
+    $id: Now.ID['4bd8bb1a339e31b27af1d683209f5853'],
+    type: 'record',
+    operation: 'write',
+    localOrExisting: 'Existing',
+    table: 'x_906694_opsfloor_plan',
+    field: 'state',
+    roles: [player],
+})
+
+Acl({
+    $id: Now.ID['b7d884e037d1845302cd16b3fd87b2a4'],
+    type: 'record',
+    operation: 'write',
+    localOrExisting: 'Existing',
+    table: 'x_906694_opsfloor_plan',
+    field: 'owner',
+    roles: ['admin'],
+})
+
+Acl({
+    $id: Now.ID['774e032d8031f80fef5452c73b39df06'],
+    type: 'record',
+    operation: 'write',
+    localOrExisting: 'Existing',
+    table: 'x_906694_opsfloor_plan',
+    field: 'number',
     roles: ['admin'],
 })

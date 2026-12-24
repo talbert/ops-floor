@@ -3,6 +3,7 @@
 // instance before the first install.
 import { randomBytes } from 'node:crypto';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { INDEX, round2 } from './round2.mjs';
 
 const SCOPE = 'x_906694_ofprobe';
 const PATH = 'ops-floor-probes';
@@ -210,9 +211,11 @@ pageProperty('chrome_header', { privatePage: { userPrefsEnabled: false, searchEn
     globalTools: { collapsingMenuId: 0, primaryItems: [], secondaryItems: [] } },
 publicPage: { menuEnabled: false, searchEnabled: false, logoRoute: {}, actionButtons: [] } });
 pageProperty('chrome_footer', { public_page: { enable_footer_topbar: false, footer_topbar_options: {}, enable_footer_bar: false, footer_bar_options: {} } });
-pageProperty('chrome_toolbar', PAGES.map((p, i) => ({ id: p.key, label: { translatable: true, message: p.title }, icon: p.icon,
+// Round 2 has one entry, a page with a button for each of its pages.
+const MENU = [...PAGES, INDEX];
+pageProperty('chrome_toolbar', MENU.map((p, i) => ({ id: p.key, label: { translatable: true, message: p.title }, icon: p.icon,
     routeInfo: { route: p.route }, group: 'top', order: (i + 1) * 100, badge: {}, presence: {}, availability: {}, viewportInfo: {} })),
-PAGES.map((p) => ({ message: p.title, code: '', comment: '' })));
+MENU.map((p) => ({ message: p.title, code: '', comment: '' })));
 pageProperty('chrome_tab', { contextual: [], newTabMenu: [], maxMainTabLimit: 10, maxTotalSubTabLimit: 30 });
 
 // The route ACL and the role in it. The role row is only input for to_fluent.py.
@@ -263,6 +266,8 @@ for (const p of PAGES) {
         required_translations: '[]', macroponent_config: { bare: lit(true), headerLevel: lit('1'), headingOnlyVisibleToScreenReaders: lit(false),
             interceptNotifications: lit(false), label: lit(''), propagateNotifications: lit(false), scrollable: lit('y') } });
 }
+
+round2({ add, id, tools, appConfig, appShell: APP_SHELL, pageTemplate: PAGE_TEMPLATE });
 
 writeFileSync(idsUrl, `${JSON.stringify(ids, null, 4)}\n`);
 writeFileSync(new URL('records.json', root), `${JSON.stringify(records, null, 1)}\n`);

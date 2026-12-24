@@ -1,10 +1,22 @@
-// A small stand-in for Glide, with a unique index on run_id, so that the REST handlers run in Node.
+// A small stand-in for Glide, with a unique index on run_id, so that the server code runs in Node.
 // Import this file before src/server/score-api.ts.
 import { registerHooks } from 'node:module'
 
-export const db = { runs: [], scores: [], now: 0, user: 'user-a', errors: [], beforeInsert: null, failInsert: false }
+export const db = {
+    runs: [], scores: [], plans: [], now: 0, user: 'user-a', isLead: false, isAdmin: false, errors: [], warnings: [], messages: [],
+    beforeInsert: null, failInsert: false, throwOnRepeat: false, failUpdate: false,
+}
 const RUN = 'x_906694_opsfloor_run'
 const SCORE = 'x_906694_opsfloor_score'
+const PLAN = 'x_906694_opsfloor_plan'
+const TESTS = {
+    '=': (a, b) => String(a) === String(b),
+    '!=': (a, b) => String(a) !== String(b),
+    '<': (a, b) => a < b,
+    '>': (a, b) => a > b,
+    '>=': (a, b) => a >= b,
+    IN: (a, b) => b.split(',').includes(String(a)),
+}
 
 export const toText = (ms) => new Date(ms).toISOString().slice(0, 19).replace('T', ' ')
 const toMs = (text) => Date.parse(text.replace(' ', 'T') + 'Z')
@@ -18,16 +30,13 @@ class Rows {
         this.at = -1
     }
     get all() {
-        return this.table === RUN ? db.runs : db.scores
+        return { [RUN]: db.runs, [SCORE]: db.scores, [PLAN]: db.plans }[this.table]
     }
     addQuery(field, operator, value) {
         if (value === undefined) {
             ;[operator, value] = ['=', operator]
         }
-        this.tests.push((row) => {
-            if (operator === '=') return String(row[field]) === String(value)
-            return operator === '<' ? row[field] < value : row[field] > value
-        })
+        this.tests.push((row) => TESTS[operator](row[field], value))
     }
     addAggregate() {}
     orderByDesc(field) {
@@ -38,18 +47,20 @@ class Rows {
     }
     query() {
         this.found = this.all.filter((row) => this.tests.every((t) => t(row)))
-        if (this.sort) this.found.sort((a, b) => b[this.sort] - a[this.sort])
+        if (this.sort) this.found.sort((a, b) => (a[this.sort] < b[this.sort] ? 1 : a[this.sort] > b[this.sort] ? -1 : 0))
         this.found = this.found.slice(0, this.max)
     }
     next() {
         this.at += 1
-        return this.isCount ? this.at === 0 : this.at < this.found.length
+        return this.at < this.found.length
     }
+    /** Text, or null for an empty field, as on the platform. */
     getValue(field) {
-        return String(this.found[this.at][field])
+        const value = this.found[this.at][field]
+        return value === undefined || value === null || value === '' ? null : String(value)
     }
-    getAggregate() {
-        return String(this.found.length)
+    getUniqueValue() {
+        return this.getValue('sys_id')
     }
     initialize() {}
     setValue(field, value) {
@@ -57,9 +68,19 @@ class Rows {
     }
     insert() {
         db.beforeInsert?.(this)
-        if (db.failInsert || this.all.some((row) => row.run_id === this.values.run_id)) return null
-        this.all.push({ ...this.values, number: 'OFS' + (1001 + this.all.length) })
-        return 'sys_id'
+        if (db.failInsert) return null
+        if (this.all.some((row) => row.run_id === this.values.run_id)) {
+            if (db.throwOnRepeat) throw new Error('Unique Key violation')
+            return null
+        }
+        const row = { ...this.values, number: 'OFS' + (1001 + this.all.length), sys_created_on: toText(db.now) }
+        row.sys_id = (this.all.length + 1).toString(16).padStart(32, 'a')
+        this.all.push(row)
+        return row.sys_id
+    }
+    update() {
+        if (db.failUpdate) throw new Error('No update')
+        return Object.assign(this.found[this.at], this.values).sys_id
     }
     deleteMultiple() {
         this.query()
@@ -67,10 +88,29 @@ class Rows {
     }
 }
 
+let guids = 0
 globalThis.__glide = {
     GlideRecord: Rows,
+    // Without groupBy there is one group, also when no row fits.
     GlideAggregate: class extends Rows {
-        isCount = true
+        fields = []
+        groupBy(field) {
+            this.fields.push(field)
+        }
+        query() {
+            super.query()
+            const groups = new Map(this.fields.length ? [] : [['', { rows: [] }]])
+            for (const row of this.found) {
+                const key = this.fields.map((field) => row[field]).join()
+                if (!groups.has(key)) groups.set(key, { ...row, rows: [] })
+                groups.get(key).rows.push(row)
+            }
+            this.found = [...groups.values()]
+        }
+        getAggregate(kind, field) {
+            const { rows } = this.found[this.at]
+            return String(kind === 'MAX' ? Math.max(...rows.map((row) => row[field])) : rows.length)
+        }
     },
     GlideDateTime: class {
         constructor(text) {
@@ -88,8 +128,13 @@ globalThis.__glide = {
     },
     gs: {
         getUserID: () => db.user,
-        generateGUID: () => (db.runs.length + 1).toString(16).padStart(32, '0'),
+        generateGUID: () => (guids += 1).toString(16).padStart(32, '0'),
         error: (text) => db.errors.push(text),
+        warn: (text) => db.warnings.push(text),
+        addErrorMessage: (text) => db.messages.push(text),
+        hasRole: (role) => db.isAdmin || (db.isLead && role !== 'admin'),
+        // 2030-01-01 is a Tuesday, so its week began on 2029-12-31.
+        beginningOfThisWeek: () => '2029-12-31 00:00:00',
     },
 }
 registerHooks({
@@ -114,10 +159,17 @@ export function resetDb() {
     Object.assign(db, {
         runs: [],
         scores: [],
+        plans: [],
         now: Date.UTC(2030, 0, 1),
         user: 'user-a',
+        isLead: false,
+        isAdmin: false,
         errors: [],
+        warnings: [],
+        messages: [],
         beforeInsert: null,
         failInsert: false,
+        throwOnRepeat: false,
+        failUpdate: false,
     })
 }

@@ -2,7 +2,7 @@
 
 This is the design of Ops Floor as pages made only of UI Builder parts. `DESIGN.md` still holds the rules, the times, the scoring, the words and the lessons. This file does not repeat them. When the two disagree, `DESIGN.md` wins on rules, and this file wins on pages, records and access.
 
-Status: a design. Nothing in it has run in a browser yet. Section 17 lists the 24 experiments that come first.
+Status: a design, with the first round of experiments done. The clock, the speed of the board, a card as a square, leaving the page and the timing of the sound passed in a real browser on 2026-12-24. The key pad works, with one fault that has an answer still to be tested. The numbers are in `research/probe-results.md`. Section 17 lists all experiments and their state.
 
 ## 1. What we build
 
@@ -17,11 +17,11 @@ Status: a design. Nothing in it has run in a browser yet. Section 17 lists the 2
 | Today, in the frame | Native | Why |
 |---|---|---|
 | A square reacts when the mouse goes down | It reacts when the mouse button goes up | The card sends only a click |
-| Keys work anywhere in the frame | Keys work while the **key pad** field has focus. Start and Resume put focus there. | A page cannot listen to plain keys |
+| Keys work anywhere in the frame | Keys work while the **key pad** field has focus. Start, Resume and a mouse click on a square put focus there. | A page cannot listen to plain keys |
 | Esc pauses | P pauses, or the Pause button. Alt+P if probe P18 passes. | A field does not pass Esc on |
 | Arrow keys move over the board | Tab moves over the board. Enter or Space presses. | A card has no arrow key support |
 | A closed ticket flashes for 120 ms | No flash. The square goes empty at once. | `DESIGN.md` says "may". The flash costs one extra write for each press: 3.9 writes a second instead of 2.9. |
-| Leaving the window pauses the game | Leaving the page pauses it, if probe P5 passes. A hidden browser tab does not. | A page script cannot see the window |
+| Leaving the window pauses the game | Leaving the page for another page of the game pauses it. A hidden browser tab does not. | A page script cannot see the window |
 
 Rules, times, points and checks do not change. `engine_version` stays 1.
 
@@ -90,6 +90,7 @@ One state value named `game` holds the whole run. One timer moves it. Nothing el
   run: null,       // the engine state
   marks: [],       // { square, state, until }: WRONG or MISSED for 400 ms
   typed: 0,        // how many letters of the key pad are used
+  padLeft: 0,      // Date.now() when the key pad last lost focus
   last: null,      // { key, at }: to drop a held key
   log: [],         // lines for the shift log
   result: null,    // the engine result, when the run is over
@@ -141,14 +142,16 @@ function press(square, now) {
 
 **Rules for every builder**
 
-1. Always use the function form of `api.setState` for `game`. `api.state` is old inside a timer or a server answer.
+1. Always use the function form of `api.setState` for `game`. `api.state` is old inside a timer or a server answer: in the probes it was old in 720 of 720 timer calls after a write.
 2. A timer or an answer from an old run does nothing: the round must match. A timer that was replaced does nothing: the number `seq` must match.
 3. A late timer moves the clock, it does not skip a light. When a timer is more than 100 ms late, `base` moves by that much, and the player loses no time. The server allows this, because the play time can only be shorter than the real time.
 4. Do not call `api.setStates`. Do not write `game` from a declarative handler.
 5. Effects outside the state (focus, windows, spoken lines, saving) go out by `helpers.timing.setTimeout(() => send(effect, round), 0)` from inside the update function, never directly. If the runtime runs an update twice, the effect must be harmless: `send` drops a pair of round and number that it has seen.
 6. Pause sets `pausedAt` and clears the timer. Resume shows 3, 2, 1, one second each, then adds the length of the pause to `base`. The countdown uses the same `timer` field and the same guards.
 
-**Checked offline.** This pattern ran 240 whole runs with the real engine and stand-ins for the state and the timers: both modes, both pace settings, 30,067 presses that counted, 980 pauses, and 3 in 100 timers late by 100 to 400 ms. Each run ended with the same result as the same presses given straight to the engine. There was never more than one timer. It has not run in a browser, so probe P1 is still first.
+**Checked offline.** This pattern ran 240 whole runs with the real engine and stand-ins for the state and the timers: both modes, both pace settings, 30,067 presses that counted, 980 pauses, and 3 in 100 timers late by 100 to 400 ms. Each run ended with the same result as the same presses given straight to the engine. There was never more than one timer.
+
+**Checked in a browser** (probe P1). Ten timers came 1 to 3 ms late. Of 20 cleared timers none fired. One update function runs once for each call. Rule 5 stays, because it costs nothing.
 
 ### How many writes
 
@@ -165,9 +168,9 @@ Measured offline with the real engine: 200 Live Queue runs at Standard pace, a p
 
 The Runbook rows leave out the time line, which adds at most 3 writes for each press.
 
-One write changes about one square. `floor_view` keeps the old object for a square that did not change.
+One write changes about one square. `floor_view` makes a new `squares` list for it, and keeps the old object of each square that did not change.
 
-If probe P2 shows that this is too slow, `game.view` splits into two state values, `board` and `head`, written from the same update only when they change. The rest of the design stays.
+This is fast enough (probe P2). At 10 writes a second for 60 seconds, 600 of 600 writes were on screen within 50 ms: median 10 ms, 95 of 100 within 17 ms, longest 22 ms. Lights planned at 280 ms stood 269 to 292 ms. So `game.view` stays one value.
 
 ## 4. What the board binds to
 
@@ -176,16 +179,16 @@ If probe P2 shows that this is too slow, `game.view` splits into two state value
 | Key | Type | Holds |
 |---|---|---|
 | `screen` | text | `ready`, `starting`, `playing`, `paused`, `counting`, `over` or `fault` |
-| `s0` to `s11` | `{ css, text, name }` | One square. `name` is the spoken name: "DNS, major, 2 presses left". |
+| `squares` | list of 12 `{ square, css, text, name }` | The squares in board order. `square` is its number, 0 to 11, and never changes. `name` is the spoken name: "DNS, major, 2 presses left". |
 | `head` | list of `{ label, value }` | The top bar: Change, Failed, Steps, At risk, Kept, Next. Or Hour, Error budget, Streak, Score, and QUIET. |
 | `time` | text | Runbook only: the four blocks of the press time |
 | `line` | text | The status line |
 | `step` | text | Runbook only: "1, DNS", for a screen reader |
 | `choice` | `{ open, keep, next }` | Runbook only: the two choices and their notes |
 | `count` | text | `3`, `2`, `1` or empty |
-| `tone` | list | `sources` of the audio player, changed only when a tone must play |
+| `tone` | list | `sources` of the audio player: one address. Empty, `[]`, until the first tone. Changed only when a tone must play, and never set back to empty. |
 
-Address form in a binding: `["game", "view", "s5", "css"]`.
+Address form in a binding: `["game", "view", "line"]`. The Repeater reads `["game", "view", "squares"]`. The card and the text inside it read the item: `{"type":"REPEATER_ITEM_BINDING","binding":{"address":["css"],"category":"value"}}`.
 
 The text of a square is two or three short lines: the letter and the service name, the state word with the presses left, and the time blocks. Every ticket and every miss has a word, never only a color:
 
@@ -217,9 +220,10 @@ shift_root                Container, main region "Ops Floor"
   floor                   Container, two columns: board area, side area
     board_area
       time_line           Stylized text             Runbook only
-      board               Container, grid 4 by 3    name "Services"
-        square_0 to square_11   Card Base Container
-          square_0_text ...     Stylized text       css and text = game.view.s0
+      services            Container, named region   name "Services"
+        board             Repeater, grid 4 by 3     repeatWith = game.view.squares
+          square          Card Base Container       spoken name = item.name
+            square_text   Stylized text             css and text = item.css, item.text
       key_pad             Input URL                 label "Key pad: Q W E R, A S D F, Z X C V"
       choices             Container                 Runbook only, shown when choice.open
         close_button      Button primary            "Close the change (1)" + note
@@ -228,16 +232,22 @@ shift_root                Container, main region "Ops Floor"
       wait                Skeleton Loader Custom, Loader Custom    when starting
       count               Heading                   when counting
     side                  Viewport, headless        Briefing, nothing, Handover
-  tone_player             Audio player              sources = game.view.tone
+  sound_box               Container, 1 by 1 px, hidden from sight
+    tone_player           Audio player              sources = game.view.tone
 overlays
   paused_window           Custom modal              Resume, Leave run, More (Flyout Menu), help pages
   leave_window            Confirm and destroy modal "Leave run"
   stop_window             Confirm modal             shell asks before the tab closes
 ```
 
-- Twelve fixed squares are the first choice: they have fixed ids, and `event.elementId` names the square. A Repeater shown as a grid is the plainer UI Builder form. Nobody has measured either one: one state value may redraw every node that reads it in both forms. Probe P2 measures both. If the Repeater is as fast, the board uses it.
-- **No text may be cut off in a square.** By its code, a Stylized text that is taller than its box can take keyboard focus, and the card under it then ignores the mouse press. So the text always fits, also at 390 px and with "Service Desk". Probe P3 checks this.
-- The css of a square is one rule. The component puts its own prefix only before the first selector.
+- **The board is one Repeater of twelve cards**, shown as a grid. Probe P2 measured it next to twelve fixed squares, and they are equally fast. The Repeater is the plainer UI Builder form, and the card is written once.
+- **Every square has the same element id**, `square`. So `event.elementId` does not name the square. The script reads the item of the Repeater: `event.context.item.value.square`. The code of the page runtime puts the item there for each handler inside a Repeater. No probe has clicked a square inside a Repeater yet. The first install of the Shift page checks it (P3, second run). If it fails, the handler passes the number on in the payload of a page event, with a binding to the item.
+- The Repeater has its grid in `overrides.layout`: type `grid`, `grid-template-columns` `repeat(4, minmax(0, 1fr))`, a gap of 8 px, and `version` `3.1.0`.
+- **A click on a card does not give it focus.** Enter and Space work on a square only after Tab. After a mouse click the script puts focus back on the key pad (section 10).
+- **The page declares a property named `screen`** (JSON). Without it the page never hears `isActive`.
+- The side menu of the shell draws a moment after the page and moves the page by 46 px. So nothing may start by itself: a run starts only after a press on Start.
+- **No text may be cut off in a square.** By its code, a Stylized text that is taller than its box can take keyboard focus, and the card under it then ignores the mouse press. So the text always fits, also at 390 px and with "Service Desk". In probe P3 the card was the only Tab stop. A real phone is not tested yet.
+- The css of a square is one rule. The component puts its own prefix only before the first selector. The probe squares used `white-space: pre-line` for the lines of the text, and `margin: 0 -1rem` to reach the edge of the card.
 - `side` holds Briefing before a run and Handover after it. During play it is hidden and has no bindings to `game`.
 - While paused, the board is hidden, so nobody can study it.
 - The page opens with focus on **Start the shift**. The run begins only from that button, so the browser allows sound.
@@ -285,7 +295,7 @@ All filters write one state value, `filters`. One script, `scores_query`, turns 
 
 | Page | Name | Type | First value | Who writes |
 |---|---|---|---|---|
-| Shift | `game` | JSON | the empty game of section 3 | only `floor_control` |
+| Shift | `game` | JSON | the empty game of section 3, with `view.squares` of twelve idle squares and `view.tone` `[]` | only `floor_control` |
 | Shift | `ticket` | JSON | `{ "round": 0, "run_id": "", "best": null, "practice": false }` | `shift_run_issued`, `shift_practice` |
 | Shift | `save` | JSON | `{ "round": 0, "state": "none" }`; states `none`, `saving`, `saved`, `failed`, `practice` | the save scripts |
 | Shift | `settings` | JSON | `{ "muted": false, "say_steps": false, "skip_notice": false, "lit": "ink" }` | `shift_settings` |
@@ -333,8 +343,11 @@ The REST routes keep their addresses, requests, answers and status codes. They b
 - Call `start_run` and `save_score` with `EXECUTE`. Call every read with `REFRESH`. The wrong one does nothing and shows no error.
 - A REST broker calls a path of the same instance as the person who is signed in. It stores no credential.
 - `round` goes in and comes back. An answer with another round is dropped.
+- The refusal `practice_plan` of `start_run` also has `seed`, the seed of the plan. So the practice run has the board of the plan, also when Start was quicker than `plan_row`.
 - The server refuses unknown fields, and it never reads a player from the input.
 - The page waits 10 seconds for an answer. After that a start becomes a practice run, and a save shows "The score was not saved." with **Save again**. Save again sends the same run id and the same numbers.
+- A new start deletes the player's older run rows of the same mode, and no others. So a paused run on the other board can still be saved. For the same reason, Play again during a save waits until the score is saved, and then starts by itself. If the save fails, nothing starts.
+- `DATA_OP_FAILED` does not name its round. It counts only while a save is out, so it can never mark a new run.
 
 ### The save stays safe
 
@@ -353,8 +366,9 @@ The REST routes keep their addresses, requests, answers and status codes. They b
 **Shift plan** (`x_906694_opsfloor_plan`), prefix OFP, audited: `number`, `name`, `mode`, `pace`, `seed` (optional), `state` (draft, ready, played, retired), `owner` (reference to the user, set by the server), `handover` (journal).
 
 - A plan **without a seed** starts a counted run. The server draws the seed, as now.
-- A plan **with a seed** is always a practice run. The player could have learned it, so nothing is sent. The page says so before the start.
-- The state becomes `played` in the save, in the core.
+- A plan **with a seed** is always a practice run. The player could have learned it, so nothing is sent. The page says so before the start, in the status line.
+- A ready plan becomes `played` in the first save of any player, in the core. A played plan can still be read and played by everybody, until a lead retires it. A draft that its owner plays stays a draft, or others could then read it.
+- The business rule on the table keeps a plan as its owner made it. The owner may change a draft. After that only the state moves on: ready to played by a save, and any state to retired by a lead. A lead cannot change the name, mode, pace, seed or owner of the plan of another player. Handover notes stay open to all who may write the plan.
 
 ### Data on the pages
 
@@ -386,18 +400,23 @@ The API name is the scope and the name: `x_906694_opsfloor.OPSFLOOR_SHIFT#SAY`. 
 | Page ready | `shift_ready`: read `mode`, `pace`, `plan`; draw the empty board; focus on Start. The viewport loads Briefing. |
 | Start, Play again, Briefing asks | `shift_start`: clear old alerts, round + 1, screen `starting`, call `start_run`, set a 10 second limit. A plan with a seed skips the call. |
 | `start_run` answers | `shift_run_issued`: if the round and the screen fit, keep the ticket and start the clock. If the answer is an error, start a practice run. |
-| A square is clicked | `shift_press`: the square from `event.elementId`, the time from `Date.now()` |
-| A letter arrives in the key pad | `shift_key` (section 10) |
+| A square is clicked | `shift_press`: the square from `event.context.item.value.square`, the time from `Date.now()`, then focus on the key pad if it had focus just before (section 10) |
+| The key pad loses focus | `shift_pad_left`: note the time |
+| A letter arrives in the key pad | `shift_key`: `key(event.payload, Date.now())` (section 10) |
+| The page property `screen` changes | `shift_active`: when `event.payload.name` is `screen` and `isActive` goes to false, pause |
 | Close or Add | `shift_choice` with `close` or `extend` |
 | Pause, or the page is left | `shift_pause` |
 | Resume | `shift_resume`: close the window, 3, 2, 1, focus on the key pad |
-| Leave run, confirmed | `shift_leave`: round + 1, screen `ready`. The run is not saved. |
+| Leave run, Stay | `shift_leave`: show or hide the question, say it, and put the focus on Stay or Resume |
+| Leave run, confirmed | `shift_leave`: round + 1, screen `ready`, the pace and the plan of the address, focus on Start. The run is not saved. |
 | The run ends | `shift_run_over`: load Handover, then `shift_save` |
+| The save ends | Handover puts the focus on Play again, or on Save again, after one second |
 | `save_score` answers | `shift_saved` or `shift_save_failed`, if the round fits: write `save`, load Handover's facts again, show an alert, tell the shell that the page is clean |
-| `mode` in the address changes | `shift_leave`, then `shift_ready` |
+| `mode` in the address changes | The shell opens the other board. The run on this one is paused, because the player left. |
+| `pace` or `plan` in the address changes | `shift_ready`: with no open run, draw a new empty board and load Briefing. An open run or a score that is not saved stays, a notice says so, and the next start takes the new pace and plan. |
 | Anything throws | `floor_control` sends FAULT. The clock stops. The board never freezes. |
 
-A running game marks the page as dirty, so the shell asks before the tab is closed.
+A running game marks the page as dirty, and the shell shows a dot on its tab (probe P5). The shell should then ask before the browser tab closes. That question is not tested yet.
 
 ### Client script includes
 
@@ -407,7 +426,7 @@ A running game marks the page as dirty, so the shell asks before the tab is clos
 | `floor_text` | `text.js` and the names in `squares.js` | all words, `statusFor`, `endFacts`, `lesson` |
 | `floor_sound` | `sound.js` (`tonesFor`) and a tone builder | `sourcesFor(events)`: tones as data addresses |
 | `floor_view` | new, `src/native/includes/floor-view.js` | `draw(g, now)`, `empty(mode, pace)`, `nextBlockAt(g)` |
-| `floor_control` | new, `src/native/includes/floor-control.js` | `ready, start, issued, practice, press, key, choose, pause, resume, leave` |
+| `floor_control` | new, `src/native/includes/floor-control.js` | `ready, planned, start, issued, practice, press, key, padLeft, choose, refocus, pause, resume, leave` |
 
 - Every include has the form `function include({ imports }, api, helpers) { ... return { ... }; }`, `script_api_version` 2.0.0, access `package_private`, and an `api_name` that we write: `x_906694_opsfloor.floor_engine`.
 - `scripts/build-includes.mjs` writes the code of the first three from the game files, with the bundler the project has. No one edits the output. A test compares it with the source, so the two games cannot drift apart.
@@ -421,22 +440,39 @@ A running game marks the page as dirty, so the shell asks before the tab is clos
 
 The letters stay: Q W E R, A S D F, Z X C V. The board does not move.
 
-**The key pad** is an Input URL component, because it sends each letter at once. The plain Input waits 250 ms. The field stays visible under the board with a short label. Start, Resume and a click on a square put focus back on it.
+**The key pad** is an Input URL component, because it sends each letter at once: 5 to 23 ms after the key press in probe P4, 15 of 15 letters. The plain Input waits 250 ms, and so do Textarea and Typeahead. The field stays visible under the board with a short label. Start and Resume put focus on it, and so does a click on a square, by the next rule. Focus came back each time in the probe.
 
-How `floor_control.key(text, now)` reads it:
+**Focus after a press.** A mouse click and Enter on a square send the same event. After a click, focus must go back to the key pad. After Enter it must stay on the square, or a player who uses Tab loses the place at every press. The field tells them apart: it sends `NOW_INPUT_URL#INVALID_SET` each time it loses focus, and a mouse click takes the focus away just before the press. So `shift_pad_left` keeps that time, and a press puts focus on the key pad only when the field lost it less than 500 ms before. This comes from the code of the component and is part of the second run of P4.
 
-1. The event carries the whole text of the field. The new letters are the part after `game.typed`. If the text got shorter, only `typed` changes.
+The same rule holds for the buttons beside the game (Sound, Show each step). The two choice buttons go away after a choice, so after them the focus always goes to the key pad, also after Enter.
+
+**The red line "URL is invalid".** The field shows it when it loses focus with letters in it. The probe turned the line off only after the first one had come, and that does not help. The code of the component shows the way. Set these four properties as fixed values, from the first draw, and never bind or change them:
+
+| Property | Value | Why |
+|---|---|---|
+| `manageInvalid` | true | The field adds its own message only when this is false |
+| `invalid` | false | No red border |
+| `manageValue` | true | On blur the text does not go into `value` |
+| `value` | empty text | With an address in `value`, the field turns into a link with an Edit button |
+
+Do **not** start the field with a valid address. That was the first idea, and by the code it turns the field into a link, so nobody can type in it. The four settings are read from the code and have not run in a browser. The first install of the Shift page checks them (P4, second run): leave the field with letters in it, come back, type again. If the line still shows, the key pad stands in a Container that cuts off what is under the field. If that fails too: the plain Input for Runbook, and Tab and Enter on the squares for Live Queue.
+
+Enter and Escape in the field make it lose focus, by its code. The same goes for a click somewhere else on the page. Then the player clicks in the field to use the keys again.
+
+How `floor_control.key(input, now)` reads it. `input` is the payload of the event, `{ name, data, fieldValue }`:
+
+1. `fieldValue` is the whole text of the field, and `data` holds the letters of this one event. When `data` is a text, it holds the new letters. When `data` is missing, the new letters are the part of `fieldValue` after `game.typed`. When `data` is null (a paste or a deletion), there are no new letters. In each case `typed` becomes the length of `fieldValue`. `typed` does not go back to 0 at a start, because the field is not cleared.
 2. `q w e r a s d f z x c v`, small or capital, press a square. `1` closes the change. `2` adds a step. `p` pauses. `m` turns the sound on or off. Everything else is ignored.
-3. **A held key.** The same letter less than 70 ms after the last one is dropped, and its time counts as the last one. The first repeat of a held key can still count as one press. A MAJOR needs three presses, and a fast finger needs more than 100 ms for each.
+3. **A held key.** The same letter less than 110 ms after the last one is dropped, and its time counts as the last one. A slow key repeat, such as the default of a Mac, comes each 90 ms, and a fast finger needs more than 110 ms for each press. The first repeat of a held key can still count as one press.
 4. The field is not cleared during a run, because clearing it costs a write.
 
 The letters follow the letter on the key, not the place on the keyboard. On a French keyboard the player types the letter that the square shows.
 
-**Without the key pad:** Tab goes to each square, Enter or Space presses it. The same 70 ms rule covers a held Enter.
+**Without the key pad:** Tab goes to each square, Enter or Space presses it. The same 110 ms rule covers a held Enter. It does not cover a mouse click, because a mouse does not repeat by itself.
 
 **Commands with Alt** come last (probe P18): Alt+P pause, Alt+1 close the change, Alt+2 add a step. They are never needed. Never use Alt+Q or Alt+0. Check the deny list first. Install one row at a time and check after each row that the shortcut help of the shell still opens. A bad row could stop shortcuts for every user, so the row is removed at the first sign of trouble.
 
-On a phone, Start does not put focus on the key pad, or the phone would show its own keyboard over the board.
+On a phone the key pad must not take focus, or the phone would show its own keyboard over the board. A script cannot see the width of the window. So below 640 px the page hides the key pad with its breakpoint, and the call for focus finds nothing. Check on a real phone and on a tablet that no keyboard opens and no error shows.
 
 ## 11. Lists, record page, buttons and dashboard
 
@@ -509,7 +545,7 @@ One action configuration holds them all, and one form layout for each table. Wri
 |---|---|
 | from 1024 px | board and side area next to each other, squares 128 px high, all of Play in 660 px |
 | 640 to 1023 px | side area under the board, hidden during play |
-| below 640 px | squares at least 64 by 64 px in the same 4 by 3 grid, 4 px gaps, top bar in two lines, no key pad focus |
+| below 640 px | squares at least 64 by 64 px in the same 4 by 3 grid, 4 px gaps, top bar in two lines, the key pad hidden |
 
 At 390 px a square is about 90 px wide. Test with the longest name, "Service Desk". Tables become cards, columns become one stack, and the panels on Debrief become steps.
 
@@ -518,10 +554,11 @@ At 390 px a square is about 90 px wide. Test with the longest name, "Service Des
 - Each square is a button with a full name: "DNS, major, 2 presses left".
 - One polite status line, at most one message each 1000 ms, the most important first. Losses are urgent. A line that must wait goes out with the next write of the board, so it needs no timer.
 - In Runbook each step is spoken as "1, DNS". The Toggle "Say each step" also shows it as text.
-- When Handover opens, focus goes to its heading. When the save is done, the text changes and the focus stays.
+- A Heading cannot take the focus: by its code it draws a plain heading with no Tab stop. So when the save has ended, the end of the run and the score with the save line are spoken, and one second later the focus goes to Play again, or to Save again after a failure. The second is there so that a last press on the board does not start a new run.
+- A button that goes away never keeps the focus. Leave run, Stay and a fault each put it on the next button.
 - `DESIGN.md` says it openly: with a screen reader, play Runbook at Relaxed pace. Live Queue needs quick sight and hands. The Access tab says so too.
 
-**Sound.** One Audio player with no controls. `floor_sound` makes the tones of `DESIGN.md` section 8 as short WAV data addresses, once, when the page opens. A tone plays when `game.view.tone` changes, in the same write as the board. The same tone twice in a row gets another address, or the player would not play again. Sound is never the only sign of anything. The game is complete without it.
+**Sound.** One Audio player in a hidden Container of 1 by 1 px, with `autoplay` on and `loop` off, so that no controls show. `floor_sound` makes the tones of `DESIGN.md` section 8 as short WAV data addresses, once, when the page opens. A tone plays when `game.view.tone` changes, in the same write as the board. The tone starts 8 to 23 ms later (probe P6). The player plays its first source as soon as the page loads, so `sources` starts as an empty list. The same address sent again plays nothing, so each tone has two addresses with a different length of silence at the end, and `floor_sound` takes them in turn. Nobody has listened to the tones yet. Sound is never the only sign of anything. The game is complete without it.
 
 ## 15. Who may do what
 
@@ -530,7 +567,7 @@ At 390 px a square is about 90 px wide. Test with the longest name, "Service Des
 | Open the game, start and save own runs | yes | yes | |
 | Read all scores | yes | yes | yes |
 | Create, change or delete a score or a run | no | no | yes |
-| Read plans | ready plans and own | all | yes |
+| Read plans | ready and played plans, and own | all | yes |
 | Create a plan, change or delete an own draft | yes | yes | yes |
 | Retire a plan | no | yes | yes |
 | Shift desk, Theme check | no | yes | yes |
@@ -542,7 +579,7 @@ At 390 px a square is about 90 px wide. Test with the longest name, "Service Des
 
 ## 16. Honest size
 
-- **Shift page during play:** 12 cards with one text each, about 50 nodes in all, one state value, one timer.
+- **Shift page during play:** one Repeater that draws 12 cards with one text each, about 50 parts on screen, one state value, one timer.
 - **Everything else** may be rich, but it loads late: tabs, folded parts and windows load when they open.
 - One control for each job in view. A second control for the same filter sits in "More filters".
 - Rich features are added page by page after the game plays well. If a feature turns out to hurt a page, it goes to Theme check or out, and the table changes with a reason.
@@ -550,6 +587,21 @@ At 390 px a square is about 90 px wide. Test with the longest name, "Service Des
 ## 17. Probes
 
 Small experiments on the developer instance, in this order. Each one is a throwaway page in a **separate test app**, so the installed game is never at risk. Each install needs a yes from the owner first. Every fallback is still native UI Builder.
+
+**Done, round 1** (2026-12-24, desktop Chrome, the app in `probes/`):
+
+| Probe | Result | What it settled |
+|---|---|---|
+| P1 | Pass | The clock of section 3 stays as it is |
+| P2 | Pass, both forms | The board is one Repeater. No split of `view`, no steps in the time blocks. |
+| P3 | Pass with mouse and keyboard | A clickable card is the square. Not tested: touch, a held key, a real phone, and a click on a square **inside a Repeater**. |
+| P4 | Letters pass, one fault | The key pad stays, with the four settings of section 10. Not tested: those settings, a held key, paste, a phone. |
+| P5 | Pass for a change of page | `isActive` goes false and true once each, and the state is kept. Not tested: the question before the browser tab closes. |
+| P6 | Pass on timing | Start with no source, and give a repeated tone a new address. Nobody has listened yet. |
+
+**Second run of P3 and P4.** It needs no page of its own. H does it on the first install of the Shift page, before anybody builds on it: click each of the twelve squares, by mouse and by touch; type, leave the field, look for the red line, come back, type again; go to a square with Tab, press Enter twice, and see that the focus stays on the square; hold a key; paste a word.
+
+All other probes in the table are still to do.
 
 | Probe | Smallest experiment | Passes when | Fallback |
 |---|---|---|---|
@@ -578,20 +630,54 @@ Small experiments on the developer instance, in this order. Each one is a throwa
 | **P24** UI interaction | One list button of type `interaction` with three steps: server script, notice, refresh | The row changes, the notice shows, the list refreshes | A server action with the same script |
 | **P18** Command keys | Last. One row: Alt+P. Read the help list of the shell and one stock shortcut before and after. Then the next row. | Ours works, and all stock ones still work | No command keys. Delete the row at once. |
 
-P1, P3, P4 and P2 decide whether the native board can be good. If P2 fails with all three fallbacks, stop and tell the owner before anything else is built.
+P1, P3, P4 and P2 decide whether the native board can be good. Round 1 says that it can. If a square inside a Repeater cannot say its number in either way of section 5, use twelve fixed squares: P2 and P3 passed with them.
 
 ## 18. Contract for the builders
 
 ### Rules for all
 
 1. A file has one owner. Others ask for a change; they do not edit it.
-2. **Ids.** The integrator makes `src/native/ids.json` first, with one random 32-character id for each record name in this section, checks that none is on the instance, and commits it. It is read only after that. In the source, write `$id: Now.ID['<the id>']` with the id itself. A builder who needs one more id asks the integrator.
-3. `src/fluent/generated/keys.ts` changes in every build. Only the integrator commits it. Others build in their own copy of the project and throw that file away.
+2. **Ids.** `src/native/ids.json` holds one random 32-character id for each record name in this section, by table and then by name. None of them was on the instance on 2026-12-24. It also holds:
+   - `spare`: free ids for each owner, such as `C_shift`. For a record that has no name in the file, take the next spare id from the top, and use each one for one record only. You do not need to ask.
+   - `installed`: rows that are on the instance now. Point to them, never change them.
+   - `platform`: stock rows that we point to.
+
+   Only the integrator edits the file. In Fluent source, write `$id: Now.ID['<the id>']` with the id itself. In a page file, use `id(table, name)` and `spare(owner, number)` of the kit.
+3. `src/fluent/generated/keys.ts` changes in every build. Only the integrator commits it. Others build in their own copy of the project, as below, and never copy that file back.
 4. Never change `scopeId`, the fixed ids of the present app, or the present page files. Removing a `Record()` deletes the row at the next install.
 5. No builder installs, runs a script on, or writes to an instance. The integrator does it, after a yes from the owner, and names the target in the command.
 6. JSON in a page is text. Write every key, and check the built pages with `check_page.py`.
 7. Names of this section are fixed. Element ids are lower case with underscores. Ids not listed here belong to the owner of the page and start with a word for their part of the page.
 8. No personal names, instance names or alias names in files. No em dash, no emoji.
+
+### Shared tools
+
+A `Record()` takes only plain values, so a page cannot import its JSON from another file. For that reason a page has a **source**, `src/native/pages/<name>.mjs`, and a script writes the Fluent file from it. Do not edit a written file. Both go into the project.
+
+| File | Job |
+|---|---|
+| `src/native/kit.mjs` | Small builders: values and bindings, targets and handlers, nodes, a Repeater, a viewport, a page collection with its routes, and a whole page with its scripts and screen |
+| `src/native/parts.json` | Component ids by the name in UI Builder: `node('key_pad', 'Input URL', ...)` |
+| `scripts/native.mjs pages [name ...]` | Writes `src/fluent/native/<name>.now.ts` from `src/native/pages/<name>.mjs` and checks the page |
+| `scripts/native.mjs build --to <folder>` | Copies the project to that folder, writes the pages there, builds, and checks the package: ids, tables, deleted rows, page JSON |
+| `test/native/kit.test.mjs` | Ids are there once, and no two files write the same row |
+
+A page source has one export, `records`:
+
+```js
+import { collection, page, repeat, state } from '../kit.mjs';
+
+export const records = [
+    ...collection('Ops Floor Lobby', [{ key: 'floor' }]),
+    ...page('Ops Floor Lobby', { collection: 'Ops Floor Lobby', body: [ /* nodes */ ] }),
+];
+```
+
+- Client scripts are files in `src/native/scripts/<page file>/<script name>.js`. `source('scripts/page-shift/shift_press.js')` reads one.
+- `--only page-lobby,includes` keeps just these files of `src/fluent/native` in the copy, so a half written file of another owner does not stop your build.
+- `--modules <folder>` names a `node_modules` folder when the project has none. `UIB_TOOLS` names the folder of the transpiler tools when it is not found.
+- One warning is expected: CP10 for the frame component of the present Play page.
+- `Acl()`, `UxListMenuConfig()`, `PlaybookDefinition()`, tables and roles are written by hand in a `.now.ts` file, with no source in `src/native/pages`. The script does not touch a file that has no source.
 
 ### Owners and files
 
@@ -599,12 +685,14 @@ P1, P3, P4 and P2 decide whether the native board can be good. If P2 fails with 
 |---|---|---|
 | **A. Game code** | `src/native/includes/floor-view.js`, `floor-control.js`; `scripts/build-includes.mjs`; `src/fluent/native/includes.now.ts`; `test/native/*.test.mjs`; the export `nextDueAt` in `src/client/game/engine/index.js` | the five `sys_ux_client_script_include` rows |
 | **B. Server** | `src/server/score-core.ts`, `run-facts.js`, `score-api.ts`; `src/fluent/native/brokers.now.ts`; `src/fluent/tables.now.ts`, `security.now.ts`, `api.now.ts` (the new route only); `test/server/*` | tables, roles, record ACLs, broker rows and their ACLs, route ACLs |
-| **C. Shift** | `src/native/shift-page.js`; `src/fluent/native/page-shift.now.ts`, `sub-shift.now.ts` | Shift, Briefing, Handover, Log; their scripts and events |
+| **C. Shift** | `src/native/shift-page.js`, `src/native/scripts/page-shift/`, `scripts/sub-shift/`; `src/fluent/native/page-shift.now.ts`, `sub-shift.now.ts` | Shift, Briefing, Handover, Log; their scripts and events |
 | **D. Player pages** | `src/fluent/native/page-lobby.now.ts`, `page-scores.now.ts`, `page-guide.now.ts`, `collections.now.ts` | Lobby, High scores, Top three, How to play, both collections |
 | **E. Records** | `src/fluent/native/lists.now.ts`, `page-record.now.ts`, `page-debrief.now.ts`, `forms.now.ts`, `actions.now.ts`, `playbook.now.ts`, `ribbon.now.ts` | Logbook, Record, Debrief, views, layouts, buttons, the UI interaction, the playbook, the ribbon, the lesson controller |
 | **F. Leads and charts** | `src/fluent/native/dashboard.now.ts`, `page-desk.now.ts`, `page-theme-check.now.ts` | Ops review, Simple list, Shift desk, Theme check, saved charts |
 | **G. Shell** | `src/fluent/native/shell.now.ts`, `wallboard.now.ts`, `search.now.ts`, `menu.now.ts`, `shortcuts.now.ts`; `src/native/assets/` | page properties, audiences, notification, Wallboard, theme, images, menu, command keys |
-| **H. Integrator** | `src/native/ids.json`, `src/fluent/experience.now.ts`, `src/fluent/generated/keys.ts`, `test/build/*`, `README.md`, `package.json`, this file | the switch, the probes, the installs |
+| **H. Integrator** | `src/native/ids.json`, `kit.mjs`, `parts.json`, `scripts/native.mjs`, `test/native/kit.test.mjs`, `src/fluent/experience.now.ts`, `src/fluent/generated/keys.ts`, `test/build/*`, `README.md`, `package.json`, this file | the switch, the probes, the installs |
+
+The owner of a file `src/fluent/native/<name>.now.ts` also owns its source `src/native/pages/<name>.mjs` and its scripts in `src/native/scripts/<name>/`.
 
 The side icons and the other page properties that are installed now sit in `experience.now.ts`, so G gives H the new text for them. G owns only new properties.
 
@@ -612,13 +700,18 @@ The new `page-scores` and `page-guide` replace the pages of the routes `scores` 
 
 ### Page names
 
-`Ops Floor Lobby`, `Ops Floor Lobby lead`, `Ops Floor Lobby closed`, `Ops Floor Shift Runbook`, `Ops Floor Shift Live Queue`, `Ops Floor Shift not found`, `Ops Floor Briefing Runbook`, `Ops Floor Briefing Live Queue`, `Ops Floor Briefing`, `Ops Floor Handover Runbook`, `Ops Floor Handover Live Queue`, `Ops Floor Handover`, `Ops Floor Log`, `Ops Floor Top three`, `Ops Floor High scores`, `Ops Floor Debrief`, `Ops Floor Logbook`, `Ops Floor Score sheet`, `Ops Floor Shift plan`, `Ops Floor Ops review`, `Ops Floor Simple list`, `Ops Floor How to play`, `Ops Floor Shift desk`, `Ops Floor Theme check`, `Ops Floor Search`, `Ops Floor Wall`.
+`Ops Floor Lobby`, `Ops Floor Lobby lead`, `Ops Floor Lobby closed`, `Ops Floor Shift Runbook`, `Ops Floor Shift Live Queue`, `Ops Floor Shift not found`, `Ops Floor Briefing Runbook`, `Ops Floor Briefing Live Queue`, `Ops Floor Briefing`, `Ops Floor Handover Runbook`, `Ops Floor Handover Live Queue`, `Ops Floor Handover`, `Ops Floor Log`, `Ops Floor Top three`, `Ops Floor High scores`, `Ops Floor Debrief`, `Ops Floor Logbook`, `Ops Floor Score sheet`, `Ops Floor Shift plan`, `Ops Floor Ops review`, `Ops Floor Simple list`, `Ops Floor How to play`, `Ops Floor Shift desk`, `Ops Floor Theme check`, `Ops Floor Search`, `Ops Floor Wall`, `Ops Floor Wall not found`, `Ops Floor Wall no access`, `Ops Floor Ops review lead`.
+
+Pages of the collections: `Ops Floor Guide Runbook`, `Guide Live Queue`, `Guide Keys`, `Guide Pace`, `Guide Access`, `Guide What is true`, `Guide Next season`, `Help Rules` and `Help Keys`, each with `Ops Floor` in front.
+
+`Ops Floor Briefing` and `Ops Floor Handover` with no mode are the default variants. Briefing and Handover have one route for each Shift page, and Log has one for each Handover page, because a route names one parent page.
 
 A tab shows the short name, set by the page title: Play, Shift, High scores.
 
 ### Script names (`sys_ux_client_script.name`)
 
-- Shift, one set for each of the two boards, same names: `shift_ready`, `shift_start`, `shift_run_issued`, `shift_practice`, `shift_press`, `shift_key`, `shift_choice`, `shift_pause`, `shift_resume`, `shift_leave`, `shift_active`, `shift_run_over`, `shift_save`, `shift_saved`, `shift_save_failed`, `shift_settings`, `shift_fault`.
+- In `ids.json` a script stands with its page: `shift_press, on Ops Floor Shift Runbook`.
+- Shift, one set for each of the two boards, same names: `shift_ready`, `shift_start`, `shift_run_issued`, `shift_practice`, `shift_press`, `shift_key`, `shift_pad_left`, `shift_choice`, `shift_pause`, `shift_resume`, `shift_leave`, `shift_active`, `shift_run_over`, `shift_save`, `shift_saved`, `shift_save_failed`, `shift_settings`, `shift_fault`.
 - Lobby: `lobby_ready`, `lobby_go`, `lobby_settings`, `lobby_plan`.
 - High scores: `scores_ready`, `scores_filter`, `scores_query`, `scores_open`.
 - Debrief: `debrief_pick`, `debrief_compare`. Record: `record_play`, `record_lesson`. How to play: `guide_word`, `guide_sound`. Shift desk: `desk_filter`.
@@ -627,7 +720,9 @@ A script on the Shift page holds no rule. It reads the event, calls one function
 
 ### Fixed element ids
 
-`shift_root`, `head`, `line`, `step`, `board`, `square_0` to `square_11`, `square_0_text` to `square_11_text`, `key_pad`, `choices`, `close_button`, `extend_button`, `start_button`, `pause_button`, `sound_button`, `side`, `tone_player`, `count`, `paused_window`, `leave_window`, `stop_window`, `handover_heading`, `score_list`, `score_tabs`, `guide_tabs`, `debrief_list`, `compare_area`.
+`shift_root`, `head`, `line`, `step`, `services`, `board`, `square`, `square_text`, `key_pad`, `choices`, `close_button`, `extend_button`, `start_button`, `pause_button`, `sound_button`, `side`, `tone_player`, `count`, `paused_window`, `leave_window`, `stop_window`, `handover_heading`, `score_list`, `score_tabs`, `guide_tabs`, `debrief_list`, `compare_area`.
+
+`board` is the Repeater. `square` and `square_text` stand once in the source and twelve times on the screen. To put focus on one square from a script, `helpers.focus` needs more than the element id; no page does that.
 
 ### Data resource ids
 
@@ -640,13 +735,20 @@ A script on the Shift page holds no rule. It reads the event, calls one function
 **A gives C** (`floor_control`):
 
 ```js
-ready({ mode, pace, seed })       // seed: a plan with a fixed seed, or null
-start()                           // -> the new round
+ready({ mode, pace, plan, lit })  // the page is open
+planned(plan, seed)               // the plan of the address has a fixed seed
+start({ pace, plan })             // -> the new round, or null when a run is on
 issued(round, { run_id, seed })   // false when the round is old
-practice(round, seed)             // false when the round is old
-press(square, now)   key(text, now)   choose('close' | 'extend', now)
-pause()   resume()   leave()
+practice(round, seed, reason)     // false when the round is old
+press(square, now)                // square: 0 to 11, from event.context.item.value.square
+key({ data, fieldValue }, now)    // the payload of the key pad event
+padLeft(now)                      // the key pad lost focus
+choose('close' | 'extend', now)   // a choice button
+refocus(now)                      // a click on a button beside the game
+pause()   resume()   leave({ pace, plan })
 ```
+
+`pace` and `plan` are those of the address. `floor_control` puts focus on `key_pad` after Start, Resume and a choice button, and after a press by the 500 ms rule of section 10.
 
 **A gives C** `game.view` (section 4) and, when the run is over, `game.result` and `game.log`.
 
@@ -673,16 +775,16 @@ pause()   resume()   leave()
 
 ### Tests before any install
 
-- A: the engine tests run against `floor_engine` as it is in the package. Whole runs of both modes with a false clock: same result as the framed game for the same seed and presses. A late timer. A timer of an old round. Pause and resume. A held key. No write when nothing changed. Never more than one live timer.
+- A: the engine tests run against `floor_engine` as it is in the package. Whole runs of both modes with a false clock: same result as the framed game for the same seed and presses. A late timer. A timer of an old round. Pause and resume. A held key. A key event with `data` as text, as null and missing. A square that did not change is the same object as before. The first `tone` is empty, and the same tone twice has two addresses. No write when nothing changed. Never more than one live timer.
 - B: all present server tests with no change. The same cases through the brokers. Facts that do not fit. A plan with a seed.
-- C to G: `check_page.py` on the built rows, every event that is used is declared, every id in this section exists once.
+- C to G: `node scripts/native.mjs build --to <your folder>` ends with "No fault found", every event that is used is declared, every id in this section exists once.
 - H: the build log has no ERROR, the delete folder holds only what we expect, and no name of a person or an instance is in the source.
 
 ## 19. Order of work, and the switch
 
-1. The owner agrees to the probes. H runs P1, P3, P4, P2.
+1. Done: H ran P1 to P6 (section 17), made the ids and the shared tools.
 2. A and B build and test offline. C builds the Shift page with Briefing and Handover.
-3. First playable version: Lobby with two buttons, Shift, save. Then P5, P8, P7, P6, P11.
+3. First playable version: Lobby with two buttons, Shift, save. On it, the second run of P3 and P4. Then P8, P7, P11, and a person listens to the sound.
 4. D, E, F and G add their pages, each after its probe.
 5. Play test on the instance with the framed game next to it: both modes, both pace settings, mouse, touch, key pad, Tab and Enter, a screen reader, dark mode, 390 px, a slow computer, leave and return, no network, two saves at once, a player with only the player role, a lead, and a person with neither.
 6. **The switch**, one change by H: `landing_path` to `floor`, the Play icon to `floor`, the route `play` to the lobby pages so that old links work, `scores` and `how-to-play` to the new pages. The page with the frame and its UI Page leave the signed-in game. `check-build.mjs` then checks for no frame and one UI Page, the public one. The REST routes stay for the old page, for the REST broker and as the fallback of P8.
@@ -690,11 +792,14 @@ pause()   resume()   leave()
 
 ## 20. Risks
 
-- **The board may feel slower than the framed game.** A square reacts when the button goes up, and drawing is not measured. P2 and P3 decide.
-- **The key pad depends on focus.** A player who clicks elsewhere loses the keys until the next click on a square. The label of the field says when keys work.
+- **The board may feel slower than the framed game.** Drawing is fast (P2), but a square reacts only when the button goes up.
+- **A click inside a Repeater is read from the code of the runtime, not tested.** The first install of the Shift page shows it. Two fallbacks stand ready (sections 5 and 17).
+- **The answer to the red line under the key pad is read from the code, not tested.** Section 10 has the fallbacks.
+- **The key pad depends on focus.** A player who clicks elsewhere, or presses Enter or Escape in the field, loses the keys until the next click in the field. The label of the field says when keys work.
 - **A hidden browser tab slows timers and does not pause the game.** The late rule keeps the run fair, but the player may lose tickets.
 - **A held key can count once more** than it should.
-- **Many parts have no tested example.** 501 of the used features wait for a probe, and some will drop out. The table must then change.
+- **On a tablet the key pad may open the keyboard of the device** when Start puts focus on it. Not tested.
+- **Many parts have no tested example.** 500 of the used features name a probe. 461 of them still wait for it, and some will drop out. The table must then change.
 - **The record page is a copy.** A platform upgrade improves the stock page and not ours.
 - **A playbook must be activated by hand** after each install that changes it. Until then the Prepare tab is hidden, and a plan works without it.
 - **Facts come from the browser.** The server can check their limits, not their truth. Charts are for fun, and the score check stays the strict one.
@@ -717,7 +822,7 @@ Every row of the four feature maps, in map order: 1,336 rows, **825 used** and *
 How to read it:
 
 - **Id** is the number in the feature catalogue (chapter 17 of the monograph). The catalogue gives some numbers to more than one feature, so the second and later ones have a letter. Rows with no number there have `M` and the place in the map, or a name from the map such as `HANDLER-1`.
-- **Probe** names the experiment of section 17 that must pass first. 501 used rows have one. For the other 324, the map names a test or a tested pattern.
+- **Probe** names the experiment of section 17 that must pass first. 500 used rows have one, and 39 of these name P1 to P6, which are done (section 17 says what was not tested). For the other 325, the map names a test or a tested pattern.
 - Some features appear in two maps, because two readers met them. Both rows stay, so that the table can be checked against the maps.
 - "Used" is a plan until the page is built. A row that fails its probe changes to rejected, with the reason.
 - About four in ten rejected rows are tools and limits of the editor, settings of the whole instance, or parts for building components of our own.
@@ -1046,7 +1151,7 @@ How to read it:
 | F-EDT-048 | Rename the label | used | All pages | Plain names in the tree, such as Board or Shift log. | P13 |
 | F-EDT-049 | Change the component ID | used | All pages | Fixed ids for the board, the key pad and the windows. Focus and overlays use them. | P13 |
 | F-EDT-050 | ID follows the label | rejected |  | It is a part of the editor. It leaves nothing on a page that a player opens. |  |
-| F-EDT-051 | Duplicate a component | rejected |  | Editor action only. The source writes the twelve squares with one function. |  |
+| F-EDT-051 | Duplicate a component | rejected |  | Editor action only. The board needs one square, because the Repeater makes the other eleven. |  |
 | F-EDT-052 | Delete a component | rejected |  | It is a part of the editor. It leaves nothing on a page that a player opens. |  |
 | F-EDT-053 | Put a component in a named slot | used | Shift | Card headers, tab content, modal footer, popover content, pane sides. |  |
 | F-EDT-054 | Copy and paste between pages | rejected |  | The catalogue finds no such stored feature. Shared code goes in a script include. |  |
@@ -1100,11 +1205,11 @@ How to read it:
 | F-EDT-102 | Bind to an experience property | used | Shell | The page title shows the name of the experience. |  |
 | F-EDT-103 | Bind to the session | used | High scores | Shows the player name and filters My shifts. |  |
 | F-EDT-104 | Bind to a data resource | used | High scores | Score lists, one score, and the rules. |  |
-| F-EDT-105 | Bind to a client state parameter | used | Shift | Score, streak and all twelve squares. |  |
+| F-EDT-105 | Bind to a client state parameter | used | Shift | Score, streak and the list of squares. |  |
 | F-EDT-106 | Bind to another component | used | High scores | Read the chosen score tab to set the heading above the list. | P22 |
-| F-EDT-107 | Bind to the event payload | used | Shift | Sends the typed letter to a script. A square sends its own element id. | P1 |
-| F-EDT-108 | Bind to the repeater item | used | High scores | Player, score and mode of each score card. |  |
-| F-EDT-109 | Current value in the dialog | used | High scores, How to play | Name, score and mode of each card. The board uses it too if P2 picks the Repeater. | P22 |
+| F-EDT-107 | Bind to the event payload | used | Shift | Sends the typed letter to a script. A square is named by the item of the Repeater, not by its element id. | P1 |
+| F-EDT-108 | Bind to the repeater item | used | Shift, High scores | The css, text and spoken name of each square. Player, score and mode of each score card. |  |
+| F-EDT-109 | Current value in the dialog | used | Shift, High scores, How to play | Name, score and mode of each card. The board uses it too. | P22 |
 | F-EDT-110 | JSON view of the output | rejected |  | It is a part of the editor. It leaves nothing on a page that a player opens. |  |
 | F-EDT-111 | Copy a binding path | rejected |  | It is a part of the editor. It leaves nothing on a page that a player opens. |  |
 | F-EDT-112 | Formula: CONCAT | used | Shift | Texts such as Change 2 of 6. |  |
@@ -1139,14 +1244,14 @@ How to read it:
 | F-EDT-140 | Preset menu on a repeater | used | Shift plan | The related lists of a plan come from this preset. | P14 |
 | F-EDT-483 | Controller presets in the picker | used | Record | Form controller preset on the score detail page. |  |
 | F-EDT-484 | Component presets by component | used | Record | Presets for Form, Heading and Action bar on the detail page. | P14 |
-| F-EDT-141 | Add a repeater | used | High scores, How to play | Score cards, service list and plan rows. P2 also measures it for the board. |  |
+| F-EDT-141 | Add a repeater | used | Shift, High scores, How to play | The twelve squares of the board. Score cards, service list and plan rows. |  |
 | F-EDT-142 | Bind the data array | used | High scores | The rows of a look-up feed the cards. |  |
 | F-EDT-143 | Bind a child to the item | used | High scores | Player, score and date on each card. |  |
 | F-EDT-144 | Use the item in a script | used | High scores | Builds the spoken label of a card. | P22 |
 | F-EDT-145 | Use the item in a handler | used | High scores | Knows which card was pressed. |  |
 | F-EDT-146 | Nested repeater | used | How to play | Service rows, each with its list of facts. |  |
 | F-EDT-147 | Enable styles on a repeater | used | How to play | Space between the service rows. | P22 |
-| F-EDT-148 | Repeater as a grid | used | How to play | The key map as a 4 by 3 grid. | P1 |
+| F-EDT-148 | Repeater as a grid | used | Shift, How to play | The board and the key map, each as a 4 by 3 grid. Probe P2 drew it. |  |
 | F-EDT-149 | Repeater on the stage | rejected |  | It is a part of the editor. It leaves nothing on a page that a player opens. |  |
 | F-EDT-150 | Add a viewport | used | Shift | The help area of the Paused window. |  |
 | F-EDT-151 | Viewport with sub pages | used | Shift | Briefing and Handover. |  |
@@ -1193,7 +1298,7 @@ How to read it:
 | F-EDT-192 | Carousel | used | How to play | Step-by-step How to play cards. | P22 |
 | F-EDT-193 | Tabs | used | High scores | High scores page sections. |  |
 | F-EDT-194 | Viewport | used | Shift | The side area of the board. |  |
-| F-EDT-195 | Repeater | used | High scores | Score cards and plan rows. |  |
+| F-EDT-195 | Repeater | used | Shift, High scores | The board, score cards and plan rows. |  |
 | F-EDT-196 | Conditional renderer | used | Handover | Mounts the facts of one mode. | P13 |
 | F-EDT-197 | Contextual sidebar | used | Score sheet | Holds the Lesson and Rules tabs. | P14 |
 | F-EDT-198 | Heading | used | All pages | Page and panel titles. |  |

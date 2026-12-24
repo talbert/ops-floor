@@ -110,6 +110,11 @@ Record({
         "comment": ""
     },
     {
+        "message": "Play (new)",
+        "code": "",
+        "comment": ""
+    },
+    {
         "message": "High scores",
         "code": "",
         "comment": ""
@@ -137,6 +142,23 @@ Record({
         },
         "group": "top",
         "order": 100,
+        "badge": {},
+        "presence": {},
+        "availability": {},
+        "viewportInfo": {}
+    },
+    {
+        "id": "floor",
+        "label": {
+            "translatable": true,
+            "message": "Play (new)"
+        },
+        "icon": "board-flexible-outline",
+        "routeInfo": {
+            "route": "floor"
+        },
+        "group": "top",
+        "order": 150,
         "badge": {},
         "presence": {},
         "availability": {},

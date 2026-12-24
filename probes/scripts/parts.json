@@ -1,0 +1,978 @@
+{
+ "Accordion": {
+  "id": "82706d443c30909f8c994c09af16214f",
+  "events": [],
+  "mandatory": [
+   "headingLevel"
+  ]
+ },
+ "Accordion Item": {
+  "id": "314aa7dd747d12938bb84b08191b4b30",
+  "events": [
+   "sn_accordion.NOW_ACCORDION_ITEM#EXPANDED_SET"
+  ],
+  "mandatory": [
+   "header"
+  ]
+ },
+ "Alert": {
+  "id": "553e398f150099fe18ece6938b5bea46",
+  "events": [
+   "sn_alert.NOW_ALERT#ACTION_CLICKED",
+   "sn_alert.NOW_ALERT#CUSTOM_ACTION_CLICKED",
+   "sn_alert.NOW_ALERT#EXPANDED_SET",
+   "sn_alert.NOW_ALERT#TEXT_LINK_CLICKED"
+  ],
+  "mandatory": []
+ },
+ "Animated Icon": {
+  "id": "bc8698e338d81619392e73fbb8d4699d",
+  "events": [
+   "sn_icon.NOW_ICON_ANIMATED#CONTENT_VISIBLE"
+  ],
+  "mandatory": [
+   "icon"
+  ]
+ },
+ "Avatar": {
+  "id": "211969ddfcc5e7050fcfa6cc019e9c8f",
+  "events": [
+   "sn_avatar.NOW_AVATAR#CLICKED"
+  ],
+  "mandatory": []
+ },
+ "Badge": {
+  "id": "9763e50210a643fd4a73407b5ee174f2",
+  "events": [],
+  "mandatory": [
+   "value"
+  ]
+ },
+ "Button": {
+  "id": "d37ce8abca89d02905fed903c8e34d8e",
+  "events": [
+   "sn_button.NOW_BUTTON#CLICKED"
+  ],
+  "mandatory": []
+ },
+ "Button bare": {
+  "id": "67d8bc45906c355a3100c0782f45487b",
+  "events": [
+   "sn_button.NOW_BUTTON_BARE#CLICKED"
+  ],
+  "mandatory": []
+ },
+ "Button circular": {
+  "id": "35a44d929eb09776cebd167707481125",
+  "events": [
+   "sn_button.NOW_BUTTON_CIRCULAR#CLICKED"
+  ],
+  "mandatory": []
+ },
+ "Button iconic": {
+  "id": "844d56291d91b330f2269558e3f47701",
+  "events": [
+   "sn_button.NOW_BUTTON_ICONIC#CLICKED"
+  ],
+  "mandatory": [
+   "configAria"
+  ]
+ },
+ "Button stateful": {
+  "id": "0313682da64ddc3cca24c56f639e409d",
+  "events": [
+   "sn_button.NOW_BUTTON_STATEFUL#SELECTED_SET"
+  ],
+  "mandatory": [
+   "configAria",
+   "icon"
+  ]
+ },
+ "Card Base Actions": {
+  "id": "439203829328467f67bf307a560095db",
+  "events": [
+   "sn_card.NOW_CARD_ACTIONS#ACTION_CLICKED"
+  ],
+  "mandatory": [
+   "items"
+  ]
+ },
+ "Card Base Container": {
+  "id": "e772e788e32ce32b8daa2ac7b092d2c6",
+  "events": [
+   "sn_card.NOW_CARD#CLICKED",
+   "sn_card.NOW_CARD#SELECTED_SET"
+  ],
+  "mandatory": []
+ },
+ "Card Base Divider": {
+  "id": "16896fa0f6eed87cc23b4c1a4752a35f",
+  "events": [],
+  "mandatory": []
+ },
+ "Card Base Header": {
+  "id": "2212a6f3be369cc1d00636f94f2c287a",
+  "events": [
+   "sn_card.NOW_CARD_HEADER#ACTION_CLICKED"
+  ],
+  "mandatory": [
+   "heading"
+  ]
+ },
+ "Carousel": {
+  "id": "b2429385cb0363208b764c151e2d1171",
+  "events": [
+   "sn_carousel.SN_CAROUSEL#AUTO_SCROLL_PAUSED",
+   "sn_carousel.SN_CAROUSEL#INDICATOR_INDEX_UPDATED",
+   "sn_carousel.SN_CAROUSEL#LINK_CLICKED"
+  ],
+  "mandatory": []
+ },
+ "Checkbox": {
+  "id": "b5ef11d7766e63aea1a8113e8360b276",
+  "events": [
+   "sn_checkbox.NOW_CHECKBOX#CHECKED_SET",
+   "sn_checkbox.NOW_CHECKBOX#INVALID_SET"
+  ],
+  "mandatory": []
+ },
+ "Collapse": {
+  "id": "297daccbb5868323fe1436e1c2238a4b",
+  "events": [],
+  "mandatory": []
+ },
+ "Color picker": {
+  "id": "efe03edd7f58fab9309f540feffcdd13",
+  "events": [
+   "now-color-picker.NOW_COLOR_PICKER#CANCEL_CLICKED",
+   "now-color-picker.NOW_COLOR_PICKER#CUSTOM_COLOR_ADDED",
+   "now-color-picker.NOW_COLOR_PICKER#CUSTOM_COLOR_DELETED",
+   "now-color-picker.NOW_COLOR_PICKER#SAVE_CLICKED",
+   "now-color-picker.NOW_COLOR_PICKER#SELECTED_COLOR_SET"
+  ],
+  "mandatory": [
+   "includeButtons",
+   "includeTabs",
+   "palette"
+  ]
+ },
+ "Color selector": {
+  "id": "08f89196465ec9c0745ee74276dca67e",
+  "events": [
+   "sn_color_selector.NOW_COLOR_SELECTOR#COLOR_NAME_SET",
+   "sn_color_selector.NOW_COLOR_SELECTOR#FOOTER_ACTION_CLICKED"
+  ],
+  "mandatory": []
+ },
+ "Column": {
+  "id": "2bd5dc19a7ad083941b7c992a966dd78",
+  "events": [
+   "now_vis_extensions.NOW_VIS_WRAPPER#CLICKED",
+   "now_vis_extensions.NOW_VIS_WRAPPER#CONTEXT_MENU_ITEM_CLICKED",
+   "now_vis_extensions.NOW_VIS_WRAPPER#PROPERTY_OVERRIDE"
+  ],
+  "mandatory": []
+ },
+ "Comparator": {
+  "id": "5181ffee017e9387ba8b25041d5a5185",
+  "events": [],
+  "mandatory": []
+ },
+ "Condition Builder": {
+  "id": "9954dccfd63d28785f1b8392b19a73a2",
+  "events": [
+   "now-condition-buil.NOW_CONDITION_BUILDER#ENCODED_QUERY_SET"
+  ],
+  "mandatory": [
+   "componentVersion",
+   "tableName"
+  ]
+ },
+ "Confirmation message": {
+  "id": "71f1d86e8da97cc031fc30e03896cbe1",
+  "events": [
+   "confirm_message.NOW_CONFIRMATION_MESSAGE#PRIMARY_CLICKED",
+   "confirm_message.NOW_CONFIRMATION_MESSAGE#SECONDARY_CLICKED"
+  ],
+  "mandatory": [
+   "header"
+  ]
+ },
+ "Contact card": {
+  "id": "33d9c57fce38ce281001f4221f2b23e1",
+  "events": [
+   "sn_contact_card.SN_CONTACT_CARD#ITEM_CLICKED"
+  ],
+  "mandatory": [
+   "headingName"
+  ]
+ },
+ "Container": {
+  "id": "d356d14b6e293a3020a244b63d278d8f",
+  "events": [],
+  "mandatory": []
+ },
+ "Content tree": {
+  "id": "71baad1870878aa2e853a2d9a3373f84",
+  "events": [
+   "sn_content_tree.NOW_CONTENT_TREE#ACTIONABLE_ITEM_CLICKED",
+   "sn_content_tree.NOW_CONTENT_TREE#ACTION_CLICKED",
+   "sn_content_tree.NOW_CONTENT_TREE#ACTION_MOUSEENTER",
+   "sn_content_tree.NOW_CONTENT_TREE#ACTION_MOUSELEAVE",
+   "sn_content_tree.NOW_CONTENT_TREE#DRAGDROP_END",
+   "sn_content_tree.NOW_CONTENT_TREE#EXPANDED_ITEMS_SET",
+   "sn_content_tree.NOW_CONTENT_TREE#ITEMS_SET",
+   "sn_content_tree.NOW_CONTENT_TREE#ITEM_CLICKED",
+   "sn_content_tree.NOW_CONTENT_TREE#ITEM_RIGHT_CLICKED",
+   "sn_content_tree.NOW_CONTENT_TREE#LOADING_CANCELLED",
+   "sn_content_tree.NOW_CONTENT_TREE#LOADING_REQUESTED",
+   "sn_content_tree.NOW_CONTENT_TREE#SELECTED_ITEMS_SET"
+  ],
+  "mandatory": [
+   "configAria",
+   "items"
+  ]
+ },
+ "Data row": {
+  "id": "fae56519b74e7995b69ae7cf66e280f9",
+  "events": [
+   "now_data_row.NOW_DATA_ROW#ACTION_FAILED",
+   "now_data_row.NOW_DATA_ROW#ACTION_SUCCEEDED",
+   "now_data_row.NOW_DATA_ROW#VIEW_ALL_CLICKED"
+  ],
+  "mandatory": [
+   "layout"
+  ]
+ },
+ "Data set": {
+  "id": "dec0b89ec87f44e66126f8cc78e53891",
+  "events": [
+   "now_data_set.NOW_DATA_SET#ACTION_FAILED",
+   "now_data_set.NOW_DATA_SET#ACTION_SUCCEEDED",
+   "now_data_set.NOW_DATA_SET#FILTER_ITEM_CLICKED",
+   "now_data_set.NOW_DATA_SET#PAGINATION_BUTTON_CLICKED"
+  ],
+  "mandatory": []
+ },
+ "Data visualization": {
+  "id": "67cf18a377c70010cb834a2a6910619a",
+  "events": [
+   "sn_uxf_viz_connect.ITEM_SELECTED",
+   "sn_uxf_viz_connect.NOW_UXF_VIS_CONNECTED#ITEM_SELECTED"
+  ],
+  "mandatory": []
+ },
+ "Date-Time": {
+  "id": "d55a7d371eb1cb0b10c4be0e368a6352",
+  "events": [
+   "sn_date_time.NOW_DATE_TIME#ENTER_KEYDOWN",
+   "sn_date_time.NOW_DATE_TIME#FOOTER_ACTION_CLICKED",
+   "sn_date_time.NOW_DATE_TIME#INPUT",
+   "sn_date_time.NOW_DATE_TIME#INVALID_SET",
+   "sn_date_time.NOW_DATE_TIME#ITEMS_SET",
+   "sn_date_time.NOW_DATE_TIME#OPENED_SET",
+   "sn_date_time.NOW_DATE_TIME#VALUE_SET"
+  ],
+  "mandatory": [
+   "format",
+   "label"
+  ]
+ },
+ "Date-Time-Interval": {
+  "id": "a4ab0740b9780b40880be06440505ad8",
+  "events": [
+   "sn_date_time.NOW_DATE_TIME_INTERVAL#CUSTOM_PRESETS_SET",
+   "sn_date_time.NOW_DATE_TIME_INTERVAL#ENTER_KEYDOWN",
+   "sn_date_time.NOW_DATE_TIME_INTERVAL#FOOTER_ACTION_CLICKED",
+   "sn_date_time.NOW_DATE_TIME_INTERVAL#INPUT",
+   "sn_date_time.NOW_DATE_TIME_INTERVAL#INVALID_SET",
+   "sn_date_time.NOW_DATE_TIME_INTERVAL#ITEMS_SET",
+   "sn_date_time.NOW_DATE_TIME_INTERVAL#OPENED_SET",
+   "sn_date_time.NOW_DATE_TIME_INTERVAL#VALUE_END_SET",
+   "sn_date_time.NOW_DATE_TIME_INTERVAL#VALUE_START_SET"
+  ],
+  "mandatory": [
+   "format",
+   "labelEnd",
+   "labelStart"
+  ]
+ },
+ "Digital signature": {
+  "id": "a6ea4fda0322e28d4fea13b7fd07e14b",
+  "events": [
+   "sn_digit_sign.DIGITAL_SIGNATURE#SECONDARY_BUTTON_CLICKED",
+   "sn_digit_sign.DIGITAL_SIGNATURE#SIGNED",
+   "sn_digit_sign.DIGITAL_SIGNATURE#SUBMIT_BUTTON_CLICKED"
+  ],
+  "mandatory": []
+ },
+ "Display only form": {
+  "id": "f4d3254a798ef092d9023d408f257789",
+  "events": [
+   "sn_now_record_form.NOW_RECORD_FORM_SECTION_CONNECTED#PREVIEW_RECORD",
+   "sn_now_record_form.NOW_RECORD_FORM_SECTION_CONNECTED#REFERENCE_CLICKED"
+  ],
+  "mandatory": [
+   "workspaceConfigId"
+  ]
+ },
+ "Display value block": {
+  "id": "c573bd7eec7d763a1009669c8c97825c",
+  "events": [
+   "sn_now_record_side.NOW_DISPLAY_VALUE_BLOCK#LINK_CLICKED"
+  ],
+  "mandatory": [
+   "displayInline",
+   "hideLabels",
+   "items",
+   "layoutType",
+   "maxLinesPerValue",
+   "rowsBeforeToggleShown"
+  ]
+ },
+ "Donut": {
+  "id": "a2b0596cec6b9d49dd1ff9bf76b5084b",
+  "events": [
+   "now_vis_extensions.NOW_VIS_WRAPPER#CLICKED",
+   "now_vis_extensions.NOW_VIS_WRAPPER#CONTEXT_MENU_ITEM_CLICKED",
+   "now_vis_extensions.NOW_VIS_WRAPPER#PROPERTY_OVERRIDE",
+   "now_vis_extensions.NOW_VIS_WRAPPER#SELECTED"
+  ],
+  "mandatory": []
+ },
+ "Dropdown": {
+  "id": "22c67d9a1e515fef66442e1469bed3a2",
+  "events": [
+   "sn_dropdown.NOW_DROPDOWN#ACTIVE_ITEM_SET",
+   "sn_dropdown.NOW_DROPDOWN#ITEM_CLICKED",
+   "sn_dropdown.NOW_DROPDOWN#LIST_HIDDEN",
+   "sn_dropdown.NOW_DROPDOWN#LIST_VISIBLE",
+   "sn_dropdown.NOW_DROPDOWN#OPENED_SET",
+   "sn_dropdown.NOW_DROPDOWN#SELECTED_ITEMS_SET"
+  ],
+  "mandatory": [
+   "items"
+  ]
+ },
+ "Empty state": {
+  "id": "6f51fcc407363e5a52ac464315713ee9",
+  "events": [
+   "sn_template_messag.NOW_TEMPLATE_MESSAGE_EMPTY_STATE#ACTION_CLICKED"
+  ],
+  "mandatory": [
+   "heading"
+  ]
+ },
+ "Feedback": {
+  "id": "db9db79ace40c68885b90e02993c9da4",
+  "events": [
+   "sn_feedback.SN_FEEDBACK#FEEDBACK_CLICKED",
+   "sn_feedback.SN_FEEDBACK#GRANULAR_FEEDBACK_SUBMIT_CLICKED"
+  ],
+  "mandatory": []
+ },
+ "Flyout Menu": {
+  "id": "5ea838b7c7d91ab9e5b3d978d5fd79f2",
+  "events": [
+   "sn_flyout_menu.NOW_FLYOUT_MENU#OPENED_SET",
+   "sn_flyout_menu.NOW_FLYOUT_MENU#SELECTED_ITEMS_SET"
+  ],
+  "mandatory": [
+   "items"
+  ]
+ },
+ "Grouped button": {
+  "id": "96172c21db304580697e8c9e76ac4c6f",
+  "events": [
+   "sn_grouped_button.NOW_GROUPED_BUTTON#ITEM_CLICKED",
+   "sn_grouped_button.NOW_GROUPED_BUTTON#SELECTED_ITEMS_SET"
+  ],
+  "mandatory": [
+   "items"
+  ]
+ },
+ "Heading": {
+  "id": "1f6e0643eca7a637e36bd7833549ec9e",
+  "events": [],
+  "mandatory": [
+   "label"
+  ]
+ },
+ "Highlighted value": {
+  "id": "7fdccde954f753ae89139c6c24551be5",
+  "events": [],
+  "mandatory": [
+   "label"
+  ]
+ },
+ "Horizontal bar": {
+  "id": "85855283b7e03010097cb81cde11a91d",
+  "events": [
+   "now_vis_extensions.NOW_VIS_WRAPPER#CLICKED",
+   "now_vis_extensions.NOW_VIS_WRAPPER#CONTEXT_MENU_ITEM_CLICKED",
+   "now_vis_extensions.NOW_VIS_WRAPPER#PROPERTY_OVERRIDE",
+   "now_vis_extensions.NOW_VIS_WRAPPER#SELECTED"
+  ],
+  "mandatory": []
+ },
+ "Icon": {
+  "id": "33eaddad37cf901283bbdc7a574773b9",
+  "events": [],
+  "mandatory": [
+   "icon"
+  ]
+ },
+ "Illustration": {
+  "id": "662976af6c955da3e57c70f51a709e88",
+  "events": [],
+  "mandatory": [
+   "illustration"
+  ]
+ },
+ "Image": {
+  "id": "15fe506403f8a98575b6df59008ea8f1",
+  "events": [
+   "sn_image.NOW_IMAGE#CLICKED"
+  ],
+  "mandatory": [
+   "alt",
+   "fit",
+   "position",
+   "src"
+  ]
+ },
+ "Input URL": {
+  "id": "b14f0ac8bb74ad073bee48ebdc206756",
+  "events": [
+   "sn_input.NOW_INPUT_URL#INPUT",
+   "sn_input.NOW_INPUT_URL#INVALID_SET",
+   "sn_input.NOW_INPUT_URL#VALUE_SET"
+  ],
+  "mandatory": []
+ },
+ "Kanban Board": {
+  "id": "4e24b0556fdcf0a629b41408a5b98d86",
+  "events": [
+   "sn_visual_board.NOW_VISUAL_BOARD#CARDS_MOVED",
+   "sn_visual_board.NOW_VISUAL_BOARD#CARD_MOVED",
+   "sn_visual_board.NOW_VISUAL_BOARD#DEP_LINE_CLICKED",
+   "sn_visual_board.NOW_VISUAL_BOARD#LANE_MOVED",
+   "sn_visual_board.NOW_VISUAL_BOARD#MULTI_CARDS_CLICKED",
+   "sn_visual_board.NOW_VISUAL_BOARD#NEW_DEPENDENCY_LINE_ACTION",
+   "sn_visual_board.NOW_VISUAL_BOARD#SWIMLANE_MOVED"
+  ],
+  "mandatory": []
+ },
+ "Label value": {
+  "id": "bb63b710d208796b7ceaab7812bddef1",
+  "events": [],
+  "mandatory": []
+ },
+ "Label value stacked": {
+  "id": "cfdc0486addc8811fd5249eae681d12d",
+  "events": [
+   "sn_label_value.NOW_LABEL_VALUE_STACKED#TEXT_LINK_CLICKED"
+  ],
+  "mandatory": []
+ },
+ "Label value tabbed": {
+  "id": "07639c819178b528f1ece9228c9629b1",
+  "events": [
+   "sn_label_value.NOW_LABEL_VALUE_TABBED#TEXT_LINK_CLICKED"
+  ],
+  "mandatory": []
+ },
+ "Line": {
+  "id": "18ac962264404bcc0039359d184b15f3",
+  "events": [
+   "now_vis_extensions.NOW_VIS_WRAPPER#CLICKED",
+   "now_vis_extensions.NOW_VIS_WRAPPER#CONTEXT_MENU_ITEM_CLICKED",
+   "now_vis_extensions.NOW_VIS_WRAPPER#PROPERTY_OVERRIDE"
+  ],
+  "mandatory": []
+ },
+ "Link set": {
+  "id": "b83fb1af6e8e84e024d4057df053038b",
+  "events": [],
+  "mandatory": []
+ },
+ "Link set group": {
+  "id": "67cf54ff68b39f4e45b946184b91bacb",
+  "events": [],
+  "mandatory": []
+ },
+ "List": {
+  "id": "66ee7d86e81f696c9f9be19d8424cc0d",
+  "events": [
+   "sn_record_list_con.NOW_RECORD_LIST_CONNECTED#ROW_CLICKED",
+   "sn_record_list_con.NOW_RECORD_LIST_CONNECTED#DATA_FETCH_SUCCEEDED",
+   "sn_record_list_con.NOW_RECORD_LIST_CONNECTED#DATA_FETCH_FAILED"
+  ],
+  "mandatory": []
+ },
+ "List - Simple": {
+  "id": "2b1c080881e05dc63b917044290b233f",
+  "events": [
+   "sn_record_list_con.NOW_RECORD_LIST_CONNECTED#DATA_FETCH_FAILED",
+   "sn_record_list_con.NOW_RECORD_LIST_CONNECTED#DATA_FETCH_REQUESTED",
+   "sn_record_list_con.NOW_RECORD_LIST_CONNECTED#DATA_FETCH_SUCCEEDED",
+   "sn_record_list_con.NOW_RECORD_LIST_CONNECTED#ROW_CLICKED",
+   "sn_record_list_con.NOW_RECORD_LIST_CONNECTED#SCROLL_UPDATED",
+   "sn_record_list_con.NOW_RECORD_LIST_CONNECTED#VIEW_ALL_CLICKED"
+  ],
+  "mandatory": [
+   "highlightedValueConfigId",
+   "listTitle",
+   "table"
+  ]
+ },
+ "List selector": {
+  "id": "40d5f587845a940eac41d51b2a697c35",
+  "events": [
+   "sn_list-selector.SN_LIST_SELECTOR#ITEM_EXPAND_REQUESTED",
+   "sn_list-selector.SN_LIST_SELECTOR#ITEM_SELECTED",
+   "sn_list-selector.SN_LIST_SELECTOR#SCROLLED_TO_BOTTOM",
+   "sn_list-selector.SN_LIST_SELECTOR#SEARCH_TERM_SET",
+   "sn_list-selector.SN_LIST_SELECTOR#SELECTED_ITEM_SET"
+  ],
+  "mandatory": [
+   "itemsRoot",
+   "mode",
+   "tableName"
+  ]
+ },
+ "Loader": {
+  "id": "dc87bcee22259d229390a8da7fb7b0b3",
+  "events": [
+   "sn_loader.NOW_LOADER#ACTION_CLICKED"
+  ],
+  "mandatory": []
+ },
+ "Loader Custom": {
+  "id": "b96e6ef7026af20118056436f32042ae",
+  "events": [
+   "sn_loader.NOW_LOADER_CUSTOM#ANIMATION_VISIBLE"
+  ],
+  "mandatory": []
+ },
+ "Message": {
+  "id": "65d619a5a400c5a4d564a31dd96917d2",
+  "events": [],
+  "mandatory": []
+ },
+ "Mini Calendar": {
+  "id": "9ef7c1a988f49ecd9ffa089a0e24c299",
+  "events": [
+   "sn_record_mini_cal.NOW_RECORD_MINI_CALENDAR#ON_CANCEL",
+   "sn_record_mini_cal.NOW_RECORD_MINI_CALENDAR#ON_OK",
+   "sn_record_mini_cal.NOW_RECORD_MINI_CALENDAR#VALUE_CHANGED"
+  ],
+  "mandatory": []
+ },
+ "Nested comments": {
+  "id": "556d420ecbb471307b6be5ccfa9beb22",
+  "events": [
+   "sn_nested_comments.SN_NESTED_COMMENTS#ACTION_SUBMITTED",
+   "sn_nested_comments.SN_NESTED_COMMENTS#COMMENT_SUBMITTED",
+   "sn_nested_comments.SN_NESTED_COMMENTS#REACTION_TOGGLED"
+  ],
+  "mandatory": [
+   "comments",
+   "userInformation"
+  ]
+ },
+ "Node map": {
+  "id": "a390c948e0e524bcca0f787dbec2a691",
+  "events": [
+   "sn_node_map.SN_NODE_MAP#COLLAPSE_ALL_REQUESTED",
+   "sn_node_map.SN_NODE_MAP#COLLAPSE_REQUESTED",
+   "sn_node_map.SN_NODE_MAP#CONNECTION_TARGET_SELECTED",
+   "sn_node_map.SN_NODE_MAP#CONTEXT_MENU_ITEM_CLICKED",
+   "sn_node_map.SN_NODE_MAP#CONTEXT_MENU_OPENED",
+   "sn_node_map.SN_NODE_MAP#CONTROL_PANEL_CUSTOM_BUTTON_CLICKED",
+   "sn_node_map.SN_NODE_MAP#ELEMENTS_SELECTED",
+   "sn_node_map.SN_NODE_MAP#ELEMENT_FOCUSED_IN",
+   "sn_node_map.SN_NODE_MAP#ELEMENT_FOCUSED_OUT",
+   "sn_node_map.SN_NODE_MAP#ELEMENT_SELECTED",
+   "sn_node_map.SN_NODE_MAP#ELEMENT_SELECTION_REQUESTED",
+   "sn_node_map.SN_NODE_MAP#EXPAND_REQUESTED",
+   "sn_node_map.SN_NODE_MAP#EXPORT_COMPLETED",
+   "sn_node_map.SN_NODE_MAP#EXPORT_REQUESTED",
+   "sn_node_map.SN_NODE_MAP#FIND_REQUESTED",
+   "sn_node_map.SN_NODE_MAP#FIT_TO_SCREEN_COMPLETED",
+   "sn_node_map.SN_NODE_MAP#HOME_NODE_REQUESTED",
+   "sn_node_map.SN_NODE_MAP#MAP_ALIGNED_TO_NODE",
+   "sn_node_map.SN_NODE_MAP#MAP_VIEW_READY",
+   "sn_node_map.SN_NODE_MAP#POPOVER_OPENED",
+   "sn_node_map.SN_NODE_MAP#SHOW_HIDDEN_CONNECTIONS_REQUESTED",
+   "sn_node_map.SN_NODE_MAP#WRAPPED_NODE_EVENT",
+   "sn_node_map.SN_NODE_MAP#ZOOM_CHANGED"
+  ],
+  "mandatory": [
+   "clusterMacroponent",
+   "layout",
+   "nodeMacroponent",
+   "nodeShape",
+   "nodeSpacing"
+  ]
+ },
+ "Now Code Editor": {
+  "id": "9de82e1bcae8e921e27c300ec1cf86a6",
+  "events": [
+   "sn_now_code_editor.NOW_CODE_EDITOR#CONTENT_CHANGED",
+   "sn_now_code_editor.NOW_CODE_EDITOR#FULLSCREEN_TOGGLED",
+   "sn_now_code_editor.NOW_CODE_EDITOR#SWITCHED_EDITOR_MODE",
+   "sn_now_code_editor.NOW_CODE_EDITOR#TEXT_EDITOR_FOCUS_CHANGED"
+  ],
+  "mandatory": []
+ },
+ "Pagination control": {
+  "id": "63ea66b3c5a122819f729b7254789c34",
+  "events": [
+   "sn_pagination_cont.NOW_PAGINATION_CONTROL#SELECTED_PAGE_SET",
+   "sn_pagination_cont.NOW_PAGINATION_CONTROL#SELECTED_PAGE_SIZE_SET"
+  ],
+  "mandatory": [
+   "pageSizes"
+  ]
+ },
+ "Pill": {
+  "id": "0ae8d8d41322ecc6dc1e0f0685560945",
+  "events": [
+   "sn_pill.NOW_PILL#DISMISSED",
+   "sn_pill.NOW_PILL#SELECTED_SET"
+  ],
+  "mandatory": [
+   "label"
+  ]
+ },
+ "Pill list": {
+  "id": "77f10a6e92271673a641ba56eb899bf3",
+  "events": [
+   "now_pill_list.NOW_PILL_CLICKED"
+  ],
+  "mandatory": [
+   "maxPillLimit",
+   "pills"
+  ]
+ },
+ "Pivot Table": {
+  "id": "06f6aacbd1818110f877d87436272684",
+  "events": [
+   "now_vis_extensions.NOW_VIS_WRAPPER#CLICKED",
+   "now_vis_extensions.NOW_VIS_WRAPPER#CONTEXT_MENU_ITEM_CLICKED"
+  ],
+  "mandatory": []
+ },
+ "Predicate Builder": {
+  "id": "24ad99aee9a2277b5ab2a269fa3aaa57",
+  "events": [
+   "now_predicate_buil.NOW_PREDICATE_BUILDER#DECODED_QUERY_UPDATED",
+   "now_predicate_buil.NOW_PREDICATE_BUILDER#FETCH_METADATA",
+   "now_predicate_buil.NOW_PREDICATE_BUILDER#FETCH_PANEL_DEFINITIONS",
+   "now_predicate_buil.NOW_PREDICATE_BUILDER#PREDICATE_UPDATED"
+  ],
+  "mandatory": [
+   "predicateComposition"
+  ]
+ },
+ "Presentational List": {
+  "id": "eee2590820335fa22d8fb7319a825a82",
+  "events": [
+   "now_list.NOW_LIST#ACTIONABLE_MESSAGE_ACTION_CLICKED",
+   "now_list.NOW_LIST#ALL_GROUPS_TOGGLED",
+   "now_list.NOW_LIST#CELL_EDIT_REQUESTED",
+   "now_list.NOW_LIST#CELL_EDIT_SUBMITTED",
+   "now_list.NOW_LIST#CELL_LINK_CLICKED",
+   "now_list.NOW_LIST#CELL_PERSON_CLICKED",
+   "now_list.NOW_LIST#COLUMNS_REORDERED",
+   "now_list.NOW_LIST#COLUMN_AUTO_PINNED_OR_UNPINNED",
+   "now_list.NOW_LIST#COLUMN_FILTER_APPLIED",
+   "now_list.NOW_LIST#COLUMN_HEADER_ACTION_BUTTON_CLICKED",
+   "now_list.NOW_LIST#COLUMN_WIDTHS_UPDATED",
+   "now_list.NOW_LIST#CONTEXT_ACTION_CLICKED",
+   "now_list.NOW_LIST#CUSTOM_COMPONENT_ACTION_DISPATCHED",
+   "now_list.NOW_LIST#GROUP_TOGGLED",
+   "now_list.NOW_LIST#HEADER_CELL_TEXT_CLICKED",
+   "now_list.NOW_LIST#LOADER_OVERLAY_ACTION_CLICKED",
+   "now_list.NOW_LIST#MESSAGE_OVERLAY_ACTION_CLICKED",
+   "now_list.NOW_LIST#POPOVER_BUTTON_CLICKED",
+   "now_list.NOW_LIST#POPOVER_CLOSED",
+   "now_list.NOW_LIST#POPOVER_OPENED",
+   "now_list.NOW_LIST#ROWS_REORDERED",
+   "now_list.NOW_LIST#ROW_CLICKED",
+   "now_list.NOW_LIST#ROW_FOCUSED",
+   "now_list.NOW_LIST#ROW_SELECT_TOGGLED",
+   "now_list.NOW_LIST#SCROLLED",
+   "now_list.NOW_LIST#SELECT_ALL_TOGGLED",
+   "now_list.NOW_LIST#VIRTUALIZED_SCROLL_BOTTOM_REACHED"
+  ],
+  "mandatory": [
+   "columnDefinitions",
+   "layout"
+  ]
+ },
+ "Progress bar": {
+  "id": "1e035d1ebdcb47612f5b00382e2c3474",
+  "events": [],
+  "mandatory": []
+ },
+ "Quick Filter": {
+  "id": "539e8d91f1728c1db83a600e84c7eee4",
+  "events": [
+   "sn_quick_filter.SN_QUICK_FILTERS#FIELD_INPUT_VALUE_CHANGED",
+   "sn_quick_filter.SN_QUICK_FILTERS#SELECTED_FILTERS_SET"
+  ],
+  "mandatory": []
+ },
+ "Radio buttons": {
+  "id": "7c55543779712b34de393138bc014575",
+  "events": [
+   "sn_radio_buttons.NOW_RADIO_BUTTONS#INVALID_SET",
+   "sn_radio_buttons.NOW_RADIO_BUTTONS#VALUE_SET"
+  ],
+  "mandatory": [
+   "name"
+  ]
+ },
+ "Record lookup": {
+  "id": "296a572a432321103a8c243d2bb8f21f",
+  "events": [
+   "sn_record_lookup.RECORD_LOOKUP#EMAIL_REQUESTED",
+   "sn_record_lookup.RECORD_LOOKUP#FORM_STATUS_CHANGED",
+   "sn_record_lookup.RECORD_LOOKUP#LINKED_CARD_COLLAPSED",
+   "sn_record_lookup.RECORD_LOOKUP#LINK_RECORD_DATA_FETCH_COMPLETED",
+   "sn_record_lookup.RECORD_LOOKUP#LINK_REQUESTED",
+   "sn_record_lookup.RECORD_LOOKUP#OPEN_RECORD_REQUESTED",
+   "sn_record_lookup.RECORD_LOOKUP#PHONE_REQUESTED",
+   "sn_record_lookup.RECORD_LOOKUP#UNLINK_REQUESTED",
+   "sn_record_lookup.RECORD_LOOKUP#VERIFY_REQUESTED"
+  ],
+  "mandatory": [
+   "table"
+  ]
+ },
+ "Related content": {
+  "id": "24f94bc9c371c54b1800625cebb5c9cf",
+  "events": [
+   "sn_related_content.SN_RELATED_CONTENT#LINK_CLICKED"
+  ],
+  "mandatory": []
+ },
+ "Resizable panes": {
+  "id": "07b0bb09419d26f0af681796bc548f19",
+  "events": [
+   "now_resizable_pane.NOW_RESIZABLE_PANES#PANE_DISPLAYED#CHANGED",
+   "now_resizable_pane.NOW_RESIZABLE_PANES#PANE_SIZES#CHANGED",
+   "now_resizable_pane.NOW_RESIZBLE_PANES#DIVIDER_BUTTON#CLICKED"
+  ],
+  "mandatory": [
+   "panesPosition"
+  ]
+ },
+ "Search facets": {
+  "id": "f87c8f9a2b17510491d16e97103e1362",
+  "events": [
+   "sn_search_facets.SN_SEARCH_FACETS#SELECTIONS_UPDATED"
+  ],
+  "mandatory": [
+   "facets",
+   "isLoading",
+   "searchTerm",
+   "selectedOptions"
+  ]
+ },
+ "Select": {
+  "id": "8592cf18d86865b5e96975a1294ed7a4",
+  "events": [
+   "sn_select.NOW_SELECT#INVALID_SET",
+   "sn_select.NOW_SELECT#LIST_HIDDEN",
+   "sn_select.NOW_SELECT#LIST_VISIBLE",
+   "sn_select.NOW_SELECT#SEARCH_TERM_SET",
+   "sn_select.NOW_SELECT#SELECTED_ITEM_SET"
+  ],
+  "mandatory": [
+   "items"
+  ]
+ },
+ "Skeleton Loader": {
+  "id": "d183245237fbfcd1dc7487857919ddb0",
+  "events": [],
+  "mandatory": []
+ },
+ "Skeleton Loader Custom": {
+  "id": "7c349f00f7e1dc76b35f502322cccb73",
+  "events": [],
+  "mandatory": []
+ },
+ "Spacer": {
+  "id": "9cac89db26383911362d72357f50f67b",
+  "events": [],
+  "mandatory": []
+ },
+ "Split button": {
+  "id": "601b7854918a645b0d8c7a3f7a901b55",
+  "events": [
+   "sn_split_button.NOW_SPLIT_BUTTON#ACTION_CLICKED",
+   "sn_split_button.NOW_SPLIT_BUTTON#ITEM_CLICKED",
+   "sn_split_button.NOW_SPLIT_BUTTON#OPENED_SET"
+  ],
+  "mandatory": []
+ },
+ "Stackable Side By Side Panel": {
+  "id": "6eabdb67867c8c8d73f82c4d4b79954b",
+  "events": [
+   "sn_activity_stream.NOW_SIDE_BY_SIDE#MODE_RECOMMENDED"
+  ],
+  "mandatory": [
+   "initialMode",
+   "mode",
+   "sideBySideMinWidthPx"
+  ]
+ },
+ "Star rating": {
+  "id": "1370c8f32bc144533d453b80cd9d6c3b",
+  "events": [
+   "sn_star_rating.SN_STAR_RATING#SUBMITTED"
+  ],
+  "mandatory": []
+ },
+ "Stepper": {
+  "id": "e72c75f648cda0becbd28db9a44b569f",
+  "events": [
+   "sn_stepper.NOW_STEPPER#NEXT_PAGE_BUTTON_CLICKED",
+   "sn_stepper.NOW_STEPPER#PREVIOUS_PAGE_BUTTON_CLICKED",
+   "sn_stepper.NOW_STEPPER#SELECTED_ITEM_SET"
+  ],
+  "mandatory": []
+ },
+ "Stylized Container": {
+  "id": "80653115e23949b501e719ae9b0b42a6",
+  "events": [
+   "sn_uxf_page.CANVAS_MODAL#CLOSED",
+   "sn_uxf_page.CANVAS_MODAL#OPENED",
+   "sn_uxf_page.NOW-UXF-PAGE-CONTAINER#COLLAPSED_SET"
+  ],
+  "mandatory": []
+ },
+ "Stylized text": {
+  "id": "4335ba6dca80378f7ba7a67cd6667bec",
+  "events": [],
+  "mandatory": []
+ },
+ "Tab filter": {
+  "id": "c505de775fd9dc81e0e2e485d1ec0ea9",
+  "events": [
+   "sn_tab_filter.SN_TAB_FILTER#FILTER_SELECTED",
+   "sn_tab_filter.SN_TAB_FILTER#SORT_FILTER_SELECTED"
+  ],
+  "mandatory": [
+   "searchFilters",
+   "sortFilters"
+  ]
+ },
+ "Tabs": {
+  "id": "b324da974cef96f2db1d484cfeda4e3e",
+  "events": [
+   "now_uxf_tab_set.UXF_TAB_SET#TABS_RENDERED",
+   "now_uxf_tab_set.UXF_TAB_SET#TAB_COLLAPSED",
+   "now_uxf_tab_set.UXF_TAB_SET#TAB_ITEMS_CHANGED",
+   "now_uxf_tab_set.UXF_TAB_SET#TAB_SELECTED"
+  ],
+  "mandatory": []
+ },
+ "Template card": {
+  "id": "ead7761b3f6e70a4e0ec9faaa2a05168",
+  "events": [
+   "sn_template_card.NOW_TEMPLATE_CARD_ASSIST#ACTION_CLICKED",
+   "sn_template_card.NOW_TEMPLATE_CARD_ASSIST#SELECTED_SET",
+   "sn_template_card.NOW_TEMPLATE_CARD_ASSIST#TEXT_LINK_CLICKED"
+  ],
+  "mandatory": [
+   "heading"
+  ]
+ },
+ "Text link": {
+  "id": "abe7db0526ec8705a0eff03521febfa3",
+  "events": [
+   "sn_text_link.NOW_TEXT_LINK#CLICKED"
+  ],
+  "mandatory": [
+   "href",
+   "label"
+  ]
+ },
+ "Textarea": {
+  "id": "d667a5e769598b2e5c6e92ebe73394f6",
+  "events": [
+   "sn_textarea.NOW_TEXTAREA#INPUT",
+   "sn_textarea.NOW_TEXTAREA#INVALID_SET",
+   "sn_textarea.NOW_TEXTAREA#SELECTION_CHANGED",
+   "sn_textarea.NOW_TEXTAREA#VALUE_SET"
+  ],
+  "mandatory": []
+ },
+ "Timeline": {
+  "id": "d8e620ed91cdeed8b10d11849bde6f58",
+  "events": [
+   "sn_ui_timeline.TIMELINE#CLOSE_BUTTON_CLICKED",
+   "sn_ui_timeline.TIMELINE#LEGEND_ITEM_UPDATED",
+   "sn_ui_timeline.TIMELINE#MARKER_ADDED",
+   "sn_ui_timeline.TIMELINE#MARKER_CLEARED",
+   "sn_ui_timeline.TIMELINE#MARKER_TIMESTAMP_INVALID",
+   "sn_ui_timeline.TIMELINE_CHART#DATA_SELECTED",
+   "sn_ui_timeline.TIMELINE_CHART#INITIALIZED",
+   "sn_ui_timeline.TIMELINE_CHART#POPOVER_LINK_CLICKED",
+   "sn_ui_timeline.TIMELINE_CHART#RANGE_CHANGED"
+  ],
+  "mandatory": [
+   "eventData",
+   "formattedDisplayEndDate",
+   "formattedDisplayStartDate",
+   "formattedEndDate",
+   "formattedStartDate",
+   "rangeData"
+  ]
+ },
+ "Toggle": {
+  "id": "aad020b8b826fc5b585082458b66ea33",
+  "events": [
+   "sn_toggle.NOW_TOGGLE#CHECKED_SET"
+  ],
+  "mandatory": []
+ },
+ "Typeahead": {
+  "id": "095242e0cab6bcbaa95ff93cf7c4f952",
+  "events": [
+   "sn_typeahead.NOW_TYPEAHEAD#ENTER_KEYDOWN",
+   "sn_typeahead.NOW_TYPEAHEAD#INVALID_SET",
+   "sn_typeahead.NOW_TYPEAHEAD#LIST_HIDDEN",
+   "sn_typeahead.NOW_TYPEAHEAD#LIST_VISIBLE",
+   "sn_typeahead.NOW_TYPEAHEAD#SELECTED_ITEM_SET",
+   "sn_typeahead.NOW_TYPEAHEAD#VALUE_SET"
+  ],
+  "mandatory": []
+ },
+ "Typeahead multi": {
+  "id": "71f1524f8add06dff994f183471bfa7c",
+  "events": [
+   "sn_typeahead.NOW_TYPEAHEAD_MULTI#ENTER_KEYDOWN",
+   "sn_typeahead.NOW_TYPEAHEAD_MULTI#INVALID_SET",
+   "sn_typeahead.NOW_TYPEAHEAD_MULTI#LIST_HIDDEN",
+   "sn_typeahead.NOW_TYPEAHEAD_MULTI#LIST_VISIBLE",
+   "sn_typeahead.NOW_TYPEAHEAD_MULTI#SELECTED_ITEMS_SET",
+   "sn_typeahead.NOW_TYPEAHEAD_MULTI#VALUE_SET"
+  ],
+  "mandatory": []
+ },
+ "Vertical bar": {
+  "id": "23051643b7e03010097cb81cde11a910",
+  "events": [
+   "now_vis_extensions.NOW_VIS_WRAPPER#CLICKED",
+   "now_vis_extensions.NOW_VIS_WRAPPER#CONTEXT_MENU_ITEM_CLICKED",
+   "now_vis_extensions.NOW_VIS_WRAPPER#PROPERTY_OVERRIDE",
+   "now_vis_extensions.NOW_VIS_WRAPPER#SELECTED"
+  ],
+  "mandatory": []
+ }
+}

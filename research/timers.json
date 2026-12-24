@@ -112,7 +112,7 @@
   },
   {
    "claim": "Nothing was written to an instance or to the project folder.",
-   "evidence": "Only now-sdk query -a pdi was used, plus local Node and Python reads. git status in /Users/talbert/Projects/itsm-floor-game printed no changes.",
+   "evidence": "Only read-only queries of the developer instance were used, plus local Node and Python reads. git status in the project printed no changes.",
    "confidence": "proven"
   }
  ],

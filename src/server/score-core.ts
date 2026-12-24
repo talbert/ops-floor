@@ -1,0 +1,351 @@
+import { gs, GlideAggregate, GlideDateTime, GlideRecord } from '@servicenow/glide'
+import { NUMBER_FACTS, checkFacts } from './run-facts.js'
+import { MAX_RUN_AGE_MS, checkResult, isScoreBody, isStartBody } from './score-rules.js'
+
+// The one place that reads and writes runs and scores. The REST routes and the data brokers both call it, so
+// both doors have the same checks. The player always comes from the session, never from the input.
+
+export type Answer =
+    | { ok: true; status: number; data: any }
+    | { ok: false; status: number; code: string; message: string; seed?: number }
+
+const RUN_TABLE = 'x_906694_opsfloor_run'
+const SCORE_TABLE = 'x_906694_opsfloor_score'
+const PLAN_TABLE = 'x_906694_opsfloor_plan'
+const ID = /^[0-9a-f]{32}$/
+const MAX_SEED = 2147483646
+
+const ERRORS: Record<string, { status: number; message: string }> = {
+    invalid_body: { status: 400, message: 'The request is not valid.' },
+    run_not_found: { status: 404, message: 'This run was not found.' },
+    plan_not_found: { status: 404, message: 'This plan was not found.' },
+    practice_plan: { status: 409, message: 'This plan has a fixed seed, so it is for practice only.' },
+    run_expired: { status: 409, message: 'This run is too old to save.' },
+    implausible: { status: 422, message: 'This score does not fit the rules.' },
+    save_failed: { status: 500, message: 'The score could not be saved.' },
+}
+
+export function failure(code: string): Answer {
+    const error = ERRORS[code]!
+    return { ok: false, status: error.status, code, message: error.message }
+}
+
+/** Issues a run id and a seed. `plan` is the sys_id of a shift plan, or empty. */
+export function startRunCore(input: { mode: unknown; pace: unknown; plan?: unknown }): Answer {
+    try {
+        const { mode, pace, plan } = input
+        if (!isStartBody({ mode, pace })) {
+            return failure('invalid_body')
+        }
+        const player = gs.getUserID()
+        if (plan) {
+            const refused = refusePlan(plan, String(mode), player)
+            if (refused) {
+                return refused
+            }
+        }
+        const runId = String(gs.generateGUID())
+        const seed = 1 + Math.floor(Math.random() * MAX_SEED)
+
+        const run: any = new GlideRecord(RUN_TABLE as any)
+        run.initialize()
+        run.setValue('run_id', runId)
+        run.setValue('player', player)
+        run.setValue('mode', mode)
+        run.setValue('pace', pace)
+        run.setValue('seed', seed)
+        run.setValue('started_at', new GlideDateTime().getValue())
+        if (plan) {
+            run.setValue('plan', plan)
+        }
+        if (!run.insert()) {
+            gs.error('Ops Floor: a run row could not be inserted.')
+            return failure('save_failed')
+        }
+        deleteOtherRuns(player, String(mode), runId)
+
+        const best = bestScore(player, String(mode), String(pace))
+        return { ok: true, status: 201, data: { run_id: runId, mode, pace, seed, best } }
+    } catch (e) {
+        gs.error('Ops Floor: start a run failed. ' + e)
+        return failure('save_failed')
+    }
+}
+
+/**
+ * Saves the score of a finished run, once.
+ * `facts` is undefined when the caller has none. Facts that do not fit are dropped, and the score is still saved.
+ */
+export function saveScoreCore(runId: string, body: any, facts?: unknown): Answer {
+    try {
+        if (!isScoreBody(body)) {
+            return failure('invalid_body')
+        }
+        if (!ID.test(runId)) {
+            return failure('run_not_found')
+        }
+        const player = gs.getUserID()
+
+        // Only a quick answer for a repeat. The unique index on run_id is what refuses a second row.
+        const stored = storedAnswer(runId, player)
+        if (stored) {
+            return stored
+        }
+
+        const run: any = new GlideRecord(RUN_TABLE as any)
+        run.addQuery('run_id', runId)
+        run.addQuery('player', player)
+        run.setLimit(1)
+        run.query()
+        if (!run.next()) {
+            return failure('run_not_found')
+        }
+        const mode = String(run.getValue('mode'))
+        const pace = String(run.getValue('pace'))
+        const plan = run.getValue('plan')
+        const elapsedMs = nowMs() - new GlideDateTime(run.getValue('started_at')).getNumericValue()
+        if (elapsedMs > MAX_RUN_AGE_MS) {
+            return failure('run_expired')
+        }
+        const check = checkResult({ mode, pace, elapsedMs, body })
+        if (!check.ok) {
+            return failure('implausible')
+        }
+
+        const values: Record<string, unknown> = {
+            run_id: runId,
+            player,
+            mode,
+            pace,
+            score: body.score,
+            best_length: body.best_length,
+            hours_finished: body.hours_finished,
+            budget_left: body.budget_left,
+            end_reason: body.end_reason,
+            duration_ms: body.duration_ms,
+            engine_version: body.engine_version,
+        }
+        if (plan) {
+            values.plan = String(plan)
+        }
+        if (facts !== undefined) {
+            Object.assign(values, factValues(mode, body, facts))
+        }
+
+        if (insertScore(values)) {
+            const row = findScore(runId)
+            if (row) {
+                if (plan) {
+                    markPlayed(String(plan))
+                }
+                return scoreAnswer(201, false, row)
+            }
+        } else {
+            // The database refused the row. When another request with the same run id was first, this is a repeat.
+            const first = storedAnswer(runId, player)
+            if (first) {
+                return first
+            }
+        }
+        gs.error('Ops Floor: the score row for run ' + runId + ' could not be inserted.')
+        return failure('save_failed')
+    } catch (e) {
+        gs.error('Ops Floor: save a score failed. ' + e)
+        return failure('save_failed')
+    }
+}
+
+/** The player's own numbers: shifts, best and latest score for each mode and pace, and shifts this week. */
+export function myNumbersCore(): Answer {
+    try {
+        const player = gs.getUserID()
+        const none = () => ({ shifts: 0, best: null, latest: null })
+        const modes: any = {
+            runbook: { standard: none(), relaxed: none() },
+            live_queue: { standard: none(), relaxed: none() },
+        }
+        let shifts = 0
+
+        const groups: any = new GlideAggregate(SCORE_TABLE as any)
+        groups.addQuery('player', player)
+        groups.addAggregate('COUNT')
+        groups.addAggregate('MAX', 'score')
+        groups.groupBy('mode')
+        groups.groupBy('pace')
+        groups.query()
+        while (groups.next()) {
+            const mode = String(groups.getValue('mode'))
+            const pace = String(groups.getValue('pace'))
+            const count = Number(groups.getAggregate('COUNT'))
+            shifts += count
+            if (modes[mode] && modes[mode][pace]) {
+                modes[mode][pace] = {
+                    shifts: count,
+                    best: Number(groups.getAggregate('MAX', 'score')),
+                    latest: firstScore(player, mode, pace, 'sys_created_on'),
+                }
+            }
+        }
+
+        const week: any = new GlideAggregate(SCORE_TABLE as any)
+        week.addQuery('player', player)
+        week.addQuery('sys_created_on', '>=', gs.beginningOfThisWeek())
+        week.addAggregate('COUNT')
+        week.query()
+        const thisWeek = week.next() ? Number(week.getAggregate('COUNT')) : 0
+        return { ok: true, status: 200, data: { shifts, shifts_this_week: thisWeek, modes } }
+    } catch (e) {
+        gs.error('Ops Floor: read the numbers of a player failed. ' + e)
+        return { ok: false, status: 500, code: 'read_failed', message: 'Your numbers could not be read.' }
+    }
+}
+
+/** The refusal when this player may not start a counted run from this plan, or null. */
+function refusePlan(planId: unknown, mode: string, player: string): Answer | null {
+    if (typeof planId !== 'string' || !ID.test(planId)) {
+        return failure('invalid_body')
+    }
+    const plan: any = new GlideRecord(PLAN_TABLE as any)
+    plan.addQuery('sys_id', planId)
+    plan.setLimit(1)
+    plan.query()
+    if (!plan.next()) {
+        return failure('plan_not_found')
+    }
+    // The same rows that the access rules show to a player, without the retired ones. A played plan can be played again.
+    const state = String(plan.getValue('state'))
+    const isOwn = String(plan.getValue('owner')) === player
+    if (state === 'retired' || (state === 'draft' && !isOwn) || String(plan.getValue('mode')) !== mode) {
+        return failure('plan_not_found')
+    }
+    // The player could have learned a fixed seed, so such a run never counts. The page plays it as a practice run.
+    const seed = plan.getValue('seed')
+    return seed ? (Object.assign(failure('practice_plan'), { seed: Number(seed) }) as Answer) : null
+}
+
+/**
+ * The first saved score of a ready plan. A draft stays a draft, because other players can read a played plan.
+ * A plan that cannot be changed must not cost the player a score.
+ */
+function markPlayed(planId: string): void {
+    try {
+        const plan: any = new GlideRecord(PLAN_TABLE as any)
+        plan.addQuery('sys_id', planId)
+        plan.addQuery('state', 'ready')
+        plan.setLimit(1)
+        plan.query()
+        if (plan.next()) {
+            plan.setValue('state', 'played')
+            plan.update()
+        }
+    } catch (e) {
+        gs.warn('Ops Floor: plan ' + planId + ' could not be set to played. ' + e)
+    }
+}
+
+function factValues(mode: string, body: any, facts: any): Record<string, unknown> {
+    if (!checkFacts({ mode, body, facts }).ok) {
+        return { facts_ok: false }
+    }
+    const values: Record<string, unknown> = { facts_ok: true }
+    for (const name of NUMBER_FACTS) {
+        values[name] = facts[name]
+    }
+    if (facts.worst_service) {
+        values.worst_service = facts.worst_service
+    }
+    return values
+}
+
+function nowMs(): number {
+    return new GlideDateTime().getNumericValue()
+}
+
+/**
+ * One open run for each player and mode, so that a paused run on the other board can still be saved.
+ * Saved runs answer from the score table, so nothing is lost.
+ */
+function deleteOtherRuns(player: string, mode: string, runId: string): void {
+    const others: any = new GlideRecord(RUN_TABLE as any)
+    others.addQuery('player', player)
+    others.addQuery('mode', mode)
+    others.addQuery('run_id', '!=', runId)
+    others.deleteMultiple()
+}
+
+/** False when the row was refused, for example by the unique index on run_id. */
+function insertScore(values: Record<string, unknown>): boolean {
+    try {
+        const row: any = new GlideRecord(SCORE_TABLE as any)
+        row.initialize()
+        for (const name of Object.keys(values)) {
+            row.setValue(name, values[name])
+        }
+        return Boolean(row.insert())
+    } catch (e) {
+        return false
+    }
+}
+
+function findScore(runId: string): any {
+    const row: any = new GlideRecord(SCORE_TABLE as any)
+    row.addQuery('run_id', runId)
+    row.setLimit(1)
+    row.query()
+    return row.next() ? row : null
+}
+
+/** The answer for a repeat, or null when no row has this run id. */
+function storedAnswer(runId: string, player: string): Answer | null {
+    const row = findScore(runId)
+    if (!row) {
+        return null
+    }
+    return String(row.getValue('player')) === player ? scoreAnswer(200, true, row) : failure('run_not_found')
+}
+
+function scoreAnswer(status: number, duplicate: boolean, row: any): Answer {
+    const mode = String(row.getValue('mode'))
+    const pace = String(row.getValue('pace'))
+    const score = Number(row.getValue('score'))
+    const best = bestScore(String(row.getValue('player')), mode, pace)
+    return {
+        ok: true,
+        status,
+        data: {
+            duplicate,
+            number: String(row.getValue('number')),
+            sys_id: String(row.getUniqueValue()),
+            score,
+            best,
+            is_best: score === best,
+            rank: 1 + countHigher(mode, pace, score),
+        },
+    }
+}
+
+function bestScore(player: string, mode: string, pace: string): number | null {
+    return firstScore(player, mode, pace, 'score')
+}
+
+/** The score of the player's row with the highest value in this field, or null. */
+function firstScore(player: string, mode: string, pace: string, field: string): number | null {
+    const row: any = new GlideRecord(SCORE_TABLE as any)
+    row.addQuery('player', player)
+    row.addQuery('mode', mode)
+    row.addQuery('pace', pace)
+    row.orderByDesc(field)
+    row.setLimit(1)
+    row.query()
+    return row.next() ? Number(row.getValue('score')) : null
+}
+
+function countHigher(mode: string, pace: string, score: number): number {
+    const rows: any = new GlideAggregate(SCORE_TABLE as any)
+    rows.addQuery('mode', mode)
+    rows.addQuery('pace', pace)
+    rows.addQuery('score', '>', score)
+    rows.addAggregate('COUNT')
+    rows.query()
+    return rows.next() ? Number(rows.getAggregate('COUNT')) : 0
+}

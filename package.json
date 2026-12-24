@@ -10,6 +10,7 @@
     "scripts": {
         "build": "now-sdk build",
         "test": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test \"test/**/*.test.mjs\"",
+        "native": "node scripts/native.mjs",
         "check-build": "node test/build/check-build.mjs",
         "local": "node test/client/harness/build.mjs",
         "web": "node scripts/build-web.mjs",

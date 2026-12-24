@@ -9,7 +9,7 @@
     },
     "scripts": {
         "records": "node scripts/make-records.mjs",
-        "test": "node --test test/probes.test.mjs",
+        "test": "node --test test/probes.test.mjs test/round2.test.mjs",
         "build": "now-sdk build"
     },
     "devDependencies": {

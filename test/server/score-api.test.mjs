@@ -43,14 +43,12 @@ test('start: refuses a bad body and writes nothing', () => {
     assert.equal(db.runs.length, 0)
 })
 
-test('start: leaves each player one open run, and other players keep theirs', () => {
+test('start: leaves each player one open run in each mode, and other players keep theirs', () => {
     const hour = 3600000
-    const row = (player, age) => ({ run_id: player + age, player, started_at: toText(db.now - age * hour) })
-    db.runs.push(row('user-a', 25), row('user-a', 23), row('user-b', 25))
-    start()
-    assert.equal(db.runs.length, 2)
-    assert.equal(db.runs[0].run_id, 'user-b25')
-    assert.equal(db.runs[1].player, 'user-a')
+    const row = (player, age, mode = 'runbook') => ({ run_id: player + age, player, mode, started_at: toText(db.now - age * hour) })
+    db.runs.push(row('user-a', 25), row('user-a', 23), row('user-b', 25), row('user-a', 1, 'live_queue'))
+    const { body } = start()
+    assert.deepEqual(db.runs.map((run) => run.run_id), ['user-b25', 'user-a1', body.run_id])
 })
 
 test('save: new row, then a repeat returns the stored row', () => {

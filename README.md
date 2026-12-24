@@ -12,6 +12,7 @@ A browser game about IT service management, for a ServiceNow instance. Follow th
 | Game page: screen, keys, sound, calls to the server | `src/client/game` |
 | Score API and its checks | `src/server` |
 | Tables, role, access rules, API, UI Page, experience | `src/fluent` |
+| Native pages, in work: sources, ids and small builders | `src/native`, `src/fluent/native` |
 
 The game is a UI Page. The Play page of the experience shows it in a frame. High scores and How to play are native UI Builder pages.
 
@@ -65,6 +66,17 @@ python3 -I prompt/tools/check_page.py built.json
 ```
 
 One warning is expected: CP10 for the frame component `f0df29af8cbd7a633f5989a7d00bf192`. It is not in the tool's catalogue. Check that it is on the target.
+
+## Native pages
+
+The game is being rebuilt as native UI Builder pages. `DESIGN-NATIVE.md` is the contract, and its section 18 says who owns which file. A page is written in `src/native/pages/<name>.mjs`. A script makes the Fluent file from it:
+
+```sh
+npm run native -- pages page-lobby
+npm run native -- build --to ../ops-floor-build --modules node_modules
+```
+
+`build` works in a copy outside the project and talks to no instance. It must end with "No fault found." It checks the page JSON, that each row has the id and the table of `src/native/ids.json`, and that the install would delete no row. It needs Python 3 and the tools of the UI Builder transpiler prompt. Set `UIB_TOOLS` to their folder when the script does not find them.
 
 ## Play without an instance
 
@@ -164,6 +176,6 @@ Do this first in `play.html`, then on the instance in the Play page. Tests in No
 
 The browser works out the score. The server refuses many impossible scores and all double saves. It cannot stop a careful cheat.
 
-Each player has one open run. Starting a run in a second tab ends the first one for saving.
+Each player has one open run in each mode. Starting the same mode in a second tab ends the first run for saving.
 
 The High scores lists are not real tables for a screen reader: it reads each row as four values with no column names.

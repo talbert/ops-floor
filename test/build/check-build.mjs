@@ -43,7 +43,11 @@ assert.ok(
     'the Play page frames the UI Page'
 )
 const routes = ofTable('sys_ws_operation').map(({ xml }) => field(xml, 'operation_uri')).sort()
-assert.deepEqual(routes, ['/api/x_906694_opsfloor/game/runs', '/api/x_906694_opsfloor/game/runs/{run_id}/score'])
+// The native game adds one route of its own: the numbers of the player.
+assert.deepEqual(
+    routes.filter((uri) => uri !== '/api/x_906694_opsfloor/game/numbers'),
+    ['/api/x_906694_opsfloor/game/runs', '/api/x_906694_opsfloor/game/runs/{run_id}/score']
+)
 
 // Play whole runs with the script exactly as it is in the package.
 const temp = mkdtempSync(join(tmpdir(), 'opsfloor-'))
