@@ -46,6 +46,9 @@ function include({ imports }) {
     /** The same look with less motion, for a player who asked for it here or in the system. */
     const still = (calm, rules) => (calm ? rules : `@media (prefers-reduced-motion: reduce) { ${rules} }`);
 
+    /** High contrast of the system takes all grounds away. These parts are drawn by their ground, so they keep one. */
+    const strong = (parts) => `@media (forced-colors: active) { ${parts} { forced-color-adjust: none; background-color: CanvasText; } }`;
+
     // 28 by 28 px, cut out of a flat color, so a sign needs no file and follows the theme.
     const SIGNS = {
         incident: 'M14 1L28 26H0Z M12.5 9V18H15.5V9Z M12.5 20.5V23.5H15.5V20.5Z',
@@ -84,7 +87,7 @@ function include({ imports }) {
     function squareCss({ state, square, id, left = 0, total = 0, limitMs = 0, from = 0, hot = false, mark = null, lit, calm }) {
         const [paint, ink, width, kind, inset] = state === 'lit' ? litLook(lit, square) : LOOKS[state];
         const idle = state === 'idle';
-        const line = hot && idle ? 3 : width;
+        const line = hot ? Math.max(3, width) : width;
         const rules = [];
         const frames = [];
         const moves = []; // of the whole square
@@ -92,11 +95,12 @@ function include({ imports }) {
             moves.push(`${name} ${ms}ms ease-out ${wait}ms`);
             frames.push(`@keyframes ${name} { ${body} }`);
         };
-        // The first line is the name, and it never moves. The second one is the word.
+        // The first line is the name, and it never moves. The second one is the word. The vw is that of the window, and an open side
+        // menu can make the board narrow in a wide window. So the largest letters still fit the smallest card, 154 px.
         rules.push(`p { position: relative; box-sizing: border-box; min-height: ${SQUARE_HEIGHT}; margin: 0; padding: 6px 8px; white-space: pre-line;`
             + ` ${ground(paint, ink, line, kind, inset)}${idle && !hot ? ` outline-color: ${FAINT};` : ''} border-radius: 0; text-indent: 32px;`
-            + ` font-size: clamp(16px, 2.4vw, 28px); font-weight: 700; line-height: 1.2; font-variant-numeric: tabular-nums; }`,
-        `div p::first-line { font-size: clamp(14px, 1.3vw, 16px); font-weight: ${idle && !hot ? 400 : 700}; line-height: 24px; }`,
+            + ` font-size: clamp(16px, 2.4vw, 26px); font-weight: 700; line-height: 1.2; font-variant-numeric: tabular-nums; }`,
+        `div p::first-line { font-size: clamp(14px, 1.3vw, 15px); font-weight: ${idle && !hot ? 400 : 700}; line-height: 24px; }`,
         FILL, hover(line < 3 && !inset),
         // The key of the square.
         `div::before { content: '${text.LETTERS[square]}'; position: absolute; z-index: 1; left: 8px; top: 6px; box-sizing: border-box; width: 24px; height: 24px;`
@@ -150,8 +154,9 @@ function include({ imports }) {
         // Less motion: words and colors come and go, and the bar goes in four steps.
         rules.push(still(calm, `div { animation: none; }${mark ? ' div p, div p::after { animation-timing-function: step-end; translate: none !important; }' : ''}`
             + `${limitMs > 0 ? ' div::after { animation-timing-function: steps(4, end); }' : mark ? ' div::after { animation: none; }' : ''}`));
-        // High contrast of the system takes all grounds away, but not the signs.
-        rules.push('@media (forced-colors: active) { div p::before, div::after { forced-color-adjust: none; background-color: CanvasText; } }');
+        // The ring of a good answer must stay empty. The place of the bar goes away, or a white bar would lie on white.
+        rules.push(strong(limitMs > 0 ? 'div p::before, div::after' : 'div p::before'));
+        if (limitMs > 0) rules.push('@media (forced-colors: active) { div p { background-image: none; } }');
         return [...rules, ...frames].join(' ');
     }
 
@@ -249,7 +254,7 @@ function include({ imports }) {
             + ` outline: 1px solid ${INK}; outline-offset: -1px; font-size: 12px; line-height: 14px; font-variant-numeric: tabular-nums;${kind ? ` animation: ${name} 280ms ease-out;` : ''} }`,
         'div p::first-line { font-size: 20px; font-weight: 700; line-height: 20px; }',
         `div p::before { content: ''; position: absolute; left: 1px; right: 1px; bottom: 1px; height: 6px; background-color: ${INK}; transform-origin: 0 50%; transform: scaleX(${Number(share.toFixed(3))}); transition: transform 180ms ease-out; }`,
-        still(g.calm, 'div p { animation: none; } div p::before { transition: none; }')];
+        still(g.calm, 'div p { animation: none; } div p::before { transition: none; }'), strong('div p::before')];
         if (kind) css.push(`@keyframes ${name} { ${body} }`);
         return { text: `x${multiplier}\nStreak ${text.num(streak)}`, css: css.join(' ') };
     }
@@ -261,7 +266,7 @@ function include({ imports }) {
         const name = `time${g.turnAt}_${from}`;
         return [`p { position: relative; box-sizing: border-box; height: 14px; margin: 0; background-color: ${PAPER}; outline: 1px solid ${INK}; outline-offset: -1px; font-size: 0; }`,
             `div p::before { content: ''; position: absolute; inset: 3px; background-color: ${INK}; transform-origin: 0 50%; animation: ${name} ${g.run.runbook.dueAt - g.turnAt}ms ${g.calm ? 'steps(4, end)' : 'linear'} -${from}ms both; }`,
-            still(g.calm, 'div p::before { animation-timing-function: steps(4, end); }'),
+            still(g.calm, 'div p::before { animation-timing-function: steps(4, end); }'), strong('div p::before'),
             `@keyframes ${name} { from { transform: scaleX(1); } to { transform: scaleX(0); } }`].join(' ');
     }
 
@@ -272,7 +277,7 @@ function include({ imports }) {
         'div p::first-line { font-size: 18px; font-weight: 700; line-height: 26px; }',
         `div p::first-letter { padding: 0 6px; margin-right: 4px; border: 1px solid ${INK}; background-color: ${INK}; color: ${paint}; font-size: 14px; }`,
         `div p::before { ${sign(kind, INK, 'right: 6px; top: 4px;')} scale: .75; transform-origin: 100% 0; }`,
-        FILL, hover(true)].join(' ');
+        FILL, hover(true), strong('div p::before')].join(' ');
     }
     const [KEEP_CARD, NEXT_CARD] = [card('right', GREEN_1), card('major', ORANGE_1)];
 

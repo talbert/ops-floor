@@ -1034,6 +1034,41 @@ test('the look of a lit square: four colors for four columns, and any old name r
     for (const lit of ['plain', 'blue', 'green']) assert.equal(new Set(grounds(lit)).size, 1, lit);
 });
 
+test('DNS pays triple: its outline is at least 3 px, empty or with a ticket on it', () => {
+    const page = openPage({ mode: 'live_queue' });
+    page.begin(5);
+    const { game } = page;
+    const drawnWith = (tickets) => {
+        page.state.game = { ...game, run: { ...game.run, live: { ...game.run.live, special: 'dns', tickets } } };
+        page.call('look', page.game.lit === 'blue' ? 'green' : 'blue');
+        return page.view.squares.map((s) => Number(/ outline: (\d+)px/.exec(s.css)[1]));
+    };
+    const ticket = (id, square, kind) => ({ id, square, kind, left: 1, limitMs: 2800, closesAt: 2800, escalated: false, pays: 0 });
+    assert.deepEqual(drawnWith([]).slice(4, 7), [1, 3, 1]);
+    assert.deepEqual(drawnWith([ticket(1, 4, 'incident'), ticket(2, 5, 'incident')]).slice(4, 7), [2, 3, 1]);
+    assert.equal(drawnWith([ticket(1, 5, 'hold')])[5], 3);
+    assert.equal(drawnWith([ticket(1, 5, 'major')])[5], 5);
+});
+
+test('high contrast: signs and bars keep a ground, and the ring of a good answer stays empty', () => {
+    const forced = (css) => css.split('@media (forced-colors: active) ').slice(1).join(' ');
+    const page = openPage({ mode: 'live_queue' });
+    page.begin(5);
+    while (!page.game.run.live.tickets.length) page.wait(100);
+    const [{ square }] = page.game.run.live.tickets;
+    const open = forced(page.view.squares[square].css);
+    assert.match(open, /div::after \{ forced-color-adjust: none; background-color: CanvasText;/);
+    assert.match(open, /div p \{ background-image: none; \}/, 'no white bar on a white ground');
+    assert.match(forced(page.view.combo.css), /div p::before \{ forced-color-adjust/);
+    page.press(square);
+    assert.match(page.view.squares[square].css, /@keyframes ring/);
+    assert.doesNotMatch(forced(page.view.squares[square].css), /div::after/);
+    const book = atInput();
+    assert.match(forced(book.view.time), /div p::before \{ forced-color-adjust/);
+    for (let i = 0; i < 3; i += 1) { book.press(target(book)); book.wait(120); }
+    assert.match(forced(book.view.choice.keep.css), /div p::before \{ forced-color-adjust/);
+});
+
 test('less motion: a run goes on, and nothing moves but the bar in four steps', () => {
     const page = openPage({ mode: 'live_queue' });
     page.begin(5);
@@ -1105,8 +1140,8 @@ test('nothing is cut: every word fits its square on a page of 980 px and of 390 
     const [desk, phone] = css.split('@media (max-width: 760px)');
     const nameRule = (part) => part.slice(part.indexOf('p::first-line'));
     const texts = [...Object.values(STATE_WORD), '+17,500', 'No ticket', '16 of 16'];
-    // [page, card, padding of the text on both sides with the 4 px of the ring, room for the key, css]
-    for (const [vw, card, padding, key, part] of [[980, 154, 24, 32, desk], [1400, 205, 24, 32, desk], [456, 100, 16, 0, phone], [390, 83.5, 16, 0, phone]]) {
+    // The third one is a wide window with an open side menu. [page, card, padding of the text on both sides with the 4 px of the ring, room for the key, css]
+    for (const [vw, card, padding, key, part] of [[980, 154, 24, 32, desk], [1400, 205, 24, 32, desk], [1900, 154, 24, 32, desk], [456, 100, 16, 0, phone], [390, 83.5, 16, 0, phone]]) {
         const room = card - padding;
         for (const word of texts) assert.ok(wide(word, size(part, vw)) <= room, `${word} at ${vw} px`);
         // The regular letters of the phone are at least 4 percent narrower than the bold ones.
