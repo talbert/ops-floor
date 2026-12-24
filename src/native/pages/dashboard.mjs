@@ -95,7 +95,8 @@ const choiceFilter = (filterId, filterName, name) => {
         dateFilterView: 'calendar-reldates', sort: 'ASC', filterElementType: 'pill', filterElementLayout: 'vertical', isShowSelectedValueInPill: true,
         enableClearFilter: true, enableResetToDefault: false, maxElements: 500, selectedElements: [], filterConfigurations: [], cascadeScope: '' };
 };
-const sentence = (first) => ({ html: `<p>${first}</p>` });
+/** Heading and not Rich text: a text part of a dashboard is one of these two, and Rich text takes raw HTML. */
+const sentence = (first) => ({ label: first, variant: 'header-tertiary', level: '2', wontWrap: false, hasNoMargin: false, align: 'start' });
 
 // ---- the dashboard ----
 
@@ -194,7 +195,7 @@ const dashboard = [
         return [
             row('par_dashboard_tab', name, { name, dashboard: DASHBOARD, order: i + 1, active: true }),
             canvasRow(canvas, id('par_dashboard_tab', name)),
-            widgetRow(canvas)([spare(OWNER, 3 + i), `What to look for, ${name}`, 'Rich text', 0, 0, 48, 4, sentence(first)]),
+            widgetRow(canvas)([spare(OWNER, 3 + i), `What to look for, ${name}`, 'Heading', 0, 0, 48, 4, sentence(first)]),
             ...widgets.map(widgetRow(canvas)),
         ];
     }),

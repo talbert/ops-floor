@@ -274,7 +274,7 @@ test('Theme check paints the picked color and counts its contrast', async () => 
     assert.equal(p.api.state.tried.color, '#FFFF00', 'only a color of six letters goes into the style');
 });
 
-test('no page for leads takes raw HTML, and Theme check still shows a paragraph', () => {
+test('no page for leads and no part of the dashboard takes raw HTML, and Theme check still shows a paragraph', () => {
     const rich = JSON.parse(readFileSync(new URL('../../src/native/parts.json', import.meta.url), 'utf8'))['Rich text'];
     for (const page of of('sys_ux_macroponent')) {
         for (const n of nodes(json(page.fields.composition))) {
@@ -282,6 +282,9 @@ test('no page for leads takes raw HTML, and Theme check still shows a paragraph'
             assert.ok(!('html' in (n.propertyValues ?? {})), `${page.fields.name}: ${n.elementId}`);
         }
     }
+    const widgets = of('par_dashboard_widget');
+    for (const { fields } of widgets) assert.ok(fields.component !== rich && !JSON.stringify(fields).includes('<p>'), fields.name);
+    assert.equal(widgets.filter(({ fields }) => fields.name.startsWith('What to look for') && json(fields.component_props).label.length > 40).length, 4);
     const shown = nodes(json(of('sys_ux_macroponent', theme)[0].fields.composition));
     assert.match(shown.find((n) => n.elementId === 'theme_paragraph').propertyValues.text.value.message, /^Paragraph text/);
 });

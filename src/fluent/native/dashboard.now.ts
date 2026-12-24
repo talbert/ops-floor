@@ -280,9 +280,14 @@ Record({
     table: 'par_dashboard_widget',
     data: {
         canvas: '52c3e0d0661876214072398ced21003f',
-        component: '2d56f06d55f46bbd4e79b5e624beb940',
+        component: '1f6e0643eca7a637e36bd7833549ec9e',
         component_props: `{
-    "html": "<p>Look at the last week. Is it higher or lower than the week before? Press a mark or a number to see the shifts behind it.</p>"
+    "label": "Look at the last week. Is it higher or lower than the week before? Press a mark or a number to see the shifts behind it.",
+    "variant": "header-tertiary",
+    "level": "2",
+    "wontWrap": false,
+    "hasNoMargin": false,
+    "align": "start"
 }`,
         h: 4,
         name: 'What to look for, All play',
@@ -1266,9 +1271,14 @@ Record({
     table: 'par_dashboard_widget',
     data: {
         canvas: '71ec716290f3aa0d7b08f1aa32280514',
-        component: '2d56f06d55f46bbd4e79b5e624beb940',
+        component: '1f6e0643eca7a637e36bd7833549ec9e',
         component_props: `{
-    "html": "<p>Look at how shifts end. Many shifts that end with three failed changes mean that players add a step too often.</p>"
+    "label": "Look at how shifts end. Many shifts that end with three failed changes mean that players add a step too often.",
+    "variant": "header-tertiary",
+    "level": "2",
+    "wontWrap": false,
+    "hasNoMargin": false,
+    "align": "start"
 }`,
         h: 4,
         name: 'What to look for, Runbook',
@@ -1818,9 +1828,14 @@ Record({
     table: 'par_dashboard_widget',
     data: {
         canvas: '31d2e2ba19a62d805697eac2ab4bcf5c',
-        component: '2d56f06d55f46bbd4e79b5e624beb940',
+        component: '1f6e0643eca7a637e36bd7833549ec9e',
         component_props: `{
-    "html": "<p>Look at hour 8. A shift that gets there has kept some of its error budget.</p>"
+    "label": "Look at hour 8. A shift that gets there has kept some of its error budget.",
+    "variant": "header-tertiary",
+    "level": "2",
+    "wontWrap": false,
+    "hasNoMargin": false,
+    "align": "start"
 }`,
         h: 4,
         name: 'What to look for, Live Queue',
@@ -2405,9 +2420,14 @@ Record({
     table: 'par_dashboard_widget',
     data: {
         canvas: '34852164d5b65cb82dffb50157dbb673',
-        component: '2d56f06d55f46bbd4e79b5e624beb940',
+        component: '1f6e0643eca7a637e36bd7833549ec9e',
         component_props: `{
-    "html": "<p>Look for the service that comes first in every chart. Shifts since the facts were added. Older shifts have no facts.</p>"
+    "label": "Look for the service that comes first in every chart. Shifts since the facts were added. Older shifts have no facts.",
+    "variant": "header-tertiary",
+    "level": "2",
+    "wontWrap": false,
+    "hasNoMargin": false,
+    "align": "start"
 }`,
         h: 4,
         name: 'What to look for, Problems',
