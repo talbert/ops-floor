@@ -473,7 +473,7 @@ test('time blocks: 4 at the start, 1 at the end', () => {
   assert.deepEqual([0, 499, 500, 1000, 1500, 1999].map((t) => run.view(t).squares[0].blocks), [4, 4, 3, 2, 1, 1]);
   assert.equal(run.view(2000).squares[0].state, 'idle'); // the view looks ahead
   assert.deepEqual(run.view().live, { hour: 1, hours: 8, budget: 5, maxBudget: 5, streak: 0, multiplier: 1,
-    step: { from: 0, next: 9 }, special: null, hotSquare: null, hotFactor: 1, last: false, quiet: false });
+    step: { from: 0, next: 9 }, special: null, hotSquare: null, hotFactor: 1, last: false, newKind: 'incident', quiet: false });
 });
 
 test('a perfect player stays inside the limits of the score API over 1000 seeds', (t) => {
@@ -746,9 +746,36 @@ test('patch night: a HOLD that is left alone pays by the meter, also after the h
   assert.deepEqual(late.events.map((e) => [e.type, e.points]),
     [['hour_clean', 200], ['hour_started', undefined], ['hold_cleared', 100]]);
 
-  // A HOLD of the hour before pays nothing.
-  const early = atSpecial('patch_night', { setup: (r) => put(r, 3, 'hold', 1000) });
-  assert.equal(early.next()[0].points, 0);
+  // The rule holds for each HOLD on the board, so one of the hour before pays too. A pressed one does not.
+  const early = atSpecial('patch_night', { streak: 9, setup: (r) => { put(r, 3, 'hold', 1000); put(r, 4, 'hold', 1000); } });
+  assert.equal(early.press(4, early.state.t)[0].type, 'hold_pressed');
+  assert.deepEqual(early.next().map((e) => [e.type, e.square, e.points]), [['hold_cleared', 3, 100]]);
+  // In any other hour it pays nothing.
+  for (const special of ['dns', 'vip']) {
+    const other = atSpecial(special, { setup: (r) => put(r, 3, 'hold', 1000) });
+    assert.equal(other.next()[0].points, 0, special);
+  }
+});
+
+test('in whole patch nights each HOLD that is left alone pays 100 times the level of that moment', () => {
+  let old = 0;
+  for (const pace of PACES) for (let seed = 1; seed <= 150; seed += 1) {
+    const run = start('live_queue', pace, seed);
+    const pays = new Set(); // the ids of the HOLD squares that patch night made worth something
+    while (!run.over()) {
+      const level = run.view().live.multiplier;
+      for (const event of run.next()) {
+        if (event.type === 'hour_started' && event.special === 'patch_night') {
+          for (const one of run.state.live.tickets) if (one.kind === 'hold') { pays.add(one.id); old += 1; }
+        }
+        if (event.type === 'hold_cleared') assert.equal(event.points, pays.has(event.id) ? 100 * level : 0, `seed ${seed}`);
+        if (event.type !== 'ticket_opened') continue;
+        if (event.kind === 'hold' && run.state.live.special === 'patch_night') pays.add(event.id);
+        for (let i = 0; i < event.presses; i += 1) run.press(event.square, event.at);
+      }
+    }
+  }
+  assert.ok(old > 20, `${old} HOLD squares stood there before`);
 });
 
 test('Monday: every HOLD goes away before the hour starts, and none comes', () => {

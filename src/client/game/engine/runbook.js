@@ -3,8 +3,8 @@
  * index.js always hands them its own copy.
  */
 import {
-  RUNBOOK, SQUARES, paced, litMs, gapMs, pressMs, backoutPressMs, runMultiplier, runPoints, startLength, isLastChange,
-  changeRule,
+  RUNBOOK, SQUARES, paced, litMs, gapMs, pressMs, backoutPressMs, runMultiplier, payMultiplier, runPoints, startLength,
+  isLastChange, changeRule,
 } from './config.js';
 import { drawIndex, streamOf } from './rng.js';
 
@@ -289,10 +289,14 @@ export function score(s) {
 /** From a miss to the start of the next change. This change can have no clean run any more. */
 const LOST_PHASES = ['reveal', 'backout_lead', 'backout_input', 'gap'];
 
-/** The length of the next run that can be clean. After the last change there is none, so the length stays. */
-function nextRunLength(r) {
-  if (LOST_PHASES.includes(r.phase) && !isLastChange(r.change)) return startLength(r.change + 1, specialOf(r, r.change + 1));
-  return r.steps.length + (r.phase === 'choice' ? 1 : 0);
+/** What the next run that can be clean pays, in times. After the last change there is none, so the number stays. */
+function nextMultiplier(r) {
+  if (LOST_PHASES.includes(r.phase) && !isLastChange(r.change)) {
+    const next = r.change + 1;
+    const special = specialOf(r, next);
+    return payMultiplier(startLength(next, special), next, special);
+  }
+  return payMultiplier(r.steps.length + (r.phase === 'choice' ? 1 : 0), r.change, r.special);
 }
 
 export function view(s, idleSquare, blocksLeft) {
@@ -317,7 +321,7 @@ export function view(s, idleSquare, blocksLeft) {
       done: r.done,
       kept: r.kept,
       atRisk: r.atRisk,
-      multiplier: runMultiplier(nextRunLength(r)),
+      multiplier: nextMultiplier(r),
       nextPoints: r.phase === 'choice' ? runPoints(r.steps.length + 1, r.change, r.special) : null,
       saves: ruleOf(r).noBackOut ? 0 : Math.floor(r.atRisk * RUNBOOK.backoutShare), // what a good back out keeps
       special: r.special,

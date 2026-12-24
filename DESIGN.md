@@ -120,11 +120,11 @@ Hours 4, 6 and 7 each draw one special hour from the seed alone, so all players 
 | `special` | Rule |
 |---|---|
 | `dns` | 40 of 100 new tickets try to land on DNS (square 5). A ticket closed on DNS in this hour pays three times |
-| `patch_night` | Mix 45/10/45. A HOLD that opens in this hour and is left alone pays 100, times the multiplier of the meter, also when it leaves after the hour |
+| `patch_night` | Mix 45/10/45. A HOLD that is on the board at the start of this hour or opens in it, and is left alone, pays 100, times the multiplier of the meter, also when it leaves after the hour |
 | `monday` | Mix 100/0/0. Each HOLD on the board goes away at the start of the hour. The time to the next ticket is x1.1 |
 | `vip` | Mix 50/35/15. The time to the next ticket is x1.35 |
 
-**Busy hours.** In a third of the seeds hour 2 is busy, in a third hour 3, and in a third neither. A busy hour has a hot service, drawn from the seed: `mail_storm` (Email), `payday` (Payroll) or `reset_day` (Sign-in). 40 of 100 new tickets try to land on it, and a ticket closed on it in this hour pays double. HOLD and MAJOR are new in these hours, so a busy hour asks nothing new: a HOLD never lands on the hot service, and the words about the new kind of ticket come first in the same line.
+**Busy hours.** In a third of the seeds hour 2 is busy, in a third hour 3, and in a third neither. A busy hour has a hot service, drawn from the seed: `mail_storm` (Email), `payday` (Payroll) or `reset_day` (Sign-in). 40 of 100 new tickets try to land on it, and a ticket closed on it in this hour pays double. HOLD and MAJOR are new in these hours, so a busy hour asks nothing new: a HOLD never lands on the hot service (one from the hour before can still stand there, and a HOLD never shows that its service pays more), and the words about the new kind of ticket come first in the same line.
 
 No new ticket lands in the first 1200 of a special or busy hour and of hour 8, so the player can read the name of the hour.
 
@@ -156,9 +156,9 @@ No new ticket lands in the first 1200 of a special or busy hour and of hour 8, s
 
 | Reaction | Complete the shift | Middle score | Middle length | Reach hour 4 |
 |---|---|---|---|---|
-| 450 ms | 100 % | 88,700 | 120 s | 100 % |
-| 600 ms | 55 % | 57,400 | 120 s | 100 % |
-| 800 ms | 0 % | 24,500 | 96 s | 100 % |
+| 450 ms | 100 % | 88,800 | 120 s | 100 % |
+| 600 ms | 55 % | 57,500 | 120 s | 100 % |
+| 800 ms | 0 % | 24,600 | 96 s | 100 % |
 | 1100 ms | 0 % | 7,000 | 60 s | 97 % |
 
 In Relaxed the 800 ms bot completes 89 % and the 1100 ms bot 3 %. A perfect player gets about 115,000. All numbers must sit in `config.js`, so they can be tuned after real play.
@@ -182,7 +182,7 @@ One frame, five screens. Text is exact. All of it lives in `text.js`.
    - Runbook top bar: Change 2 of 6, Failed 1 of 3, Steps 4 of 6, At risk 150, Kept 850, Next x4.
    - Live Queue top bar: Hour 3 of 8, Error budget (5 square marks and the text "4 of 5"), Streak 12, x2, Score 4,310. The word QUIET shows during quiet time.
    - Choice in Runbook: **Close the change (1)** "Keep 150." and **Add a step (2)** "Next clean run: 240."
-   - Live Queue, at the start of an hour with a new kind: hour 2 "New: HOLD is planned maintenance. Do not press." Hour 3 "New: a MAJOR needs 3 presses." Hour 5 "New: fix a PROBLEM to quiet the queue." A busy hour 2 or 3 adds a sentence, such as "Payday: Payroll pays double." Hours 4, 6 and 7 name their special hour, and hour 8 says "Last hour. Double points." It shows in the status line. It never stops play.
+   - Live Queue, at the start of an hour with a new kind: hour 2 "New: HOLD is planned maintenance. Do not press." Hour 3 "New: a MAJOR needs 3 presses." Hour 5 "New: fix a PROBLEM to quiet the queue." A busy hour 2 or 3 adds a sentence, such as "Payday: Payroll pays double." Hours 4, 6 and 7 name their special hour, and hour 8 says "Last hour. Double points." It shows in the status line. It never stops play. After a pause the line says all of it again.
    - Live Queue, now and then: a joke when a ticket closes, such as "DNS closed. It was DNS." It comes only when the line has said the same for 5 seconds, that line is not a rule, and no MAJOR or PROBLEM is open. It is not read out, and no other message waits for it.
 3. **Paused.** The board is hidden. "Paused." Buttons **Resume** and **Leave run** ("The score is not saved."). Resume counts 3, 2, 1 and then the clock runs.
 4. **End.**
@@ -413,7 +413,7 @@ After a miss, `press_wrong` comes at once. `backout_started` or `change_failed` 
     blocks                       // time blocks left: 1 to 4, or null. ceil(4 * left / limit). null for hold.
   } ],
   runbook: null | { change, changes: 6, failed, maxFailed: 3, length, done, kept, atRisk,
-                    multiplier,  // for the next clean run
+                    multiplier,  // what the next clean run pays, in times: by its length and by the rule of its change, so 0.5 to 10
                     nextPoints,  // points for that run if a step is added; null outside 'choice'
                     saves,       // what a good back out keeps now; 0 in an emergency change
                     special,     // the rule of this change, or null; null between two changes
@@ -423,7 +423,8 @@ After a miss, `press_wrong` comes at once. `backout_started` or `change_failed` 
                  step: { from, next },  // the streaks at which the meter changes; next is null at x5
                  special, hotSquare,    // the special or busy hour or null; the square that pays more, or null
                  hotFactor,             // how many times it pays: 3 on DNS, 2 in a busy hour, else 1
-                 last, quiet }
+                 last, newKind,         // as in `hour_started`: the words after a pause need it
+                 quiet }
 }
 ```
 

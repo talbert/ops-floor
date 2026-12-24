@@ -177,7 +177,8 @@ function include({ imports }) {
     function square(i, model, mark, ticket, seen, g) {
         const quiet = mark && mark.quiet;
         const state = mark && !quiet ? mark.state : model.state;
-        const hot = Boolean(seen.live) && g.screen === 'playing' && seen.live.hotSquare === i;
+        // A HOLD can stand on the service that pays more. Nobody should press it, so it does not say that it pays.
+        const hot = Boolean(seen.live) && g.screen === 'playing' && seen.live.hotSquare === i && state !== 'hold';
         const runs = ticket && ticket.kind !== 'hold';
         const word = text.STATE_WORD[state];
         const name = hot ? `${text.NAMES[i]} ${text.HOT[seen.live.hotFactor].mark}` : text.NAMES[i];

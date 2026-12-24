@@ -104,6 +104,9 @@ function startHour(s, at, emit) {
   const last = q.hour === LIVE.hours;
   // Time to read the name of the hour.
   if (q.special || last) q.nextTicketAt = Math.max(q.nextTicketAt, at + paced(s.pace, LIVE.breathMs));
+  // The rule of patch night holds for each HOLD on the board, also for one that came before it.
+  const { holdPoints } = ruleOf(q);
+  if (holdPoints) for (const ticket of q.tickets.filter((one) => one.kind === 'hold')) ticket.pays = holdPoints;
   if (ruleOf(q).clearHolds) for (const ticket of q.tickets.filter((one) => one.kind === 'hold')) lapse(s, ticket, at, emit);
   emit('hour_started', at, { hour: q.hour, special: q.special, last, newKind: LIVE.newKindByHour[q.hour - 1] });
 }
@@ -318,6 +321,7 @@ export function view(s, idleSquare, blocksLeft) {
       hotSquare: ruleOf(q).hotSquare === undefined ? null : ruleOf(q).hotSquare,
       hotFactor: ruleOf(q).hotFactor || 1,
       last: q.hour === LIVE.hours,
+      newKind: LIVE.newKindByHour[q.hour - 1] || null,
       quiet: q.phase === 'running' && q.quietUntil !== null,
     },
   };
