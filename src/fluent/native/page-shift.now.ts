@@ -4719,7 +4719,7 @@ Record({
                                     "flex-direction": "row",
                                     "flex-wrap": "wrap",
                                     "align-items": "flex-start",
-                                    "gap": "8px"
+                                    "gap": "16px"
                                 },
                                 "type": "flex"
                             },
@@ -11232,7 +11232,7 @@ Record({
                                     "flex-direction": "row",
                                     "flex-wrap": "wrap",
                                     "align-items": "flex-start",
-                                    "gap": "8px"
+                                    "gap": "16px"
                                 },
                                 "type": "flex"
                             },

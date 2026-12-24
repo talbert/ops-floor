@@ -2265,8 +2265,9 @@ Record({
         // Two slow beats, far under three flashes a second.
         if (news) rules.push(\`@keyframes \${name} { 0%, 25%, 55%, 80% { opacity: 1; } 40% { opacity: .2; } 100% { opacity: 0; } }\`);
         if (last || low) {
-            // In Runbook the bar of the time stands close over the board, so the label begins lower.
-            rules.push(\`div::after { content: '\${last ? (seen.live ? 'LAST MARK' : 'LAST CHANCE') : '2 MARKS LEFT'}'; position: absolute; left: 50%; top: \${seen.live ? -13 : -8}px; translate: -50% 0; padding: 0 8px;\`
+            // At the right, because the status line above begins at the left. In Runbook the bar of the time stands close over the
+            // board, so the label begins lower.
+            rules.push(\`div::after { content: '\${last ? (seen.live ? 'LAST MARK' : 'LAST CHANCE') : '2 MARKS LEFT'}'; position: absolute; right: 8px; top: \${seen.live ? -13 : -8}px; padding: 0 8px;\`
                 + \` background-color: \${last ? RED : ORANGE_1}; color: \${last ? PAPER : INK}; outline: 1px solid \${last ? RED : INK};\`
                 + \` font-size: 12px; font-weight: 700; line-height: \${seen.live ? 18 : 16}px; white-space: nowrap; pointer-events: none; }\`);
         }

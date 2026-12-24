@@ -294,7 +294,8 @@ export function shiftPage({ mode, name, order, spares }) {
                 ], { css: { 'min-height': '66px' } }),
             ], { gap: '8px', css: { flex: '3 1 640px', 'min-width': '0' } }),
             column('side_area', [chase, viewport('side')], { css: { flex: '1 1 300px', 'min-width': '0' } }),
-        ], { align: 'flex-start' }),
+        // The warning frame stands 6 px around the board, so the words beside it keep away from it.
+        ], { align: 'flex-start', css: { gap: '16px' } }),
         // The player draws no controls in here. It starts with no source, because it plays its first one at once.
         box('sound_box', [node('tone_player', 'Audio player', { sources: seen('tone'), muted: state('settings', 'muted'), autoplay: lit(true), loop: lit(false) }),
             // The sound of a loss has a player of its own, so it does not cut off another tone.
