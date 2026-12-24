@@ -94,7 +94,7 @@ export const select = (elementId, label, names, selected, ...targets) => change(
 export const group = (elementId, label, items, selected, ...targets) => node(elementId, 'Grouped button',
     { label: words(label), items: lit(items), select: lit('single'), selectedItems: list(selected), variant: lit('secondary-selection') },
     { eventMappings: [on(elementId, 'sn_grouped_button.NOW_GROUPED_BUTTON#SELECTED_ITEMS_SET', ...targets)],
-        styles: { default: { flex: '0 1 auto', width: `${items.length * 112}px`, 'max-width': '100%' } } });
+        styles: { default: { flex: '0 1 auto', width: `${items.length * 124}px`, 'max-width': '100%' } } });
 /** A page uses the width of the window. Only a very wide window leaves space at the side. */
 export const PAGE = { padding: '16px', 'max-width': '1680px' };
 /** Two parts side by side. They stand under each other when the page is narrow. */
@@ -120,11 +120,12 @@ export const weekChart = (...targets) => node('week_chart', 'Saved data visualiz
 
 /** Tabs that stand on this page: tab(id, label, icon, children). Only the open tab is on the page. */
 export const tab = (id, label, icon, children) => ({ id, label, icon, children });
+/** The platform draws the body of a tab as inline, so without `block` its padding takes no space and the first label touches the line. */
 export const tabs = (elementId, label, entries, { selected, targets = [] } = {}) => node(elementId, 'Tabs',
     { items: lit([]), ariaLabel: words(label), ...(selected ? { selectedTab: selected } : {}) }, {
         items: entries.map(({ id, label: name, icon }, i) => ({ icon, id, label: words(name), order: (i + 1) * 100, type: 'local' })),
         eventMappings: targets.length ? [on(elementId, 'now_uxf_tab_set.UXF_TAB_SET#TAB_SELECTED', ...targets)] : [],
-        overrides: { composition: entries.map(({ id, children }) => column(id, children, { slot: id, name: id, css: { padding: '16px 0' }, gap: '16px' })), layout: null },
+        overrides: { composition: entries.map(({ id, children }) => column(id, children, { slot: id, name: id, css: { display: 'block', padding: '16px 0' }, gap: '16px' })), layout: null },
     });
 
 // ---- pictures ----

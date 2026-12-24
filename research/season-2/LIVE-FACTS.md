@@ -12,3 +12,7 @@
 11. The dark colors of the platform (record 576e40fb751a472c8078532a233836a7) were painted in the page only, with no change to a user's settings: board, tickets, meters and side text are easy to read.
 12. The daily table refuses a second row with the same `claim` (two inserts by script, one row).
 13. Press to visible: 24 to 25 ms in the middle, 37 ms at most, measured before the life meter came in.
+14. Tabs: the body of a tab is drawn as inline, so its padding takes no space until the styles say `display: block`. Only the open tab is in the page.
+15. Confirmation message: `header` is one line and cuts a long text. `caption` wraps.
+16. A failed save (the call was blocked in the browser once): the message, Save again and Play again show. A double press on Save again saved one row and started no run.
+17. One press on Play in the Lobby sends one start_run, with a Shift tab open and without one.

@@ -1070,3 +1070,11 @@ test('Lobby: a second answer from before the save does not take an early setting
         assert.deepEqual(page.state.settings, { ...OLD, muted: true }, `answer ${i + 1}`);
     }
 });
+
+test('the bodies of our tabs keep their space, and the words of a filter fit on its buttons', async () => {
+    const { group, tab, tabs } = await import('../../src/native/player-parts.js');
+    const set = tabs('t', 'T', [tab('a', 'A', 'star-outline', []), tab('b', 'B', 'star-outline', [])]);
+    for (const body of set.overrides.composition) assert.deepEqual(body.styles.default, { display: 'block', padding: '16px 0' });
+    // Seen live: `Live Queue` needs 81 pixels, and a button keeps 34 for its own edges.
+    assert.ok(parseInt(group('g', 'G', [1, 2, 3], []).styles.default.width, 10) / 3 >= 81 + 34);
+});

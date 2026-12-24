@@ -1018,6 +1018,7 @@ Record({
                                 "slot": "scores",
                                 "styles": {
                                     "default": {
+                                        "display": "block",
                                         "padding": "16px 0"
                                     }
                                 },
@@ -1140,7 +1141,7 @@ Record({
                                                         "styles": {
                                                             "default": {
                                                                 "flex": "0 1 auto",
-                                                                "width": "336px",
+                                                                "width": "372px",
                                                                 "max-width": "100%"
                                                             }
                                                         }
@@ -1243,7 +1244,7 @@ Record({
                                                         "styles": {
                                                             "default": {
                                                                 "flex": "0 1 auto",
-                                                                "width": "336px",
+                                                                "width": "372px",
                                                                 "max-width": "100%"
                                                             }
                                                         }
@@ -1358,7 +1359,7 @@ Record({
                                                         "styles": {
                                                             "default": {
                                                                 "flex": "0 1 auto",
-                                                                "width": "224px",
+                                                                "width": "248px",
                                                                 "max-width": "100%"
                                                             }
                                                         }
@@ -3445,6 +3446,7 @@ Record({
                                 "slot": "today",
                                 "styles": {
                                     "default": {
+                                        "display": "block",
                                         "padding": "16px 0"
                                     }
                                 },
@@ -5192,6 +5194,7 @@ Record({
                                 "slot": "mine",
                                 "styles": {
                                     "default": {
+                                        "display": "block",
                                         "padding": "16px 0"
                                     }
                                 },
@@ -5309,7 +5312,7 @@ Record({
                                                         "styles": {
                                                             "default": {
                                                                 "flex": "0 1 auto",
-                                                                "width": "224px",
+                                                                "width": "248px",
                                                                 "max-width": "100%"
                                                             }
                                                         }
@@ -6823,6 +6826,7 @@ Record({
                                 "slot": "stats",
                                 "styles": {
                                     "default": {
+                                        "display": "block",
                                         "padding": "16px 0"
                                     }
                                 },
@@ -6945,7 +6949,7 @@ Record({
                                                         "styles": {
                                                             "default": {
                                                                 "flex": "0 1 auto",
-                                                                "width": "336px",
+                                                                "width": "372px",
                                                                 "max-width": "100%"
                                                             }
                                                         }
