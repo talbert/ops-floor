@@ -846,7 +846,12 @@ Record({
                                                             }
                                                         },
                                                         "slot": null,
-                                                        "styles": null
+                                                        "styles": {
+                                                            "default": {
+                                                                "flex": "0 0 auto",
+                                                                "width": "64px"
+                                                            }
+                                                        }
                                                     },
                                                     {
                                                         "definition": {
@@ -892,7 +897,12 @@ Record({
                                                             }
                                                         },
                                                         "slot": null,
-                                                        "styles": null
+                                                        "styles": {
+                                                            "default": {
+                                                                "flex": "0 0 auto",
+                                                                "width": "64px"
+                                                            }
+                                                        }
                                                     },
                                                     {
                                                         "definition": {
@@ -938,7 +948,12 @@ Record({
                                                             }
                                                         },
                                                         "slot": null,
-                                                        "styles": null
+                                                        "styles": {
+                                                            "default": {
+                                                                "flex": "0 0 auto",
+                                                                "width": "64px"
+                                                            }
+                                                        }
                                                     }
                                                 ],
                                                 "layout": {
@@ -1156,7 +1171,12 @@ Record({
                                                             }
                                                         },
                                                         "slot": null,
-                                                        "styles": null
+                                                        "styles": {
+                                                            "default": {
+                                                                "flex": "0 0 auto",
+                                                                "width": "64px"
+                                                            }
+                                                        }
                                                     },
                                                     {
                                                         "definition": {
@@ -1202,7 +1222,12 @@ Record({
                                                             }
                                                         },
                                                         "slot": null,
-                                                        "styles": null
+                                                        "styles": {
+                                                            "default": {
+                                                                "flex": "0 0 auto",
+                                                                "width": "64px"
+                                                            }
+                                                        }
                                                     },
                                                     {
                                                         "definition": {
@@ -1248,7 +1273,12 @@ Record({
                                                             }
                                                         },
                                                         "slot": null,
-                                                        "styles": null
+                                                        "styles": {
+                                                            "default": {
+                                                                "flex": "0 0 auto",
+                                                                "width": "64px"
+                                                            }
+                                                        }
                                                     }
                                                 ],
                                                 "layout": {
@@ -1624,7 +1654,12 @@ Record({
                                                             }
                                                         },
                                                         "slot": null,
-                                                        "styles": null
+                                                        "styles": {
+                                                            "default": {
+                                                                "flex": "0 0 auto",
+                                                                "width": "64px"
+                                                            }
+                                                        }
                                                     },
                                                     {
                                                         "definition": {
@@ -1670,7 +1705,12 @@ Record({
                                                             }
                                                         },
                                                         "slot": null,
-                                                        "styles": null
+                                                        "styles": {
+                                                            "default": {
+                                                                "flex": "0 0 auto",
+                                                                "width": "64px"
+                                                            }
+                                                        }
                                                     },
                                                     {
                                                         "definition": {
@@ -1716,7 +1756,12 @@ Record({
                                                             }
                                                         },
                                                         "slot": null,
-                                                        "styles": null
+                                                        "styles": {
+                                                            "default": {
+                                                                "flex": "0 0 auto",
+                                                                "width": "64px"
+                                                            }
+                                                        }
                                                     }
                                                 ],
                                                 "layout": {
@@ -4251,7 +4296,12 @@ Record({
                                                 }
                                             },
                                             "slot": null,
-                                            "styles": null
+                                            "styles": {
+                                                "default": {
+                                                    "flex": "0 0 auto",
+                                                    "width": "48px"
+                                                }
+                                            }
                                         },
                                         {
                                             "definition": {

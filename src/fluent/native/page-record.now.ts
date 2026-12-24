@@ -42,10 +42,6 @@ Record({
         "elementId": "top_container",
         "elementLabel": "Top container",
         "eventMappings": [],
-        "isHidden": {
-            "type": "JSON_LITERAL",
-            "value": null
-        },
         "preset": {
             "controllerElementId": "record",
             "disabledEventTargetIds": [],
@@ -91,10 +87,6 @@ Record({
                                 "elementId": "primary_field",
                                 "elementLabel": "Primary field",
                                 "eventMappings": [],
-                                "isHidden": {
-                                    "type": "JSON_LITERAL",
-                                    "value": null
-                                },
                                 "preset": {
                                     "controllerElementId": "record",
                                     "disabledEventTargetIds": [],
@@ -112,10 +104,6 @@ Record({
                                 "elementId": "record_tags",
                                 "elementLabel": "Record tags",
                                 "eventMappings": [],
-                                "isHidden": {
-                                    "type": "JSON_LITERAL",
-                                    "value": null
-                                },
                                 "preset": {
                                     "controllerElementId": "record",
                                     "disabledEventTargetIds": [],
@@ -390,39 +378,67 @@ Record({
                                 "type": "BINARY",
                                 "operation": {
                                     "left": {
+                                        "type": "BINARY",
+                                        "operation": {
+                                            "left": {
+                                                "type": "DATA_OUTPUT_BINDING",
+                                                "binding": {
+                                                    "address": [
+                                                        "record",
+                                                        "form",
+                                                        "header",
+                                                        "transformedSecondaryItems"
+                                                    ]
+                                                }
+                                            },
+                                            "operator": "EQUAL",
+                                            "right": {
+                                                "type": "JSON_LITERAL",
+                                                "value": null
+                                            }
+                                        }
+                                    },
+                                    "operator": "OR",
+                                    "right": {
+                                        "type": "UNARY",
+                                        "operation": {
+                                            "operand": {
+                                                "type": "DATA_OUTPUT_BINDING",
+                                                "binding": {
+                                                    "address": [
+                                                        "record",
+                                                        "form",
+                                                        "header",
+                                                        "transformedSecondaryItems"
+                                                    ]
+                                                }
+                                            },
+                                            "operator": "NOT"
+                                        }
+                                    }
+                                }
+                            },
+                            "operator": "OR",
+                            "right": {
+                                "type": "BINARY",
+                                "operation": {
+                                    "left": {
                                         "type": "DATA_OUTPUT_BINDING",
                                         "binding": {
                                             "address": [
                                                 "record",
                                                 "form",
                                                 "header",
-                                                "transformedSecondaryItems"
+                                                "transformedSecondaryItems",
+                                                "length"
                                             ]
                                         }
                                     },
                                     "operator": "EQUAL",
                                     "right": {
                                         "type": "JSON_LITERAL",
-                                        "value": null
+                                        "value": 0
                                     }
-                                }
-                            },
-                            "operator": "OR",
-                            "right": {
-                                "type": "UNARY",
-                                "operation": {
-                                    "operand": {
-                                        "type": "DATA_OUTPUT_BINDING",
-                                        "binding": {
-                                            "address": [
-                                                "record",
-                                                "form",
-                                                "header",
-                                                "transformedSecondaryItems"
-                                            ]
-                                        }
-                                    },
-                                    "operator": "NOT"
                                 }
                             }
                         }
@@ -512,10 +528,6 @@ Record({
         "elementId": "ribbon_container",
         "elementLabel": "Ribbon container",
         "eventMappings": [],
-        "isHidden": {
-            "type": "JSON_LITERAL",
-            "value": null
-        },
         "preset": {
             "controllerElementId": "record",
             "disabledEventTargetIds": [],
@@ -538,10 +550,6 @@ Record({
                     "elementId": "ribbon",
                     "elementLabel": "Ribbon",
                     "eventMappings": [],
-                    "isHidden": {
-                        "type": "JSON_LITERAL",
-                        "value": null
-                    },
                     "preset": {
                         "controllerElementId": "record",
                         "disabledEventTargetIds": [],
@@ -550,16 +558,7 @@ Record({
                     "propertyValues": {
                         "orientation": {
                             "type": "JSON_LITERAL",
-                            "value": "horizontal"
-                        },
-                        "collapsed": {
-                            "type": "DATA_OUTPUT_BINDING",
-                            "binding": {
-                                "address": [
-                                    "record",
-                                    "isRibbonCollapsed"
-                                ]
-                            }
+                            "value": "vertical"
                         },
                         "transparentBackground": {
                             "type": "JSON_LITERAL",
@@ -598,10 +597,6 @@ Record({
         "elementId": "warning_messages_container",
         "elementLabel": "Warning messages container",
         "eventMappings": [],
-        "isHidden": {
-            "type": "JSON_LITERAL",
-            "value": null
-        },
         "preset": {
             "controllerElementId": "record",
             "disabledEventTargetIds": [],
@@ -624,10 +619,6 @@ Record({
                     "elementId": "security_constraints",
                     "elementLabel": "Security constraints",
                     "eventMappings": [],
-                    "isHidden": {
-                        "type": "JSON_LITERAL",
-                        "value": null
-                    },
                     "preset": {
                         "controllerElementId": "record",
                         "disabledEventTargetIds": [],
@@ -645,10 +636,6 @@ Record({
                     "elementId": "record_not_found",
                     "elementLabel": "Record not found",
                     "eventMappings": [],
-                    "isHidden": {
-                        "type": "JSON_LITERAL",
-                        "value": null
-                    },
                     "preset": {
                         "controllerElementId": "record",
                         "disabledEventTargetIds": [],
@@ -746,10 +733,6 @@ Record({
                 ]
             }
         ],
-        "isHidden": {
-            "type": "JSON_LITERAL",
-            "value": null
-        },
         "preset": {
             "controllerElementId": "record",
             "disabledEventTargetIds": [],
@@ -804,10 +787,6 @@ Record({
                     "elementId": "record_page_tabs",
                     "elementLabel": "Record page tabs",
                     "eventMappings": [],
-                    "isHidden": {
-                        "type": "JSON_LITERAL",
-                        "value": null
-                    },
                     "preset": {
                         "controllerElementId": "record",
                         "disabledEventTargetIds": [],
@@ -1576,10 +1555,6 @@ Record({
                             ]
                         }
                     ],
-                    "isHidden": {
-                        "type": "JSON_LITERAL",
-                        "value": null
-                    },
                     "preset": {
                         "controllerElementId": "record",
                         "disabledEventTargetIds": [],
@@ -1636,8 +1611,24 @@ Record({
                             "value": true
                         },
                         "initiallyCollapsed": {
-                            "type": "JSON_LITERAL",
-                            "value": false
+                            "type": "BINARY",
+                            "operation": {
+                                "left": {
+                                    "type": "CONTEXT_BINDING",
+                                    "binding": {
+                                        "address": [
+                                            "userPrefs",
+                                            "workspace.showAgentAssist"
+                                        ],
+                                        "category": "props"
+                                    }
+                                },
+                                "operator": "NOT_EQUAL",
+                                "right": {
+                                    "type": "JSON_LITERAL",
+                                    "value": "true"
+                                }
+                            }
                         },
                         "position": {
                             "type": "JSON_LITERAL",
@@ -1649,7 +1640,7 @@ Record({
                         },
                         "hideLabel": {
                             "type": "JSON_LITERAL",
-                            "value": false
+                            "value": true
                         }
                     },
                     "slot": "right",
@@ -1919,10 +1910,6 @@ Record({
         "elementId": "domain_form_layout",
         "elementLabel": "Domain form layout",
         "eventMappings": [],
-        "isHidden": {
-            "type": "JSON_LITERAL",
-            "value": null
-        },
         "preset": {
             "controllerElementId": "record",
             "disabledEventTargetIds": [],
@@ -3131,10 +3118,6 @@ Record({
         "elementId": "top_container",
         "elementLabel": "Top container",
         "eventMappings": [],
-        "isHidden": {
-            "type": "JSON_LITERAL",
-            "value": null
-        },
         "preset": {
             "controllerElementId": "record",
             "disabledEventTargetIds": [],
@@ -3180,10 +3163,6 @@ Record({
                                 "elementId": "primary_field",
                                 "elementLabel": "Primary field",
                                 "eventMappings": [],
-                                "isHidden": {
-                                    "type": "JSON_LITERAL",
-                                    "value": null
-                                },
                                 "preset": {
                                     "controllerElementId": "record",
                                     "disabledEventTargetIds": [],
@@ -3201,10 +3180,6 @@ Record({
                                 "elementId": "record_tags",
                                 "elementLabel": "Record tags",
                                 "eventMappings": [],
-                                "isHidden": {
-                                    "type": "JSON_LITERAL",
-                                    "value": null
-                                },
                                 "preset": {
                                     "controllerElementId": "record",
                                     "disabledEventTargetIds": [],
@@ -3479,39 +3454,67 @@ Record({
                                 "type": "BINARY",
                                 "operation": {
                                     "left": {
+                                        "type": "BINARY",
+                                        "operation": {
+                                            "left": {
+                                                "type": "DATA_OUTPUT_BINDING",
+                                                "binding": {
+                                                    "address": [
+                                                        "record",
+                                                        "form",
+                                                        "header",
+                                                        "transformedSecondaryItems"
+                                                    ]
+                                                }
+                                            },
+                                            "operator": "EQUAL",
+                                            "right": {
+                                                "type": "JSON_LITERAL",
+                                                "value": null
+                                            }
+                                        }
+                                    },
+                                    "operator": "OR",
+                                    "right": {
+                                        "type": "UNARY",
+                                        "operation": {
+                                            "operand": {
+                                                "type": "DATA_OUTPUT_BINDING",
+                                                "binding": {
+                                                    "address": [
+                                                        "record",
+                                                        "form",
+                                                        "header",
+                                                        "transformedSecondaryItems"
+                                                    ]
+                                                }
+                                            },
+                                            "operator": "NOT"
+                                        }
+                                    }
+                                }
+                            },
+                            "operator": "OR",
+                            "right": {
+                                "type": "BINARY",
+                                "operation": {
+                                    "left": {
                                         "type": "DATA_OUTPUT_BINDING",
                                         "binding": {
                                             "address": [
                                                 "record",
                                                 "form",
                                                 "header",
-                                                "transformedSecondaryItems"
+                                                "transformedSecondaryItems",
+                                                "length"
                                             ]
                                         }
                                     },
                                     "operator": "EQUAL",
                                     "right": {
                                         "type": "JSON_LITERAL",
-                                        "value": null
+                                        "value": 0
                                     }
-                                }
-                            },
-                            "operator": "OR",
-                            "right": {
-                                "type": "UNARY",
-                                "operation": {
-                                    "operand": {
-                                        "type": "DATA_OUTPUT_BINDING",
-                                        "binding": {
-                                            "address": [
-                                                "record",
-                                                "form",
-                                                "header",
-                                                "transformedSecondaryItems"
-                                            ]
-                                        }
-                                    },
-                                    "operator": "NOT"
                                 }
                             }
                         }
@@ -3601,10 +3604,6 @@ Record({
         "elementId": "ribbon_container",
         "elementLabel": "Ribbon container",
         "eventMappings": [],
-        "isHidden": {
-            "type": "JSON_LITERAL",
-            "value": null
-        },
         "preset": {
             "controllerElementId": "record",
             "disabledEventTargetIds": [],
@@ -3627,10 +3626,6 @@ Record({
                     "elementId": "ribbon",
                     "elementLabel": "Ribbon",
                     "eventMappings": [],
-                    "isHidden": {
-                        "type": "JSON_LITERAL",
-                        "value": null
-                    },
                     "preset": {
                         "controllerElementId": "record",
                         "disabledEventTargetIds": [],
@@ -3639,16 +3634,7 @@ Record({
                     "propertyValues": {
                         "orientation": {
                             "type": "JSON_LITERAL",
-                            "value": "horizontal"
-                        },
-                        "collapsed": {
-                            "type": "DATA_OUTPUT_BINDING",
-                            "binding": {
-                                "address": [
-                                    "record",
-                                    "isRibbonCollapsed"
-                                ]
-                            }
+                            "value": "vertical"
                         },
                         "transparentBackground": {
                             "type": "JSON_LITERAL",
@@ -3687,10 +3673,6 @@ Record({
         "elementId": "warning_messages_container",
         "elementLabel": "Warning messages container",
         "eventMappings": [],
-        "isHidden": {
-            "type": "JSON_LITERAL",
-            "value": null
-        },
         "preset": {
             "controllerElementId": "record",
             "disabledEventTargetIds": [],
@@ -3713,10 +3695,6 @@ Record({
                     "elementId": "security_constraints",
                     "elementLabel": "Security constraints",
                     "eventMappings": [],
-                    "isHidden": {
-                        "type": "JSON_LITERAL",
-                        "value": null
-                    },
                     "preset": {
                         "controllerElementId": "record",
                         "disabledEventTargetIds": [],
@@ -3734,10 +3712,6 @@ Record({
                     "elementId": "record_not_found",
                     "elementLabel": "Record not found",
                     "eventMappings": [],
-                    "isHidden": {
-                        "type": "JSON_LITERAL",
-                        "value": null
-                    },
                     "preset": {
                         "controllerElementId": "record",
                         "disabledEventTargetIds": [],
@@ -3835,10 +3809,6 @@ Record({
                 ]
             }
         ],
-        "isHidden": {
-            "type": "JSON_LITERAL",
-            "value": null
-        },
         "preset": {
             "controllerElementId": "record",
             "disabledEventTargetIds": [],
@@ -3893,10 +3863,6 @@ Record({
                     "elementId": "record_page_tabs",
                     "elementLabel": "Record page tabs",
                     "eventMappings": [],
-                    "isHidden": {
-                        "type": "JSON_LITERAL",
-                        "value": null
-                    },
                     "preset": {
                         "controllerElementId": "record",
                         "disabledEventTargetIds": [],
@@ -4060,7 +4026,7 @@ Record({
                                 }
                             },
                             "icon": null,
-                            "id": "record_history",
+                            "id": "recordHistory",
                             "label": {
                                 "type": "TRANSLATION_LITERAL",
                                 "value": {
@@ -4682,7 +4648,7 @@ Record({
                                 },
                                 "preset": null,
                                 "propertyValues": {},
-                                "slot": "record_history",
+                                "slot": "recordHistory",
                                 "styles": {
                                     "default": {
                                         "width": "100%",
@@ -4821,10 +4787,6 @@ Record({
                     "elementId": "contextual_sidebar",
                     "elementLabel": "Contextual sidebar",
                     "eventMappings": [],
-                    "isHidden": {
-                        "type": "JSON_LITERAL",
-                        "value": null
-                    },
                     "preset": {
                         "controllerElementId": "record",
                         "disabledEventTargetIds": [],
@@ -4881,8 +4843,24 @@ Record({
                             "value": true
                         },
                         "initiallyCollapsed": {
-                            "type": "JSON_LITERAL",
-                            "value": false
+                            "type": "BINARY",
+                            "operation": {
+                                "left": {
+                                    "type": "CONTEXT_BINDING",
+                                    "binding": {
+                                        "address": [
+                                            "userPrefs",
+                                            "workspace.showAgentAssist"
+                                        ],
+                                        "category": "props"
+                                    }
+                                },
+                                "operator": "NOT_EQUAL",
+                                "right": {
+                                    "type": "JSON_LITERAL",
+                                    "value": "true"
+                                }
+                            }
                         },
                         "position": {
                             "type": "JSON_LITERAL",
@@ -4894,7 +4872,7 @@ Record({
                         },
                         "hideLabel": {
                             "type": "JSON_LITERAL",
-                            "value": false
+                            "value": true
                         }
                     },
                     "slot": "right",
@@ -5114,10 +5092,6 @@ Record({
         "elementId": "domain_form_layout",
         "elementLabel": "Domain form layout",
         "eventMappings": [],
-        "isHidden": {
-            "type": "JSON_LITERAL",
-            "value": null
-        },
         "preset": {
             "controllerElementId": "record",
             "disabledEventTargetIds": [],
@@ -6086,5 +6060,93 @@ Record({
         required_translations: `[]`,
         screen_condition: 'table=x_906694_opsfloor_plan',
         screen_type: '0ed49f61dad769538a47fc31583ca023',
+    },
+})
+
+Record({
+    $id: Now.ID['3c058485cc11fa662764455fc817fb5e'],
+    table: 'sys_aw_form_header_secondary_values',
+    data: {
+        active: true,
+        field: 'mode',
+        form_header: '33c2dae8323edbae0e24e2113a359108',
+        order: 100,
+    },
+})
+
+Record({
+    $id: Now.ID['ce00e02eb74cb65cba5d247c5f4262f1'],
+    table: 'sys_aw_form_header_secondary_values',
+    data: {
+        active: true,
+        field: 'pace',
+        form_header: '33c2dae8323edbae0e24e2113a359108',
+        order: 200,
+    },
+})
+
+Record({
+    $id: Now.ID['a7566f9e244dce5ddf799b2cab6319dc'],
+    table: 'sys_aw_form_header_secondary_values',
+    data: {
+        active: true,
+        field: 'score',
+        form_header: '33c2dae8323edbae0e24e2113a359108',
+        order: 300,
+    },
+})
+
+Record({
+    $id: Now.ID['c97c0a2f2a80dc96c1735a65046c9db5'],
+    table: 'sys_aw_form_header_secondary_values',
+    data: {
+        active: true,
+        field: 'end_reason',
+        form_header: '33c2dae8323edbae0e24e2113a359108',
+        order: 400,
+    },
+})
+
+Record({
+    $id: Now.ID['ed9f249fbd7514a9bcd9704a04e52327'],
+    table: 'sys_aw_form_header_secondary_values',
+    data: {
+        active: true,
+        field: 'number',
+        form_header: '77e8dcf42ae22b0f0d907323e9083110',
+        order: 100,
+    },
+})
+
+Record({
+    $id: Now.ID['629f73ba3d66e9bc43614a3f483329b1'],
+    table: 'sys_aw_form_header_secondary_values',
+    data: {
+        active: true,
+        field: 'mode',
+        form_header: '77e8dcf42ae22b0f0d907323e9083110',
+        order: 200,
+    },
+})
+
+Record({
+    $id: Now.ID['ab9dced8017e66d19fa61006ddddf74d'],
+    table: 'sys_aw_form_header_secondary_values',
+    data: {
+        active: true,
+        field: 'pace',
+        form_header: '77e8dcf42ae22b0f0d907323e9083110',
+        order: 300,
+    },
+})
+
+Record({
+    $id: Now.ID['7dfa8e59f1256ada08d02848622b43d6'],
+    table: 'sys_aw_form_header_secondary_values',
+    data: {
+        active: true,
+        field: 'state',
+        form_header: '77e8dcf42ae22b0f0d907323e9083110',
+        order: 400,
     },
 })

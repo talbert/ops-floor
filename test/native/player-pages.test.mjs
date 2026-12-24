@@ -405,11 +405,11 @@ const SCORE = (sys_id, more = {}) => rowOf(sys_id, { player: ['u1', 'Player One'
 test('High scores: every filter goes into one query, and a pill takes it away', () => {
     const page = open('Ops Floor High scores');
     assert.equal(page.state.list_query, 'mode=runbook^pace=standard');
-    page.fire('mode_filter', { selectedFilter: '["live_queue"]' });
+    page.fire('mode_filter', { value: ['live_queue'] });
     page.fire('pace_filter', { value: ['relaxed'], items: [] });
     assert.equal(page.state.list_query, 'mode=live_queue^pace=relaxed');
-    assert.deepEqual(page.read('mode_filter', 'selectedFilters'), ['live_queue']);
-    page.fire('mode_filter', { selectedFilter: '[]' });
+    assert.deepEqual(page.read('mode_filter', 'selectedItems'), ['live_queue']);
+    page.fire('mode_filter', { value: ['all'] });
     page.fire('pace_filter', { value: ['all'] });
     assert.equal(page.state.list_query, '');
     page.fire('quick_filter', { value: [{ worst_service: [{ value: 'dns', displayValue: 'DNS' }, { value: 'email', displayValue: 'Email' }], dataType: 'x' }, {}] });
@@ -486,7 +486,7 @@ test('High scores: a control that says the same again starts nothing', () => {
     const page = open('Ops Floor High scores');
     page.answer('high_scores', { results: [SCORE('a'.repeat(32))] });
     page.fire('quick_filter', { value: [] });
-    page.fire('mode_filter', { selectedFilter: '["runbook"]' });
+    page.fire('mode_filter', { value: ['runbook'] });
     page.tick();
     assert.equal(page.state.status, 'ready');
     assert.equal(page.seen.calls.length, 0);
@@ -542,14 +542,20 @@ test('Stats: one filter for all charts, and a press on a bar opens its shifts', 
     page.fire('stats_mode', { value: ['live_queue'] });
     page.fire('stats_days', { value: '2026-01-01' }, { end: 'VALUE_START_SET' });
     page.fire('stats_days', { value: '2026-01-31' }, { end: 'VALUE_END_SET' });
-    const query = "mode=live_queue^sys_created_on>=javascript:gs.dateGenerate('2026-01-01','start')^sys_created_on<=javascript:gs.dateGenerate('2026-01-31','end')";
+    const span = "sys_created_on>=javascript:gs.dateGenerate('2026-01-01','start')^sys_created_on<=javascript:gs.dateGenerate('2026-01-31','end')";
+    const query = `mode=live_queue^${span}`;
     const charts = page.nodes.filter((n) => n.propertyValues.dataSources);
-    assert.equal(charts.length, 6);
+    assert.equal(charts.length, 11);
     for (const chart of charts) {
         const [from] = page.read(chart.elementId, 'dataSources');
-        assert.ok(from.filterQuery.endsWith(query), chart.elementId);
-        assert.equal(from.filterQuery !== query, chart.elementId === 'my_average');
-        assert.equal(page.read(chart.elementId, 'metrics')[0].dataSource, from.id);
+        const mode = chart.elementId.endsWith('_runbook') ? 'runbook' : 'live_queue';
+        assert.ok(from.filterQuery.endsWith(`mode=${mode}^${span}`), chart.elementId);
+        assert.equal(from.filterQuery.startsWith('player'), chart.elementId.startsWith('my_'));
+        assert.equal(page.shows(`${chart.elementId}_box`), mode === 'live_queue', 'only the charts of the chosen mode');
+        const [metric] = page.read(chart.elementId, 'metrics');
+        assert.equal(metric.dataSource, from.id);
+        assert.equal(metric.numberFormat.decimalPrecision, 0);
+        if (metric.aggregateFunction !== 'COUNT') assert.match(chart.elementId, /_(runbook|live_queue)$/, 'a score chart never mixes the modes');
         assert.match(chart.styles.default.height, /^\d+px$/, 'a chart with no height draws nothing');
     }
     const list = () => { assert.equal(page.state.tab, 'scores'); page.state.tab = 'stats'; return page.state.list_query; };
@@ -561,7 +567,7 @@ test('Stats: one filter for all charts, and a press on a bar opens its shifts', 
     assert.equal(list(), `mode=live_queue^${DAY}`, 'one day');
     page.fire('shifts_by_day', { params: { query: `${query}^sys_created_on>=javascript:gs.dateGenerate('2026-01-05','00:00:00')^sys_created_on<=x` } });
     assert.equal(list(), `mode=live_queue^${DAY}`, 'another way to write one day');
-    page.fire('my_average', { params: { query: `${page.state.stats_mine}^${DAY}` } });
+    page.fire('my_live_queue', { params: { query: `${page.state.stats_queries.my_live_queue}^${DAY}` } });
     assert.match(list(), /^mode=live_queue\^playerDYNAMIC\w+\^sys_created_onON2026-01-05@/);
     page.fire('shifts_by_pace', { params: { query: `${query}^pace=relaxed` } });
     assert.equal(list(), query.replace('live_queue', 'live_queue^pace=relaxed'));

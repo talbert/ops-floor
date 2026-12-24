@@ -163,7 +163,7 @@ Record({
         "styles": {
             "default": {
                 "padding": "16px",
-                "max-width": "1200px"
+                "max-width": "1680px"
             }
         },
         "overrides": {

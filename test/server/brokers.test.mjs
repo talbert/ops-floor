@@ -110,6 +110,15 @@ test('no access rule is without a role', () => {
     for (const [rule] of security.matchAll(/^(?:export const \w+ = )?Acl\(\{[\s\S]*?^\}\)/gm)) assert.match(rule, /roles: \[[^\]]+\]/)
 })
 
+test('the rules on stock rows are for players only, and open one search setup', () => {
+    const rules = [...security.matchAll(/^(?:export const \w+ = )?Acl\(\{[\s\S]*?^\}\)/gm)].map(([rule]) => rule)
+    const stock = rules.filter((rule) => /dataBroker: |table: '(?!x_906694_opsfloor_)/.test(rule))
+    assert.equal(stock.length, 2)
+    for (const rule of stock) assert.match(rule, /roles: \[player\]/)
+    const setup = JSON.parse(readFileSync(new URL('../../src/native/ids.json', import.meta.url), 'utf8')).records.sys_search_context_config['Ops Floor']
+    assert.match(stock[1], new RegExp(`operation: 'read',[\\s\\S]*condition: 'sys_id=${setup}\\^EQ'`))
+})
+
 test('start: the answer of the contract, and the round comes back', () => {
     const answer = start({ mode: 'live_queue', pace: 'relaxed', round: 7 })
     assert.deepEqual(Object.keys(answer), ['ok', 'round', 'data'])

@@ -213,7 +213,7 @@ export function shiftPage({ mode, name, order, spares }) {
         line('top_bar', [
             box('title_part', [heading('title', concat(words(`${name}, `), pace), '1')], { css: { flex: '1 1 auto' } }),
             ...(runbook ? [setting('steps_button', 'list-outline', state('settings', 'say_steps'), onOff('say_steps', 'Show each step: on', 'Show each step: off'))] : []),
-            setting('sound_button', 'audio-outline', not(state('settings', 'muted')), onOff('muted', 'Sound: off', 'Sound: on')),
+            setting('sound_button', 'speaker-outline', not(state('settings', 'muted')), onOff('muted', 'Sound: off', 'Sound: on')),
             press('pause_button', 'Pause', 'shift_pause', { variant: 'secondary', isHidden: not(is('playing')) }),
         ]),
         line('numbers', [

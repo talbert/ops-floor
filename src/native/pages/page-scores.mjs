@@ -17,6 +17,7 @@ const { run } = scripts;
 const press = (elementId, label, script, more) => button(elementId, label, more, run(script));
 const status = (name) => equal(state('status'), lit(name));
 const filter = (elementId, component, event, props) => change(elementId, component, event, props, run('scores_filter'));
+const MODE_ITEMS = [{ id: 'all', label: 'Both' }, ...choices(MODES)];
 const PACE_ITEMS = [{ id: 'all', label: 'Both' }, ...choices(PACES)];
 const DAY = lit('yyyy-MM-dd');
 
@@ -48,12 +49,10 @@ const scoreCards = repeat('score_cards_area', state('rows'), [node('score_card',
 
 const everybody = tab('scores', 'High scores', 'star-outline', [
     line('score_filters', [
-        filter('mode_filter', 'Tab filter', 'sn_tab_filter.SN_TAB_FILTER#FILTER_SELECTED', { searchFilters: lit(choices(MODES).map(({ id, label }) => ({ sysId: id, label }))),
-            selectedFilters: list(state('filters', 'mode')), sortFilters: lit([]), selectedSortFilters: lit([]), size: lit('lg'), debugView: lit('') }),
+        group('mode_filter', 'Mode', MODE_ITEMS, state('filters', 'mode'), run('scores_filter')),
         group('pace_filter', 'Pace', PACE_ITEMS, state('filters', 'pace'), run('scores_filter')),
-        change('view_choice', 'Grouped button', 'sn_grouped_button.NOW_GROUPED_BUTTON#SELECTED_ITEMS_SET', { label: words('Show as'), select: lit('single'),
-            items: lit([{ id: 'cards', label: 'Cards', icon: 'grid-outline' }, { id: 'list', label: 'List', icon: 'list-outline' }]),
-            selectedItems: list(state('view')), variant: lit('secondary-selection') }, setState('view', payload('value', 0))),
+        group('view_choice', 'Show as', [{ id: 'cards', label: 'Cards', icon: 'grid-outline' }, { id: 'list', label: 'List', icon: 'list-outline' }],
+            state('view'), setState('view', payload('value', 0))),
         press('refresh_button', 'Refresh', 'scores_query', { variant: 'tertiary' }),
     ], { align: 'flex-end', css: { gap: '16px' } }),
     more,
@@ -88,7 +87,7 @@ const mine = tab('mine', 'My shifts', 'user-outline', [
     line('mine_top', [group('mine_mode', 'Mode', choices(MODES), state('mine_mode'), run('scores_mine'))]),
     pair('mine_pair', [
         column('mine_side', [
-            node('player_card', 'Contact card', { avatarSrc: lit(''), headingName: session('user', 'firstName'), headingBadges: lit([]), subHeadingTitles: lit([{ label: 'Shift lead of Ops Floor' }]),
+            node('player_card', 'Contact card', { avatarSrc: lit(''), headingName: session('user', 'fullName'), headingBadges: lit([]), subHeadingTitles: lit([{ label: 'Shift lead of Ops Floor' }]),
                 subHeadingBadges: lit([]), content: state('mine', 'facts'), ariaLabel: words('Your card') },
             { eventMappings: [on('player_card', 'sn_contact_card.SN_CONTACT_CARD#ITEM_CLICKED', run('scores_mine'))] }),
             panel('calendar_part', [heading('calendar_heading', 'Shifts of one day', '2'),
@@ -109,40 +108,49 @@ const mine = tab('mine', 'My shifts', 'user-outline', [
 
 const from = (query) => list(map({ allowRealTime: lit(true), dataCategories: lit(['trend', 'group', 'simple']), filterQuery: query, id: lit('ops_floor_scores'),
     isDatabaseView: lit(false), label: words('Shifts'), reportSourceSysId: lit(null), sourceType: lit('table'), tableOrViewName: lit(SCORES) }));
+/** Without a format of its own, a best score or an average shows two decimals. */
+const WHOLE = { customFormat: true, rounding: 'HALF_UP', decimalPrecision: 0, abbreviationEnabled: false, numberInTooltipsEnabled: true, thousandSeparatorEnabled: true };
 const measure = (aggregateFunction, label) => list(map({ aggregateFunction: lit(aggregateFunction), ...(aggregateFunction === 'COUNT' ? {} : { aggregateField: lit('score') }),
-    axisId: lit('primary'), dataSource: lit('ops_floor_scores'), id: lit('measure_1'), label: words(label), numberFormat: lit({ customFormat: false }) }));
+    axisId: lit('primary'), dataSource: lit('ops_floor_scores'), id: lit('measure_1'), label: words(label), numberFormat: lit(WHOLE) }));
 const by = (field) => ({ groupBy: lit([{ disableRanges: false, groupBy: [{ dataSource: 'ops_floor_scores', groupByField: field, isChoice: true, isPaBucket: false, isRange: false }], maxNumberOfGroups: 'ALL',
     numberOfGroupsBasedOn: 'NO_OF_GROUP_BASED_ON_PER_METRIC', showOthers: false }]) });
 const each = (day) => ({ groupBy: lit(null), numberOfPeriods: lit(3), trendBy: lit({ trendByFields: [{ field: 'sys_created_on', metric: 'measure_1' }], trendByFrequency: day, trendByMinuteInterval: null }) });
 /** A chart draws nothing while its part has no height, so each one gets a height of its own. */
-const chart = (elementId, component, title, query, metrics, more_, height = '320px') => column(`${elementId}_box`, [node(elementId, component, {
+const chart = (elementId, component, title, query, metrics, more_, { height = '320px', flex = '1 1 360px', isHidden = lit(null) } = {}) => column(`${elementId}_box`, [node(elementId, component, {
     dataSources: from(query), metrics, headerTitle: words(title), showHeader: lit(true), sortBy: lit('value'), sortByOrder: lit('desc'), colorConfig: lit({ type: 'default' }),
     followFilters: lit(false), enableDrilldown: lit(false), applyDateRange: lit(false), ...more_,
 }, { styles: { default: { height, width: '100%' } }, eventMappings: [on(elementId, 'now_vis_extensions.NOW_VIS_WRAPPER#CLICKED', run('scores_chart'))] })],
-{ css: { ...FRAME, flex: '1 1 360px', 'min-width': '0' } });
+{ css: { ...FRAME, flex, 'min-width': '0' }, isHidden });
 
-const all = state('stats_query');
+const all = state('stats_queries', 'all');
+/** One chart for each mode. The two modes count points in their own way, so no chart mixes their scores. */
+const forModes = (make) => Object.entries(MODES).map(([mode, name]) => make(mode, name, { isHidden: equal(state('stats', 'mode'), lit(mode === 'runbook' ? 'live_queue' : 'runbook')) }));
+/** A number: low, and in a row of its own, so that it does not stretch to the height of a chart. */
+const score = (elementId, title, query, metrics, more_) => chart(elementId, 'Single score', title, query, metrics, { scoreSize: lit('md'), showMetricLabel: lit(false), wrapTitle: lit(true) },
+    { height: '160px', flex: '1 1 200px', ...more_ });
+const best = forModes((mode, name, hide) => score(`best_${mode}`, `Best ${name} score`, state('stats_queries', mode), measure('MAX', 'Best score'), hide));
+const averages = forModes((mode, name, hide) => score(`average_${mode}`, `Average ${name} score`, state('stats_queries', mode), measure('AVG', 'Average score'), hide));
+/** One line needs no legend, and a mark on each point shows a line that has only one day. */
+const mineByDay = forModes((mode, name, hide) => chart(`my_${mode}`, 'Line', `My average ${name} score each day`, state('stats_queries', `my_${mode}`), measure('AVG', 'Average score'),
+    { ...each('date'), extensionType: lit('line'), showMarkers: lit(true), showLegend: lit(false) }, hide));
+const byPace = forModes((mode, name, hide) => chart(`pace_${mode}`, 'Horizontal bar', `Average ${name} score by pace`, state('stats_queries', mode), measure('AVG', 'Average score'),
+    { ...by('pace'), extensionType: lit('bar') }, hide));
 const stats = tab('stats', 'Stats', 'analytics-center-outline', [
     line('stats_filters', [
-        group('stats_mode', 'Mode', [{ id: 'all', label: 'Both' }, ...choices(MODES)], state('stats', 'mode'), run('scores_stats')),
+        group('stats_mode', 'Mode', MODE_ITEMS, state('stats', 'mode'), run('scores_stats')),
         node('stats_days', 'Date-Time-Interval', { labelStart: words('From'), labelEnd: words('To'), type: lit('date'), format: DAY, valueStart: state('stats', 'from'), valueEnd: state('stats', 'to'),
             enableSameDay: lit(true) }, { eventMappings: ['VALUE_START_SET', 'VALUE_END_SET'].map((e) => on('stats_days', `sn_date_time.NOW_DATE_TIME_INTERVAL#${e}`, run('scores_stats'))) }),
     ], { align: 'flex-end', css: { gap: '16px' } }),
     // A press changes the filters of the first tab. The drill-down of the platform would open a second list with other tools.
-    note('stats_note', 'A press on a chart opens its shifts in the first tab. The two modes count points in their own way, so pick one mode before you compare scores.'),
-    pair('stats_first', [
-        chart('best_score', 'Single score', 'Best score', all, measure('MAX', 'Best score'), { scoreSize: lit('md'), showMetricLabel: lit(true) }, '160px'),
-        column('week_chart_box', [weekChart(run('scores_chart'))], { css: { ...FRAME, flex: '1 1 200px', 'min-width': '0' } }),
+    note('stats_note', 'A press on a chart opens its shifts in the first tab. The two modes count points in their own way, so each mode has its own score charts.'),
+    pair('stats_numbers', [...best, ...averages, column('week_chart_box', [weekChart(run('scores_chart'))], { css: { ...FRAME, flex: '1 1 200px', 'min-width': '0' } })]),
+    pair('stats_shifts', [
+        chart('shifts_by_day', 'Column', 'Shifts each day', all, measure('COUNT', 'Shifts'), { ...each('date'), extensionType: lit('bar'), showLegend: lit(false) }),
         chart('shifts_by_mode', 'Vertical bar', 'Shifts by mode', all, measure('COUNT', 'Shifts'), { ...by('mode'), extensionType: lit('bar') }),
-    ]),
-    pair('stats_second', [
-        chart('shifts_by_day', 'Column', 'Shifts each day', all, measure('COUNT', 'Shifts'), { ...each('date'), extensionType: lit('bar') }),
-        chart('my_average', 'Line', 'My average score each day', state('stats_mine'), measure('AVG', 'Average score'), { ...each('date'), extensionType: lit('line') }),
-    ]),
-    pair('stats_third', [
         chart('shifts_by_pace', 'Donut', 'Standard and relaxed', all, measure('COUNT', 'Shifts'), by('pace')),
-        chart('average_by_pace', 'Horizontal bar', 'Average score by pace', all, measure('AVG', 'Average score'), { ...by('pace'), extensionType: lit('bar') }),
     ]),
+    pair('stats_mine', mineByDay),
+    pair('stats_pace', byPace),
 ]);
 
 // ---- the cards of the player, in the rows that the platform calls EVAM ----
@@ -181,7 +189,8 @@ const made = page(NAME, {
         status: 'loading', rows: [], pills: [], view: 'cards', news: false, was_away: false, tab: 'scores',
         tile: 'count', mine_mode: 'runbook', mine_day: '', mine_query: 'mode=runbook^ORDERBYDESCsys_created_on',
         mine: { shifts: '0', best: '0', average: '0', least: 0, has_none: false, facts: [] },
-        stats: { mode: 'all', from: '', to: '' }, stats_query: '', stats_mine: `player${ME}`,
+        stats: { mode: 'all', from: '', to: '' }, stats_queries: { all: '', runbook: 'mode=runbook', live_queue: 'mode=live_queue',
+            my_runbook: `player${ME}^mode=runbook`, my_live_queue: `player${ME}^mode=live_queue` },
     },
     resources: [
         rows('high_scores', SCORES, state('list_query'), 'player,mode,pace,score,sys_created_on', { orderBy: 'score', limit: 10, offset: state('offset'),

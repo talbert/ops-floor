@@ -75,8 +75,8 @@ Record({
 }`,
         h: 7,
         name: 'Mode filter',
-        w: 12,
-        x: 0,
+        w: 13,
+        x: 3,
         y: 0,
     },
 })
@@ -132,7 +132,7 @@ Record({
         h: 7,
         name: 'Pace filter',
         w: 12,
-        x: 12,
+        x: 16,
         y: 0,
     },
 })
@@ -236,15 +236,20 @@ Record({
             "aggregateFunction": "COUNT",
             "axisId": "primary",
             "numberFormat": {
-                "customFormat": false
+                "customFormat": true,
+                "rounding": "HALF_UP",
+                "decimalPrecision": 0,
+                "abbreviationEnabled": false,
+                "numberInTooltipsEnabled": true,
+                "thousandSeparatorEnabled": true
             }
         }
     ]
 }`,
         h: 7,
         name: 'Number of shifts',
-        w: 24,
-        x: 24,
+        w: 20,
+        x: 28,
         y: 0,
     },
 })
@@ -377,9 +382,10 @@ Record({
     "dateFormat": "default",
     "showLegend": true,
     "showLegendValue": false,
-    "legendPosition": "bottom",
+    "legendPosition": "top",
     "legendHorizontalAlignment": "center",
     "legendExpandToFit": false,
+    "showMarkers": true,
     "extensionType": "area",
     "chartVariation": "stacked",
     "showDataLabels": false,
@@ -427,14 +433,19 @@ Record({
             "aggregateFunction": "COUNT",
             "axisId": "primary",
             "numberFormat": {
-                "customFormat": false
+                "customFormat": true,
+                "rounding": "HALF_UP",
+                "decimalPrecision": 0,
+                "abbreviationEnabled": false,
+                "numberInTooltipsEnabled": true,
+                "thousandSeparatorEnabled": true
             }
         }
     ]
 }`,
-        h: 18,
+        h: 16,
         name: 'Shifts for each week by mode',
-        w: 24,
+        w: 48,
         x: 0,
         y: 4,
     },
@@ -511,11 +522,12 @@ Record({
     "showChangeFrom": "previous",
     "period": "M",
     "dateFormat": "default",
-    "showLegend": true,
+    "showLegend": false,
     "showLegendValue": false,
-    "legendPosition": "bottom",
+    "legendPosition": "top",
     "legendHorizontalAlignment": "center",
     "legendExpandToFit": false,
+    "showMarkers": true,
     "extensionType": "step",
     "chartVariation": "side-by-side",
     "showDataLabels": false,
@@ -535,7 +547,7 @@ Record({
     "lineStrokeWidth": "2",
     "xAxisTitle": "",
     "dataCategory": "group",
-    "headerTitle": "Best score of each day",
+    "headerTitle": "Best Runbook score of each day",
     "dataSources": [
         {
             "isDatabaseView": false,
@@ -543,7 +555,7 @@ Record({
             "label": "Ops Floor Score",
             "sourceType": "table",
             "tableOrViewName": "x_906694_opsfloor_score",
-            "filterQuery": "",
+            "filterQuery": "mode=runbook",
             "preferredVisualizations": [
                 "d24d53f60350de7a652caf3188a46ed2"
             ],
@@ -564,16 +576,164 @@ Record({
             "aggregateField": "score",
             "axisId": "primary",
             "numberFormat": {
-                "customFormat": false
+                "customFormat": true,
+                "rounding": "HALF_UP",
+                "decimalPrecision": 0,
+                "abbreviationEnabled": false,
+                "numberInTooltipsEnabled": true,
+                "thousandSeparatorEnabled": true
             }
         }
     ]
 }`,
         h: 18,
-        name: 'Best score of each day',
+        name: 'Best Runbook score of each day',
+        w: 24,
+        x: 0,
+        y: 20,
+    },
+})
+
+Record({
+    $id: Now.ID['8607a38d1f0bec2d104b8eed15e902bc'],
+    table: 'par_dashboard_widget',
+    data: {
+        canvas: '52c3e0d0661876214072398ced21003f',
+        component: '7fa5f7264941fabfb1542985da30e0b8',
+        component_props: `{
+    "configVersion": "23.0.0-ci-SNAPSHOT",
+    "colorConfig": {
+        "type": "default"
+    },
+    "newReporting": false,
+    "showTotalAggregate": false,
+    "showSubAggregate": false,
+    "showFirstGroupAggregate": false,
+    "showSecondGroupAggregate": false,
+    "hideMatrixAggregate": false,
+    "wrapTitle": true,
+    "showHeaderSeparator": false,
+    "showHeader": true,
+    "headingLevel": 2,
+    "showBorder": true,
+    "bareBorder": false,
+    "telemetry": null,
+    "showDataPassthrough": false,
+    "dataPassthrough": null,
+    "sortBy": "value",
+    "sortByOrder": "desc",
+    "trendBy": {
+        "trendByFrequency": "date",
+        "trendByMinuteInterval": null,
+        "trendByFields": [
+            {
+                "field": "sys_created_on",
+                "metric": "measure_1"
+            }
+        ]
+    },
+    "groupBy": null,
+    "showChange": false,
+    "showChangePercentage": false,
+    "showTarget": false,
+    "showForecast": false,
+    "showForecastRange": false,
+    "showTrend": false,
+    "showConfidenceBand": false,
+    "showGapPercentage": false,
+    "showSparkline": false,
+    "showMetricLabel": false,
+    "showThreshold": false,
+    "showComment": false,
+    "followFilters": true,
+    "showFilterIcon": true,
+    "enableRealTimeUpdate": false,
+    "enableDrilldown": true,
+    "enableCustomEmptyState": true,
+    "emptyStateIllustration": "no-data",
+    "emptyStateHeading": "No shifts here yet.",
+    "emptyStateContent": "Play a shift, or clear the filter above.",
+    "emptyStateAlignment": "vertical-centered",
+    "filterConfigurations": "@state.parFilters",
+    "showMaximumRange": false,
+    "allowChangeDateRange": false,
+    "showDateRangeByDefault": false,
+    "applyDateRange": false,
+    "numberOfPeriods": 3,
+    "showAbsolutePeriod": false,
+    "scoreType": null,
+    "showChangeFrom": "previous",
+    "period": "M",
+    "dateFormat": "default",
+    "showLegend": false,
+    "showLegendValue": false,
+    "legendPosition": "top",
+    "legendHorizontalAlignment": "center",
+    "legendExpandToFit": false,
+    "showMarkers": true,
+    "extensionType": "step",
+    "chartVariation": "side-by-side",
+    "showDataLabels": false,
+    "disableTooltip": false,
+    "showXGrid": false,
+    "showYGrid": true,
+    "hideYAxis0": false,
+    "yAxis0Position": "left",
+    "yAxis0Title": "",
+    "yAxis0From": "",
+    "yAxis0To": "",
+    "hideYAxis1": true,
+    "hideYAxis2": true,
+    "hideYAxis3": true,
+    "hideYAxis4": true,
+    "yAxisStyle": "default",
+    "lineStrokeWidth": "2",
+    "xAxisTitle": "",
+    "dataCategory": "group",
+    "headerTitle": "Best Live Queue score of each day",
+    "dataSources": [
+        {
+            "isDatabaseView": false,
+            "allowRealTime": true,
+            "label": "Ops Floor Score",
+            "sourceType": "table",
+            "tableOrViewName": "x_906694_opsfloor_score",
+            "filterQuery": "mode=live_queue",
+            "preferredVisualizations": [
+                "d24d53f60350de7a652caf3188a46ed2"
+            ],
+            "id": "ops_floor_scores",
+            "dataCategories": [
+                "trend",
+                "group",
+                "simple"
+            ]
+        }
+    ],
+    "metrics": [
+        {
+            "dataSource": "ops_floor_scores",
+            "id": "measure_1",
+            "label": "Best score",
+            "aggregateFunction": "MAX",
+            "aggregateField": "score",
+            "axisId": "primary",
+            "numberFormat": {
+                "customFormat": true,
+                "rounding": "HALF_UP",
+                "decimalPrecision": 0,
+                "abbreviationEnabled": false,
+                "numberInTooltipsEnabled": true,
+                "thousandSeparatorEnabled": true
+            }
+        }
+    ]
+}`,
+        h: 18,
+        name: 'Best Live Queue score of each day',
         w: 24,
         x: 24,
-        y: 4,
+        y: 20,
     },
 })
 
@@ -653,7 +813,7 @@ Record({
     "registerOrientation": "horizontal",
     "legendHorizontalAlignment": "center",
     "rangesConfig": {},
-    "headerTitle": "Average score, last 7 days. The full arc is the goal, 1000 points.",
+    "headerTitle": "Average Runbook score, last 7 days. The full arc is 1,000 points.",
     "dataSources": [
         {
             "isDatabaseView": false,
@@ -661,7 +821,7 @@ Record({
             "label": "Ops Floor Score",
             "sourceType": "table",
             "tableOrViewName": "x_906694_opsfloor_score",
-            "filterQuery": "sys_created_onONLast 7 days@javascript:gs.beginningOfLast7Days()@javascript:gs.endOfLast7Days()",
+            "filterQuery": "mode=runbook^sys_created_onONLast 7 days@javascript:gs.beginningOfLast7Days()@javascript:gs.endOfLast7Days()",
             "preferredVisualizations": [
                 "d24d53f60350de7a652caf3188a46ed2"
             ],
@@ -682,7 +842,12 @@ Record({
             "aggregateField": "score",
             "axisId": "primary",
             "numberFormat": {
-                "customFormat": false
+                "customFormat": true,
+                "rounding": "HALF_UP",
+                "decimalPrecision": 0,
+                "abbreviationEnabled": false,
+                "numberInTooltipsEnabled": true,
+                "thousandSeparatorEnabled": true
             }
         }
     ],
@@ -690,10 +855,135 @@ Record({
     "maxValue": 1000
 }`,
         h: 14,
-        name: 'Average of the last 7 days',
+        name: 'Runbook average of the last 7 days',
         w: 16,
         x: 0,
-        y: 22,
+        y: 38,
+    },
+})
+
+Record({
+    $id: Now.ID['d42de0a0b051b322c29ec54201820c04'],
+    table: 'par_dashboard_widget',
+    data: {
+        canvas: '52c3e0d0661876214072398ced21003f',
+        component: '037bd8ea3013833fd049186779528b70',
+        component_props: `{
+    "configVersion": "23.0.0-ci-SNAPSHOT",
+    "colorConfig": {
+        "type": "default"
+    },
+    "newReporting": false,
+    "showTotalAggregate": false,
+    "showSubAggregate": false,
+    "showFirstGroupAggregate": false,
+    "showSecondGroupAggregate": false,
+    "hideMatrixAggregate": false,
+    "wrapTitle": true,
+    "showHeaderSeparator": false,
+    "showHeader": true,
+    "headingLevel": 2,
+    "showBorder": true,
+    "bareBorder": false,
+    "telemetry": null,
+    "showDataPassthrough": false,
+    "dataPassthrough": null,
+    "sortBy": "value",
+    "sortByOrder": "desc",
+    "trendBy": null,
+    "groupBy": null,
+    "showChange": false,
+    "showChangePercentage": false,
+    "showTarget": false,
+    "showForecast": false,
+    "showForecastRange": false,
+    "showTrend": false,
+    "showConfidenceBand": false,
+    "showGapPercentage": false,
+    "showSparkline": false,
+    "showMetricLabel": false,
+    "showThreshold": false,
+    "showComment": false,
+    "followFilters": true,
+    "showFilterIcon": true,
+    "enableRealTimeUpdate": false,
+    "enableDrilldown": true,
+    "enableCustomEmptyState": true,
+    "emptyStateIllustration": "no-data",
+    "emptyStateHeading": "No shifts here yet.",
+    "emptyStateContent": "Play a shift, or clear the filter above.",
+    "emptyStateAlignment": "vertical-centered",
+    "filterConfigurations": "@state.parFilters",
+    "showMaximumRange": false,
+    "allowChangeDateRange": false,
+    "showDateRangeByDefault": false,
+    "applyDateRange": false,
+    "numberOfPeriods": 3,
+    "showAbsolutePeriod": false,
+    "scoreType": null,
+    "showChangeFrom": "previous",
+    "period": "M",
+    "dateFormat": "default",
+    "gaugeArcAngle": "180",
+    "innerRadius": 0.7,
+    "valueLabelSize": "md",
+    "scoreLabel": "none",
+    "scoreSize": "auto",
+    "showZero": true,
+    "showLabelFirst": false,
+    "showRangeLimit": true,
+    "showRangeLabels": false,
+    "showRegister": false,
+    "registerPosition": "bottom",
+    "registerOrientation": "horizontal",
+    "legendHorizontalAlignment": "center",
+    "rangesConfig": {},
+    "headerTitle": "Average Live Queue score, last 7 days. The full arc is 72,000 points.",
+    "dataSources": [
+        {
+            "isDatabaseView": false,
+            "allowRealTime": true,
+            "label": "Ops Floor Score",
+            "sourceType": "table",
+            "tableOrViewName": "x_906694_opsfloor_score",
+            "filterQuery": "mode=live_queue^sys_created_onONLast 7 days@javascript:gs.beginningOfLast7Days()@javascript:gs.endOfLast7Days()",
+            "preferredVisualizations": [
+                "d24d53f60350de7a652caf3188a46ed2"
+            ],
+            "id": "ops_floor_scores",
+            "dataCategories": [
+                "trend",
+                "group",
+                "simple"
+            ]
+        }
+    ],
+    "metrics": [
+        {
+            "dataSource": "ops_floor_scores",
+            "id": "measure_1",
+            "label": "Average score",
+            "aggregateFunction": "AVG",
+            "aggregateField": "score",
+            "axisId": "primary",
+            "numberFormat": {
+                "customFormat": true,
+                "rounding": "HALF_UP",
+                "decimalPrecision": 0,
+                "abbreviationEnabled": false,
+                "numberInTooltipsEnabled": true,
+                "thousandSeparatorEnabled": true
+            }
+        }
+    ],
+    "minValue": 0,
+    "maxValue": 72000
+}`,
+        h: 14,
+        name: 'Live Queue average of the last 7 days',
+        w: 16,
+        x: 16,
+        y: 38,
     },
 })
 
@@ -837,16 +1127,21 @@ Record({
             "aggregateFunction": "COUNT",
             "axisId": "primary",
             "numberFormat": {
-                "customFormat": false
+                "customFormat": true,
+                "rounding": "HALF_UP",
+                "decimalPrecision": 0,
+                "abbreviationEnabled": false,
+                "numberInTooltipsEnabled": true,
+                "thousandSeparatorEnabled": true
             }
         }
     ]
 }`,
         h: 14,
         name: 'Mode by pace',
-        w: 32,
-        x: 16,
-        y: 22,
+        w: 16,
+        x: 32,
+        y: 38,
     },
 })
 
@@ -885,7 +1180,7 @@ Record({
         name: 'Calendar',
         w: 48,
         x: 0,
-        y: 36,
+        y: 52,
     },
 })
 
@@ -941,7 +1236,7 @@ Record({
         name: 'Latest shifts',
         w: 48,
         x: 0,
-        y: 68,
+        y: 84,
     },
 })
 
@@ -1102,7 +1397,12 @@ Record({
             "aggregateFunction": "COUNT",
             "axisId": "primary",
             "numberFormat": {
-                "customFormat": false
+                "customFormat": true,
+                "rounding": "HALF_UP",
+                "decimalPrecision": 0,
+                "abbreviationEnabled": false,
+                "numberInTooltipsEnabled": true,
+                "thousandSeparatorEnabled": true
             }
         }
     ]
@@ -1149,7 +1449,7 @@ Record({
             "groupBy": [
                 {
                     "dataSource": "ops_floor_scores",
-                    "groupByField": "mode",
+                    "groupByField": "pace",
                     "isRange": false,
                     "isChoice": true,
                     "isPaBucket": false
@@ -1229,7 +1529,7 @@ Record({
     "chartVariation": "grouped",
     "xAxisTitle": "",
     "yAxisTitle": "",
-    "headerTitle": "Spread of scores, by mode. Half of all scores are inside the box. The line in the box is the middle score.",
+    "headerTitle": "Spread of Runbook scores, by pace. Half of all scores are inside the box. The line in the box is the middle score.",
     "dataSources": [
         {
             "isDatabaseView": false,
@@ -1237,7 +1537,7 @@ Record({
             "label": "Ops Floor Score",
             "sourceType": "table",
             "tableOrViewName": "x_906694_opsfloor_score",
-            "filterQuery": "",
+            "filterQuery": "mode=runbook",
             "preferredVisualizations": [
                 "d24d53f60350de7a652caf3188a46ed2"
             ],
@@ -1258,7 +1558,12 @@ Record({
             "aggregateField": "score",
             "axisId": "primary",
             "numberFormat": {
-                "customFormat": false
+                "customFormat": true,
+                "rounding": "HALF_UP",
+                "decimalPrecision": 0,
+                "abbreviationEnabled": false,
+                "numberInTooltipsEnabled": true,
+                "thousandSeparatorEnabled": true
             }
         }
     ]
@@ -1361,9 +1666,10 @@ Record({
     "dateFormat": "default",
     "showLegend": true,
     "showLegendValue": false,
-    "legendPosition": "bottom",
+    "legendPosition": "top",
     "legendHorizontalAlignment": "center",
     "legendExpandToFit": false,
+    "showMarkers": true,
     "extensionType": "scatter",
     "chartVariation": "side-by-side",
     "showDataLabels": false,
@@ -1412,7 +1718,12 @@ Record({
             "aggregateField": "score",
             "axisId": "primary",
             "numberFormat": {
-                "customFormat": false
+                "customFormat": true,
+                "rounding": "HALF_UP",
+                "decimalPrecision": 0,
+                "abbreviationEnabled": false,
+                "numberInTooltipsEnabled": true,
+                "thousandSeparatorEnabled": true
             }
         }
     ]
@@ -1645,7 +1956,12 @@ Record({
             "aggregateFunction": "COUNT",
             "axisId": "primary",
             "numberFormat": {
-                "customFormat": false
+                "customFormat": true,
+                "rounding": "HALF_UP",
+                "decimalPrecision": 0,
+                "abbreviationEnabled": false,
+                "numberInTooltipsEnabled": true,
+                "thousandSeparatorEnabled": true
             }
         }
     ]
@@ -1729,11 +2045,12 @@ Record({
     "showChangeFrom": "previous",
     "period": "M",
     "dateFormat": "default",
-    "showLegend": true,
+    "showLegend": false,
     "showLegendValue": false,
-    "legendPosition": "bottom",
+    "legendPosition": "top",
     "legendHorizontalAlignment": "center",
     "legendExpandToFit": false,
+    "showMarkers": true,
     "extensionType": "line",
     "chartVariation": "side-by-side",
     "showDataLabels": false,
@@ -1782,7 +2099,12 @@ Record({
             "aggregateField": "best_streak",
             "axisId": "primary",
             "numberFormat": {
-                "customFormat": false
+                "customFormat": true,
+                "rounding": "HALF_UP",
+                "decimalPrecision": 0,
+                "abbreviationEnabled": false,
+                "numberInTooltipsEnabled": true,
+                "thousandSeparatorEnabled": true
             }
         }
     ]
@@ -1900,7 +2222,12 @@ Record({
             "aggregateField": "budget_left",
             "axisId": "primary",
             "numberFormat": {
-                "customFormat": false
+                "customFormat": true,
+                "rounding": "HALF_UP",
+                "decimalPrecision": 1,
+                "abbreviationEnabled": false,
+                "numberInTooltipsEnabled": true,
+                "thousandSeparatorEnabled": true
             }
         }
     ],
@@ -2034,7 +2361,12 @@ Record({
             "aggregateFunction": "COUNT",
             "axisId": "primary",
             "numberFormat": {
-                "customFormat": false
+                "customFormat": true,
+                "rounding": "HALF_UP",
+                "decimalPrecision": 0,
+                "abbreviationEnabled": false,
+                "numberInTooltipsEnabled": true,
+                "thousandSeparatorEnabled": true
             }
         }
     ]
@@ -2162,9 +2494,10 @@ Record({
     "dateFormat": "default",
     "showLegend": true,
     "showLegendValue": false,
-    "legendPosition": "bottom",
+    "legendPosition": "top",
     "legendHorizontalAlignment": "center",
     "legendExpandToFit": false,
+    "showMarkers": true,
     "extensionType": "bar",
     "chartVariation": "side-by-side",
     "showDataLabels": true,
@@ -2213,7 +2546,12 @@ Record({
             "aggregateField": "problems_fixed",
             "axisId": "primary",
             "numberFormat": {
-                "customFormat": false
+                "customFormat": true,
+                "rounding": "HALF_UP",
+                "decimalPrecision": 0,
+                "abbreviationEnabled": false,
+                "numberInTooltipsEnabled": true,
+                "thousandSeparatorEnabled": true
             }
         },
         {
@@ -2224,7 +2562,12 @@ Record({
             "aggregateField": "problems_escalated",
             "axisId": "primary",
             "numberFormat": {
-                "customFormat": false
+                "customFormat": true,
+                "rounding": "HALF_UP",
+                "decimalPrecision": 0,
+                "abbreviationEnabled": false,
+                "numberInTooltipsEnabled": true,
+                "thousandSeparatorEnabled": true
             }
         }
     ]
@@ -2363,7 +2706,12 @@ Record({
             "aggregateFunction": "COUNT",
             "axisId": "primary",
             "numberFormat": {
-                "customFormat": false
+                "customFormat": true,
+                "rounding": "HALF_UP",
+                "decimalPrecision": 0,
+                "abbreviationEnabled": false,
+                "numberInTooltipsEnabled": true,
+                "thousandSeparatorEnabled": true
             }
         }
     ]
@@ -2508,7 +2856,12 @@ Record({
             "aggregateFunction": "COUNT",
             "axisId": "primary",
             "numberFormat": {
-                "customFormat": false
+                "customFormat": true,
+                "rounding": "HALF_UP",
+                "decimalPrecision": 0,
+                "abbreviationEnabled": false,
+                "numberInTooltipsEnabled": true,
+                "thousandSeparatorEnabled": true
             }
         }
     ]
@@ -2648,7 +3001,12 @@ Record({
             "aggregateField": "tickets_lapsed",
             "axisId": "primary",
             "numberFormat": {
-                "customFormat": false
+                "customFormat": true,
+                "rounding": "HALF_UP",
+                "decimalPrecision": 0,
+                "abbreviationEnabled": false,
+                "numberInTooltipsEnabled": true,
+                "thousandSeparatorEnabled": true
             }
         }
     ]
@@ -2804,7 +3162,12 @@ Record({
             "aggregateField": "tickets_lapsed",
             "axisId": "primary",
             "numberFormat": {
-                "customFormat": false
+                "customFormat": true,
+                "rounding": "HALF_UP",
+                "decimalPrecision": 0,
+                "abbreviationEnabled": false,
+                "numberInTooltipsEnabled": true,
+                "thousandSeparatorEnabled": true
             }
         }
     ]
@@ -2941,12 +3304,29 @@ Record({
             "aggregateFunction": "COUNT",
             "axisId": "primary",
             "numberFormat": {
-                "customFormat": false
+                "customFormat": true,
+                "rounding": "HALF_UP",
+                "decimalPrecision": 0,
+                "abbreviationEnabled": false,
+                "numberInTooltipsEnabled": true,
+                "thousandSeparatorEnabled": true
             }
         }
     ]
 }`,
         type: 'single_score',
+    },
+})
+
+Record({
+    $id: Now.ID['950855b92752f3d4311c935271a76579'],
+    table: 'par_visualization_permission',
+    data: {
+        can_share: false,
+        component: '166bae04b4c46504a0ca1f3bce2700ec',
+        owner: false,
+        role: 'ff226427ca494f0eb2def56e0a8f2056',
+        write: false,
     },
 })
 

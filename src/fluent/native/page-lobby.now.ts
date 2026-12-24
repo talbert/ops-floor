@@ -265,7 +265,7 @@ Record({
         "styles": {
             "default": {
                 "padding": "16px",
-                "max-width": "1200px"
+                "max-width": "1680px"
             }
         },
         "overrides": {
@@ -1583,7 +1583,7 @@ Record({
                                                         "binding": {
                                                             "address": [
                                                                 "user",
-                                                                "firstName"
+                                                                "fullName"
                                                             ],
                                                             "category": "session"
                                                         }
@@ -4096,11 +4096,11 @@ Record({
                 },
                 {
                     "definition": {
-                        "id": "REPEATER",
-                        "type": "REPEATER"
+                        "id": "d356d14b6e293a3020a244b63d278d8f",
+                        "type": "MACROPONENT"
                     },
-                    "elementId": "lobby_services",
-                    "elementLabel": "Lobby services",
+                    "elementId": "services_part",
+                    "elementLabel": "Services part",
                     "eventMappings": [],
                     "isHidden": {
                         "type": "JSON_LITERAL",
@@ -4108,94 +4108,17 @@ Record({
                     },
                     "preset": null,
                     "propertyValues": {},
-                    "repeatWith": {
-                        "type": "JSON_LITERAL",
-                        "value": [
-                            {
-                                "id": "website",
-                                "name": "Website",
-                                "key": "Q",
-                                "picture": "data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2032%2032'%20width%3D'64'%20height%3D'64'%3E%3Crect%20width%3D'32'%20height%3D'32'%20fill%3D'%23fff'%2F%3E%3Cg%20fill%3D'none'%20stroke%3D'%23000'%3E%3Crect%20x%3D'3.5'%20y%3D'5.5'%20width%3D'25'%20height%3D'21'%2F%3E%3Cpath%20d%3D'M3.5%2011.5H28.5M6%208.5H8M10%208.5H12M8%2018.5H24'%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E"
-                            },
-                            {
-                                "id": "email",
-                                "name": "Email",
-                                "key": "W",
-                                "picture": "data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2032%2032'%20width%3D'64'%20height%3D'64'%3E%3Crect%20width%3D'32'%20height%3D'32'%20fill%3D'%23fff'%2F%3E%3Cg%20fill%3D'none'%20stroke%3D'%23000'%3E%3Crect%20x%3D'3.5'%20y%3D'7.5'%20width%3D'25'%20height%3D'17'%2F%3E%3Cpath%20d%3D'M3.5%207.5L16%2018.5L28.5%207.5'%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E"
-                            },
-                            {
-                                "id": "payroll",
-                                "name": "Payroll",
-                                "key": "E",
-                                "picture": "data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2032%2032'%20width%3D'64'%20height%3D'64'%3E%3Crect%20width%3D'32'%20height%3D'32'%20fill%3D'%23fff'%2F%3E%3Cg%20fill%3D'none'%20stroke%3D'%23000'%3E%3Crect%20x%3D'6.5'%20y%3D'3.5'%20width%3D'19'%20height%3D'25'%2F%3E%3Cpath%20d%3D'M9%209.5H15M18%209.5H23M9%2013.5H15M18%2013.5H23M9%2017.5H15M18%2017.5H23M17%2020.5H24M18%2024.5H23'%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E"
-                            },
-                            {
-                                "id": "service_desk",
-                                "name": "Service Desk",
-                                "key": "R",
-                                "picture": "data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2032%2032'%20width%3D'64'%20height%3D'64'%3E%3Crect%20width%3D'32'%20height%3D'32'%20fill%3D'%23fff'%2F%3E%3Cg%20fill%3D'none'%20stroke%3D'%23000'%3E%3Cpath%20d%3D'M6.5%2017V14A9.5%209.5%200%200%201%2025.5%2014V17M25.5%2023V24.5L22.5%2027.5H18'%2F%3E%3Crect%20x%3D'4.5'%20y%3D'16.5'%20width%3D'5'%20height%3D'7'%2F%3E%3Crect%20x%3D'22.5'%20y%3D'16.5'%20width%3D'5'%20height%3D'7'%2F%3E%3Crect%20x%3D'14.5'%20y%3D'25.5'%20width%3D'4'%20height%3D'3'%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E"
-                            },
-                            {
-                                "id": "server",
-                                "name": "Web Server",
-                                "key": "A",
-                                "picture": "data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2032%2032'%20width%3D'64'%20height%3D'64'%3E%3Crect%20width%3D'32'%20height%3D'32'%20fill%3D'%23fff'%2F%3E%3Cg%20fill%3D'none'%20stroke%3D'%23000'%3E%3Crect%20x%3D'3.5'%20y%3D'6.5'%20width%3D'25'%20height%3D'19'%2F%3E%3Cpath%20d%3D'M3.5%2016.5H28.5M7%2011.5H18M7%2021.5H18M23%2011.5H25M23%2021.5H25'%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E"
-                            },
-                            {
-                                "id": "dns",
-                                "name": "DNS",
-                                "key": "S",
-                                "picture": "data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2032%2032'%20width%3D'64'%20height%3D'64'%3E%3Crect%20width%3D'32'%20height%3D'32'%20fill%3D'%23fff'%2F%3E%3Cg%20fill%3D'none'%20stroke%3D'%23000'%3E%3Cpath%20d%3D'M16.5%203V6M16.5%2012V15M16.5%2021V29M12%2028.5H21'%2F%3E%3Cpath%20d%3D'M8.5%206.5H23.5L27.5%209.5L23.5%2012.5H8.5Z'%2F%3E%3Cpath%20d%3D'M23.5%2015.5H8.5L4.5%2018.5L8.5%2021.5H23.5Z'%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E"
-                            },
-                            {
-                                "id": "database",
-                                "name": "Database",
-                                "key": "D",
-                                "picture": "data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2032%2032'%20width%3D'64'%20height%3D'64'%3E%3Crect%20width%3D'32'%20height%3D'32'%20fill%3D'%23fff'%2F%3E%3Cg%20fill%3D'none'%20stroke%3D'%23000'%3E%3Cellipse%20cx%3D'16'%20cy%3D'7.5'%20rx%3D'10.5'%20ry%3D'4'%2F%3E%3Cpath%20d%3D'M5.5%207.5V24.5A10.5%204%200%200%200%2026.5%2024.5V7.5'%2F%3E%3Cpath%20d%3D'M5.5%2013.5A10.5%204%200%200%200%2026.5%2013.5M5.5%2019A10.5%204%200%200%200%2026.5%2019'%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E"
-                            },
-                            {
-                                "id": "sign_in",
-                                "name": "Sign-in",
-                                "key": "F",
-                                "picture": "data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2032%2032'%20width%3D'64'%20height%3D'64'%3E%3Crect%20width%3D'32'%20height%3D'32'%20fill%3D'%23fff'%2F%3E%3Cg%20fill%3D'none'%20stroke%3D'%23000'%3E%3Ccircle%20cx%3D'9.5'%20cy%3D'16.5'%20r%3D'6'%2F%3E%3Ccircle%20cx%3D'8.5'%20cy%3D'16.5'%20r%3D'1.5'%2F%3E%3Cpath%20d%3D'M15.5%2016.5H28.5V21.5M23.5%2016.5V20.5'%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E"
-                            },
-                            {
-                                "id": "power",
-                                "name": "Power",
-                                "key": "Z",
-                                "picture": "data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2032%2032'%20width%3D'64'%20height%3D'64'%3E%3Crect%20width%3D'32'%20height%3D'32'%20fill%3D'%23fff'%2F%3E%3Cg%20fill%3D'none'%20stroke%3D'%23000'%3E%3Cpath%20d%3D'M11.5%204V10.5M20.5%204V10.5'%2F%3E%3Cpath%20d%3D'M7.5%2010.5H24.5V15.5L20.5%2020.5H11.5L7.5%2015.5Z'%2F%3E%3Cpath%20d%3D'M16.5%2020.5V28.5'%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E"
-                            },
-                            {
-                                "id": "network",
-                                "name": "Network",
-                                "key": "X",
-                                "picture": "data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2032%2032'%20width%3D'64'%20height%3D'64'%3E%3Crect%20width%3D'32'%20height%3D'32'%20fill%3D'%23fff'%2F%3E%3Cg%20fill%3D'none'%20stroke%3D'%23000'%3E%3Crect%20x%3D'12.5'%20y%3D'4.5'%20width%3D'7'%20height%3D'7'%2F%3E%3Crect%20x%3D'3.5'%20y%3D'20.5'%20width%3D'7'%20height%3D'7'%2F%3E%3Crect%20x%3D'21.5'%20y%3D'20.5'%20width%3D'7'%20height%3D'7'%2F%3E%3Cpath%20d%3D'M13.5%2011.5L8.5%2020.5M18.5%2011.5L23.5%2020.5M10.5%2024.5H21.5'%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E"
-                            },
-                            {
-                                "id": "storage",
-                                "name": "Storage",
-                                "key": "C",
-                                "picture": "data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2032%2032'%20width%3D'64'%20height%3D'64'%3E%3Crect%20width%3D'32'%20height%3D'32'%20fill%3D'%23fff'%2F%3E%3Cg%20fill%3D'none'%20stroke%3D'%23000'%3E%3Crect%20x%3D'5.5'%20y%3D'4.5'%20width%3D'21'%20height%3D'23'%2F%3E%3Cpath%20d%3D'M5.5%2012.5H26.5M5.5%2020.5H26.5M13%208.5H19M13%2016.5H19M13%2024.5H19'%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E"
-                            },
-                            {
-                                "id": "directory",
-                                "name": "Directory",
-                                "key": "V",
-                                "picture": "data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2032%2032'%20width%3D'64'%20height%3D'64'%3E%3Crect%20width%3D'32'%20height%3D'32'%20fill%3D'%23fff'%2F%3E%3Cg%20fill%3D'none'%20stroke%3D'%23000'%3E%3Cpath%20d%3D'M16%208.5C12%205.5%207%205.5%203.5%206.5V25.5C7%2024.5%2012%2024.5%2016%2027.5C20%2024.5%2025%2024.5%2028.5%2025.5V6.5C25%205.5%2020%205.5%2016%208.5V27.5'%2F%3E%3Cpath%20d%3D'M21.5%206V14.5L23.5%2012.5L25.5%2014.5V6'%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E"
-                            }
-                        ]
-                    },
                     "slot": null,
                     "styles": null,
                     "overrides": {
                         "composition": [
                             {
                                 "definition": {
-                                    "id": "15fe506403f8a98575b6df59008ea8f1",
+                                    "id": "1f6e0643eca7a637e36bd7833549ec9e",
                                     "type": "MACROPONENT"
                                 },
-                                "elementId": "service_picture",
-                                "elementLabel": "Service picture",
+                                "elementId": "services_heading",
+                                "elementLabel": "Services heading",
                                 "eventMappings": [],
                                 "isHidden": {
                                     "type": "JSON_LITERAL",
@@ -4203,43 +4126,282 @@ Record({
                                 },
                                 "preset": null,
                                 "propertyValues": {
-                                    "src": {
-                                        "type": "REPEATER_ITEM_BINDING",
-                                        "binding": {
-                                            "address": [
-                                                "picture"
-                                            ],
-                                            "category": "value"
+                                    "label": {
+                                        "type": "TRANSLATION_LITERAL",
+                                        "value": {
+                                            "code": null,
+                                            "comment": "",
+                                            "message": "The twelve services you look after"
                                         }
                                     },
-                                    "alt": {
-                                        "type": "REPEATER_ITEM_BINDING",
-                                        "binding": {
-                                            "address": [
-                                                "name"
-                                            ],
-                                            "category": "value"
-                                        }
-                                    },
-                                    "fit": {
+                                    "level": {
                                         "type": "JSON_LITERAL",
-                                        "value": "contain"
+                                        "value": "2"
                                     },
-                                    "position": {
+                                    "variant": {
                                         "type": "JSON_LITERAL",
-                                        "value": "center center"
+                                        "value": "header-secondary"
                                     },
-                                    "width": {
+                                    "hasNoMargin": {
                                         "type": "JSON_LITERAL",
-                                        "value": 32
-                                    },
-                                    "height": {
-                                        "type": "JSON_LITERAL",
-                                        "value": 32
+                                        "value": true
                                     }
                                 },
                                 "slot": null,
                                 "styles": null
+                            },
+                            {
+                                "definition": {
+                                    "id": "REPEATER",
+                                    "type": "REPEATER"
+                                },
+                                "elementId": "lobby_services",
+                                "elementLabel": "Lobby services",
+                                "eventMappings": [],
+                                "isHidden": {
+                                    "type": "JSON_LITERAL",
+                                    "value": null
+                                },
+                                "preset": null,
+                                "propertyValues": {},
+                                "repeatWith": {
+                                    "type": "JSON_LITERAL",
+                                    "value": [
+                                        {
+                                            "id": "website",
+                                            "name": "Website",
+                                            "key": "Q",
+                                            "picture": "data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2032%2032'%20width%3D'64'%20height%3D'64'%3E%3Crect%20width%3D'32'%20height%3D'32'%20fill%3D'%23fff'%2F%3E%3Cg%20fill%3D'none'%20stroke%3D'%23000'%3E%3Crect%20x%3D'3.5'%20y%3D'5.5'%20width%3D'25'%20height%3D'21'%2F%3E%3Cpath%20d%3D'M3.5%2011.5H28.5M6%208.5H8M10%208.5H12M8%2018.5H24'%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E"
+                                        },
+                                        {
+                                            "id": "email",
+                                            "name": "Email",
+                                            "key": "W",
+                                            "picture": "data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2032%2032'%20width%3D'64'%20height%3D'64'%3E%3Crect%20width%3D'32'%20height%3D'32'%20fill%3D'%23fff'%2F%3E%3Cg%20fill%3D'none'%20stroke%3D'%23000'%3E%3Crect%20x%3D'3.5'%20y%3D'7.5'%20width%3D'25'%20height%3D'17'%2F%3E%3Cpath%20d%3D'M3.5%207.5L16%2018.5L28.5%207.5'%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E"
+                                        },
+                                        {
+                                            "id": "payroll",
+                                            "name": "Payroll",
+                                            "key": "E",
+                                            "picture": "data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2032%2032'%20width%3D'64'%20height%3D'64'%3E%3Crect%20width%3D'32'%20height%3D'32'%20fill%3D'%23fff'%2F%3E%3Cg%20fill%3D'none'%20stroke%3D'%23000'%3E%3Crect%20x%3D'6.5'%20y%3D'3.5'%20width%3D'19'%20height%3D'25'%2F%3E%3Cpath%20d%3D'M9%209.5H15M18%209.5H23M9%2013.5H15M18%2013.5H23M9%2017.5H15M18%2017.5H23M17%2020.5H24M18%2024.5H23'%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E"
+                                        },
+                                        {
+                                            "id": "service_desk",
+                                            "name": "Service Desk",
+                                            "key": "R",
+                                            "picture": "data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2032%2032'%20width%3D'64'%20height%3D'64'%3E%3Crect%20width%3D'32'%20height%3D'32'%20fill%3D'%23fff'%2F%3E%3Cg%20fill%3D'none'%20stroke%3D'%23000'%3E%3Cpath%20d%3D'M6.5%2017V14A9.5%209.5%200%200%201%2025.5%2014V17M25.5%2023V24.5L22.5%2027.5H18'%2F%3E%3Crect%20x%3D'4.5'%20y%3D'16.5'%20width%3D'5'%20height%3D'7'%2F%3E%3Crect%20x%3D'22.5'%20y%3D'16.5'%20width%3D'5'%20height%3D'7'%2F%3E%3Crect%20x%3D'14.5'%20y%3D'25.5'%20width%3D'4'%20height%3D'3'%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E"
+                                        },
+                                        {
+                                            "id": "server",
+                                            "name": "Web Server",
+                                            "key": "A",
+                                            "picture": "data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2032%2032'%20width%3D'64'%20height%3D'64'%3E%3Crect%20width%3D'32'%20height%3D'32'%20fill%3D'%23fff'%2F%3E%3Cg%20fill%3D'none'%20stroke%3D'%23000'%3E%3Crect%20x%3D'3.5'%20y%3D'6.5'%20width%3D'25'%20height%3D'19'%2F%3E%3Cpath%20d%3D'M3.5%2016.5H28.5M7%2011.5H18M7%2021.5H18M23%2011.5H25M23%2021.5H25'%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E"
+                                        },
+                                        {
+                                            "id": "dns",
+                                            "name": "DNS",
+                                            "key": "S",
+                                            "picture": "data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2032%2032'%20width%3D'64'%20height%3D'64'%3E%3Crect%20width%3D'32'%20height%3D'32'%20fill%3D'%23fff'%2F%3E%3Cg%20fill%3D'none'%20stroke%3D'%23000'%3E%3Cpath%20d%3D'M16.5%203V6M16.5%2012V15M16.5%2021V29M12%2028.5H21'%2F%3E%3Cpath%20d%3D'M8.5%206.5H23.5L27.5%209.5L23.5%2012.5H8.5Z'%2F%3E%3Cpath%20d%3D'M23.5%2015.5H8.5L4.5%2018.5L8.5%2021.5H23.5Z'%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E"
+                                        },
+                                        {
+                                            "id": "database",
+                                            "name": "Database",
+                                            "key": "D",
+                                            "picture": "data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2032%2032'%20width%3D'64'%20height%3D'64'%3E%3Crect%20width%3D'32'%20height%3D'32'%20fill%3D'%23fff'%2F%3E%3Cg%20fill%3D'none'%20stroke%3D'%23000'%3E%3Cellipse%20cx%3D'16'%20cy%3D'7.5'%20rx%3D'10.5'%20ry%3D'4'%2F%3E%3Cpath%20d%3D'M5.5%207.5V24.5A10.5%204%200%200%200%2026.5%2024.5V7.5'%2F%3E%3Cpath%20d%3D'M5.5%2013.5A10.5%204%200%200%200%2026.5%2013.5M5.5%2019A10.5%204%200%200%200%2026.5%2019'%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E"
+                                        },
+                                        {
+                                            "id": "sign_in",
+                                            "name": "Sign-in",
+                                            "key": "F",
+                                            "picture": "data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2032%2032'%20width%3D'64'%20height%3D'64'%3E%3Crect%20width%3D'32'%20height%3D'32'%20fill%3D'%23fff'%2F%3E%3Cg%20fill%3D'none'%20stroke%3D'%23000'%3E%3Ccircle%20cx%3D'9.5'%20cy%3D'16.5'%20r%3D'6'%2F%3E%3Ccircle%20cx%3D'8.5'%20cy%3D'16.5'%20r%3D'1.5'%2F%3E%3Cpath%20d%3D'M15.5%2016.5H28.5V21.5M23.5%2016.5V20.5'%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E"
+                                        },
+                                        {
+                                            "id": "power",
+                                            "name": "Power",
+                                            "key": "Z",
+                                            "picture": "data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2032%2032'%20width%3D'64'%20height%3D'64'%3E%3Crect%20width%3D'32'%20height%3D'32'%20fill%3D'%23fff'%2F%3E%3Cg%20fill%3D'none'%20stroke%3D'%23000'%3E%3Cpath%20d%3D'M11.5%204V10.5M20.5%204V10.5'%2F%3E%3Cpath%20d%3D'M7.5%2010.5H24.5V15.5L20.5%2020.5H11.5L7.5%2015.5Z'%2F%3E%3Cpath%20d%3D'M16.5%2020.5V28.5'%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E"
+                                        },
+                                        {
+                                            "id": "network",
+                                            "name": "Network",
+                                            "key": "X",
+                                            "picture": "data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2032%2032'%20width%3D'64'%20height%3D'64'%3E%3Crect%20width%3D'32'%20height%3D'32'%20fill%3D'%23fff'%2F%3E%3Cg%20fill%3D'none'%20stroke%3D'%23000'%3E%3Crect%20x%3D'12.5'%20y%3D'4.5'%20width%3D'7'%20height%3D'7'%2F%3E%3Crect%20x%3D'3.5'%20y%3D'20.5'%20width%3D'7'%20height%3D'7'%2F%3E%3Crect%20x%3D'21.5'%20y%3D'20.5'%20width%3D'7'%20height%3D'7'%2F%3E%3Cpath%20d%3D'M13.5%2011.5L8.5%2020.5M18.5%2011.5L23.5%2020.5M10.5%2024.5H21.5'%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E"
+                                        },
+                                        {
+                                            "id": "storage",
+                                            "name": "Storage",
+                                            "key": "C",
+                                            "picture": "data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2032%2032'%20width%3D'64'%20height%3D'64'%3E%3Crect%20width%3D'32'%20height%3D'32'%20fill%3D'%23fff'%2F%3E%3Cg%20fill%3D'none'%20stroke%3D'%23000'%3E%3Crect%20x%3D'5.5'%20y%3D'4.5'%20width%3D'21'%20height%3D'23'%2F%3E%3Cpath%20d%3D'M5.5%2012.5H26.5M5.5%2020.5H26.5M13%208.5H19M13%2016.5H19M13%2024.5H19'%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E"
+                                        },
+                                        {
+                                            "id": "directory",
+                                            "name": "Directory",
+                                            "key": "V",
+                                            "picture": "data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2032%2032'%20width%3D'64'%20height%3D'64'%3E%3Crect%20width%3D'32'%20height%3D'32'%20fill%3D'%23fff'%2F%3E%3Cg%20fill%3D'none'%20stroke%3D'%23000'%3E%3Cpath%20d%3D'M16%208.5C12%205.5%207%205.5%203.5%206.5V25.5C7%2024.5%2012%2024.5%2016%2027.5C20%2024.5%2025%2024.5%2028.5%2025.5V6.5C25%205.5%2020%205.5%2016%208.5V27.5'%2F%3E%3Cpath%20d%3D'M21.5%206V14.5L23.5%2012.5L25.5%2014.5V6'%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E"
+                                        }
+                                    ]
+                                },
+                                "slot": null,
+                                "styles": null,
+                                "overrides": {
+                                    "composition": [
+                                        {
+                                            "definition": {
+                                                "id": "d356d14b6e293a3020a244b63d278d8f",
+                                                "type": "MACROPONENT"
+                                            },
+                                            "elementId": "service_card",
+                                            "elementLabel": "Service card",
+                                            "eventMappings": [],
+                                            "isHidden": {
+                                                "type": "JSON_LITERAL",
+                                                "value": null
+                                            },
+                                            "preset": null,
+                                            "propertyValues": {},
+                                            "slot": null,
+                                            "styles": {
+                                                "default": {
+                                                    "align-items": "center",
+                                                    "text-align": "center"
+                                                }
+                                            },
+                                            "overrides": {
+                                                "composition": [
+                                                    {
+                                                        "definition": {
+                                                            "id": "15fe506403f8a98575b6df59008ea8f1",
+                                                            "type": "MACROPONENT"
+                                                        },
+                                                        "elementId": "service_picture",
+                                                        "elementLabel": "Service picture",
+                                                        "eventMappings": [],
+                                                        "isHidden": {
+                                                            "type": "JSON_LITERAL",
+                                                            "value": null
+                                                        },
+                                                        "preset": null,
+                                                        "propertyValues": {
+                                                            "src": {
+                                                                "type": "REPEATER_ITEM_BINDING",
+                                                                "binding": {
+                                                                    "address": [
+                                                                        "picture"
+                                                                    ],
+                                                                    "category": "value"
+                                                                }
+                                                            },
+                                                            "alt": {
+                                                                "type": "JSON_LITERAL",
+                                                                "value": ""
+                                                            },
+                                                            "fit": {
+                                                                "type": "JSON_LITERAL",
+                                                                "value": "contain"
+                                                            },
+                                                            "position": {
+                                                                "type": "JSON_LITERAL",
+                                                                "value": "center center"
+                                                            },
+                                                            "width": {
+                                                                "type": "JSON_LITERAL",
+                                                                "value": 32
+                                                            },
+                                                            "height": {
+                                                                "type": "JSON_LITERAL",
+                                                                "value": 32
+                                                            }
+                                                        },
+                                                        "slot": null,
+                                                        "styles": {
+                                                            "default": {
+                                                                "flex": "0 0 auto",
+                                                                "width": "32px"
+                                                            }
+                                                        }
+                                                    },
+                                                    {
+                                                        "definition": {
+                                                            "id": "4335ba6dca80378f7ba7a67cd6667bec",
+                                                            "type": "MACROPONENT"
+                                                        },
+                                                        "elementId": "service_name",
+                                                        "elementLabel": "Service name",
+                                                        "eventMappings": [],
+                                                        "isHidden": {
+                                                            "type": "JSON_LITERAL",
+                                                            "value": null
+                                                        },
+                                                        "preset": null,
+                                                        "propertyValues": {
+                                                            "tag": {
+                                                                "type": "JSON_LITERAL",
+                                                                "value": "p"
+                                                            },
+                                                            "text": {
+                                                                "type": "REPEATER_ITEM_BINDING",
+                                                                "binding": {
+                                                                    "address": [
+                                                                        "name"
+                                                                    ],
+                                                                    "category": "value"
+                                                                }
+                                                            },
+                                                            "css": {
+                                                                "type": "JSON_LITERAL",
+                                                                "value": "p { margin: 0; font-size: 14px; line-height: 1.4; font-variant-numeric: tabular-nums;  }"
+                                                            }
+                                                        },
+                                                        "slot": null,
+                                                        "styles": null
+                                                    }
+                                                ],
+                                                "layout": {
+                                                    "default": {
+                                                        "children": null,
+                                                        "items": [
+                                                            {
+                                                                "element_id": "service_picture",
+                                                                "styles": {}
+                                                            },
+                                                            {
+                                                                "element_id": "service_name",
+                                                                "styles": {}
+                                                            }
+                                                        ],
+                                                        "root": null,
+                                                        "rules": null,
+                                                        "styles": {
+                                                            "flex-direction": "column",
+                                                            "gap": "4px"
+                                                        },
+                                                        "type": "flex"
+                                                    },
+                                                    "version": "3.1.0"
+                                                }
+                                            }
+                                        }
+                                    ],
+                                    "layout": {
+                                        "default": {
+                                            "children": null,
+                                            "items": [
+                                                {
+                                                    "element_id": "service_card",
+                                                    "styles": {}
+                                                }
+                                            ],
+                                            "root": null,
+                                            "rules": null,
+                                            "styles": {
+                                                "grid-template-columns": "repeat(auto-fit, minmax(88px, 1fr))",
+                                                "gap": "8px"
+                                            },
+                                            "type": "grid"
+                                        },
+                                        "version": "3.1.0"
+                                    }
+                                }
                             }
                         ],
                         "layout": {
@@ -4247,16 +4409,19 @@ Record({
                                 "children": null,
                                 "items": [
                                     {
-                                        "element_id": "service_picture",
+                                        "element_id": "services_heading",
+                                        "styles": {}
+                                    },
+                                    {
+                                        "element_id": "lobby_services",
                                         "styles": {}
                                     }
                                 ],
                                 "root": null,
                                 "rules": null,
                                 "styles": {
-                                    "flex-direction": "row",
-                                    "flex-wrap": "wrap",
-                                    "gap": "8px"
+                                    "flex-direction": "column",
+                                    "gap": "12px"
                                 },
                                 "type": "flex"
                             },
@@ -4298,7 +4463,7 @@ Record({
                             "styles": {}
                         },
                         {
-                            "element_id": "lobby_services",
+                            "element_id": "services_part",
                             "styles": {}
                         }
                     ],
@@ -6157,6 +6322,10 @@ Record({
         "comment": ""
     },
     {
+        "message": "The twelve services you look after",
+        "comment": ""
+    },
+    {
         "message": "This draft goes away for good: ",
         "comment": ""
     },
@@ -7262,7 +7431,7 @@ Record({
         "styles": {
             "default": {
                 "padding": "16px",
-                "max-width": "1200px"
+                "max-width": "1680px"
             }
         },
         "overrides": {
@@ -9029,7 +9198,7 @@ Record({
                                                         "binding": {
                                                             "address": [
                                                                 "user",
-                                                                "firstName"
+                                                                "fullName"
                                                             ],
                                                             "category": "session"
                                                         }
@@ -11542,11 +11711,11 @@ Record({
                 },
                 {
                     "definition": {
-                        "id": "REPEATER",
-                        "type": "REPEATER"
+                        "id": "d356d14b6e293a3020a244b63d278d8f",
+                        "type": "MACROPONENT"
                     },
-                    "elementId": "lobby_services",
-                    "elementLabel": "Lobby services",
+                    "elementId": "services_part",
+                    "elementLabel": "Services part",
                     "eventMappings": [],
                     "isHidden": {
                         "type": "JSON_LITERAL",
@@ -11554,94 +11723,17 @@ Record({
                     },
                     "preset": null,
                     "propertyValues": {},
-                    "repeatWith": {
-                        "type": "JSON_LITERAL",
-                        "value": [
-                            {
-                                "id": "website",
-                                "name": "Website",
-                                "key": "Q",
-                                "picture": "data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2032%2032'%20width%3D'64'%20height%3D'64'%3E%3Crect%20width%3D'32'%20height%3D'32'%20fill%3D'%23fff'%2F%3E%3Cg%20fill%3D'none'%20stroke%3D'%23000'%3E%3Crect%20x%3D'3.5'%20y%3D'5.5'%20width%3D'25'%20height%3D'21'%2F%3E%3Cpath%20d%3D'M3.5%2011.5H28.5M6%208.5H8M10%208.5H12M8%2018.5H24'%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E"
-                            },
-                            {
-                                "id": "email",
-                                "name": "Email",
-                                "key": "W",
-                                "picture": "data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2032%2032'%20width%3D'64'%20height%3D'64'%3E%3Crect%20width%3D'32'%20height%3D'32'%20fill%3D'%23fff'%2F%3E%3Cg%20fill%3D'none'%20stroke%3D'%23000'%3E%3Crect%20x%3D'3.5'%20y%3D'7.5'%20width%3D'25'%20height%3D'17'%2F%3E%3Cpath%20d%3D'M3.5%207.5L16%2018.5L28.5%207.5'%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E"
-                            },
-                            {
-                                "id": "payroll",
-                                "name": "Payroll",
-                                "key": "E",
-                                "picture": "data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2032%2032'%20width%3D'64'%20height%3D'64'%3E%3Crect%20width%3D'32'%20height%3D'32'%20fill%3D'%23fff'%2F%3E%3Cg%20fill%3D'none'%20stroke%3D'%23000'%3E%3Crect%20x%3D'6.5'%20y%3D'3.5'%20width%3D'19'%20height%3D'25'%2F%3E%3Cpath%20d%3D'M9%209.5H15M18%209.5H23M9%2013.5H15M18%2013.5H23M9%2017.5H15M18%2017.5H23M17%2020.5H24M18%2024.5H23'%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E"
-                            },
-                            {
-                                "id": "service_desk",
-                                "name": "Service Desk",
-                                "key": "R",
-                                "picture": "data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2032%2032'%20width%3D'64'%20height%3D'64'%3E%3Crect%20width%3D'32'%20height%3D'32'%20fill%3D'%23fff'%2F%3E%3Cg%20fill%3D'none'%20stroke%3D'%23000'%3E%3Cpath%20d%3D'M6.5%2017V14A9.5%209.5%200%200%201%2025.5%2014V17M25.5%2023V24.5L22.5%2027.5H18'%2F%3E%3Crect%20x%3D'4.5'%20y%3D'16.5'%20width%3D'5'%20height%3D'7'%2F%3E%3Crect%20x%3D'22.5'%20y%3D'16.5'%20width%3D'5'%20height%3D'7'%2F%3E%3Crect%20x%3D'14.5'%20y%3D'25.5'%20width%3D'4'%20height%3D'3'%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E"
-                            },
-                            {
-                                "id": "server",
-                                "name": "Web Server",
-                                "key": "A",
-                                "picture": "data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2032%2032'%20width%3D'64'%20height%3D'64'%3E%3Crect%20width%3D'32'%20height%3D'32'%20fill%3D'%23fff'%2F%3E%3Cg%20fill%3D'none'%20stroke%3D'%23000'%3E%3Crect%20x%3D'3.5'%20y%3D'6.5'%20width%3D'25'%20height%3D'19'%2F%3E%3Cpath%20d%3D'M3.5%2016.5H28.5M7%2011.5H18M7%2021.5H18M23%2011.5H25M23%2021.5H25'%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E"
-                            },
-                            {
-                                "id": "dns",
-                                "name": "DNS",
-                                "key": "S",
-                                "picture": "data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2032%2032'%20width%3D'64'%20height%3D'64'%3E%3Crect%20width%3D'32'%20height%3D'32'%20fill%3D'%23fff'%2F%3E%3Cg%20fill%3D'none'%20stroke%3D'%23000'%3E%3Cpath%20d%3D'M16.5%203V6M16.5%2012V15M16.5%2021V29M12%2028.5H21'%2F%3E%3Cpath%20d%3D'M8.5%206.5H23.5L27.5%209.5L23.5%2012.5H8.5Z'%2F%3E%3Cpath%20d%3D'M23.5%2015.5H8.5L4.5%2018.5L8.5%2021.5H23.5Z'%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E"
-                            },
-                            {
-                                "id": "database",
-                                "name": "Database",
-                                "key": "D",
-                                "picture": "data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2032%2032'%20width%3D'64'%20height%3D'64'%3E%3Crect%20width%3D'32'%20height%3D'32'%20fill%3D'%23fff'%2F%3E%3Cg%20fill%3D'none'%20stroke%3D'%23000'%3E%3Cellipse%20cx%3D'16'%20cy%3D'7.5'%20rx%3D'10.5'%20ry%3D'4'%2F%3E%3Cpath%20d%3D'M5.5%207.5V24.5A10.5%204%200%200%200%2026.5%2024.5V7.5'%2F%3E%3Cpath%20d%3D'M5.5%2013.5A10.5%204%200%200%200%2026.5%2013.5M5.5%2019A10.5%204%200%200%200%2026.5%2019'%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E"
-                            },
-                            {
-                                "id": "sign_in",
-                                "name": "Sign-in",
-                                "key": "F",
-                                "picture": "data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2032%2032'%20width%3D'64'%20height%3D'64'%3E%3Crect%20width%3D'32'%20height%3D'32'%20fill%3D'%23fff'%2F%3E%3Cg%20fill%3D'none'%20stroke%3D'%23000'%3E%3Ccircle%20cx%3D'9.5'%20cy%3D'16.5'%20r%3D'6'%2F%3E%3Ccircle%20cx%3D'8.5'%20cy%3D'16.5'%20r%3D'1.5'%2F%3E%3Cpath%20d%3D'M15.5%2016.5H28.5V21.5M23.5%2016.5V20.5'%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E"
-                            },
-                            {
-                                "id": "power",
-                                "name": "Power",
-                                "key": "Z",
-                                "picture": "data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2032%2032'%20width%3D'64'%20height%3D'64'%3E%3Crect%20width%3D'32'%20height%3D'32'%20fill%3D'%23fff'%2F%3E%3Cg%20fill%3D'none'%20stroke%3D'%23000'%3E%3Cpath%20d%3D'M11.5%204V10.5M20.5%204V10.5'%2F%3E%3Cpath%20d%3D'M7.5%2010.5H24.5V15.5L20.5%2020.5H11.5L7.5%2015.5Z'%2F%3E%3Cpath%20d%3D'M16.5%2020.5V28.5'%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E"
-                            },
-                            {
-                                "id": "network",
-                                "name": "Network",
-                                "key": "X",
-                                "picture": "data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2032%2032'%20width%3D'64'%20height%3D'64'%3E%3Crect%20width%3D'32'%20height%3D'32'%20fill%3D'%23fff'%2F%3E%3Cg%20fill%3D'none'%20stroke%3D'%23000'%3E%3Crect%20x%3D'12.5'%20y%3D'4.5'%20width%3D'7'%20height%3D'7'%2F%3E%3Crect%20x%3D'3.5'%20y%3D'20.5'%20width%3D'7'%20height%3D'7'%2F%3E%3Crect%20x%3D'21.5'%20y%3D'20.5'%20width%3D'7'%20height%3D'7'%2F%3E%3Cpath%20d%3D'M13.5%2011.5L8.5%2020.5M18.5%2011.5L23.5%2020.5M10.5%2024.5H21.5'%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E"
-                            },
-                            {
-                                "id": "storage",
-                                "name": "Storage",
-                                "key": "C",
-                                "picture": "data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2032%2032'%20width%3D'64'%20height%3D'64'%3E%3Crect%20width%3D'32'%20height%3D'32'%20fill%3D'%23fff'%2F%3E%3Cg%20fill%3D'none'%20stroke%3D'%23000'%3E%3Crect%20x%3D'5.5'%20y%3D'4.5'%20width%3D'21'%20height%3D'23'%2F%3E%3Cpath%20d%3D'M5.5%2012.5H26.5M5.5%2020.5H26.5M13%208.5H19M13%2016.5H19M13%2024.5H19'%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E"
-                            },
-                            {
-                                "id": "directory",
-                                "name": "Directory",
-                                "key": "V",
-                                "picture": "data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2032%2032'%20width%3D'64'%20height%3D'64'%3E%3Crect%20width%3D'32'%20height%3D'32'%20fill%3D'%23fff'%2F%3E%3Cg%20fill%3D'none'%20stroke%3D'%23000'%3E%3Cpath%20d%3D'M16%208.5C12%205.5%207%205.5%203.5%206.5V25.5C7%2024.5%2012%2024.5%2016%2027.5C20%2024.5%2025%2024.5%2028.5%2025.5V6.5C25%205.5%2020%205.5%2016%208.5V27.5'%2F%3E%3Cpath%20d%3D'M21.5%206V14.5L23.5%2012.5L25.5%2014.5V6'%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E"
-                            }
-                        ]
-                    },
                     "slot": null,
                     "styles": null,
                     "overrides": {
                         "composition": [
                             {
                                 "definition": {
-                                    "id": "15fe506403f8a98575b6df59008ea8f1",
+                                    "id": "1f6e0643eca7a637e36bd7833549ec9e",
                                     "type": "MACROPONENT"
                                 },
-                                "elementId": "service_picture",
-                                "elementLabel": "Service picture",
+                                "elementId": "services_heading",
+                                "elementLabel": "Services heading",
                                 "eventMappings": [],
                                 "isHidden": {
                                     "type": "JSON_LITERAL",
@@ -11649,43 +11741,282 @@ Record({
                                 },
                                 "preset": null,
                                 "propertyValues": {
-                                    "src": {
-                                        "type": "REPEATER_ITEM_BINDING",
-                                        "binding": {
-                                            "address": [
-                                                "picture"
-                                            ],
-                                            "category": "value"
+                                    "label": {
+                                        "type": "TRANSLATION_LITERAL",
+                                        "value": {
+                                            "code": null,
+                                            "comment": "",
+                                            "message": "The twelve services you look after"
                                         }
                                     },
-                                    "alt": {
-                                        "type": "REPEATER_ITEM_BINDING",
-                                        "binding": {
-                                            "address": [
-                                                "name"
-                                            ],
-                                            "category": "value"
-                                        }
-                                    },
-                                    "fit": {
+                                    "level": {
                                         "type": "JSON_LITERAL",
-                                        "value": "contain"
+                                        "value": "2"
                                     },
-                                    "position": {
+                                    "variant": {
                                         "type": "JSON_LITERAL",
-                                        "value": "center center"
+                                        "value": "header-secondary"
                                     },
-                                    "width": {
+                                    "hasNoMargin": {
                                         "type": "JSON_LITERAL",
-                                        "value": 32
-                                    },
-                                    "height": {
-                                        "type": "JSON_LITERAL",
-                                        "value": 32
+                                        "value": true
                                     }
                                 },
                                 "slot": null,
                                 "styles": null
+                            },
+                            {
+                                "definition": {
+                                    "id": "REPEATER",
+                                    "type": "REPEATER"
+                                },
+                                "elementId": "lobby_services",
+                                "elementLabel": "Lobby services",
+                                "eventMappings": [],
+                                "isHidden": {
+                                    "type": "JSON_LITERAL",
+                                    "value": null
+                                },
+                                "preset": null,
+                                "propertyValues": {},
+                                "repeatWith": {
+                                    "type": "JSON_LITERAL",
+                                    "value": [
+                                        {
+                                            "id": "website",
+                                            "name": "Website",
+                                            "key": "Q",
+                                            "picture": "data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2032%2032'%20width%3D'64'%20height%3D'64'%3E%3Crect%20width%3D'32'%20height%3D'32'%20fill%3D'%23fff'%2F%3E%3Cg%20fill%3D'none'%20stroke%3D'%23000'%3E%3Crect%20x%3D'3.5'%20y%3D'5.5'%20width%3D'25'%20height%3D'21'%2F%3E%3Cpath%20d%3D'M3.5%2011.5H28.5M6%208.5H8M10%208.5H12M8%2018.5H24'%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E"
+                                        },
+                                        {
+                                            "id": "email",
+                                            "name": "Email",
+                                            "key": "W",
+                                            "picture": "data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2032%2032'%20width%3D'64'%20height%3D'64'%3E%3Crect%20width%3D'32'%20height%3D'32'%20fill%3D'%23fff'%2F%3E%3Cg%20fill%3D'none'%20stroke%3D'%23000'%3E%3Crect%20x%3D'3.5'%20y%3D'7.5'%20width%3D'25'%20height%3D'17'%2F%3E%3Cpath%20d%3D'M3.5%207.5L16%2018.5L28.5%207.5'%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E"
+                                        },
+                                        {
+                                            "id": "payroll",
+                                            "name": "Payroll",
+                                            "key": "E",
+                                            "picture": "data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2032%2032'%20width%3D'64'%20height%3D'64'%3E%3Crect%20width%3D'32'%20height%3D'32'%20fill%3D'%23fff'%2F%3E%3Cg%20fill%3D'none'%20stroke%3D'%23000'%3E%3Crect%20x%3D'6.5'%20y%3D'3.5'%20width%3D'19'%20height%3D'25'%2F%3E%3Cpath%20d%3D'M9%209.5H15M18%209.5H23M9%2013.5H15M18%2013.5H23M9%2017.5H15M18%2017.5H23M17%2020.5H24M18%2024.5H23'%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E"
+                                        },
+                                        {
+                                            "id": "service_desk",
+                                            "name": "Service Desk",
+                                            "key": "R",
+                                            "picture": "data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2032%2032'%20width%3D'64'%20height%3D'64'%3E%3Crect%20width%3D'32'%20height%3D'32'%20fill%3D'%23fff'%2F%3E%3Cg%20fill%3D'none'%20stroke%3D'%23000'%3E%3Cpath%20d%3D'M6.5%2017V14A9.5%209.5%200%200%201%2025.5%2014V17M25.5%2023V24.5L22.5%2027.5H18'%2F%3E%3Crect%20x%3D'4.5'%20y%3D'16.5'%20width%3D'5'%20height%3D'7'%2F%3E%3Crect%20x%3D'22.5'%20y%3D'16.5'%20width%3D'5'%20height%3D'7'%2F%3E%3Crect%20x%3D'14.5'%20y%3D'25.5'%20width%3D'4'%20height%3D'3'%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E"
+                                        },
+                                        {
+                                            "id": "server",
+                                            "name": "Web Server",
+                                            "key": "A",
+                                            "picture": "data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2032%2032'%20width%3D'64'%20height%3D'64'%3E%3Crect%20width%3D'32'%20height%3D'32'%20fill%3D'%23fff'%2F%3E%3Cg%20fill%3D'none'%20stroke%3D'%23000'%3E%3Crect%20x%3D'3.5'%20y%3D'6.5'%20width%3D'25'%20height%3D'19'%2F%3E%3Cpath%20d%3D'M3.5%2016.5H28.5M7%2011.5H18M7%2021.5H18M23%2011.5H25M23%2021.5H25'%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E"
+                                        },
+                                        {
+                                            "id": "dns",
+                                            "name": "DNS",
+                                            "key": "S",
+                                            "picture": "data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2032%2032'%20width%3D'64'%20height%3D'64'%3E%3Crect%20width%3D'32'%20height%3D'32'%20fill%3D'%23fff'%2F%3E%3Cg%20fill%3D'none'%20stroke%3D'%23000'%3E%3Cpath%20d%3D'M16.5%203V6M16.5%2012V15M16.5%2021V29M12%2028.5H21'%2F%3E%3Cpath%20d%3D'M8.5%206.5H23.5L27.5%209.5L23.5%2012.5H8.5Z'%2F%3E%3Cpath%20d%3D'M23.5%2015.5H8.5L4.5%2018.5L8.5%2021.5H23.5Z'%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E"
+                                        },
+                                        {
+                                            "id": "database",
+                                            "name": "Database",
+                                            "key": "D",
+                                            "picture": "data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2032%2032'%20width%3D'64'%20height%3D'64'%3E%3Crect%20width%3D'32'%20height%3D'32'%20fill%3D'%23fff'%2F%3E%3Cg%20fill%3D'none'%20stroke%3D'%23000'%3E%3Cellipse%20cx%3D'16'%20cy%3D'7.5'%20rx%3D'10.5'%20ry%3D'4'%2F%3E%3Cpath%20d%3D'M5.5%207.5V24.5A10.5%204%200%200%200%2026.5%2024.5V7.5'%2F%3E%3Cpath%20d%3D'M5.5%2013.5A10.5%204%200%200%200%2026.5%2013.5M5.5%2019A10.5%204%200%200%200%2026.5%2019'%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E"
+                                        },
+                                        {
+                                            "id": "sign_in",
+                                            "name": "Sign-in",
+                                            "key": "F",
+                                            "picture": "data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2032%2032'%20width%3D'64'%20height%3D'64'%3E%3Crect%20width%3D'32'%20height%3D'32'%20fill%3D'%23fff'%2F%3E%3Cg%20fill%3D'none'%20stroke%3D'%23000'%3E%3Ccircle%20cx%3D'9.5'%20cy%3D'16.5'%20r%3D'6'%2F%3E%3Ccircle%20cx%3D'8.5'%20cy%3D'16.5'%20r%3D'1.5'%2F%3E%3Cpath%20d%3D'M15.5%2016.5H28.5V21.5M23.5%2016.5V20.5'%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E"
+                                        },
+                                        {
+                                            "id": "power",
+                                            "name": "Power",
+                                            "key": "Z",
+                                            "picture": "data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2032%2032'%20width%3D'64'%20height%3D'64'%3E%3Crect%20width%3D'32'%20height%3D'32'%20fill%3D'%23fff'%2F%3E%3Cg%20fill%3D'none'%20stroke%3D'%23000'%3E%3Cpath%20d%3D'M11.5%204V10.5M20.5%204V10.5'%2F%3E%3Cpath%20d%3D'M7.5%2010.5H24.5V15.5L20.5%2020.5H11.5L7.5%2015.5Z'%2F%3E%3Cpath%20d%3D'M16.5%2020.5V28.5'%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E"
+                                        },
+                                        {
+                                            "id": "network",
+                                            "name": "Network",
+                                            "key": "X",
+                                            "picture": "data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2032%2032'%20width%3D'64'%20height%3D'64'%3E%3Crect%20width%3D'32'%20height%3D'32'%20fill%3D'%23fff'%2F%3E%3Cg%20fill%3D'none'%20stroke%3D'%23000'%3E%3Crect%20x%3D'12.5'%20y%3D'4.5'%20width%3D'7'%20height%3D'7'%2F%3E%3Crect%20x%3D'3.5'%20y%3D'20.5'%20width%3D'7'%20height%3D'7'%2F%3E%3Crect%20x%3D'21.5'%20y%3D'20.5'%20width%3D'7'%20height%3D'7'%2F%3E%3Cpath%20d%3D'M13.5%2011.5L8.5%2020.5M18.5%2011.5L23.5%2020.5M10.5%2024.5H21.5'%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E"
+                                        },
+                                        {
+                                            "id": "storage",
+                                            "name": "Storage",
+                                            "key": "C",
+                                            "picture": "data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2032%2032'%20width%3D'64'%20height%3D'64'%3E%3Crect%20width%3D'32'%20height%3D'32'%20fill%3D'%23fff'%2F%3E%3Cg%20fill%3D'none'%20stroke%3D'%23000'%3E%3Crect%20x%3D'5.5'%20y%3D'4.5'%20width%3D'21'%20height%3D'23'%2F%3E%3Cpath%20d%3D'M5.5%2012.5H26.5M5.5%2020.5H26.5M13%208.5H19M13%2016.5H19M13%2024.5H19'%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E"
+                                        },
+                                        {
+                                            "id": "directory",
+                                            "name": "Directory",
+                                            "key": "V",
+                                            "picture": "data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2032%2032'%20width%3D'64'%20height%3D'64'%3E%3Crect%20width%3D'32'%20height%3D'32'%20fill%3D'%23fff'%2F%3E%3Cg%20fill%3D'none'%20stroke%3D'%23000'%3E%3Cpath%20d%3D'M16%208.5C12%205.5%207%205.5%203.5%206.5V25.5C7%2024.5%2012%2024.5%2016%2027.5C20%2024.5%2025%2024.5%2028.5%2025.5V6.5C25%205.5%2020%205.5%2016%208.5V27.5'%2F%3E%3Cpath%20d%3D'M21.5%206V14.5L23.5%2012.5L25.5%2014.5V6'%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E"
+                                        }
+                                    ]
+                                },
+                                "slot": null,
+                                "styles": null,
+                                "overrides": {
+                                    "composition": [
+                                        {
+                                            "definition": {
+                                                "id": "d356d14b6e293a3020a244b63d278d8f",
+                                                "type": "MACROPONENT"
+                                            },
+                                            "elementId": "service_card",
+                                            "elementLabel": "Service card",
+                                            "eventMappings": [],
+                                            "isHidden": {
+                                                "type": "JSON_LITERAL",
+                                                "value": null
+                                            },
+                                            "preset": null,
+                                            "propertyValues": {},
+                                            "slot": null,
+                                            "styles": {
+                                                "default": {
+                                                    "align-items": "center",
+                                                    "text-align": "center"
+                                                }
+                                            },
+                                            "overrides": {
+                                                "composition": [
+                                                    {
+                                                        "definition": {
+                                                            "id": "15fe506403f8a98575b6df59008ea8f1",
+                                                            "type": "MACROPONENT"
+                                                        },
+                                                        "elementId": "service_picture",
+                                                        "elementLabel": "Service picture",
+                                                        "eventMappings": [],
+                                                        "isHidden": {
+                                                            "type": "JSON_LITERAL",
+                                                            "value": null
+                                                        },
+                                                        "preset": null,
+                                                        "propertyValues": {
+                                                            "src": {
+                                                                "type": "REPEATER_ITEM_BINDING",
+                                                                "binding": {
+                                                                    "address": [
+                                                                        "picture"
+                                                                    ],
+                                                                    "category": "value"
+                                                                }
+                                                            },
+                                                            "alt": {
+                                                                "type": "JSON_LITERAL",
+                                                                "value": ""
+                                                            },
+                                                            "fit": {
+                                                                "type": "JSON_LITERAL",
+                                                                "value": "contain"
+                                                            },
+                                                            "position": {
+                                                                "type": "JSON_LITERAL",
+                                                                "value": "center center"
+                                                            },
+                                                            "width": {
+                                                                "type": "JSON_LITERAL",
+                                                                "value": 32
+                                                            },
+                                                            "height": {
+                                                                "type": "JSON_LITERAL",
+                                                                "value": 32
+                                                            }
+                                                        },
+                                                        "slot": null,
+                                                        "styles": {
+                                                            "default": {
+                                                                "flex": "0 0 auto",
+                                                                "width": "32px"
+                                                            }
+                                                        }
+                                                    },
+                                                    {
+                                                        "definition": {
+                                                            "id": "4335ba6dca80378f7ba7a67cd6667bec",
+                                                            "type": "MACROPONENT"
+                                                        },
+                                                        "elementId": "service_name",
+                                                        "elementLabel": "Service name",
+                                                        "eventMappings": [],
+                                                        "isHidden": {
+                                                            "type": "JSON_LITERAL",
+                                                            "value": null
+                                                        },
+                                                        "preset": null,
+                                                        "propertyValues": {
+                                                            "tag": {
+                                                                "type": "JSON_LITERAL",
+                                                                "value": "p"
+                                                            },
+                                                            "text": {
+                                                                "type": "REPEATER_ITEM_BINDING",
+                                                                "binding": {
+                                                                    "address": [
+                                                                        "name"
+                                                                    ],
+                                                                    "category": "value"
+                                                                }
+                                                            },
+                                                            "css": {
+                                                                "type": "JSON_LITERAL",
+                                                                "value": "p { margin: 0; font-size: 14px; line-height: 1.4; font-variant-numeric: tabular-nums;  }"
+                                                            }
+                                                        },
+                                                        "slot": null,
+                                                        "styles": null
+                                                    }
+                                                ],
+                                                "layout": {
+                                                    "default": {
+                                                        "children": null,
+                                                        "items": [
+                                                            {
+                                                                "element_id": "service_picture",
+                                                                "styles": {}
+                                                            },
+                                                            {
+                                                                "element_id": "service_name",
+                                                                "styles": {}
+                                                            }
+                                                        ],
+                                                        "root": null,
+                                                        "rules": null,
+                                                        "styles": {
+                                                            "flex-direction": "column",
+                                                            "gap": "4px"
+                                                        },
+                                                        "type": "flex"
+                                                    },
+                                                    "version": "3.1.0"
+                                                }
+                                            }
+                                        }
+                                    ],
+                                    "layout": {
+                                        "default": {
+                                            "children": null,
+                                            "items": [
+                                                {
+                                                    "element_id": "service_card",
+                                                    "styles": {}
+                                                }
+                                            ],
+                                            "root": null,
+                                            "rules": null,
+                                            "styles": {
+                                                "grid-template-columns": "repeat(auto-fit, minmax(88px, 1fr))",
+                                                "gap": "8px"
+                                            },
+                                            "type": "grid"
+                                        },
+                                        "version": "3.1.0"
+                                    }
+                                }
                             }
                         ],
                         "layout": {
@@ -11693,16 +12024,19 @@ Record({
                                 "children": null,
                                 "items": [
                                     {
-                                        "element_id": "service_picture",
+                                        "element_id": "services_heading",
+                                        "styles": {}
+                                    },
+                                    {
+                                        "element_id": "lobby_services",
                                         "styles": {}
                                     }
                                 ],
                                 "root": null,
                                 "rules": null,
                                 "styles": {
-                                    "flex-direction": "row",
-                                    "flex-wrap": "wrap",
-                                    "gap": "8px"
+                                    "flex-direction": "column",
+                                    "gap": "12px"
                                 },
                                 "type": "flex"
                             },
@@ -11748,7 +12082,7 @@ Record({
                             "styles": {}
                         },
                         {
-                            "element_id": "lobby_services",
+                            "element_id": "services_part",
                             "styles": {}
                         }
                     ],
@@ -13675,6 +14009,10 @@ Record({
         "comment": ""
     },
     {
+        "message": "The twelve services you look after",
+        "comment": ""
+    },
+    {
         "message": "This draft goes away for good: ",
         "comment": ""
     },
@@ -14589,7 +14927,7 @@ Record({
         "styles": {
             "default": {
                 "padding": "16px",
-                "max-width": "1200px"
+                "max-width": "1680px"
             }
         },
         "overrides": {

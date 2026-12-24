@@ -96,6 +96,13 @@ test('every widget stands in its canvas, over no other one, with all shared sett
     assert.ok(canvases.size >= 5);
 });
 
+test('each saved chart is shared with the player role, for reading only', () => {
+    const [{ fields: { role } }] = of('par_dashboard_permission');
+    const shares = of('par_visualization_permission').map((r) => r.fields);
+    assert.deepEqual(shares.map((s) => s.component), of('par_visualization').map((r) => r.sys_id));
+    for (const s of shares) assert.deepEqual([s.role, s.write, s.can_share, s.owner], [role, false, false, false]);
+});
+
 test('a press on a mark opens the list, a press on a row opens the record, and no other table opens', async () => {
     const open = async (payload) => { const p = pageFor('dashboard', {}); await p.run('review_open', { payload }); return p.did.emit; };
     const bar = { eventOrigin: 'NOW_VIS_WRAPPER#CLICKED', title: 'Shifts', params: { table: SCORE, query: 'mode=runbook', dataSourceType: 'table' } };

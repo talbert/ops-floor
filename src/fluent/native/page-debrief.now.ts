@@ -2236,11 +2236,7 @@ Record({
                                                                         }
                                                                     },
                                                                     "slot": null,
-                                                                    "styles": null,
-                                                                    "isHidden": {
-                                                                        "type": "JSON_LITERAL",
-                                                                        "value": null
-                                                                    }
+                                                                    "styles": null
                                                                 },
                                                                 {
                                                                     "bundleLink": {
@@ -2264,11 +2260,7 @@ Record({
                                                                     },
                                                                     "propertyValues": {},
                                                                     "slot": null,
-                                                                    "styles": null,
-                                                                    "isHidden": {
-                                                                        "type": "JSON_LITERAL",
-                                                                        "value": null
-                                                                    }
+                                                                    "styles": null
                                                                 }
                                                             ],
                                                             "layout": {

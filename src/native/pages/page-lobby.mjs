@@ -103,7 +103,7 @@ function lobby(name, { lead, from, screen }) {
             press('go_button', 'Go to the floor', 'lobby_go', { variant: 'primary', props: { size: lit('lg') } }),
         ], { align: 'flex-end', css: { gap: '16px' } }),
         line('lobby_name', [
-            note('name_line', concat(words('Your score will carry your name. You are signed in as '), session('user', 'firstName'), lit('.'))),
+            note('name_line', concat(words('Your score will carry your name. You are signed in as '), session('user', 'fullName'), lit('.'))),
             node('shift_badge', 'Badge', { value: state('numbers', 'shifts'), status: lit('low'), variant: lit('secondary') }, { isHidden: not(state('numbers', 'is_known')) }),
             note('shift_badge_word', words('shifts saved'), { isHidden: not(state('numbers', 'is_known')) }),
         ]),
@@ -113,8 +113,13 @@ function lobby(name, { lead, from, screen }) {
             panel('top_part', [areaFor('top_area', EMBEDDED), weekChart(run('lobby_open'))]),
         ]),
         pair('lobby_more', [plans, column('lobby_folds', [settings, save], { css: NARROW })]),
-        repeat('lobby_services', lit(SERVICES), [picture('service_picture', item('picture'), item('name'), 32)],
-            { layout: { 'flex-direction': 'row', 'flex-wrap': 'wrap', gap: '8px' } }),
+        column('services_part', [
+            heading('services_heading', 'The twelve services you look after', '2'),
+            // The name stands under the picture, so the picture needs no words of its own.
+            repeat('lobby_services', lit(SERVICES), [column('service_card', [picture('service_picture', item('picture'), lit(''), 32), note('service_name', item('name'))],
+                { gap: '4px', css: { 'align-items': 'center', 'text-align': 'center' } })],
+            { type: 'grid', layout: { 'grid-template-columns': 'repeat(auto-fit, minmax(88px, 1fr))', gap: '8px' } }),
+        ]),
     ], { css: PAGE, gap: '16px', props: { ariaRegionName: words('Lobby') } })];
 
     const rules = (key) => column(`rules_${key}`, [heading(`rules_${key}_heading`, MODES[key], '3'),

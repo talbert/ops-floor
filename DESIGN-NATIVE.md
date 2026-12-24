@@ -273,9 +273,9 @@ One job for each page, one primary button, and filters in one place.
 
 **High scores** (`scores`). Tabs:
 
-- **High scores.** Tab filter for the mode, Grouped button for the pace, and a Pill list that shows the filters in use. A folded "More filters" part holds the list picker, quick filters, a date and the number of a shift. Below: cards or a list, with Pagination. The cards are a Repeater and not a Data set, because they follow filters that change while the page is open. A row opens the score sheet. Empty state with a Play button.
+- **High scores.** Three Grouped buttons in one row (mode, pace, cards or list), and a Pill list that shows the filters in use. A folded "More filters" part holds the list picker, quick filters, a date and the number of a shift. Below: cards or a list, with Pagination. The cards are a Repeater and not a Data set, because they follow filters that change while the page is open. A row opens the score sheet. Empty state with a Play button.
 - **My shifts.** Contact card and picture, three overview tiles (shifts, best, average) that change the list below, a month calendar.
-- **Stats.** One mode filter for all charts, a date range, the saved chart "Shifts this week", best score, shifts by mode, shifts for each day, my average. A press on a bar filters the list and opens it. The drill-down of the chart would open another page and lose the filters.
+- **Stats.** One mode filter for all charts, a date range, the saved chart "Shifts this week", shifts for each day, by mode and by pace. Best score, average score, my average and average by pace stand once for each mode, because the modes count points in their own way. A press on a bar filters the list and opens it. The drill-down of the chart would open another page and lose the filters.
 
 All filters write one state value, `filters`. One script, `scores_query`, turns it into one encoded query. Record Watcher adds the note "New high score. Show it." It never reorders the list by itself.
 
@@ -292,7 +292,7 @@ All filters write one state value, `filters`. One script, `scores_query`, turns 
 
 **Shift desk** (`shift-desk`). For leads. Plans by state in four columns of cards with Retire, "Retire all played plans" and "Delete my drafts" (both ask first and give the number), a plan editor, all shifts with a condition builder, the latest plans and scores in one feed, the numbers of the rules (read only), the app version. A part "Under the floor" links to the game in UI Builder, its overview, its settings and Theme check. That part shows only with the role `ui_builder_admin`.
 
-**Search results** (`search`). The header search finds shifts and shift plans. A press opens the record page.
+**Search results** (`search`). The header search finds shifts and shift plans. A press opens the record page. The header of the platform shows the results on its own page. Ours opens only when the instance is set to use the page of the workspace, or from the address `search/<id of the search view>/params/search-term/<word>`. We do not change that setting, because it is for the whole instance.
 
 **How to play** (`how-to-play`). Tabs from the guide collection. Pictures of the services, a key map as a 4 by 3 grid, a Carousel through one change, a service guide as a tree and as a map, a Checklist, questions and answers, word help in popovers, a sound check, and "Was this rule clear?".
 
@@ -368,7 +368,7 @@ The REST routes keep their addresses, requests, answers and status codes. They b
 
 ### Tables
 
-**Score**, new columns, all optional: `plan` (reference to the plan), `changes_closed`, `changes_failed`, `lost_by_adding`, `backouts_saved`, `tickets_closed`, `tickets_lapsed`, `holds_pressed`, `problems_fixed`, `problems_escalated`, `best_streak` (whole numbers), `worst_service` (choice of the 12 service codes), `facts_ok` (true or false). They come from the engine result. Old rows stay empty, and charts of facts filter on `facts_ok=true`.
+**Score**, new columns, all optional: `plan` (reference to the plan), `changes_closed`, `changes_failed`, `lost_by_adding`, `backouts_saved`, `tickets_closed`, `tickets_lapsed`, `holds_pressed`, `problems_fixed`, `problems_escalated`, `best_streak` (whole numbers), `worst_service` (choice of the 12 service codes), `facts_ok` (true or false). They come from the engine result. One more, `title`, is worked out by the platform when it reads the row, so old rows have it too, such as "Live Queue shift, Standard pace, 1240 points". The header search shows it as the title of a result. Old rows stay empty, and charts of facts filter on `facts_ok=true`.
 
 **Run**, one new column: `plan`.
 
@@ -378,6 +378,8 @@ The REST routes keep their addresses, requests, answers and status codes. They b
 - A plan **with a seed** is always a practice run. The player could have learned it, so nothing is sent. The page says so before the start, in the status line.
 - A ready plan becomes `played` in the first save of any player, in the core. A played plan can still be read and played by everybody, until a lead retires it. A draft that its owner plays stays a draft, or others could then read it.
 - The business rule on the table keeps a plan as its owner made it. The owner may change a draft. After that only the state moves on: ready to played by a save, and any state to retired by a lead. A lead cannot change the name, mode, pace, seed or owner of the plan of another player. Handover notes stay open to all who may write the plan.
+
+Every choice column has a `dropdown` setting. Without it the platform shows the value and not the label. Scores and plans have a text index and a list view `text_search`, which the header search reads.
 
 ### Data on the pages
 
@@ -513,12 +515,14 @@ One action configuration holds them all, and one form layout for each table. Wri
 
 | Tab | Charts |
 |---|---|
-| All play | shifts for each week by mode, best score of each day, average of the last 7 days, calendar, mode by pace, latest shifts |
+| All play | shifts for each week by mode, best score of each day and average of the last 7 days (one chart for each mode), calendar, mode by pace, latest shifts |
 | Runbook | how shifts end, score against play time, spread of scores |
 | Live Queue | hours finished, share of the error budget used, best streaks |
 | Problems | fixed against became a major, services that cost the most, costly service by hours finished, tickets missed for each service |
 
 - Every number opens the shifts behind it.
+- No chart mixes the scores of the two modes. Scores show no decimals.
+- The part above the tabs leaves its first three columns empty, because the platform draws its fold button there.
 - A chart of facts says "Shifts since the facts were added", because older rows have none.
 - A chart needs words, not only color. One accent for the mark that the sentence is about, the rest in ink and gray.
 - No chart ranks players by failures. High scores are the only ranking.
@@ -582,6 +586,11 @@ At 390 px a square is about 90 px wide. Test with the longest name, "Service Des
 
 - Route ACLs: `x.906694.ops-floor.*` (there now, player), `x.906694.ops-floor.shift-desk` and `x.906694.ops-floor.theme-check` (lead), `x.906694.ops-floor-wallboard.*` (player). A rule for one route replaces the wide rule, so it must name every role that may enter.
 - An audience only chooses what a person sees. The ACL is what protects.
+- Four stock parts ask for more than a right on our tables, so a plain player gets four small rights, each as a row of our own app:
+  - The saved chart "Shifts this week" has a sharing list of its own (`par_visualization_permission`), with one row for the player role.
+  - The search page may run the stock broker "Get Global Search Configurations" and read our one search setup. The platform's knowledge app has the same two rules for its roles.
+  - The player role holds `template_read_global`, the stock role for people who use form templates.
+  - A `query_range` rule lets a player sort and filter the plans by each column. The read rule still decides which plans show.
 - Nothing in the native game is public. The public page stays as it is.
 - The alert "someone beat the top score" names the mode and the score, and links to the shift. It goes only to the person whose score was beaten, inside the platform, never by email.
 
@@ -816,15 +825,15 @@ pause()   resume()   leave({ pace, plan })
 
 ## Appendix. Feature table
 
-Every row of the four feature maps, in map order: 1,336 rows, **711 used**, **10 for the next round** and **615 rejected**.
+Every row of the four feature maps, in map order: 1,336 rows, **710 used**, **10 for the next round** and **616 rejected**.
 
 | Map | Used | Next round | Rejected | Rows |
 |---|---|---|---|---|
 | Experience, pages, routes, variants, sub-pages | 113 | 0 | 152 | 265 |
-| Editor, components, data, state, events, texts | 364 | 1 | 226 | 591 |
+| Editor, components, data, state, events, texts | 363 | 1 | 227 | 591 |
 | Workspaces, lists, records, actions, dashboards, themes | 217 | 6 | 224 | 447 |
 | Keyboard, sound, live display | 17 | 3 | 13 | 33 |
-| All | 711 | 10 | 615 | 1,336 |
+| All | 710 | 10 | 616 | 1,336 |
 
 How to read it:
 
@@ -1229,7 +1238,7 @@ How to read it:
 | F-EDT-119 | Formula in a formula | used | Handover | The line "Kept" or "Lost" with its points. | P22 |
 | F-EDT-120 | Scripted property | used | Shift | Builds the item lists of the Stepper and the Timeline. |  |
 | F-EDT-121 | Limits of a scripted property | used | Shift | Display scripts only read. The game include does every write. | P1 |
-| F-EDT-122 | JSON editor of a property | used | High scores | Item lists for the Pill list and the Tab filter. | P22 |
+| F-EDT-122 | JSON editor of a property | used | High scores | Item lists for the Pill list and the Grouped buttons. | P22 |
 | F-EDT-123 | Schema view | rejected |  | It is a part of the editor. It leaves nothing on a page that a player opens. |  |
 | F-EDT-124 | Condition builder with a bound value | used | High scores | Filter scores by the chosen mode and pace. |  |
 | F-EDT-125 | Saved filter | rejected |  | It helps a maker in the editor. The query on the page is the same, so nothing on screen changes. |  |
@@ -1277,7 +1286,7 @@ How to read it:
 | F-EDT-164 | Related list tabs | used | Shift plan | Shifts played from this plan. | P14 |
 | F-EDT-165 | Tab set properties | used | High scores | Tab size, position and spoken label. |  |
 | F-EDT-166 | Replace with viewport tabs | rejected |  | One-way editor change for old tabs. New tabs are written directly. |  |
-| F-EDT-167 | Data driven tabs | rejected |  | The game has two fixed modes, and the Tab filter shows them. |  |
+| F-EDT-167 | Data driven tabs | rejected |  | The game has two fixed modes, and two buttons show them. |  |
 | F-EDT-168 | Tab selected event | used | High scores | Refresh the list when High scores opens. | P22 |
 | F-EDT-169 | Add a tab on a record page | used | Score sheet | A Lesson tab on our own record page. | P14 |
 | F-EDT-170 | Add a contextual sidebar tab | used | Score sheet | The rules beside the score. | P14 |
@@ -1371,7 +1380,7 @@ How to read it:
 | F-EDT-252 | Data visualization | rejected |  | The Stats tab uses the parts of the single chart types, and the Lobby uses the saved chart. |  |
 | F-EDT-463 | Chart type: Single score | used | High scores | Best score and total shifts. |  |
 | F-EDT-463b | Chart type: Dial | used | Ops review | Share of the error budget that was used. | P15 |
-| F-EDT-463c | Chart type: Gauge | used | Ops review | Average score of the last 7 days against a goal. | P15 |
+| F-EDT-463c | Chart type: Gauge | used | Ops review | Average score of the last 7 days, one gauge for each mode. | P15 |
 | F-EDT-463d | Chart type: Area | used | Ops review | Shifts per week, by mode. | P15 |
 | F-EDT-463e | Chart type: Column | used | High scores | Shifts for each day. | P22 |
 | F-EDT-463f | Chart type: Line | used | High scores | My average score by day. | P22 |
@@ -1415,8 +1424,8 @@ How to read it:
 | F-EDT-450 | Card Base Divider | used | Lobby | Line between the mode and its rules. | P22 |
 | F-EDT-450b | Card Base Actions | rejected |  | The Lobby cards need disabled states and spoken names with the plan in them. Plain buttons have both. |  |
 | F-EDT-451 | Related content | rejected |  | It showed nothing in the browser test. The Handover has the lesson, and the help pages open from How to play. |  |
-| F-EDT-452 | Search facets | rejected |  | It showed nothing in the browser test. The Quick filter and the Tab filter do the same job. |  |
-| F-EDT-452b | Tab filter | used | High scores | All, Runbook or Live Queue above the cards. | P22 |
+| F-EDT-452 | Search facets | rejected |  | It showed nothing in the browser test. The Quick filter and the Grouped buttons do the same job. |  |
+| F-EDT-452b | Tab filter | rejected |  | In a row with other filters it cut its names to "Run..." and "More". The Grouped button does the same job. |  |
 | F-EDT-452c | Search results | used | Search | The hits on our search page. | P20 |
 | F-EDT-453 | Knowledge content | rejected |  | It needs an article in a shared knowledge base, and the article body is HTML. |  |
 | F-EDT-454 | Progress bar | used | Shift | How many of the eight hours are done, on the Live Queue board. | P22 |
@@ -1449,7 +1458,7 @@ How to read it:
 | F-EDT-464i | Digital signature | rejected |  | A signature that is not stored would teach people to sign for nothing. |  |
 | F-EDT-464j | Feedback | used | How to play | "Was this rule clear?" No opens a worked example. Nothing is stored. | P22 |
 | F-EDT-464k | Flyout Menu | rejected |  | The Paused window shows its few choices as buttons, so no choice is hidden. |  |
-| F-EDT-464l | Grouped button | used | High scores | Standard or Relaxed as two joined buttons. | P22 |
+| F-EDT-464l | Grouped button | used | High scores | The mode, the pace, and cards or a list, as joined buttons. | P22 |
 | F-EDT-464m | Indicator scorecard | rejected |  | It needs analytics indicators and a daily collection job on the instance. |  |
 | F-EDT-464n | Input phone | rejected |  | The game has no reason to collect a phone number. |  |
 | F-EDT-464o | Link set group | rejected |  | The guide has few links, and one Link set holds them. |  |
@@ -1523,7 +1532,7 @@ How to read it:
 | F-EDT-469 | Now DateTime | rejected |  | The filter language has its own words for today and this week, and the server knows the time zone. |  |
 | F-EDT-469b | DateConverter | rejected |  | The filter language takes the days as the player picked them. |  |
 | F-EDT-470 | Data Driven Items | rejected |  | The mode and the pace have texts of their own, longer than the labels of the choice list. |  |
-| F-EDT-470b | Data Driven Tabs Transform | rejected |  | The game has two fixed modes, and the Tab filter shows them. |  |
+| F-EDT-470b | Data Driven Tabs Transform | rejected |  | The game has two fixed modes, and two buttons show them. |  |
 | F-EDT-471 | Search EVAM Data Resource | used | Search | Gives the hits to the Search results part. | P20 |
 | F-EDT-472 | Agent Assist Search Prefetch | rejected |  | Made only for Agent assist on a support record. |  |
 | F-EDT-473 | Table route map, Build route map | rejected |  | All score rows open one record route, which is known. |  |
@@ -1824,7 +1833,7 @@ How to read it:
 | F-WSP-112 | Place of secondary values | used | Score sheet | Puts the facts in the side panel. | P14 |
 | F-WSP-113 | Ribbon | used | Score sheet | One card above the form: the player of this shift. | P14 |
 | F-WSP-114 | Ribbon component options | used | Score sheet | `primary_user` names the field `player`. | P14 |
-| F-WSP-115 | Ribbon place and user switch | used | Score sheet | The ribbon sits in the header, and each player can turn it off. | P14 |
+| F-WSP-115 | Ribbon place and user switch | used | Score sheet | The ribbon sits in the header and always shows. Its cards stand in columns, as high as their text, and the platform has a fold switch only for a row of cards. | P14 |
 | F-WSP-116 | Side panel tab by declarative action | used | Shift plan | The stock Attachments and Templates tabs are such actions, with stock components. | P14 |
 | F-WSP-117 | Side panel tab from a page collection | used | Score sheet | The Rules tab shows a page of the collection Ops Floor help. | P14 |
 | F-WSP-118 | Custom record tab by records | used | Score sheet | A Lesson tab: what went wrong and why. | P14 |

@@ -1,4 +1,7 @@
 // Search in the header of the game. It finds shifts and shift plans, and all of its rows stay in our scope.
+// The header of the platform shows the results of every workspace on its own page, unless the platform is set to use the page of
+// the workspace. So this page opens only then, or from search/<id of the search view>/params/search-term/<word>.
+// The title of a result comes from the list view text_search of the table, in tables.now.ts.
 import { SCOPE, SCREEN, collection, id, input, lit, map, node, on, page, payload, prop, row, run, send, source, spare } from '../kit.mjs';
 import { navigation, relayed } from '../shift-page.js';
 

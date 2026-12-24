@@ -7,6 +7,7 @@ import { test } from 'node:test';
 import { ids } from '../../src/native/kit.mjs';
 import { files as actionFiles, records as actions } from '../../src/native/pages/actions.mjs';
 import { records as debrief } from '../../src/native/pages/page-debrief.mjs';
+import { records as desk } from '../../src/native/pages/page-desk.mjs';
 import { records as record } from '../../src/native/pages/page-record.mjs';
 import { files as ribbonFiles, records as ribbon } from '../../src/native/pages/ribbon.mjs';
 import { SCOPE, importsFor, rows as includeRows } from './page.mjs';
@@ -399,4 +400,44 @@ test('the XML files hold what the page files say', async () => {
         const file = new URL(`../../src/native/assets/metadata/update/${rows[0].table}_${rows[0].sys_id}.xml`, import.meta.url);
         assert.equal(readFileSync(file, 'utf8'), xmlOf(rows), 'run src/native/scripts/actions/make-files.mjs again');
     }
+});
+
+test('the warnings of the record page follow the hide rule of their preset', () => {
+    const RULED = ['e61aa04a', 'bb47e409', 'abde2a17', 'abceeaa7', '83581462', 'e8db8b59'];
+    for (const name of ['Ops Floor Score sheet', 'Ops Floor Shift plan']) {
+        const nodes = nodesOf(pageOf(name).fields.composition);
+        for (const n of nodes.filter((x) => RULED.some((start) => x.preset?.id?.startsWith(start)))) {
+            assert.equal(JSON.parse(JSON.stringify(n)).isHidden, undefined, `${name}: ${n.elementId} turns off the rule of its preset`);
+        }
+        for (const start of ['abde2a17', 'abceeaa7']) assert.ok(nodes.some((n) => n.preset?.id?.startsWith(start)), `${name} has no ${start}`);
+    }
+});
+
+test('the form inside Debrief and Shift desk follows the hide rule of its preset too', () => {
+    const forms = [...debrief, ...desk].filter((r) => r.table === 'sys_ux_macroponent').flatMap((r) => nodesOf(r.fields.composition ?? []))
+        .filter((n) => ['form_default', 'domain_form_layout'].includes(n.elementId));
+    assert.equal(forms.length, 4);
+    for (const n of forms) assert.equal(JSON.parse(JSON.stringify(n)).isHidden, undefined, n.elementId);
+});
+
+test('the header of each record page has its facts, and the history tab has the id that the controller knows', () => {
+    const facts = of('sys_aw_form_header_secondary_values').map((r) => r.fields);
+    assert.equal(facts.length, 8);
+    // The platform makes a link of a reference, and the link would open a user on the score sheet.
+    for (const { field } of facts) assert.ok(!['player', 'owner', 'plan'].includes(field), `${field} is a reference`);
+    assert.equal(new Set(facts.map((f) => f.form_header)).size, 2);
+    assert.ok(nodesOf(pageOf('Ops Floor Shift plan').fields.composition).some((n) => n.items?.some?.((t) => t.id === 'recordHistory')));
+});
+
+test('a choice column shows its label, and the header search has a title for each result', () => {
+    const tables = readFileSync(new URL('../../src/fluent/tables.now.ts', import.meta.url), 'utf8');
+    assert.equal(tables.split('ChoiceColumn({').length, tables.split("dropdown: 'dropdown_with").length);
+    for (const [table, first] of [[SCORE, 'title'], [PLAN, 'name']]) {
+        assert.match(tables, new RegExp(`List\\(\\{\\s+table: '${table}',\\s+view: 'text_search',\\s+columns: \\['${first}'`));
+        assert.match(tables.split(`name: '${table}'`)[1].split('schema:')[0], /textIndex: true/);
+    }
+    const [, body] = /calculatedValue: `([\s\S]*?)`/.exec(tables);
+    const choice = (shown) => ({ getDisplayValue: () => shown });
+    assert.equal(new Function('current', `return ${body}`)({ mode: choice('Live Queue'), pace: choice('Standard'), score: 1240 }),
+        'Live Queue shift, Standard pace, 1240 points');
 });

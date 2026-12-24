@@ -1191,7 +1191,7 @@ Record({
                                             "propertyValues": {
                                                 "icon": {
                                                     "type": "JSON_LITERAL",
-                                                    "value": "audio-outline"
+                                                    "value": "speaker-outline"
                                                 },
                                                 "size": {
                                                     "type": "JSON_LITERAL",
@@ -7358,7 +7358,7 @@ Record({
                                             "propertyValues": {
                                                 "icon": {
                                                     "type": "JSON_LITERAL",
-                                                    "value": "audio-outline"
+                                                    "value": "speaker-outline"
                                                 },
                                                 "size": {
                                                     "type": "JSON_LITERAL",

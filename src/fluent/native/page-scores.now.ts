@@ -208,15 +208,11 @@ Record({
 
     /** The filters after an event of a control. */
     function changed(filters, elementId, payload) {
-        const { value, selectedFilter, pillValue, item } = payload || {};
+        const { value, pillValue, item } = payload || {};
         const one = Array.isArray(value) ? value[0] : value;
         const id = (one && one.id) || one || (item && item.id);
         switch (elementId) {
-            case 'mode_filter': {
-                let picked = selectedFilter;
-                try { picked = JSON.parse(selectedFilter); } catch (e) { /* a plain word */ }
-                return clean({ ...filters, mode: (Array.isArray(picked) ? picked[0] : picked) || 'all' });
-            }
+            case 'mode_filter': return clean({ ...filters, mode: id || 'all' });
             case 'pace_filter': return clean({ ...filters, pace: id || 'all' });
             case 'place_filter': return clean({ ...filters, place: id || 'all' });
             case 'quick_filter': return clean({ ...filters, quick: Array.isArray(value) ? value : [] });
@@ -267,16 +263,19 @@ Record({
         return \`\${parts.join('^')}^ORDERBYDESC\${tile === 'count' ? 'sys_created_on' : 'score'}\`;
     }
 
-    /** The two queries of the charts. */
+    /** The queries of the charts. A score is only compared inside one mode, so each mode has its own. */
     function statsQuery({ mode, from, to }) {
-        const parts = [];
-        if (MODES[mode]) parts.push(\`mode=\${mode}\`);
-        parts.push(...span({ from, to }));
-        return { all: parts.join('^'), mine: [ME, ...parts].join('^') };
+        const days = span({ from, to });
+        const join = (...parts) => [...parts, ...days].join('^');
+        return {
+            all: MODES[mode] ? join(\`mode=\${mode}\`) : join(), runbook: join('mode=runbook'), live_queue: join('mode=live_queue'),
+            my_runbook: join(ME, 'mode=runbook'), my_live_queue: join(ME, 'mode=live_queue'),
+        };
     }
     /**
-     * The filters behind a pressed part of a chart. \`stats\` holds the mode and the days of the tab. The pressed query can name
-     * a mode, a pace and a day. A day that cannot be read leaves the days of the tab in place.
+     * The filters behind a pressed part of a chart. \`stats\` holds the mode and the days of the tab. A chart of one mode has the
+     * mode at the end of its id. The pressed query can name a mode, a pace and a day. A day that cannot be read leaves the days
+     * of the tab in place.
      */
     function chartFilters(elementId, payload, stats) {
         if (elementId === 'week_chart') return clean({ ...FIRST, mode: 'all', pace: 'all', place: 'week' });
@@ -284,11 +283,12 @@ Record({
         const text = String(params.query || (payload && payload['params.query']) || '');
         const found = (name, names) => (new RegExp(\`(?:^|\\\\^)\${name}(?:=|IN)(\\\\w+)\`).exec(text) || []).slice(1).find((value) => names[value]);
         const { from = '', to = '', mode = 'all' } = stats || {};
+        const ofChart = Object.keys(MODES).find((name) => elementId.endsWith(\`_\${name}\`));
         const own = span({ from, to });
         const days = text.split('^').filter((part) => /^sys_created_on(ON|BETWEEN|>)/.test(part) && !own.includes(part))
             .map((part) => (/\\d{4}-\\d\\d-\\d\\d/.exec(part) || [])[0]).filter(Boolean);
         return clean({
-            ...FIRST, mode: found('mode', MODES) || mode, pace: found('pace', PACES) || 'all', place: elementId === 'my_average' ? 'mine' : 'all',
+            ...FIRST, mode: ofChart || found('mode', MODES) || mode, pace: found('pace', PACES) || 'all', place: elementId.startsWith('my_') ? 'mine' : 'all',
             ...(days.length ? { day: days[0] } : { from, to }),
         });
     }
@@ -462,7 +462,7 @@ Record({
         "styles": {
             "default": {
                 "padding": "16px",
-                "max-width": "1200px"
+                "max-width": "1680px"
             }
         },
         "overrides": {
@@ -791,20 +791,20 @@ Record({
                                                 "composition": [
                                                     {
                                                         "definition": {
-                                                            "id": "c505de775fd9dc81e0e2e485d1ec0ea9",
+                                                            "id": "96172c21db304580697e8c9e76ac4c6f",
                                                             "type": "MACROPONENT"
                                                         },
                                                         "elementId": "mode_filter",
                                                         "elementLabel": "Mode filter",
                                                         "eventMappings": [
                                                             {
-                                                                "eventMappingId": "mode_filter_filter_selected",
+                                                                "eventMappingId": "mode_filter_selected_items_set",
                                                                 "isConfiguration": false,
                                                                 "offRowStorageId": null,
-                                                                "sourceEventApiName": "sn_tab_filter.SN_TAB_FILTER#FILTER_SELECTED",
+                                                                "sourceEventApiName": "sn_grouped_button.NOW_GROUPED_BUTTON#SELECTED_ITEMS_SET",
                                                                 "sourceEventCorrelationId": null,
                                                                 "sourceEventDefinition": {
-                                                                    "apiName": "sn_tab_filter.SN_TAB_FILTER#FILTER_SELECTED",
+                                                                    "apiName": "sn_grouped_button.NOW_GROUPED_BUTTON#SELECTED_ITEMS_SET",
                                                                     "id": null,
                                                                     "type": "UXEVENT"
                                                                 },
@@ -823,7 +823,7 @@ Record({
                                                                         "declarativeAction": null,
                                                                         "event": null,
                                                                         "operation": null,
-                                                                        "targetId": "mode_filter_filter_selected_1",
+                                                                        "targetId": "mode_filter_selected_items_set_1",
                                                                         "type": "CLIENT_SCRIPT"
                                                                     }
                                                                 ]
@@ -835,20 +835,36 @@ Record({
                                                         },
                                                         "preset": null,
                                                         "propertyValues": {
-                                                            "searchFilters": {
+                                                            "label": {
+                                                                "type": "TRANSLATION_LITERAL",
+                                                                "value": {
+                                                                    "code": null,
+                                                                    "comment": "",
+                                                                    "message": "Mode"
+                                                                }
+                                                            },
+                                                            "items": {
                                                                 "type": "JSON_LITERAL",
                                                                 "value": [
                                                                     {
-                                                                        "sysId": "runbook",
+                                                                        "id": "all",
+                                                                        "label": "Both"
+                                                                    },
+                                                                    {
+                                                                        "id": "runbook",
                                                                         "label": "Runbook"
                                                                     },
                                                                     {
-                                                                        "sysId": "live_queue",
+                                                                        "id": "live_queue",
                                                                         "label": "Live Queue"
                                                                     }
                                                                 ]
                                                             },
-                                                            "selectedFilters": {
+                                                            "select": {
+                                                                "type": "JSON_LITERAL",
+                                                                "value": "single"
+                                                            },
+                                                            "selectedItems": {
                                                                 "type": "LIST_CONTAINER",
                                                                 "container": [
                                                                     {
@@ -862,25 +878,19 @@ Record({
                                                                     }
                                                                 ]
                                                             },
-                                                            "sortFilters": {
+                                                            "variant": {
                                                                 "type": "JSON_LITERAL",
-                                                                "value": []
-                                                            },
-                                                            "selectedSortFilters": {
-                                                                "type": "JSON_LITERAL",
-                                                                "value": []
-                                                            },
-                                                            "size": {
-                                                                "type": "JSON_LITERAL",
-                                                                "value": "lg"
-                                                            },
-                                                            "debugView": {
-                                                                "type": "JSON_LITERAL",
-                                                                "value": ""
+                                                                "value": "secondary-selection"
                                                             }
                                                         },
                                                         "slot": null,
-                                                        "styles": null
+                                                        "styles": {
+                                                            "default": {
+                                                                "flex": "0 1 auto",
+                                                                "width": "336px",
+                                                                "max-width": "100%"
+                                                            }
+                                                        }
                                                     },
                                                     {
                                                         "definition": {
@@ -977,7 +987,13 @@ Record({
                                                             }
                                                         },
                                                         "slot": null,
-                                                        "styles": null
+                                                        "styles": {
+                                                            "default": {
+                                                                "flex": "0 1 auto",
+                                                                "width": "336px",
+                                                                "max-width": "100%"
+                                                            }
+                                                        }
                                                     },
                                                     {
                                                         "definition": {
@@ -1048,10 +1064,6 @@ Record({
                                                                     "message": "Show as"
                                                                 }
                                                             },
-                                                            "select": {
-                                                                "type": "JSON_LITERAL",
-                                                                "value": "single"
-                                                            },
                                                             "items": {
                                                                 "type": "JSON_LITERAL",
                                                                 "value": [
@@ -1066,6 +1078,10 @@ Record({
                                                                         "icon": "list-outline"
                                                                     }
                                                                 ]
+                                                            },
+                                                            "select": {
+                                                                "type": "JSON_LITERAL",
+                                                                "value": "single"
                                                             },
                                                             "selectedItems": {
                                                                 "type": "LIST_CONTAINER",
@@ -1086,7 +1102,13 @@ Record({
                                                             }
                                                         },
                                                         "slot": null,
-                                                        "styles": null
+                                                        "styles": {
+                                                            "default": {
+                                                                "flex": "0 1 auto",
+                                                                "width": "224px",
+                                                                "max-width": "100%"
+                                                            }
+                                                        }
                                                     },
                                                     {
                                                         "definition": {
@@ -3132,7 +3154,13 @@ Record({
                                                             }
                                                         },
                                                         "slot": null,
-                                                        "styles": null
+                                                        "styles": {
+                                                            "default": {
+                                                                "flex": "0 1 auto",
+                                                                "width": "224px",
+                                                                "max-width": "100%"
+                                                            }
+                                                        }
                                                     }
                                                 ],
                                                 "layout": {
@@ -3254,7 +3282,7 @@ Record({
                                                                             "binding": {
                                                                                 "address": [
                                                                                     "user",
-                                                                                    "firstName"
+                                                                                    "fullName"
                                                                                 ],
                                                                                 "category": "session"
                                                                             }
@@ -4766,7 +4794,13 @@ Record({
                                                             }
                                                         },
                                                         "slot": null,
-                                                        "styles": null
+                                                        "styles": {
+                                                            "default": {
+                                                                "flex": "0 1 auto",
+                                                                "width": "336px",
+                                                                "max-width": "100%"
+                                                            }
+                                                        }
                                                     },
                                                     {
                                                         "definition": {
@@ -4946,7 +4980,7 @@ Record({
                                                     "value": {
                                                         "code": null,
                                                         "comment": "",
-                                                        "message": "A press on a chart opens its shifts in the first tab. The two modes count points in their own way, so pick one mode before you compare scores."
+                                                        "message": "A press on a chart opens its shifts in the first tab. The two modes count points in their own way, so each mode has its own score charts."
                                                     }
                                                 },
                                                 "css": {
@@ -4962,8 +4996,8 @@ Record({
                                                 "id": "d356d14b6e293a3020a244b63d278d8f",
                                                 "type": "MACROPONENT"
                                             },
-                                            "elementId": "stats_first",
-                                            "elementLabel": "Stats first",
+                                            "elementId": "stats_numbers",
+                                            "elementLabel": "Stats numbers",
                                             "eventMappings": [],
                                             "isHidden": {
                                                 "type": "JSON_LITERAL",
@@ -4980,12 +5014,27 @@ Record({
                                                             "id": "d356d14b6e293a3020a244b63d278d8f",
                                                             "type": "MACROPONENT"
                                                         },
-                                                        "elementId": "best_score_box",
-                                                        "elementLabel": "Best score box",
+                                                        "elementId": "best_runbook_box",
+                                                        "elementLabel": "Best runbook box",
                                                         "eventMappings": [],
                                                         "isHidden": {
-                                                            "type": "JSON_LITERAL",
-                                                            "value": null
+                                                            "type": "BINARY",
+                                                            "operation": {
+                                                                "left": {
+                                                                    "type": "STATE_BINDING",
+                                                                    "binding": {
+                                                                        "address": [
+                                                                            "stats",
+                                                                            "mode"
+                                                                        ]
+                                                                    }
+                                                                },
+                                                                "operator": "EQUAL",
+                                                                "right": {
+                                                                    "type": "JSON_LITERAL",
+                                                                    "value": "live_queue"
+                                                                }
+                                                            }
                                                         },
                                                         "preset": null,
                                                         "propertyValues": {},
@@ -4994,7 +5043,7 @@ Record({
                                                             "default": {
                                                                 "border": "1px solid rgb(var(--now-color_text--primary, 0, 0, 0))",
                                                                 "padding": "16px",
-                                                                "flex": "1 1 360px",
+                                                                "flex": "1 1 200px",
                                                                 "min-width": "0"
                                                             }
                                                         },
@@ -5005,11 +5054,11 @@ Record({
                                                                         "id": "d24d53f60350de7a652caf3188a46ed2",
                                                                         "type": "MACROPONENT"
                                                                     },
-                                                                    "elementId": "best_score",
-                                                                    "elementLabel": "Best score",
+                                                                    "elementId": "best_runbook",
+                                                                    "elementLabel": "Best runbook",
                                                                     "eventMappings": [
                                                                         {
-                                                                            "eventMappingId": "best_score_clicked",
+                                                                            "eventMappingId": "best_runbook_clicked",
                                                                             "isConfiguration": false,
                                                                             "offRowStorageId": null,
                                                                             "sourceEventApiName": "now_vis_extensions.NOW_VIS_WRAPPER#CLICKED",
@@ -5034,7 +5083,7 @@ Record({
                                                                                     "declarativeAction": null,
                                                                                     "event": null,
                                                                                     "operation": null,
-                                                                                    "targetId": "best_score_clicked_1",
+                                                                                    "targetId": "best_runbook_clicked_1",
                                                                                     "type": "CLIENT_SCRIPT"
                                                                                 }
                                                                             ]
@@ -5068,7 +5117,8 @@ Record({
                                                                                             "type": "STATE_BINDING",
                                                                                             "binding": {
                                                                                                 "address": [
-                                                                                                    "stats_query"
+                                                                                                    "stats_queries",
+                                                                                                    "runbook"
                                                                                                 ]
                                                                                             }
                                                                                         },
@@ -5141,7 +5191,12 @@ Record({
                                                                                         "numberFormat": {
                                                                                             "type": "JSON_LITERAL",
                                                                                             "value": {
-                                                                                                "customFormat": false
+                                                                                                "customFormat": true,
+                                                                                                "rounding": "HALF_UP",
+                                                                                                "decimalPrecision": 0,
+                                                                                                "abbreviationEnabled": false,
+                                                                                                "numberInTooltipsEnabled": true,
+                                                                                                "thousandSeparatorEnabled": true
                                                                                             }
                                                                                         }
                                                                                     }
@@ -5153,7 +5208,7 @@ Record({
                                                                             "value": {
                                                                                 "code": null,
                                                                                 "comment": "",
-                                                                                "message": "Best score"
+                                                                                "message": "Best Runbook score"
                                                                             }
                                                                         },
                                                                         "showHeader": {
@@ -5192,6 +5247,10 @@ Record({
                                                                         },
                                                                         "showMetricLabel": {
                                                                             "type": "JSON_LITERAL",
+                                                                            "value": false
+                                                                        },
+                                                                        "wrapTitle": {
+                                                                            "type": "JSON_LITERAL",
                                                                             "value": true
                                                                         }
                                                                     },
@@ -5209,7 +5268,832 @@ Record({
                                                                     "children": null,
                                                                     "items": [
                                                                         {
-                                                                            "element_id": "best_score",
+                                                                            "element_id": "best_runbook",
+                                                                            "styles": {}
+                                                                        }
+                                                                    ],
+                                                                    "root": null,
+                                                                    "rules": null,
+                                                                    "styles": {
+                                                                        "flex-direction": "column",
+                                                                        "gap": "12px"
+                                                                    },
+                                                                    "type": "flex"
+                                                                },
+                                                                "version": "3.1.0"
+                                                            }
+                                                        }
+                                                    },
+                                                    {
+                                                        "definition": {
+                                                            "id": "d356d14b6e293a3020a244b63d278d8f",
+                                                            "type": "MACROPONENT"
+                                                        },
+                                                        "elementId": "best_live_queue_box",
+                                                        "elementLabel": "Best live queue box",
+                                                        "eventMappings": [],
+                                                        "isHidden": {
+                                                            "type": "BINARY",
+                                                            "operation": {
+                                                                "left": {
+                                                                    "type": "STATE_BINDING",
+                                                                    "binding": {
+                                                                        "address": [
+                                                                            "stats",
+                                                                            "mode"
+                                                                        ]
+                                                                    }
+                                                                },
+                                                                "operator": "EQUAL",
+                                                                "right": {
+                                                                    "type": "JSON_LITERAL",
+                                                                    "value": "runbook"
+                                                                }
+                                                            }
+                                                        },
+                                                        "preset": null,
+                                                        "propertyValues": {},
+                                                        "slot": null,
+                                                        "styles": {
+                                                            "default": {
+                                                                "border": "1px solid rgb(var(--now-color_text--primary, 0, 0, 0))",
+                                                                "padding": "16px",
+                                                                "flex": "1 1 200px",
+                                                                "min-width": "0"
+                                                            }
+                                                        },
+                                                        "overrides": {
+                                                            "composition": [
+                                                                {
+                                                                    "definition": {
+                                                                        "id": "d24d53f60350de7a652caf3188a46ed2",
+                                                                        "type": "MACROPONENT"
+                                                                    },
+                                                                    "elementId": "best_live_queue",
+                                                                    "elementLabel": "Best live queue",
+                                                                    "eventMappings": [
+                                                                        {
+                                                                            "eventMappingId": "best_live_queue_clicked",
+                                                                            "isConfiguration": false,
+                                                                            "offRowStorageId": null,
+                                                                            "sourceEventApiName": "now_vis_extensions.NOW_VIS_WRAPPER#CLICKED",
+                                                                            "sourceEventCorrelationId": null,
+                                                                            "sourceEventDefinition": {
+                                                                                "apiName": "now_vis_extensions.NOW_VIS_WRAPPER#CLICKED",
+                                                                                "id": null,
+                                                                                "type": "UXEVENT"
+                                                                            },
+                                                                            "sourceEventSysId": null,
+                                                                            "targets": [
+                                                                                {
+                                                                                    "broker": null,
+                                                                                    "clientScript": {
+                                                                                        "payload": {
+                                                                                            "type": "JSON_LITERAL",
+                                                                                            "value": {}
+                                                                                        },
+                                                                                        "sysId": "478c4481a0a0f51782fcc3e4b30c925c"
+                                                                                    },
+                                                                                    "conditional": null,
+                                                                                    "declarativeAction": null,
+                                                                                    "event": null,
+                                                                                    "operation": null,
+                                                                                    "targetId": "best_live_queue_clicked_1",
+                                                                                    "type": "CLIENT_SCRIPT"
+                                                                                }
+                                                                            ]
+                                                                        }
+                                                                    ],
+                                                                    "isHidden": {
+                                                                        "type": "JSON_LITERAL",
+                                                                        "value": null
+                                                                    },
+                                                                    "preset": null,
+                                                                    "propertyValues": {
+                                                                        "dataSources": {
+                                                                            "type": "LIST_CONTAINER",
+                                                                            "container": [
+                                                                                {
+                                                                                    "type": "MAP_CONTAINER",
+                                                                                    "container": {
+                                                                                        "allowRealTime": {
+                                                                                            "type": "JSON_LITERAL",
+                                                                                            "value": true
+                                                                                        },
+                                                                                        "dataCategories": {
+                                                                                            "type": "JSON_LITERAL",
+                                                                                            "value": [
+                                                                                                "trend",
+                                                                                                "group",
+                                                                                                "simple"
+                                                                                            ]
+                                                                                        },
+                                                                                        "filterQuery": {
+                                                                                            "type": "STATE_BINDING",
+                                                                                            "binding": {
+                                                                                                "address": [
+                                                                                                    "stats_queries",
+                                                                                                    "live_queue"
+                                                                                                ]
+                                                                                            }
+                                                                                        },
+                                                                                        "id": {
+                                                                                            "type": "JSON_LITERAL",
+                                                                                            "value": "ops_floor_scores"
+                                                                                        },
+                                                                                        "isDatabaseView": {
+                                                                                            "type": "JSON_LITERAL",
+                                                                                            "value": false
+                                                                                        },
+                                                                                        "label": {
+                                                                                            "type": "TRANSLATION_LITERAL",
+                                                                                            "value": {
+                                                                                                "code": null,
+                                                                                                "comment": "",
+                                                                                                "message": "Shifts"
+                                                                                            }
+                                                                                        },
+                                                                                        "reportSourceSysId": {
+                                                                                            "type": "JSON_LITERAL",
+                                                                                            "value": null
+                                                                                        },
+                                                                                        "sourceType": {
+                                                                                            "type": "JSON_LITERAL",
+                                                                                            "value": "table"
+                                                                                        },
+                                                                                        "tableOrViewName": {
+                                                                                            "type": "JSON_LITERAL",
+                                                                                            "value": "x_906694_opsfloor_score"
+                                                                                        }
+                                                                                    }
+                                                                                }
+                                                                            ]
+                                                                        },
+                                                                        "metrics": {
+                                                                            "type": "LIST_CONTAINER",
+                                                                            "container": [
+                                                                                {
+                                                                                    "type": "MAP_CONTAINER",
+                                                                                    "container": {
+                                                                                        "aggregateFunction": {
+                                                                                            "type": "JSON_LITERAL",
+                                                                                            "value": "MAX"
+                                                                                        },
+                                                                                        "aggregateField": {
+                                                                                            "type": "JSON_LITERAL",
+                                                                                            "value": "score"
+                                                                                        },
+                                                                                        "axisId": {
+                                                                                            "type": "JSON_LITERAL",
+                                                                                            "value": "primary"
+                                                                                        },
+                                                                                        "dataSource": {
+                                                                                            "type": "JSON_LITERAL",
+                                                                                            "value": "ops_floor_scores"
+                                                                                        },
+                                                                                        "id": {
+                                                                                            "type": "JSON_LITERAL",
+                                                                                            "value": "measure_1"
+                                                                                        },
+                                                                                        "label": {
+                                                                                            "type": "TRANSLATION_LITERAL",
+                                                                                            "value": {
+                                                                                                "code": null,
+                                                                                                "comment": "",
+                                                                                                "message": "Best score"
+                                                                                            }
+                                                                                        },
+                                                                                        "numberFormat": {
+                                                                                            "type": "JSON_LITERAL",
+                                                                                            "value": {
+                                                                                                "customFormat": true,
+                                                                                                "rounding": "HALF_UP",
+                                                                                                "decimalPrecision": 0,
+                                                                                                "abbreviationEnabled": false,
+                                                                                                "numberInTooltipsEnabled": true,
+                                                                                                "thousandSeparatorEnabled": true
+                                                                                            }
+                                                                                        }
+                                                                                    }
+                                                                                }
+                                                                            ]
+                                                                        },
+                                                                        "headerTitle": {
+                                                                            "type": "TRANSLATION_LITERAL",
+                                                                            "value": {
+                                                                                "code": null,
+                                                                                "comment": "",
+                                                                                "message": "Best Live Queue score"
+                                                                            }
+                                                                        },
+                                                                        "showHeader": {
+                                                                            "type": "JSON_LITERAL",
+                                                                            "value": true
+                                                                        },
+                                                                        "sortBy": {
+                                                                            "type": "JSON_LITERAL",
+                                                                            "value": "value"
+                                                                        },
+                                                                        "sortByOrder": {
+                                                                            "type": "JSON_LITERAL",
+                                                                            "value": "desc"
+                                                                        },
+                                                                        "colorConfig": {
+                                                                            "type": "JSON_LITERAL",
+                                                                            "value": {
+                                                                                "type": "default"
+                                                                            }
+                                                                        },
+                                                                        "followFilters": {
+                                                                            "type": "JSON_LITERAL",
+                                                                            "value": false
+                                                                        },
+                                                                        "enableDrilldown": {
+                                                                            "type": "JSON_LITERAL",
+                                                                            "value": false
+                                                                        },
+                                                                        "applyDateRange": {
+                                                                            "type": "JSON_LITERAL",
+                                                                            "value": false
+                                                                        },
+                                                                        "scoreSize": {
+                                                                            "type": "JSON_LITERAL",
+                                                                            "value": "md"
+                                                                        },
+                                                                        "showMetricLabel": {
+                                                                            "type": "JSON_LITERAL",
+                                                                            "value": false
+                                                                        },
+                                                                        "wrapTitle": {
+                                                                            "type": "JSON_LITERAL",
+                                                                            "value": true
+                                                                        }
+                                                                    },
+                                                                    "slot": null,
+                                                                    "styles": {
+                                                                        "default": {
+                                                                            "height": "160px",
+                                                                            "width": "100%"
+                                                                        }
+                                                                    }
+                                                                }
+                                                            ],
+                                                            "layout": {
+                                                                "default": {
+                                                                    "children": null,
+                                                                    "items": [
+                                                                        {
+                                                                            "element_id": "best_live_queue",
+                                                                            "styles": {}
+                                                                        }
+                                                                    ],
+                                                                    "root": null,
+                                                                    "rules": null,
+                                                                    "styles": {
+                                                                        "flex-direction": "column",
+                                                                        "gap": "12px"
+                                                                    },
+                                                                    "type": "flex"
+                                                                },
+                                                                "version": "3.1.0"
+                                                            }
+                                                        }
+                                                    },
+                                                    {
+                                                        "definition": {
+                                                            "id": "d356d14b6e293a3020a244b63d278d8f",
+                                                            "type": "MACROPONENT"
+                                                        },
+                                                        "elementId": "average_runbook_box",
+                                                        "elementLabel": "Average runbook box",
+                                                        "eventMappings": [],
+                                                        "isHidden": {
+                                                            "type": "BINARY",
+                                                            "operation": {
+                                                                "left": {
+                                                                    "type": "STATE_BINDING",
+                                                                    "binding": {
+                                                                        "address": [
+                                                                            "stats",
+                                                                            "mode"
+                                                                        ]
+                                                                    }
+                                                                },
+                                                                "operator": "EQUAL",
+                                                                "right": {
+                                                                    "type": "JSON_LITERAL",
+                                                                    "value": "live_queue"
+                                                                }
+                                                            }
+                                                        },
+                                                        "preset": null,
+                                                        "propertyValues": {},
+                                                        "slot": null,
+                                                        "styles": {
+                                                            "default": {
+                                                                "border": "1px solid rgb(var(--now-color_text--primary, 0, 0, 0))",
+                                                                "padding": "16px",
+                                                                "flex": "1 1 200px",
+                                                                "min-width": "0"
+                                                            }
+                                                        },
+                                                        "overrides": {
+                                                            "composition": [
+                                                                {
+                                                                    "definition": {
+                                                                        "id": "d24d53f60350de7a652caf3188a46ed2",
+                                                                        "type": "MACROPONENT"
+                                                                    },
+                                                                    "elementId": "average_runbook",
+                                                                    "elementLabel": "Average runbook",
+                                                                    "eventMappings": [
+                                                                        {
+                                                                            "eventMappingId": "average_runbook_clicked",
+                                                                            "isConfiguration": false,
+                                                                            "offRowStorageId": null,
+                                                                            "sourceEventApiName": "now_vis_extensions.NOW_VIS_WRAPPER#CLICKED",
+                                                                            "sourceEventCorrelationId": null,
+                                                                            "sourceEventDefinition": {
+                                                                                "apiName": "now_vis_extensions.NOW_VIS_WRAPPER#CLICKED",
+                                                                                "id": null,
+                                                                                "type": "UXEVENT"
+                                                                            },
+                                                                            "sourceEventSysId": null,
+                                                                            "targets": [
+                                                                                {
+                                                                                    "broker": null,
+                                                                                    "clientScript": {
+                                                                                        "payload": {
+                                                                                            "type": "JSON_LITERAL",
+                                                                                            "value": {}
+                                                                                        },
+                                                                                        "sysId": "478c4481a0a0f51782fcc3e4b30c925c"
+                                                                                    },
+                                                                                    "conditional": null,
+                                                                                    "declarativeAction": null,
+                                                                                    "event": null,
+                                                                                    "operation": null,
+                                                                                    "targetId": "average_runbook_clicked_1",
+                                                                                    "type": "CLIENT_SCRIPT"
+                                                                                }
+                                                                            ]
+                                                                        }
+                                                                    ],
+                                                                    "isHidden": {
+                                                                        "type": "JSON_LITERAL",
+                                                                        "value": null
+                                                                    },
+                                                                    "preset": null,
+                                                                    "propertyValues": {
+                                                                        "dataSources": {
+                                                                            "type": "LIST_CONTAINER",
+                                                                            "container": [
+                                                                                {
+                                                                                    "type": "MAP_CONTAINER",
+                                                                                    "container": {
+                                                                                        "allowRealTime": {
+                                                                                            "type": "JSON_LITERAL",
+                                                                                            "value": true
+                                                                                        },
+                                                                                        "dataCategories": {
+                                                                                            "type": "JSON_LITERAL",
+                                                                                            "value": [
+                                                                                                "trend",
+                                                                                                "group",
+                                                                                                "simple"
+                                                                                            ]
+                                                                                        },
+                                                                                        "filterQuery": {
+                                                                                            "type": "STATE_BINDING",
+                                                                                            "binding": {
+                                                                                                "address": [
+                                                                                                    "stats_queries",
+                                                                                                    "runbook"
+                                                                                                ]
+                                                                                            }
+                                                                                        },
+                                                                                        "id": {
+                                                                                            "type": "JSON_LITERAL",
+                                                                                            "value": "ops_floor_scores"
+                                                                                        },
+                                                                                        "isDatabaseView": {
+                                                                                            "type": "JSON_LITERAL",
+                                                                                            "value": false
+                                                                                        },
+                                                                                        "label": {
+                                                                                            "type": "TRANSLATION_LITERAL",
+                                                                                            "value": {
+                                                                                                "code": null,
+                                                                                                "comment": "",
+                                                                                                "message": "Shifts"
+                                                                                            }
+                                                                                        },
+                                                                                        "reportSourceSysId": {
+                                                                                            "type": "JSON_LITERAL",
+                                                                                            "value": null
+                                                                                        },
+                                                                                        "sourceType": {
+                                                                                            "type": "JSON_LITERAL",
+                                                                                            "value": "table"
+                                                                                        },
+                                                                                        "tableOrViewName": {
+                                                                                            "type": "JSON_LITERAL",
+                                                                                            "value": "x_906694_opsfloor_score"
+                                                                                        }
+                                                                                    }
+                                                                                }
+                                                                            ]
+                                                                        },
+                                                                        "metrics": {
+                                                                            "type": "LIST_CONTAINER",
+                                                                            "container": [
+                                                                                {
+                                                                                    "type": "MAP_CONTAINER",
+                                                                                    "container": {
+                                                                                        "aggregateFunction": {
+                                                                                            "type": "JSON_LITERAL",
+                                                                                            "value": "AVG"
+                                                                                        },
+                                                                                        "aggregateField": {
+                                                                                            "type": "JSON_LITERAL",
+                                                                                            "value": "score"
+                                                                                        },
+                                                                                        "axisId": {
+                                                                                            "type": "JSON_LITERAL",
+                                                                                            "value": "primary"
+                                                                                        },
+                                                                                        "dataSource": {
+                                                                                            "type": "JSON_LITERAL",
+                                                                                            "value": "ops_floor_scores"
+                                                                                        },
+                                                                                        "id": {
+                                                                                            "type": "JSON_LITERAL",
+                                                                                            "value": "measure_1"
+                                                                                        },
+                                                                                        "label": {
+                                                                                            "type": "TRANSLATION_LITERAL",
+                                                                                            "value": {
+                                                                                                "code": null,
+                                                                                                "comment": "",
+                                                                                                "message": "Average score"
+                                                                                            }
+                                                                                        },
+                                                                                        "numberFormat": {
+                                                                                            "type": "JSON_LITERAL",
+                                                                                            "value": {
+                                                                                                "customFormat": true,
+                                                                                                "rounding": "HALF_UP",
+                                                                                                "decimalPrecision": 0,
+                                                                                                "abbreviationEnabled": false,
+                                                                                                "numberInTooltipsEnabled": true,
+                                                                                                "thousandSeparatorEnabled": true
+                                                                                            }
+                                                                                        }
+                                                                                    }
+                                                                                }
+                                                                            ]
+                                                                        },
+                                                                        "headerTitle": {
+                                                                            "type": "TRANSLATION_LITERAL",
+                                                                            "value": {
+                                                                                "code": null,
+                                                                                "comment": "",
+                                                                                "message": "Average Runbook score"
+                                                                            }
+                                                                        },
+                                                                        "showHeader": {
+                                                                            "type": "JSON_LITERAL",
+                                                                            "value": true
+                                                                        },
+                                                                        "sortBy": {
+                                                                            "type": "JSON_LITERAL",
+                                                                            "value": "value"
+                                                                        },
+                                                                        "sortByOrder": {
+                                                                            "type": "JSON_LITERAL",
+                                                                            "value": "desc"
+                                                                        },
+                                                                        "colorConfig": {
+                                                                            "type": "JSON_LITERAL",
+                                                                            "value": {
+                                                                                "type": "default"
+                                                                            }
+                                                                        },
+                                                                        "followFilters": {
+                                                                            "type": "JSON_LITERAL",
+                                                                            "value": false
+                                                                        },
+                                                                        "enableDrilldown": {
+                                                                            "type": "JSON_LITERAL",
+                                                                            "value": false
+                                                                        },
+                                                                        "applyDateRange": {
+                                                                            "type": "JSON_LITERAL",
+                                                                            "value": false
+                                                                        },
+                                                                        "scoreSize": {
+                                                                            "type": "JSON_LITERAL",
+                                                                            "value": "md"
+                                                                        },
+                                                                        "showMetricLabel": {
+                                                                            "type": "JSON_LITERAL",
+                                                                            "value": false
+                                                                        },
+                                                                        "wrapTitle": {
+                                                                            "type": "JSON_LITERAL",
+                                                                            "value": true
+                                                                        }
+                                                                    },
+                                                                    "slot": null,
+                                                                    "styles": {
+                                                                        "default": {
+                                                                            "height": "160px",
+                                                                            "width": "100%"
+                                                                        }
+                                                                    }
+                                                                }
+                                                            ],
+                                                            "layout": {
+                                                                "default": {
+                                                                    "children": null,
+                                                                    "items": [
+                                                                        {
+                                                                            "element_id": "average_runbook",
+                                                                            "styles": {}
+                                                                        }
+                                                                    ],
+                                                                    "root": null,
+                                                                    "rules": null,
+                                                                    "styles": {
+                                                                        "flex-direction": "column",
+                                                                        "gap": "12px"
+                                                                    },
+                                                                    "type": "flex"
+                                                                },
+                                                                "version": "3.1.0"
+                                                            }
+                                                        }
+                                                    },
+                                                    {
+                                                        "definition": {
+                                                            "id": "d356d14b6e293a3020a244b63d278d8f",
+                                                            "type": "MACROPONENT"
+                                                        },
+                                                        "elementId": "average_live_queue_box",
+                                                        "elementLabel": "Average live queue box",
+                                                        "eventMappings": [],
+                                                        "isHidden": {
+                                                            "type": "BINARY",
+                                                            "operation": {
+                                                                "left": {
+                                                                    "type": "STATE_BINDING",
+                                                                    "binding": {
+                                                                        "address": [
+                                                                            "stats",
+                                                                            "mode"
+                                                                        ]
+                                                                    }
+                                                                },
+                                                                "operator": "EQUAL",
+                                                                "right": {
+                                                                    "type": "JSON_LITERAL",
+                                                                    "value": "runbook"
+                                                                }
+                                                            }
+                                                        },
+                                                        "preset": null,
+                                                        "propertyValues": {},
+                                                        "slot": null,
+                                                        "styles": {
+                                                            "default": {
+                                                                "border": "1px solid rgb(var(--now-color_text--primary, 0, 0, 0))",
+                                                                "padding": "16px",
+                                                                "flex": "1 1 200px",
+                                                                "min-width": "0"
+                                                            }
+                                                        },
+                                                        "overrides": {
+                                                            "composition": [
+                                                                {
+                                                                    "definition": {
+                                                                        "id": "d24d53f60350de7a652caf3188a46ed2",
+                                                                        "type": "MACROPONENT"
+                                                                    },
+                                                                    "elementId": "average_live_queue",
+                                                                    "elementLabel": "Average live queue",
+                                                                    "eventMappings": [
+                                                                        {
+                                                                            "eventMappingId": "average_live_queue_clicked",
+                                                                            "isConfiguration": false,
+                                                                            "offRowStorageId": null,
+                                                                            "sourceEventApiName": "now_vis_extensions.NOW_VIS_WRAPPER#CLICKED",
+                                                                            "sourceEventCorrelationId": null,
+                                                                            "sourceEventDefinition": {
+                                                                                "apiName": "now_vis_extensions.NOW_VIS_WRAPPER#CLICKED",
+                                                                                "id": null,
+                                                                                "type": "UXEVENT"
+                                                                            },
+                                                                            "sourceEventSysId": null,
+                                                                            "targets": [
+                                                                                {
+                                                                                    "broker": null,
+                                                                                    "clientScript": {
+                                                                                        "payload": {
+                                                                                            "type": "JSON_LITERAL",
+                                                                                            "value": {}
+                                                                                        },
+                                                                                        "sysId": "478c4481a0a0f51782fcc3e4b30c925c"
+                                                                                    },
+                                                                                    "conditional": null,
+                                                                                    "declarativeAction": null,
+                                                                                    "event": null,
+                                                                                    "operation": null,
+                                                                                    "targetId": "average_live_queue_clicked_1",
+                                                                                    "type": "CLIENT_SCRIPT"
+                                                                                }
+                                                                            ]
+                                                                        }
+                                                                    ],
+                                                                    "isHidden": {
+                                                                        "type": "JSON_LITERAL",
+                                                                        "value": null
+                                                                    },
+                                                                    "preset": null,
+                                                                    "propertyValues": {
+                                                                        "dataSources": {
+                                                                            "type": "LIST_CONTAINER",
+                                                                            "container": [
+                                                                                {
+                                                                                    "type": "MAP_CONTAINER",
+                                                                                    "container": {
+                                                                                        "allowRealTime": {
+                                                                                            "type": "JSON_LITERAL",
+                                                                                            "value": true
+                                                                                        },
+                                                                                        "dataCategories": {
+                                                                                            "type": "JSON_LITERAL",
+                                                                                            "value": [
+                                                                                                "trend",
+                                                                                                "group",
+                                                                                                "simple"
+                                                                                            ]
+                                                                                        },
+                                                                                        "filterQuery": {
+                                                                                            "type": "STATE_BINDING",
+                                                                                            "binding": {
+                                                                                                "address": [
+                                                                                                    "stats_queries",
+                                                                                                    "live_queue"
+                                                                                                ]
+                                                                                            }
+                                                                                        },
+                                                                                        "id": {
+                                                                                            "type": "JSON_LITERAL",
+                                                                                            "value": "ops_floor_scores"
+                                                                                        },
+                                                                                        "isDatabaseView": {
+                                                                                            "type": "JSON_LITERAL",
+                                                                                            "value": false
+                                                                                        },
+                                                                                        "label": {
+                                                                                            "type": "TRANSLATION_LITERAL",
+                                                                                            "value": {
+                                                                                                "code": null,
+                                                                                                "comment": "",
+                                                                                                "message": "Shifts"
+                                                                                            }
+                                                                                        },
+                                                                                        "reportSourceSysId": {
+                                                                                            "type": "JSON_LITERAL",
+                                                                                            "value": null
+                                                                                        },
+                                                                                        "sourceType": {
+                                                                                            "type": "JSON_LITERAL",
+                                                                                            "value": "table"
+                                                                                        },
+                                                                                        "tableOrViewName": {
+                                                                                            "type": "JSON_LITERAL",
+                                                                                            "value": "x_906694_opsfloor_score"
+                                                                                        }
+                                                                                    }
+                                                                                }
+                                                                            ]
+                                                                        },
+                                                                        "metrics": {
+                                                                            "type": "LIST_CONTAINER",
+                                                                            "container": [
+                                                                                {
+                                                                                    "type": "MAP_CONTAINER",
+                                                                                    "container": {
+                                                                                        "aggregateFunction": {
+                                                                                            "type": "JSON_LITERAL",
+                                                                                            "value": "AVG"
+                                                                                        },
+                                                                                        "aggregateField": {
+                                                                                            "type": "JSON_LITERAL",
+                                                                                            "value": "score"
+                                                                                        },
+                                                                                        "axisId": {
+                                                                                            "type": "JSON_LITERAL",
+                                                                                            "value": "primary"
+                                                                                        },
+                                                                                        "dataSource": {
+                                                                                            "type": "JSON_LITERAL",
+                                                                                            "value": "ops_floor_scores"
+                                                                                        },
+                                                                                        "id": {
+                                                                                            "type": "JSON_LITERAL",
+                                                                                            "value": "measure_1"
+                                                                                        },
+                                                                                        "label": {
+                                                                                            "type": "TRANSLATION_LITERAL",
+                                                                                            "value": {
+                                                                                                "code": null,
+                                                                                                "comment": "",
+                                                                                                "message": "Average score"
+                                                                                            }
+                                                                                        },
+                                                                                        "numberFormat": {
+                                                                                            "type": "JSON_LITERAL",
+                                                                                            "value": {
+                                                                                                "customFormat": true,
+                                                                                                "rounding": "HALF_UP",
+                                                                                                "decimalPrecision": 0,
+                                                                                                "abbreviationEnabled": false,
+                                                                                                "numberInTooltipsEnabled": true,
+                                                                                                "thousandSeparatorEnabled": true
+                                                                                            }
+                                                                                        }
+                                                                                    }
+                                                                                }
+                                                                            ]
+                                                                        },
+                                                                        "headerTitle": {
+                                                                            "type": "TRANSLATION_LITERAL",
+                                                                            "value": {
+                                                                                "code": null,
+                                                                                "comment": "",
+                                                                                "message": "Average Live Queue score"
+                                                                            }
+                                                                        },
+                                                                        "showHeader": {
+                                                                            "type": "JSON_LITERAL",
+                                                                            "value": true
+                                                                        },
+                                                                        "sortBy": {
+                                                                            "type": "JSON_LITERAL",
+                                                                            "value": "value"
+                                                                        },
+                                                                        "sortByOrder": {
+                                                                            "type": "JSON_LITERAL",
+                                                                            "value": "desc"
+                                                                        },
+                                                                        "colorConfig": {
+                                                                            "type": "JSON_LITERAL",
+                                                                            "value": {
+                                                                                "type": "default"
+                                                                            }
+                                                                        },
+                                                                        "followFilters": {
+                                                                            "type": "JSON_LITERAL",
+                                                                            "value": false
+                                                                        },
+                                                                        "enableDrilldown": {
+                                                                            "type": "JSON_LITERAL",
+                                                                            "value": false
+                                                                        },
+                                                                        "applyDateRange": {
+                                                                            "type": "JSON_LITERAL",
+                                                                            "value": false
+                                                                        },
+                                                                        "scoreSize": {
+                                                                            "type": "JSON_LITERAL",
+                                                                            "value": "md"
+                                                                        },
+                                                                        "showMetricLabel": {
+                                                                            "type": "JSON_LITERAL",
+                                                                            "value": false
+                                                                        },
+                                                                        "wrapTitle": {
+                                                                            "type": "JSON_LITERAL",
+                                                                            "value": true
+                                                                        }
+                                                                    },
+                                                                    "slot": null,
+                                                                    "styles": {
+                                                                        "default": {
+                                                                            "height": "160px",
+                                                                            "width": "100%"
+                                                                        }
+                                                                    }
+                                                                }
+                                                            ],
+                                                            "layout": {
+                                                                "default": {
+                                                                    "children": null,
+                                                                    "items": [
+                                                                        {
+                                                                            "element_id": "average_live_queue",
                                                                             "styles": {}
                                                                         }
                                                                     ],
@@ -5334,268 +6218,6 @@ Record({
                                                                 "version": "3.1.0"
                                                             }
                                                         }
-                                                    },
-                                                    {
-                                                        "definition": {
-                                                            "id": "d356d14b6e293a3020a244b63d278d8f",
-                                                            "type": "MACROPONENT"
-                                                        },
-                                                        "elementId": "shifts_by_mode_box",
-                                                        "elementLabel": "Shifts by mode box",
-                                                        "eventMappings": [],
-                                                        "isHidden": {
-                                                            "type": "JSON_LITERAL",
-                                                            "value": null
-                                                        },
-                                                        "preset": null,
-                                                        "propertyValues": {},
-                                                        "slot": null,
-                                                        "styles": {
-                                                            "default": {
-                                                                "border": "1px solid rgb(var(--now-color_text--primary, 0, 0, 0))",
-                                                                "padding": "16px",
-                                                                "flex": "1 1 360px",
-                                                                "min-width": "0"
-                                                            }
-                                                        },
-                                                        "overrides": {
-                                                            "composition": [
-                                                                {
-                                                                    "definition": {
-                                                                        "id": "23051643b7e03010097cb81cde11a910",
-                                                                        "type": "MACROPONENT"
-                                                                    },
-                                                                    "elementId": "shifts_by_mode",
-                                                                    "elementLabel": "Shifts by mode",
-                                                                    "eventMappings": [
-                                                                        {
-                                                                            "eventMappingId": "shifts_by_mode_clicked",
-                                                                            "isConfiguration": false,
-                                                                            "offRowStorageId": null,
-                                                                            "sourceEventApiName": "now_vis_extensions.NOW_VIS_WRAPPER#CLICKED",
-                                                                            "sourceEventCorrelationId": null,
-                                                                            "sourceEventDefinition": {
-                                                                                "apiName": "now_vis_extensions.NOW_VIS_WRAPPER#CLICKED",
-                                                                                "id": null,
-                                                                                "type": "UXEVENT"
-                                                                            },
-                                                                            "sourceEventSysId": null,
-                                                                            "targets": [
-                                                                                {
-                                                                                    "broker": null,
-                                                                                    "clientScript": {
-                                                                                        "payload": {
-                                                                                            "type": "JSON_LITERAL",
-                                                                                            "value": {}
-                                                                                        },
-                                                                                        "sysId": "478c4481a0a0f51782fcc3e4b30c925c"
-                                                                                    },
-                                                                                    "conditional": null,
-                                                                                    "declarativeAction": null,
-                                                                                    "event": null,
-                                                                                    "operation": null,
-                                                                                    "targetId": "shifts_by_mode_clicked_1",
-                                                                                    "type": "CLIENT_SCRIPT"
-                                                                                }
-                                                                            ]
-                                                                        }
-                                                                    ],
-                                                                    "isHidden": {
-                                                                        "type": "JSON_LITERAL",
-                                                                        "value": null
-                                                                    },
-                                                                    "preset": null,
-                                                                    "propertyValues": {
-                                                                        "dataSources": {
-                                                                            "type": "LIST_CONTAINER",
-                                                                            "container": [
-                                                                                {
-                                                                                    "type": "MAP_CONTAINER",
-                                                                                    "container": {
-                                                                                        "allowRealTime": {
-                                                                                            "type": "JSON_LITERAL",
-                                                                                            "value": true
-                                                                                        },
-                                                                                        "dataCategories": {
-                                                                                            "type": "JSON_LITERAL",
-                                                                                            "value": [
-                                                                                                "trend",
-                                                                                                "group",
-                                                                                                "simple"
-                                                                                            ]
-                                                                                        },
-                                                                                        "filterQuery": {
-                                                                                            "type": "STATE_BINDING",
-                                                                                            "binding": {
-                                                                                                "address": [
-                                                                                                    "stats_query"
-                                                                                                ]
-                                                                                            }
-                                                                                        },
-                                                                                        "id": {
-                                                                                            "type": "JSON_LITERAL",
-                                                                                            "value": "ops_floor_scores"
-                                                                                        },
-                                                                                        "isDatabaseView": {
-                                                                                            "type": "JSON_LITERAL",
-                                                                                            "value": false
-                                                                                        },
-                                                                                        "label": {
-                                                                                            "type": "TRANSLATION_LITERAL",
-                                                                                            "value": {
-                                                                                                "code": null,
-                                                                                                "comment": "",
-                                                                                                "message": "Shifts"
-                                                                                            }
-                                                                                        },
-                                                                                        "reportSourceSysId": {
-                                                                                            "type": "JSON_LITERAL",
-                                                                                            "value": null
-                                                                                        },
-                                                                                        "sourceType": {
-                                                                                            "type": "JSON_LITERAL",
-                                                                                            "value": "table"
-                                                                                        },
-                                                                                        "tableOrViewName": {
-                                                                                            "type": "JSON_LITERAL",
-                                                                                            "value": "x_906694_opsfloor_score"
-                                                                                        }
-                                                                                    }
-                                                                                }
-                                                                            ]
-                                                                        },
-                                                                        "metrics": {
-                                                                            "type": "LIST_CONTAINER",
-                                                                            "container": [
-                                                                                {
-                                                                                    "type": "MAP_CONTAINER",
-                                                                                    "container": {
-                                                                                        "aggregateFunction": {
-                                                                                            "type": "JSON_LITERAL",
-                                                                                            "value": "COUNT"
-                                                                                        },
-                                                                                        "axisId": {
-                                                                                            "type": "JSON_LITERAL",
-                                                                                            "value": "primary"
-                                                                                        },
-                                                                                        "dataSource": {
-                                                                                            "type": "JSON_LITERAL",
-                                                                                            "value": "ops_floor_scores"
-                                                                                        },
-                                                                                        "id": {
-                                                                                            "type": "JSON_LITERAL",
-                                                                                            "value": "measure_1"
-                                                                                        },
-                                                                                        "label": {
-                                                                                            "type": "TRANSLATION_LITERAL",
-                                                                                            "value": {
-                                                                                                "code": null,
-                                                                                                "comment": "",
-                                                                                                "message": "Shifts"
-                                                                                            }
-                                                                                        },
-                                                                                        "numberFormat": {
-                                                                                            "type": "JSON_LITERAL",
-                                                                                            "value": {
-                                                                                                "customFormat": false
-                                                                                            }
-                                                                                        }
-                                                                                    }
-                                                                                }
-                                                                            ]
-                                                                        },
-                                                                        "headerTitle": {
-                                                                            "type": "TRANSLATION_LITERAL",
-                                                                            "value": {
-                                                                                "code": null,
-                                                                                "comment": "",
-                                                                                "message": "Shifts by mode"
-                                                                            }
-                                                                        },
-                                                                        "showHeader": {
-                                                                            "type": "JSON_LITERAL",
-                                                                            "value": true
-                                                                        },
-                                                                        "sortBy": {
-                                                                            "type": "JSON_LITERAL",
-                                                                            "value": "value"
-                                                                        },
-                                                                        "sortByOrder": {
-                                                                            "type": "JSON_LITERAL",
-                                                                            "value": "desc"
-                                                                        },
-                                                                        "colorConfig": {
-                                                                            "type": "JSON_LITERAL",
-                                                                            "value": {
-                                                                                "type": "default"
-                                                                            }
-                                                                        },
-                                                                        "followFilters": {
-                                                                            "type": "JSON_LITERAL",
-                                                                            "value": false
-                                                                        },
-                                                                        "enableDrilldown": {
-                                                                            "type": "JSON_LITERAL",
-                                                                            "value": false
-                                                                        },
-                                                                        "applyDateRange": {
-                                                                            "type": "JSON_LITERAL",
-                                                                            "value": false
-                                                                        },
-                                                                        "groupBy": {
-                                                                            "type": "JSON_LITERAL",
-                                                                            "value": [
-                                                                                {
-                                                                                    "disableRanges": false,
-                                                                                    "groupBy": [
-                                                                                        {
-                                                                                            "dataSource": "ops_floor_scores",
-                                                                                            "groupByField": "mode",
-                                                                                            "isChoice": true,
-                                                                                            "isPaBucket": false,
-                                                                                            "isRange": false
-                                                                                        }
-                                                                                    ],
-                                                                                    "maxNumberOfGroups": "ALL",
-                                                                                    "numberOfGroupsBasedOn": "NO_OF_GROUP_BASED_ON_PER_METRIC",
-                                                                                    "showOthers": false
-                                                                                }
-                                                                            ]
-                                                                        },
-                                                                        "extensionType": {
-                                                                            "type": "JSON_LITERAL",
-                                                                            "value": "bar"
-                                                                        }
-                                                                    },
-                                                                    "slot": null,
-                                                                    "styles": {
-                                                                        "default": {
-                                                                            "height": "320px",
-                                                                            "width": "100%"
-                                                                        }
-                                                                    }
-                                                                }
-                                                            ],
-                                                            "layout": {
-                                                                "default": {
-                                                                    "children": null,
-                                                                    "items": [
-                                                                        {
-                                                                            "element_id": "shifts_by_mode",
-                                                                            "styles": {}
-                                                                        }
-                                                                    ],
-                                                                    "root": null,
-                                                                    "rules": null,
-                                                                    "styles": {
-                                                                        "flex-direction": "column",
-                                                                        "gap": "12px"
-                                                                    },
-                                                                    "type": "flex"
-                                                                },
-                                                                "version": "3.1.0"
-                                                            }
-                                                        }
                                                     }
                                                 ],
                                                 "layout": {
@@ -5603,15 +6225,23 @@ Record({
                                                         "children": null,
                                                         "items": [
                                                             {
-                                                                "element_id": "best_score_box",
+                                                                "element_id": "best_runbook_box",
+                                                                "styles": {}
+                                                            },
+                                                            {
+                                                                "element_id": "best_live_queue_box",
+                                                                "styles": {}
+                                                            },
+                                                            {
+                                                                "element_id": "average_runbook_box",
+                                                                "styles": {}
+                                                            },
+                                                            {
+                                                                "element_id": "average_live_queue_box",
                                                                 "styles": {}
                                                             },
                                                             {
                                                                 "element_id": "week_chart_box",
-                                                                "styles": {}
-                                                            },
-                                                            {
-                                                                "element_id": "shifts_by_mode_box",
                                                                 "styles": {}
                                                             }
                                                         ],
@@ -5634,8 +6264,8 @@ Record({
                                                 "id": "d356d14b6e293a3020a244b63d278d8f",
                                                 "type": "MACROPONENT"
                                             },
-                                            "elementId": "stats_second",
-                                            "elementLabel": "Stats second",
+                                            "elementId": "stats_shifts",
+                                            "elementLabel": "Stats shifts",
                                             "eventMappings": [],
                                             "isHidden": {
                                                 "type": "JSON_LITERAL",
@@ -5740,7 +6370,8 @@ Record({
                                                                                             "type": "STATE_BINDING",
                                                                                             "binding": {
                                                                                                 "address": [
-                                                                                                    "stats_query"
+                                                                                                    "stats_queries",
+                                                                                                    "all"
                                                                                                 ]
                                                                                             }
                                                                                         },
@@ -5809,7 +6440,12 @@ Record({
                                                                                         "numberFormat": {
                                                                                             "type": "JSON_LITERAL",
                                                                                             "value": {
-                                                                                                "customFormat": false
+                                                                                                "customFormat": true,
+                                                                                                "rounding": "HALF_UP",
+                                                                                                "decimalPrecision": 0,
+                                                                                                "abbreviationEnabled": false,
+                                                                                                "numberInTooltipsEnabled": true,
+                                                                                                "thousandSeparatorEnabled": true
                                                                                             }
                                                                                         }
                                                                                     }
@@ -5878,6 +6514,10 @@ Record({
                                                                         "extensionType": {
                                                                             "type": "JSON_LITERAL",
                                                                             "value": "bar"
+                                                                        },
+                                                                        "showLegend": {
+                                                                            "type": "JSON_LITERAL",
+                                                                            "value": false
                                                                         }
                                                                     },
                                                                     "slot": null,
@@ -5915,8 +6555,8 @@ Record({
                                                             "id": "d356d14b6e293a3020a244b63d278d8f",
                                                             "type": "MACROPONENT"
                                                         },
-                                                        "elementId": "my_average_box",
-                                                        "elementLabel": "My average box",
+                                                        "elementId": "shifts_by_mode_box",
+                                                        "elementLabel": "Shifts by mode box",
                                                         "eventMappings": [],
                                                         "isHidden": {
                                                             "type": "JSON_LITERAL",
@@ -5937,14 +6577,14 @@ Record({
                                                             "composition": [
                                                                 {
                                                                     "definition": {
-                                                                        "id": "18ac962264404bcc0039359d184b15f3",
+                                                                        "id": "23051643b7e03010097cb81cde11a910",
                                                                         "type": "MACROPONENT"
                                                                     },
-                                                                    "elementId": "my_average",
-                                                                    "elementLabel": "My average",
+                                                                    "elementId": "shifts_by_mode",
+                                                                    "elementLabel": "Shifts by mode",
                                                                     "eventMappings": [
                                                                         {
-                                                                            "eventMappingId": "my_average_clicked",
+                                                                            "eventMappingId": "shifts_by_mode_clicked",
                                                                             "isConfiguration": false,
                                                                             "offRowStorageId": null,
                                                                             "sourceEventApiName": "now_vis_extensions.NOW_VIS_WRAPPER#CLICKED",
@@ -5969,7 +6609,7 @@ Record({
                                                                                     "declarativeAction": null,
                                                                                     "event": null,
                                                                                     "operation": null,
-                                                                                    "targetId": "my_average_clicked_1",
+                                                                                    "targetId": "shifts_by_mode_clicked_1",
                                                                                     "type": "CLIENT_SCRIPT"
                                                                                 }
                                                                             ]
@@ -6003,7 +6643,8 @@ Record({
                                                                                             "type": "STATE_BINDING",
                                                                                             "binding": {
                                                                                                 "address": [
-                                                                                                    "stats_mine"
+                                                                                                    "stats_queries",
+                                                                                                    "all"
                                                                                                 ]
                                                                                             }
                                                                                         },
@@ -6047,11 +6688,7 @@ Record({
                                                                                     "container": {
                                                                                         "aggregateFunction": {
                                                                                             "type": "JSON_LITERAL",
-                                                                                            "value": "AVG"
-                                                                                        },
-                                                                                        "aggregateField": {
-                                                                                            "type": "JSON_LITERAL",
-                                                                                            "value": "score"
+                                                                                            "value": "COUNT"
                                                                                         },
                                                                                         "axisId": {
                                                                                             "type": "JSON_LITERAL",
@@ -6070,13 +6707,18 @@ Record({
                                                                                             "value": {
                                                                                                 "code": null,
                                                                                                 "comment": "",
-                                                                                                "message": "Average score"
+                                                                                                "message": "Shifts"
                                                                                             }
                                                                                         },
                                                                                         "numberFormat": {
                                                                                             "type": "JSON_LITERAL",
                                                                                             "value": {
-                                                                                                "customFormat": false
+                                                                                                "customFormat": true,
+                                                                                                "rounding": "HALF_UP",
+                                                                                                "decimalPrecision": 0,
+                                                                                                "abbreviationEnabled": false,
+                                                                                                "numberInTooltipsEnabled": true,
+                                                                                                "thousandSeparatorEnabled": true
                                                                                             }
                                                                                         }
                                                                                     }
@@ -6088,7 +6730,7 @@ Record({
                                                                             "value": {
                                                                                 "code": null,
                                                                                 "comment": "",
-                                                                                "message": "My average score each day"
+                                                                                "message": "Shifts by mode"
                                                                             }
                                                                         },
                                                                         "showHeader": {
@@ -6123,28 +6765,27 @@ Record({
                                                                         },
                                                                         "groupBy": {
                                                                             "type": "JSON_LITERAL",
-                                                                            "value": null
-                                                                        },
-                                                                        "numberOfPeriods": {
-                                                                            "type": "JSON_LITERAL",
-                                                                            "value": 3
-                                                                        },
-                                                                        "trendBy": {
-                                                                            "type": "JSON_LITERAL",
-                                                                            "value": {
-                                                                                "trendByFields": [
-                                                                                    {
-                                                                                        "field": "sys_created_on",
-                                                                                        "metric": "measure_1"
-                                                                                    }
-                                                                                ],
-                                                                                "trendByFrequency": "date",
-                                                                                "trendByMinuteInterval": null
-                                                                            }
+                                                                            "value": [
+                                                                                {
+                                                                                    "disableRanges": false,
+                                                                                    "groupBy": [
+                                                                                        {
+                                                                                            "dataSource": "ops_floor_scores",
+                                                                                            "groupByField": "mode",
+                                                                                            "isChoice": true,
+                                                                                            "isPaBucket": false,
+                                                                                            "isRange": false
+                                                                                        }
+                                                                                    ],
+                                                                                    "maxNumberOfGroups": "ALL",
+                                                                                    "numberOfGroupsBasedOn": "NO_OF_GROUP_BASED_ON_PER_METRIC",
+                                                                                    "showOthers": false
+                                                                                }
+                                                                            ]
                                                                         },
                                                                         "extensionType": {
                                                                             "type": "JSON_LITERAL",
-                                                                            "value": "line"
+                                                                            "value": "bar"
                                                                         }
                                                                     },
                                                                     "slot": null,
@@ -6161,7 +6802,7 @@ Record({
                                                                     "children": null,
                                                                     "items": [
                                                                         {
-                                                                            "element_id": "my_average",
+                                                                            "element_id": "shifts_by_mode",
                                                                             "styles": {}
                                                                         }
                                                                     ],
@@ -6176,53 +6817,7 @@ Record({
                                                                 "version": "3.1.0"
                                                             }
                                                         }
-                                                    }
-                                                ],
-                                                "layout": {
-                                                    "default": {
-                                                        "children": null,
-                                                        "items": [
-                                                            {
-                                                                "element_id": "shifts_by_day_box",
-                                                                "styles": {}
-                                                            },
-                                                            {
-                                                                "element_id": "my_average_box",
-                                                                "styles": {}
-                                                            }
-                                                        ],
-                                                        "root": null,
-                                                        "rules": null,
-                                                        "styles": {
-                                                            "flex-direction": "row",
-                                                            "flex-wrap": "wrap",
-                                                            "align-items": "stretch",
-                                                            "gap": "8px"
-                                                        },
-                                                        "type": "flex"
                                                     },
-                                                    "version": "3.1.0"
-                                                }
-                                            }
-                                        },
-                                        {
-                                            "definition": {
-                                                "id": "d356d14b6e293a3020a244b63d278d8f",
-                                                "type": "MACROPONENT"
-                                            },
-                                            "elementId": "stats_third",
-                                            "elementLabel": "Stats third",
-                                            "eventMappings": [],
-                                            "isHidden": {
-                                                "type": "JSON_LITERAL",
-                                                "value": null
-                                            },
-                                            "preset": null,
-                                            "propertyValues": {},
-                                            "slot": null,
-                                            "styles": null,
-                                            "overrides": {
-                                                "composition": [
                                                     {
                                                         "definition": {
                                                             "id": "d356d14b6e293a3020a244b63d278d8f",
@@ -6316,7 +6911,8 @@ Record({
                                                                                             "type": "STATE_BINDING",
                                                                                             "binding": {
                                                                                                 "address": [
-                                                                                                    "stats_query"
+                                                                                                    "stats_queries",
+                                                                                                    "all"
                                                                                                 ]
                                                                                             }
                                                                                         },
@@ -6385,7 +6981,12 @@ Record({
                                                                                         "numberFormat": {
                                                                                             "type": "JSON_LITERAL",
                                                                                             "value": {
-                                                                                                "customFormat": false
+                                                                                                "customFormat": true,
+                                                                                                "rounding": "HALF_UP",
+                                                                                                "decimalPrecision": 0,
+                                                                                                "abbreviationEnabled": false,
+                                                                                                "numberInTooltipsEnabled": true,
+                                                                                                "thousandSeparatorEnabled": true
                                                                                             }
                                                                                         }
                                                                                     }
@@ -6480,18 +7081,83 @@ Record({
                                                                 "version": "3.1.0"
                                                             }
                                                         }
+                                                    }
+                                                ],
+                                                "layout": {
+                                                    "default": {
+                                                        "children": null,
+                                                        "items": [
+                                                            {
+                                                                "element_id": "shifts_by_day_box",
+                                                                "styles": {}
+                                                            },
+                                                            {
+                                                                "element_id": "shifts_by_mode_box",
+                                                                "styles": {}
+                                                            },
+                                                            {
+                                                                "element_id": "shifts_by_pace_box",
+                                                                "styles": {}
+                                                            }
+                                                        ],
+                                                        "root": null,
+                                                        "rules": null,
+                                                        "styles": {
+                                                            "flex-direction": "row",
+                                                            "flex-wrap": "wrap",
+                                                            "align-items": "stretch",
+                                                            "gap": "8px"
+                                                        },
+                                                        "type": "flex"
                                                     },
+                                                    "version": "3.1.0"
+                                                }
+                                            }
+                                        },
+                                        {
+                                            "definition": {
+                                                "id": "d356d14b6e293a3020a244b63d278d8f",
+                                                "type": "MACROPONENT"
+                                            },
+                                            "elementId": "stats_mine",
+                                            "elementLabel": "Stats mine",
+                                            "eventMappings": [],
+                                            "isHidden": {
+                                                "type": "JSON_LITERAL",
+                                                "value": null
+                                            },
+                                            "preset": null,
+                                            "propertyValues": {},
+                                            "slot": null,
+                                            "styles": null,
+                                            "overrides": {
+                                                "composition": [
                                                     {
                                                         "definition": {
                                                             "id": "d356d14b6e293a3020a244b63d278d8f",
                                                             "type": "MACROPONENT"
                                                         },
-                                                        "elementId": "average_by_pace_box",
-                                                        "elementLabel": "Average by pace box",
+                                                        "elementId": "my_runbook_box",
+                                                        "elementLabel": "My runbook box",
                                                         "eventMappings": [],
                                                         "isHidden": {
-                                                            "type": "JSON_LITERAL",
-                                                            "value": null
+                                                            "type": "BINARY",
+                                                            "operation": {
+                                                                "left": {
+                                                                    "type": "STATE_BINDING",
+                                                                    "binding": {
+                                                                        "address": [
+                                                                            "stats",
+                                                                            "mode"
+                                                                        ]
+                                                                    }
+                                                                },
+                                                                "operator": "EQUAL",
+                                                                "right": {
+                                                                    "type": "JSON_LITERAL",
+                                                                    "value": "live_queue"
+                                                                }
+                                                            }
                                                         },
                                                         "preset": null,
                                                         "propertyValues": {},
@@ -6508,14 +7174,14 @@ Record({
                                                             "composition": [
                                                                 {
                                                                     "definition": {
-                                                                        "id": "85855283b7e03010097cb81cde11a91d",
+                                                                        "id": "18ac962264404bcc0039359d184b15f3",
                                                                         "type": "MACROPONENT"
                                                                     },
-                                                                    "elementId": "average_by_pace",
-                                                                    "elementLabel": "Average by pace",
+                                                                    "elementId": "my_runbook",
+                                                                    "elementLabel": "My runbook",
                                                                     "eventMappings": [
                                                                         {
-                                                                            "eventMappingId": "average_by_pace_clicked",
+                                                                            "eventMappingId": "my_runbook_clicked",
                                                                             "isConfiguration": false,
                                                                             "offRowStorageId": null,
                                                                             "sourceEventApiName": "now_vis_extensions.NOW_VIS_WRAPPER#CLICKED",
@@ -6540,7 +7206,7 @@ Record({
                                                                                     "declarativeAction": null,
                                                                                     "event": null,
                                                                                     "operation": null,
-                                                                                    "targetId": "average_by_pace_clicked_1",
+                                                                                    "targetId": "my_runbook_clicked_1",
                                                                                     "type": "CLIENT_SCRIPT"
                                                                                 }
                                                                             ]
@@ -6574,7 +7240,8 @@ Record({
                                                                                             "type": "STATE_BINDING",
                                                                                             "binding": {
                                                                                                 "address": [
-                                                                                                    "stats_query"
+                                                                                                    "stats_queries",
+                                                                                                    "my_runbook"
                                                                                                 ]
                                                                                             }
                                                                                         },
@@ -6647,7 +7314,12 @@ Record({
                                                                                         "numberFormat": {
                                                                                             "type": "JSON_LITERAL",
                                                                                             "value": {
-                                                                                                "customFormat": false
+                                                                                                "customFormat": true,
+                                                                                                "rounding": "HALF_UP",
+                                                                                                "decimalPrecision": 0,
+                                                                                                "abbreviationEnabled": false,
+                                                                                                "numberInTooltipsEnabled": true,
+                                                                                                "thousandSeparatorEnabled": true
                                                                                             }
                                                                                         }
                                                                                     }
@@ -6659,7 +7331,645 @@ Record({
                                                                             "value": {
                                                                                 "code": null,
                                                                                 "comment": "",
-                                                                                "message": "Average score by pace"
+                                                                                "message": "My average Runbook score each day"
+                                                                            }
+                                                                        },
+                                                                        "showHeader": {
+                                                                            "type": "JSON_LITERAL",
+                                                                            "value": true
+                                                                        },
+                                                                        "sortBy": {
+                                                                            "type": "JSON_LITERAL",
+                                                                            "value": "value"
+                                                                        },
+                                                                        "sortByOrder": {
+                                                                            "type": "JSON_LITERAL",
+                                                                            "value": "desc"
+                                                                        },
+                                                                        "colorConfig": {
+                                                                            "type": "JSON_LITERAL",
+                                                                            "value": {
+                                                                                "type": "default"
+                                                                            }
+                                                                        },
+                                                                        "followFilters": {
+                                                                            "type": "JSON_LITERAL",
+                                                                            "value": false
+                                                                        },
+                                                                        "enableDrilldown": {
+                                                                            "type": "JSON_LITERAL",
+                                                                            "value": false
+                                                                        },
+                                                                        "applyDateRange": {
+                                                                            "type": "JSON_LITERAL",
+                                                                            "value": false
+                                                                        },
+                                                                        "groupBy": {
+                                                                            "type": "JSON_LITERAL",
+                                                                            "value": null
+                                                                        },
+                                                                        "numberOfPeriods": {
+                                                                            "type": "JSON_LITERAL",
+                                                                            "value": 3
+                                                                        },
+                                                                        "trendBy": {
+                                                                            "type": "JSON_LITERAL",
+                                                                            "value": {
+                                                                                "trendByFields": [
+                                                                                    {
+                                                                                        "field": "sys_created_on",
+                                                                                        "metric": "measure_1"
+                                                                                    }
+                                                                                ],
+                                                                                "trendByFrequency": "date",
+                                                                                "trendByMinuteInterval": null
+                                                                            }
+                                                                        },
+                                                                        "extensionType": {
+                                                                            "type": "JSON_LITERAL",
+                                                                            "value": "line"
+                                                                        },
+                                                                        "showMarkers": {
+                                                                            "type": "JSON_LITERAL",
+                                                                            "value": true
+                                                                        },
+                                                                        "showLegend": {
+                                                                            "type": "JSON_LITERAL",
+                                                                            "value": false
+                                                                        }
+                                                                    },
+                                                                    "slot": null,
+                                                                    "styles": {
+                                                                        "default": {
+                                                                            "height": "320px",
+                                                                            "width": "100%"
+                                                                        }
+                                                                    }
+                                                                }
+                                                            ],
+                                                            "layout": {
+                                                                "default": {
+                                                                    "children": null,
+                                                                    "items": [
+                                                                        {
+                                                                            "element_id": "my_runbook",
+                                                                            "styles": {}
+                                                                        }
+                                                                    ],
+                                                                    "root": null,
+                                                                    "rules": null,
+                                                                    "styles": {
+                                                                        "flex-direction": "column",
+                                                                        "gap": "12px"
+                                                                    },
+                                                                    "type": "flex"
+                                                                },
+                                                                "version": "3.1.0"
+                                                            }
+                                                        }
+                                                    },
+                                                    {
+                                                        "definition": {
+                                                            "id": "d356d14b6e293a3020a244b63d278d8f",
+                                                            "type": "MACROPONENT"
+                                                        },
+                                                        "elementId": "my_live_queue_box",
+                                                        "elementLabel": "My live queue box",
+                                                        "eventMappings": [],
+                                                        "isHidden": {
+                                                            "type": "BINARY",
+                                                            "operation": {
+                                                                "left": {
+                                                                    "type": "STATE_BINDING",
+                                                                    "binding": {
+                                                                        "address": [
+                                                                            "stats",
+                                                                            "mode"
+                                                                        ]
+                                                                    }
+                                                                },
+                                                                "operator": "EQUAL",
+                                                                "right": {
+                                                                    "type": "JSON_LITERAL",
+                                                                    "value": "runbook"
+                                                                }
+                                                            }
+                                                        },
+                                                        "preset": null,
+                                                        "propertyValues": {},
+                                                        "slot": null,
+                                                        "styles": {
+                                                            "default": {
+                                                                "border": "1px solid rgb(var(--now-color_text--primary, 0, 0, 0))",
+                                                                "padding": "16px",
+                                                                "flex": "1 1 360px",
+                                                                "min-width": "0"
+                                                            }
+                                                        },
+                                                        "overrides": {
+                                                            "composition": [
+                                                                {
+                                                                    "definition": {
+                                                                        "id": "18ac962264404bcc0039359d184b15f3",
+                                                                        "type": "MACROPONENT"
+                                                                    },
+                                                                    "elementId": "my_live_queue",
+                                                                    "elementLabel": "My live queue",
+                                                                    "eventMappings": [
+                                                                        {
+                                                                            "eventMappingId": "my_live_queue_clicked",
+                                                                            "isConfiguration": false,
+                                                                            "offRowStorageId": null,
+                                                                            "sourceEventApiName": "now_vis_extensions.NOW_VIS_WRAPPER#CLICKED",
+                                                                            "sourceEventCorrelationId": null,
+                                                                            "sourceEventDefinition": {
+                                                                                "apiName": "now_vis_extensions.NOW_VIS_WRAPPER#CLICKED",
+                                                                                "id": null,
+                                                                                "type": "UXEVENT"
+                                                                            },
+                                                                            "sourceEventSysId": null,
+                                                                            "targets": [
+                                                                                {
+                                                                                    "broker": null,
+                                                                                    "clientScript": {
+                                                                                        "payload": {
+                                                                                            "type": "JSON_LITERAL",
+                                                                                            "value": {}
+                                                                                        },
+                                                                                        "sysId": "478c4481a0a0f51782fcc3e4b30c925c"
+                                                                                    },
+                                                                                    "conditional": null,
+                                                                                    "declarativeAction": null,
+                                                                                    "event": null,
+                                                                                    "operation": null,
+                                                                                    "targetId": "my_live_queue_clicked_1",
+                                                                                    "type": "CLIENT_SCRIPT"
+                                                                                }
+                                                                            ]
+                                                                        }
+                                                                    ],
+                                                                    "isHidden": {
+                                                                        "type": "JSON_LITERAL",
+                                                                        "value": null
+                                                                    },
+                                                                    "preset": null,
+                                                                    "propertyValues": {
+                                                                        "dataSources": {
+                                                                            "type": "LIST_CONTAINER",
+                                                                            "container": [
+                                                                                {
+                                                                                    "type": "MAP_CONTAINER",
+                                                                                    "container": {
+                                                                                        "allowRealTime": {
+                                                                                            "type": "JSON_LITERAL",
+                                                                                            "value": true
+                                                                                        },
+                                                                                        "dataCategories": {
+                                                                                            "type": "JSON_LITERAL",
+                                                                                            "value": [
+                                                                                                "trend",
+                                                                                                "group",
+                                                                                                "simple"
+                                                                                            ]
+                                                                                        },
+                                                                                        "filterQuery": {
+                                                                                            "type": "STATE_BINDING",
+                                                                                            "binding": {
+                                                                                                "address": [
+                                                                                                    "stats_queries",
+                                                                                                    "my_live_queue"
+                                                                                                ]
+                                                                                            }
+                                                                                        },
+                                                                                        "id": {
+                                                                                            "type": "JSON_LITERAL",
+                                                                                            "value": "ops_floor_scores"
+                                                                                        },
+                                                                                        "isDatabaseView": {
+                                                                                            "type": "JSON_LITERAL",
+                                                                                            "value": false
+                                                                                        },
+                                                                                        "label": {
+                                                                                            "type": "TRANSLATION_LITERAL",
+                                                                                            "value": {
+                                                                                                "code": null,
+                                                                                                "comment": "",
+                                                                                                "message": "Shifts"
+                                                                                            }
+                                                                                        },
+                                                                                        "reportSourceSysId": {
+                                                                                            "type": "JSON_LITERAL",
+                                                                                            "value": null
+                                                                                        },
+                                                                                        "sourceType": {
+                                                                                            "type": "JSON_LITERAL",
+                                                                                            "value": "table"
+                                                                                        },
+                                                                                        "tableOrViewName": {
+                                                                                            "type": "JSON_LITERAL",
+                                                                                            "value": "x_906694_opsfloor_score"
+                                                                                        }
+                                                                                    }
+                                                                                }
+                                                                            ]
+                                                                        },
+                                                                        "metrics": {
+                                                                            "type": "LIST_CONTAINER",
+                                                                            "container": [
+                                                                                {
+                                                                                    "type": "MAP_CONTAINER",
+                                                                                    "container": {
+                                                                                        "aggregateFunction": {
+                                                                                            "type": "JSON_LITERAL",
+                                                                                            "value": "AVG"
+                                                                                        },
+                                                                                        "aggregateField": {
+                                                                                            "type": "JSON_LITERAL",
+                                                                                            "value": "score"
+                                                                                        },
+                                                                                        "axisId": {
+                                                                                            "type": "JSON_LITERAL",
+                                                                                            "value": "primary"
+                                                                                        },
+                                                                                        "dataSource": {
+                                                                                            "type": "JSON_LITERAL",
+                                                                                            "value": "ops_floor_scores"
+                                                                                        },
+                                                                                        "id": {
+                                                                                            "type": "JSON_LITERAL",
+                                                                                            "value": "measure_1"
+                                                                                        },
+                                                                                        "label": {
+                                                                                            "type": "TRANSLATION_LITERAL",
+                                                                                            "value": {
+                                                                                                "code": null,
+                                                                                                "comment": "",
+                                                                                                "message": "Average score"
+                                                                                            }
+                                                                                        },
+                                                                                        "numberFormat": {
+                                                                                            "type": "JSON_LITERAL",
+                                                                                            "value": {
+                                                                                                "customFormat": true,
+                                                                                                "rounding": "HALF_UP",
+                                                                                                "decimalPrecision": 0,
+                                                                                                "abbreviationEnabled": false,
+                                                                                                "numberInTooltipsEnabled": true,
+                                                                                                "thousandSeparatorEnabled": true
+                                                                                            }
+                                                                                        }
+                                                                                    }
+                                                                                }
+                                                                            ]
+                                                                        },
+                                                                        "headerTitle": {
+                                                                            "type": "TRANSLATION_LITERAL",
+                                                                            "value": {
+                                                                                "code": null,
+                                                                                "comment": "",
+                                                                                "message": "My average Live Queue score each day"
+                                                                            }
+                                                                        },
+                                                                        "showHeader": {
+                                                                            "type": "JSON_LITERAL",
+                                                                            "value": true
+                                                                        },
+                                                                        "sortBy": {
+                                                                            "type": "JSON_LITERAL",
+                                                                            "value": "value"
+                                                                        },
+                                                                        "sortByOrder": {
+                                                                            "type": "JSON_LITERAL",
+                                                                            "value": "desc"
+                                                                        },
+                                                                        "colorConfig": {
+                                                                            "type": "JSON_LITERAL",
+                                                                            "value": {
+                                                                                "type": "default"
+                                                                            }
+                                                                        },
+                                                                        "followFilters": {
+                                                                            "type": "JSON_LITERAL",
+                                                                            "value": false
+                                                                        },
+                                                                        "enableDrilldown": {
+                                                                            "type": "JSON_LITERAL",
+                                                                            "value": false
+                                                                        },
+                                                                        "applyDateRange": {
+                                                                            "type": "JSON_LITERAL",
+                                                                            "value": false
+                                                                        },
+                                                                        "groupBy": {
+                                                                            "type": "JSON_LITERAL",
+                                                                            "value": null
+                                                                        },
+                                                                        "numberOfPeriods": {
+                                                                            "type": "JSON_LITERAL",
+                                                                            "value": 3
+                                                                        },
+                                                                        "trendBy": {
+                                                                            "type": "JSON_LITERAL",
+                                                                            "value": {
+                                                                                "trendByFields": [
+                                                                                    {
+                                                                                        "field": "sys_created_on",
+                                                                                        "metric": "measure_1"
+                                                                                    }
+                                                                                ],
+                                                                                "trendByFrequency": "date",
+                                                                                "trendByMinuteInterval": null
+                                                                            }
+                                                                        },
+                                                                        "extensionType": {
+                                                                            "type": "JSON_LITERAL",
+                                                                            "value": "line"
+                                                                        },
+                                                                        "showMarkers": {
+                                                                            "type": "JSON_LITERAL",
+                                                                            "value": true
+                                                                        },
+                                                                        "showLegend": {
+                                                                            "type": "JSON_LITERAL",
+                                                                            "value": false
+                                                                        }
+                                                                    },
+                                                                    "slot": null,
+                                                                    "styles": {
+                                                                        "default": {
+                                                                            "height": "320px",
+                                                                            "width": "100%"
+                                                                        }
+                                                                    }
+                                                                }
+                                                            ],
+                                                            "layout": {
+                                                                "default": {
+                                                                    "children": null,
+                                                                    "items": [
+                                                                        {
+                                                                            "element_id": "my_live_queue",
+                                                                            "styles": {}
+                                                                        }
+                                                                    ],
+                                                                    "root": null,
+                                                                    "rules": null,
+                                                                    "styles": {
+                                                                        "flex-direction": "column",
+                                                                        "gap": "12px"
+                                                                    },
+                                                                    "type": "flex"
+                                                                },
+                                                                "version": "3.1.0"
+                                                            }
+                                                        }
+                                                    }
+                                                ],
+                                                "layout": {
+                                                    "default": {
+                                                        "children": null,
+                                                        "items": [
+                                                            {
+                                                                "element_id": "my_runbook_box",
+                                                                "styles": {}
+                                                            },
+                                                            {
+                                                                "element_id": "my_live_queue_box",
+                                                                "styles": {}
+                                                            }
+                                                        ],
+                                                        "root": null,
+                                                        "rules": null,
+                                                        "styles": {
+                                                            "flex-direction": "row",
+                                                            "flex-wrap": "wrap",
+                                                            "align-items": "stretch",
+                                                            "gap": "8px"
+                                                        },
+                                                        "type": "flex"
+                                                    },
+                                                    "version": "3.1.0"
+                                                }
+                                            }
+                                        },
+                                        {
+                                            "definition": {
+                                                "id": "d356d14b6e293a3020a244b63d278d8f",
+                                                "type": "MACROPONENT"
+                                            },
+                                            "elementId": "stats_pace",
+                                            "elementLabel": "Stats pace",
+                                            "eventMappings": [],
+                                            "isHidden": {
+                                                "type": "JSON_LITERAL",
+                                                "value": null
+                                            },
+                                            "preset": null,
+                                            "propertyValues": {},
+                                            "slot": null,
+                                            "styles": null,
+                                            "overrides": {
+                                                "composition": [
+                                                    {
+                                                        "definition": {
+                                                            "id": "d356d14b6e293a3020a244b63d278d8f",
+                                                            "type": "MACROPONENT"
+                                                        },
+                                                        "elementId": "pace_runbook_box",
+                                                        "elementLabel": "Pace runbook box",
+                                                        "eventMappings": [],
+                                                        "isHidden": {
+                                                            "type": "BINARY",
+                                                            "operation": {
+                                                                "left": {
+                                                                    "type": "STATE_BINDING",
+                                                                    "binding": {
+                                                                        "address": [
+                                                                            "stats",
+                                                                            "mode"
+                                                                        ]
+                                                                    }
+                                                                },
+                                                                "operator": "EQUAL",
+                                                                "right": {
+                                                                    "type": "JSON_LITERAL",
+                                                                    "value": "live_queue"
+                                                                }
+                                                            }
+                                                        },
+                                                        "preset": null,
+                                                        "propertyValues": {},
+                                                        "slot": null,
+                                                        "styles": {
+                                                            "default": {
+                                                                "border": "1px solid rgb(var(--now-color_text--primary, 0, 0, 0))",
+                                                                "padding": "16px",
+                                                                "flex": "1 1 360px",
+                                                                "min-width": "0"
+                                                            }
+                                                        },
+                                                        "overrides": {
+                                                            "composition": [
+                                                                {
+                                                                    "definition": {
+                                                                        "id": "85855283b7e03010097cb81cde11a91d",
+                                                                        "type": "MACROPONENT"
+                                                                    },
+                                                                    "elementId": "pace_runbook",
+                                                                    "elementLabel": "Pace runbook",
+                                                                    "eventMappings": [
+                                                                        {
+                                                                            "eventMappingId": "pace_runbook_clicked",
+                                                                            "isConfiguration": false,
+                                                                            "offRowStorageId": null,
+                                                                            "sourceEventApiName": "now_vis_extensions.NOW_VIS_WRAPPER#CLICKED",
+                                                                            "sourceEventCorrelationId": null,
+                                                                            "sourceEventDefinition": {
+                                                                                "apiName": "now_vis_extensions.NOW_VIS_WRAPPER#CLICKED",
+                                                                                "id": null,
+                                                                                "type": "UXEVENT"
+                                                                            },
+                                                                            "sourceEventSysId": null,
+                                                                            "targets": [
+                                                                                {
+                                                                                    "broker": null,
+                                                                                    "clientScript": {
+                                                                                        "payload": {
+                                                                                            "type": "JSON_LITERAL",
+                                                                                            "value": {}
+                                                                                        },
+                                                                                        "sysId": "478c4481a0a0f51782fcc3e4b30c925c"
+                                                                                    },
+                                                                                    "conditional": null,
+                                                                                    "declarativeAction": null,
+                                                                                    "event": null,
+                                                                                    "operation": null,
+                                                                                    "targetId": "pace_runbook_clicked_1",
+                                                                                    "type": "CLIENT_SCRIPT"
+                                                                                }
+                                                                            ]
+                                                                        }
+                                                                    ],
+                                                                    "isHidden": {
+                                                                        "type": "JSON_LITERAL",
+                                                                        "value": null
+                                                                    },
+                                                                    "preset": null,
+                                                                    "propertyValues": {
+                                                                        "dataSources": {
+                                                                            "type": "LIST_CONTAINER",
+                                                                            "container": [
+                                                                                {
+                                                                                    "type": "MAP_CONTAINER",
+                                                                                    "container": {
+                                                                                        "allowRealTime": {
+                                                                                            "type": "JSON_LITERAL",
+                                                                                            "value": true
+                                                                                        },
+                                                                                        "dataCategories": {
+                                                                                            "type": "JSON_LITERAL",
+                                                                                            "value": [
+                                                                                                "trend",
+                                                                                                "group",
+                                                                                                "simple"
+                                                                                            ]
+                                                                                        },
+                                                                                        "filterQuery": {
+                                                                                            "type": "STATE_BINDING",
+                                                                                            "binding": {
+                                                                                                "address": [
+                                                                                                    "stats_queries",
+                                                                                                    "runbook"
+                                                                                                ]
+                                                                                            }
+                                                                                        },
+                                                                                        "id": {
+                                                                                            "type": "JSON_LITERAL",
+                                                                                            "value": "ops_floor_scores"
+                                                                                        },
+                                                                                        "isDatabaseView": {
+                                                                                            "type": "JSON_LITERAL",
+                                                                                            "value": false
+                                                                                        },
+                                                                                        "label": {
+                                                                                            "type": "TRANSLATION_LITERAL",
+                                                                                            "value": {
+                                                                                                "code": null,
+                                                                                                "comment": "",
+                                                                                                "message": "Shifts"
+                                                                                            }
+                                                                                        },
+                                                                                        "reportSourceSysId": {
+                                                                                            "type": "JSON_LITERAL",
+                                                                                            "value": null
+                                                                                        },
+                                                                                        "sourceType": {
+                                                                                            "type": "JSON_LITERAL",
+                                                                                            "value": "table"
+                                                                                        },
+                                                                                        "tableOrViewName": {
+                                                                                            "type": "JSON_LITERAL",
+                                                                                            "value": "x_906694_opsfloor_score"
+                                                                                        }
+                                                                                    }
+                                                                                }
+                                                                            ]
+                                                                        },
+                                                                        "metrics": {
+                                                                            "type": "LIST_CONTAINER",
+                                                                            "container": [
+                                                                                {
+                                                                                    "type": "MAP_CONTAINER",
+                                                                                    "container": {
+                                                                                        "aggregateFunction": {
+                                                                                            "type": "JSON_LITERAL",
+                                                                                            "value": "AVG"
+                                                                                        },
+                                                                                        "aggregateField": {
+                                                                                            "type": "JSON_LITERAL",
+                                                                                            "value": "score"
+                                                                                        },
+                                                                                        "axisId": {
+                                                                                            "type": "JSON_LITERAL",
+                                                                                            "value": "primary"
+                                                                                        },
+                                                                                        "dataSource": {
+                                                                                            "type": "JSON_LITERAL",
+                                                                                            "value": "ops_floor_scores"
+                                                                                        },
+                                                                                        "id": {
+                                                                                            "type": "JSON_LITERAL",
+                                                                                            "value": "measure_1"
+                                                                                        },
+                                                                                        "label": {
+                                                                                            "type": "TRANSLATION_LITERAL",
+                                                                                            "value": {
+                                                                                                "code": null,
+                                                                                                "comment": "",
+                                                                                                "message": "Average score"
+                                                                                            }
+                                                                                        },
+                                                                                        "numberFormat": {
+                                                                                            "type": "JSON_LITERAL",
+                                                                                            "value": {
+                                                                                                "customFormat": true,
+                                                                                                "rounding": "HALF_UP",
+                                                                                                "decimalPrecision": 0,
+                                                                                                "abbreviationEnabled": false,
+                                                                                                "numberInTooltipsEnabled": true,
+                                                                                                "thousandSeparatorEnabled": true
+                                                                                            }
+                                                                                        }
+                                                                                    }
+                                                                                }
+                                                                            ]
+                                                                        },
+                                                                        "headerTitle": {
+                                                                            "type": "TRANSLATION_LITERAL",
+                                                                            "value": {
+                                                                                "code": null,
+                                                                                "comment": "",
+                                                                                "message": "Average Runbook score by pace"
                                                                             }
                                                                         },
                                                                         "showHeader": {
@@ -6731,7 +8041,294 @@ Record({
                                                                     "children": null,
                                                                     "items": [
                                                                         {
-                                                                            "element_id": "average_by_pace",
+                                                                            "element_id": "pace_runbook",
+                                                                            "styles": {}
+                                                                        }
+                                                                    ],
+                                                                    "root": null,
+                                                                    "rules": null,
+                                                                    "styles": {
+                                                                        "flex-direction": "column",
+                                                                        "gap": "12px"
+                                                                    },
+                                                                    "type": "flex"
+                                                                },
+                                                                "version": "3.1.0"
+                                                            }
+                                                        }
+                                                    },
+                                                    {
+                                                        "definition": {
+                                                            "id": "d356d14b6e293a3020a244b63d278d8f",
+                                                            "type": "MACROPONENT"
+                                                        },
+                                                        "elementId": "pace_live_queue_box",
+                                                        "elementLabel": "Pace live queue box",
+                                                        "eventMappings": [],
+                                                        "isHidden": {
+                                                            "type": "BINARY",
+                                                            "operation": {
+                                                                "left": {
+                                                                    "type": "STATE_BINDING",
+                                                                    "binding": {
+                                                                        "address": [
+                                                                            "stats",
+                                                                            "mode"
+                                                                        ]
+                                                                    }
+                                                                },
+                                                                "operator": "EQUAL",
+                                                                "right": {
+                                                                    "type": "JSON_LITERAL",
+                                                                    "value": "runbook"
+                                                                }
+                                                            }
+                                                        },
+                                                        "preset": null,
+                                                        "propertyValues": {},
+                                                        "slot": null,
+                                                        "styles": {
+                                                            "default": {
+                                                                "border": "1px solid rgb(var(--now-color_text--primary, 0, 0, 0))",
+                                                                "padding": "16px",
+                                                                "flex": "1 1 360px",
+                                                                "min-width": "0"
+                                                            }
+                                                        },
+                                                        "overrides": {
+                                                            "composition": [
+                                                                {
+                                                                    "definition": {
+                                                                        "id": "85855283b7e03010097cb81cde11a91d",
+                                                                        "type": "MACROPONENT"
+                                                                    },
+                                                                    "elementId": "pace_live_queue",
+                                                                    "elementLabel": "Pace live queue",
+                                                                    "eventMappings": [
+                                                                        {
+                                                                            "eventMappingId": "pace_live_queue_clicked",
+                                                                            "isConfiguration": false,
+                                                                            "offRowStorageId": null,
+                                                                            "sourceEventApiName": "now_vis_extensions.NOW_VIS_WRAPPER#CLICKED",
+                                                                            "sourceEventCorrelationId": null,
+                                                                            "sourceEventDefinition": {
+                                                                                "apiName": "now_vis_extensions.NOW_VIS_WRAPPER#CLICKED",
+                                                                                "id": null,
+                                                                                "type": "UXEVENT"
+                                                                            },
+                                                                            "sourceEventSysId": null,
+                                                                            "targets": [
+                                                                                {
+                                                                                    "broker": null,
+                                                                                    "clientScript": {
+                                                                                        "payload": {
+                                                                                            "type": "JSON_LITERAL",
+                                                                                            "value": {}
+                                                                                        },
+                                                                                        "sysId": "478c4481a0a0f51782fcc3e4b30c925c"
+                                                                                    },
+                                                                                    "conditional": null,
+                                                                                    "declarativeAction": null,
+                                                                                    "event": null,
+                                                                                    "operation": null,
+                                                                                    "targetId": "pace_live_queue_clicked_1",
+                                                                                    "type": "CLIENT_SCRIPT"
+                                                                                }
+                                                                            ]
+                                                                        }
+                                                                    ],
+                                                                    "isHidden": {
+                                                                        "type": "JSON_LITERAL",
+                                                                        "value": null
+                                                                    },
+                                                                    "preset": null,
+                                                                    "propertyValues": {
+                                                                        "dataSources": {
+                                                                            "type": "LIST_CONTAINER",
+                                                                            "container": [
+                                                                                {
+                                                                                    "type": "MAP_CONTAINER",
+                                                                                    "container": {
+                                                                                        "allowRealTime": {
+                                                                                            "type": "JSON_LITERAL",
+                                                                                            "value": true
+                                                                                        },
+                                                                                        "dataCategories": {
+                                                                                            "type": "JSON_LITERAL",
+                                                                                            "value": [
+                                                                                                "trend",
+                                                                                                "group",
+                                                                                                "simple"
+                                                                                            ]
+                                                                                        },
+                                                                                        "filterQuery": {
+                                                                                            "type": "STATE_BINDING",
+                                                                                            "binding": {
+                                                                                                "address": [
+                                                                                                    "stats_queries",
+                                                                                                    "live_queue"
+                                                                                                ]
+                                                                                            }
+                                                                                        },
+                                                                                        "id": {
+                                                                                            "type": "JSON_LITERAL",
+                                                                                            "value": "ops_floor_scores"
+                                                                                        },
+                                                                                        "isDatabaseView": {
+                                                                                            "type": "JSON_LITERAL",
+                                                                                            "value": false
+                                                                                        },
+                                                                                        "label": {
+                                                                                            "type": "TRANSLATION_LITERAL",
+                                                                                            "value": {
+                                                                                                "code": null,
+                                                                                                "comment": "",
+                                                                                                "message": "Shifts"
+                                                                                            }
+                                                                                        },
+                                                                                        "reportSourceSysId": {
+                                                                                            "type": "JSON_LITERAL",
+                                                                                            "value": null
+                                                                                        },
+                                                                                        "sourceType": {
+                                                                                            "type": "JSON_LITERAL",
+                                                                                            "value": "table"
+                                                                                        },
+                                                                                        "tableOrViewName": {
+                                                                                            "type": "JSON_LITERAL",
+                                                                                            "value": "x_906694_opsfloor_score"
+                                                                                        }
+                                                                                    }
+                                                                                }
+                                                                            ]
+                                                                        },
+                                                                        "metrics": {
+                                                                            "type": "LIST_CONTAINER",
+                                                                            "container": [
+                                                                                {
+                                                                                    "type": "MAP_CONTAINER",
+                                                                                    "container": {
+                                                                                        "aggregateFunction": {
+                                                                                            "type": "JSON_LITERAL",
+                                                                                            "value": "AVG"
+                                                                                        },
+                                                                                        "aggregateField": {
+                                                                                            "type": "JSON_LITERAL",
+                                                                                            "value": "score"
+                                                                                        },
+                                                                                        "axisId": {
+                                                                                            "type": "JSON_LITERAL",
+                                                                                            "value": "primary"
+                                                                                        },
+                                                                                        "dataSource": {
+                                                                                            "type": "JSON_LITERAL",
+                                                                                            "value": "ops_floor_scores"
+                                                                                        },
+                                                                                        "id": {
+                                                                                            "type": "JSON_LITERAL",
+                                                                                            "value": "measure_1"
+                                                                                        },
+                                                                                        "label": {
+                                                                                            "type": "TRANSLATION_LITERAL",
+                                                                                            "value": {
+                                                                                                "code": null,
+                                                                                                "comment": "",
+                                                                                                "message": "Average score"
+                                                                                            }
+                                                                                        },
+                                                                                        "numberFormat": {
+                                                                                            "type": "JSON_LITERAL",
+                                                                                            "value": {
+                                                                                                "customFormat": true,
+                                                                                                "rounding": "HALF_UP",
+                                                                                                "decimalPrecision": 0,
+                                                                                                "abbreviationEnabled": false,
+                                                                                                "numberInTooltipsEnabled": true,
+                                                                                                "thousandSeparatorEnabled": true
+                                                                                            }
+                                                                                        }
+                                                                                    }
+                                                                                }
+                                                                            ]
+                                                                        },
+                                                                        "headerTitle": {
+                                                                            "type": "TRANSLATION_LITERAL",
+                                                                            "value": {
+                                                                                "code": null,
+                                                                                "comment": "",
+                                                                                "message": "Average Live Queue score by pace"
+                                                                            }
+                                                                        },
+                                                                        "showHeader": {
+                                                                            "type": "JSON_LITERAL",
+                                                                            "value": true
+                                                                        },
+                                                                        "sortBy": {
+                                                                            "type": "JSON_LITERAL",
+                                                                            "value": "value"
+                                                                        },
+                                                                        "sortByOrder": {
+                                                                            "type": "JSON_LITERAL",
+                                                                            "value": "desc"
+                                                                        },
+                                                                        "colorConfig": {
+                                                                            "type": "JSON_LITERAL",
+                                                                            "value": {
+                                                                                "type": "default"
+                                                                            }
+                                                                        },
+                                                                        "followFilters": {
+                                                                            "type": "JSON_LITERAL",
+                                                                            "value": false
+                                                                        },
+                                                                        "enableDrilldown": {
+                                                                            "type": "JSON_LITERAL",
+                                                                            "value": false
+                                                                        },
+                                                                        "applyDateRange": {
+                                                                            "type": "JSON_LITERAL",
+                                                                            "value": false
+                                                                        },
+                                                                        "groupBy": {
+                                                                            "type": "JSON_LITERAL",
+                                                                            "value": [
+                                                                                {
+                                                                                    "disableRanges": false,
+                                                                                    "groupBy": [
+                                                                                        {
+                                                                                            "dataSource": "ops_floor_scores",
+                                                                                            "groupByField": "pace",
+                                                                                            "isChoice": true,
+                                                                                            "isPaBucket": false,
+                                                                                            "isRange": false
+                                                                                        }
+                                                                                    ],
+                                                                                    "maxNumberOfGroups": "ALL",
+                                                                                    "numberOfGroupsBasedOn": "NO_OF_GROUP_BASED_ON_PER_METRIC",
+                                                                                    "showOthers": false
+                                                                                }
+                                                                            ]
+                                                                        },
+                                                                        "extensionType": {
+                                                                            "type": "JSON_LITERAL",
+                                                                            "value": "bar"
+                                                                        }
+                                                                    },
+                                                                    "slot": null,
+                                                                    "styles": {
+                                                                        "default": {
+                                                                            "height": "320px",
+                                                                            "width": "100%"
+                                                                        }
+                                                                    }
+                                                                }
+                                                            ],
+                                                            "layout": {
+                                                                "default": {
+                                                                    "children": null,
+                                                                    "items": [
+                                                                        {
+                                                                            "element_id": "pace_live_queue",
                                                                             "styles": {}
                                                                         }
                                                                     ],
@@ -6753,11 +8350,11 @@ Record({
                                                         "children": null,
                                                         "items": [
                                                             {
-                                                                "element_id": "shifts_by_pace_box",
+                                                                "element_id": "pace_runbook_box",
                                                                 "styles": {}
                                                             },
                                                             {
-                                                                "element_id": "average_by_pace_box",
+                                                                "element_id": "pace_live_queue_box",
                                                                 "styles": {}
                                                             }
                                                         ],
@@ -6789,15 +8386,19 @@ Record({
                                                     "styles": {}
                                                 },
                                                 {
-                                                    "element_id": "stats_first",
+                                                    "element_id": "stats_numbers",
                                                     "styles": {}
                                                 },
                                                 {
-                                                    "element_id": "stats_second",
+                                                    "element_id": "stats_shifts",
                                                     "styles": {}
                                                 },
                                                 {
-                                                    "element_id": "stats_third",
+                                                    "element_id": "stats_mine",
+                                                    "styles": {}
+                                                },
+                                                {
+                                                    "element_id": "stats_pace",
                                                     "styles": {}
                                                 }
                                             ],
@@ -7378,7 +8979,23 @@ Record({
         "comment": ""
     },
     {
-        "message": "A press on a chart opens its shifts in the first tab. The two modes count points in their own way, so pick one mode before you compare scores.",
+        "message": "A press on a chart opens its shifts in the first tab. The two modes count points in their own way, so each mode has its own score charts.",
+        "comment": ""
+    },
+    {
+        "message": "Average Live Queue score",
+        "comment": ""
+    },
+    {
+        "message": "Average Live Queue score by pace",
+        "comment": ""
+    },
+    {
+        "message": "Average Runbook score",
+        "comment": ""
+    },
+    {
+        "message": "Average Runbook score by pace",
         "comment": ""
     },
     {
@@ -7390,7 +9007,11 @@ Record({
         "comment": ""
     },
     {
-        "message": "Average score by pace",
+        "message": "Best Live Queue score",
+        "comment": ""
+    },
+    {
+        "message": "Best Runbook score",
         "comment": ""
     },
     {
@@ -7430,7 +9051,11 @@ Record({
         "comment": ""
     },
     {
-        "message": "My average score each day",
+        "message": "My average Live Queue score each day",
+        "comment": ""
+    },
+    {
+        "message": "My average Runbook score each day",
         "comment": ""
     },
     {
@@ -7801,27 +9426,21 @@ Record({
     },
     {
         "description": null,
-        "fieldType": "string",
+        "fieldType": "json",
         "initialValue": {
             "type": "JSON_LITERAL",
-            "value": ""
+            "value": {
+                "all": "",
+                "runbook": "mode=runbook",
+                "live_queue": "mode=live_queue",
+                "my_runbook": "playerDYNAMIC90d1921e5f510100a9ad2572f2b477fe^mode=runbook",
+                "my_live_queue": "playerDYNAMIC90d1921e5f510100a9ad2572f2b477fe^mode=live_queue"
+            }
         },
-        "label": "stats_query",
-        "name": "stats_query",
+        "label": "stats_queries",
+        "name": "stats_queries",
         "shape": "",
-        "valueType": "string"
-    },
-    {
-        "description": null,
-        "fieldType": "string",
-        "initialValue": {
-            "type": "JSON_LITERAL",
-            "value": "playerDYNAMIC90d1921e5f510100a9ad2572f2b477fe"
-        },
-        "label": "stats_mine",
-        "name": "stats_mine",
-        "shape": "",
-        "valueType": "string"
+        "valueType": "json"
     }
 ]`,
         style_config: `{}`,
@@ -8091,10 +9710,9 @@ Record({
     if (event.elementId === 'stats_mode') next.mode = (value && value[0]) || 'all';
     else if (String(event.name).endsWith('VALUE_START_SET')) next.from = String(value || '').slice(0, 10);
     else if (String(event.name).endsWith('VALUE_END_SET')) next.to = String(value || '').slice(0, 10);
-    const query = scores.statsQuery(next);
+    const queries = scores.statsQuery(next);
     api.setState('stats', () => next);
-    api.setState('stats_query', () => query.all);
-    api.setState('stats_mine', () => query.mine);
+    api.setState('stats_queries', () => queries);
 }
 `,
         script_api_version: '2.0.0',

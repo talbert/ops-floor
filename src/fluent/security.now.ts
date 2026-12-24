@@ -5,8 +5,9 @@ import { Acl, Role } from '@servicenow/sdk/core'
 export const player = Role({
     name: 'x_906694_opsfloor.player',
     description: 'May open Ops Floor, play, save own scores and read all scores.',
-    // canvas_user, by its fixed platform sys_id, so that the install cannot link a role of the same name.
-    containsRoles: ['8536f54bc713330072b211d4d8c26080'],
+    // canvas_user and template_read_global, by their fixed platform sys_ids, so that the install cannot link a role of the
+    // same name. The second one is the platform's own role for people who use form templates, as on the tab Templates of a plan.
+    containsRoles: ['8536f54bc713330072b211d4d8c26080', '1bc156f3771000101ecaff046910619e'],
 })
 
 // A lead is a player who may also open the Shift desk and retire shift plans.
@@ -306,4 +307,38 @@ Acl({
     table: 'x_906694_opsfloor_plan',
     field: 'number',
     roles: ['admin'],
+})
+
+// Sorting a plan list, and filters such as "contains". The read rule of a player has a condition, so the wide rule of the
+// platform does not let a player sort by a column such as Mode or Pace. The rows that a player sees do not change.
+Acl({
+    $id: Now.ID['1682f266593027c6d7b768dce56f8eec'],
+    type: 'record',
+    operation: 'query_range',
+    localOrExisting: 'Existing',
+    table: 'x_906694_opsfloor_plan',
+    field: '*',
+    roles: [player],
+})
+
+// The search page of the game. The stock search part first asks a stock data broker for its list of sources, and the platform
+// lets only agents run that broker. The knowledge app of the platform has the same two rules for its own roles.
+Acl({
+    $id: Now.ID['9bd8baf7eb19259656c2cd828acaf1f2'],
+    type: 'ux_data_broker',
+    operation: 'execute',
+    localOrExisting: 'Existing',
+    dataBroker: '7e7ece495fd9921087a2067660731365',
+    roles: [player],
+})
+
+// Only the search setup of the game, and not the setups of other apps.
+Acl({
+    $id: Now.ID['2dd149b421c1f5b1c7e7ff0abd3a2ee8'],
+    type: 'record',
+    operation: 'read',
+    localOrExisting: 'Existing',
+    table: 'sys_search_context_config',
+    condition: 'sys_id=5e06092f1e2fd68c3a244c83d37ff4ed^EQ',
+    roles: [player],
 })

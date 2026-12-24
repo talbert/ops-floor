@@ -213,6 +213,10 @@ declare global {
                         table: 'par_visualization'
                         id: '166bae04b4c46504a0ca1f3bce2700ec'
                     }
+                    '1682f266593027c6d7b768dce56f8eec': {
+                        table: 'sys_security_acl'
+                        id: '1682f266593027c6d7b768dce56f8eec'
+                    }
                     '1691f5ef1a68ce9fe0bbaf605f002c24': {
                         table: 'sys_ux_client_script'
                         id: '1691f5ef1a68ce9fe0bbaf605f002c24'
@@ -349,6 +353,10 @@ declare global {
                         table: 'sys_ux_app_route'
                         id: '2cc73c819db08eecb4c353e373751016'
                     }
+                    '2dd149b421c1f5b1c7e7ff0abd3a2ee8': {
+                        table: 'sys_security_acl'
+                        id: '2dd149b421c1f5b1c7e7ff0abd3a2ee8'
+                    }
                     '2ddf38dabed462d61be3e36310e59f3d': {
                         table: 'par_dashboard_widget'
                         id: '2ddf38dabed462d61be3e36310e59f3d'
@@ -452,6 +460,10 @@ declare global {
                     '3bd039262134f5c11efe75e084da63ef': {
                         table: 'sys_pd_activity'
                         id: '3bd039262134f5c11efe75e084da63ef'
+                    }
+                    '3c058485cc11fa662764455fc817fb5e': {
+                        table: 'sys_aw_form_header_secondary_values'
+                        id: '3c058485cc11fa662764455fc817fb5e'
                     }
                     '3d66ffdda6784ca1bc88f7e43fb33960': {
                         table: 'sys_ux_screen'
@@ -781,6 +793,10 @@ declare global {
                         table: 'sys_ux_client_script'
                         id: '61c0b0f2c3f4535c95e8438952aba5ad'
                     }
+                    '629f73ba3d66e9bc43614a3f483329b1': {
+                        table: 'sys_aw_form_header_secondary_values'
+                        id: '629f73ba3d66e9bc43614a3f483329b1'
+                    }
                     '63118e0fbd7df4052fe97ac4eb15e7d8': {
                         table: 'sys_security_acl'
                         id: '63118e0fbd7df4052fe97ac4eb15e7d8'
@@ -1053,6 +1069,10 @@ declare global {
                         table: 'sys_ux_macroponent'
                         id: '7dd8c4ccf9ebfa9eafd09d2e14fbcaf3'
                     }
+                    '7dfa8e59f1256ada08d02848622b43d6': {
+                        table: 'sys_aw_form_header_secondary_values'
+                        id: '7dfa8e59f1256ada08d02848622b43d6'
+                    }
                     '7e119fd1c6edd3ddd6480312bd8c5c8f': {
                         table: 'sys_ux_screen'
                         id: '7e119fd1c6edd3ddd6480312bd8c5c8f'
@@ -1128,6 +1148,10 @@ declare global {
                     '853bb9e7a3118813eccb9e8919ef0201': {
                         table: 'sys_ux_addon_event_mapping'
                         id: '853bb9e7a3118813eccb9e8919ef0201'
+                    }
+                    '8607a38d1f0bec2d104b8eed15e902bc': {
+                        table: 'par_dashboard_widget'
+                        id: '8607a38d1f0bec2d104b8eed15e902bc'
                     }
                     '866bea082a2e67e1dd57f31687c0aeb7': {
                         table: 'sys_ux_controller'
@@ -1229,6 +1253,10 @@ declare global {
                         table: 'sys_ux_extension_point'
                         id: '949089d47301a2d6d016d3e9df8c9cc8'
                     }
+                    '950855b92752f3d4311c935271a76579': {
+                        table: 'par_visualization_permission'
+                        id: '950855b92752f3d4311c935271a76579'
+                    }
                     '952c62850a700da4f44f041dfbac82cd': {
                         table: 'sys_ux_client_script'
                         id: '952c62850a700da4f44f041dfbac82cd'
@@ -1328,6 +1356,10 @@ declare global {
                     '9ba8228822b68eb660243279eb22b9ba': {
                         table: 'sys_ux_screen'
                         id: '9ba8228822b68eb660243279eb22b9ba'
+                    }
+                    '9bd8baf7eb19259656c2cd828acaf1f2': {
+                        table: 'sys_security_acl'
+                        id: '9bd8baf7eb19259656c2cd828acaf1f2'
                     }
                     '9c12afc01e6c337feff2283523db7824': {
                         table: 'sys_playbook_experience'
@@ -1481,6 +1513,10 @@ declare global {
                         table: 'sys_ux_client_script'
                         id: 'a6f49bdaff09b67f23376fb2419a3458'
                     }
+                    a7566f9e244dce5ddf799b2cab6319dc: {
+                        table: 'sys_aw_form_header_secondary_values'
+                        id: 'a7566f9e244dce5ddf799b2cab6319dc'
+                    }
                     a76692da39c74597bfcd977bbe5d536e: {
                         table: 'sys_ux_screen_type'
                         id: 'a76692da39c74597bfcd977bbe5d536e'
@@ -1548,6 +1584,10 @@ declare global {
                     ab0e2320df38492c93c4a75b2442c625: {
                         table: 'sys_ux_event'
                         id: 'ab0e2320df38492c93c4a75b2442c625'
+                    }
+                    ab9dced8017e66d19fa61006ddddf74d: {
+                        table: 'sys_aw_form_header_secondary_values'
+                        id: 'ab9dced8017e66d19fa61006ddddf74d'
                     }
                     ad9dbf1d0c01aaa03bd389a1b371d1d2: {
                         table: 'sys_ux_client_script'
@@ -1821,6 +1861,10 @@ declare global {
                         table: 'sys_ux_screen_type'
                         id: 'c9230911fcb39eb70a5ba75056fe915c'
                     }
+                    c97c0a2f2a80dc96c1735a65046c9db5: {
+                        table: 'sys_aw_form_header_secondary_values'
+                        id: 'c97c0a2f2a80dc96c1735a65046c9db5'
+                    }
                     ca8eba5f48f0872bb9664ac827f5bf06: {
                         table: 'sys_ux_screen'
                         id: 'ca8eba5f48f0872bb9664ac827f5bf06'
@@ -1869,6 +1913,10 @@ declare global {
                         table: 'sys_ux_data_broker_graphql'
                         id: 'cdc9f748e80d9e9c9225e22818e907b6'
                     }
+                    ce00e02eb74cb65cba5d247c5f4262f1: {
+                        table: 'sys_aw_form_header_secondary_values'
+                        id: 'ce00e02eb74cb65cba5d247c5f4262f1'
+                    }
                     cede2688e03f254a0ce9101c282c50c8: {
                         table: 'par_dashboard_widget'
                         id: 'cede2688e03f254a0ce9101c282c50c8'
@@ -1908,6 +1956,10 @@ declare global {
                     d3eba989b2aba8635e7826fe06530649: {
                         table: 'sys_ux_event'
                         id: 'd3eba989b2aba8635e7826fe06530649'
+                    }
+                    d42de0a0b051b322c29ec54201820c04: {
+                        table: 'par_dashboard_widget'
+                        id: 'd42de0a0b051b322c29ec54201820c04'
                     }
                     d44e59c441194d404522cfe7cc22665d: {
                         table: 'sys_ux_client_script'
@@ -2160,6 +2212,10 @@ declare global {
                     ed6b23af82aca107ff1d49782a7fa72c: {
                         table: 'sys_ux_screen'
                         id: 'ed6b23af82aca107ff1d49782a7fa72c'
+                    }
+                    ed9f249fbd7514a9bcd9704a04e52327: {
+                        table: 'sys_aw_form_header_secondary_values'
+                        id: 'ed9f249fbd7514a9bcd9704a04e52327'
                     }
                     ee6fdc26a36a38049f63f7f95991e34e: {
                         table: 'sys_ux_client_script'
@@ -2424,6 +2480,15 @@ declare global {
                         key: {
                             name: 'x_906694_opsfloor_score'
                             element: 'engine_version'
+                        }
+                    },
+                    {
+                        table: 'sys_documentation'
+                        id: '04dd71a571b9479bb15bf47c10f82ed3'
+                        key: {
+                            name: 'x_906694_opsfloor_score'
+                            element: 'title'
+                            language: 'en'
                         }
                     },
                     {
@@ -3328,6 +3393,29 @@ declare global {
                         }
                     },
                     {
+                        table: 'sys_ui_list_element'
+                        id: '2f042f7a7d284148b4c65863963ac624'
+                        key: {
+                            list_id: {
+                                id: '389f2b6dc9a240c1ae2ef0d71e1ed617'
+                                key: {
+                                    name: 'x_906694_opsfloor_score'
+                                    view: {
+                                        id: '0d6b25068d2149528e245e651a4dc0eb'
+                                        key: {
+                                            name: 'text_search'
+                                        }
+                                    }
+                                    sys_domain: 'global'
+                                    element: 'NULL'
+                                    relationship: 'NULL'
+                                    parent: 'NULL'
+                                }
+                            }
+                            element: 'number'
+                        }
+                    },
+                    {
                         table: 'sys_ui_form'
                         id: '2fff3f57cfa54e038013e07785fa9a21'
                         key: {
@@ -3523,6 +3611,46 @@ declare global {
                                     name: 'x_906694_opsfloor.player'
                                 }
                             }
+                        }
+                    },
+                    {
+                        table: 'sys_ui_list'
+                        id: '389f2b6dc9a240c1ae2ef0d71e1ed617'
+                        key: {
+                            name: 'x_906694_opsfloor_score'
+                            view: {
+                                id: '0d6b25068d2149528e245e651a4dc0eb'
+                                key: {
+                                    name: 'text_search'
+                                }
+                            }
+                            sys_domain: 'global'
+                            element: 'NULL'
+                            relationship: 'NULL'
+                            parent: 'NULL'
+                        }
+                    },
+                    {
+                        table: 'sys_ui_list_element'
+                        id: '38ac349fb0604d8f8b5934c1b2535cb5'
+                        key: {
+                            list_id: {
+                                id: '389f2b6dc9a240c1ae2ef0d71e1ed617'
+                                key: {
+                                    name: 'x_906694_opsfloor_score'
+                                    view: {
+                                        id: '0d6b25068d2149528e245e651a4dc0eb'
+                                        key: {
+                                            name: 'text_search'
+                                        }
+                                    }
+                                    sys_domain: 'global'
+                                    element: 'NULL'
+                                    relationship: 'NULL'
+                                    parent: 'NULL'
+                                }
+                            }
+                            element: 'plan'
                         }
                     },
                     {
@@ -3892,6 +4020,29 @@ declare global {
                         }
                     },
                     {
+                        table: 'sys_ui_list_element'
+                        id: '4af98c6694614e2884bc959d2da140b4'
+                        key: {
+                            list_id: {
+                                id: '6dcb827c5c3843d18f8841f580271899'
+                                key: {
+                                    name: 'x_906694_opsfloor_plan'
+                                    view: {
+                                        id: '4b6b25e9e2ed4018893a081ab31120b4'
+                                        key: {
+                                            name: 'text_search'
+                                        }
+                                    }
+                                    sys_domain: 'global'
+                                    element: 'NULL'
+                                    relationship: 'NULL'
+                                    parent: 'NULL'
+                                }
+                            }
+                            element: 'owner'
+                        }
+                    },
+                    {
                         table: 'sys_ui_form'
                         id: '4b1a9ca2833e4fca8c770e943161e1c7'
                         key: {
@@ -3915,6 +4066,19 @@ declare global {
                         }
                     },
                     {
+                        table: 'sys_security_acl_role'
+                        id: '4c3612fe53db4c9aaff3f61a4bf2cc4e'
+                        key: {
+                            sys_security_acl: '1682f266593027c6d7b768dce56f8eec'
+                            sys_user_role: {
+                                id: 'ff226427ca494f0eb2def56e0a8f2056'
+                                key: {
+                                    name: 'x_906694_opsfloor.player'
+                                }
+                            }
+                        }
+                    },
+                    {
                         table: 'sys_element_mapping'
                         id: '4d3ae181b7fd46e9aca11b3fe2bf8d92'
                         key: {
@@ -3932,6 +4096,29 @@ declare global {
                             value: 'ready'
                             language: 'en'
                             dependent_value: 'NULL'
+                        }
+                    },
+                    {
+                        table: 'sys_ui_list_element'
+                        id: '4dde6d4e8c6f44cea37e889eca5a13c0'
+                        key: {
+                            list_id: {
+                                id: '389f2b6dc9a240c1ae2ef0d71e1ed617'
+                                key: {
+                                    name: 'x_906694_opsfloor_score'
+                                    view: {
+                                        id: '0d6b25068d2149528e245e651a4dc0eb'
+                                        key: {
+                                            name: 'text_search'
+                                        }
+                                    }
+                                    sys_domain: 'global'
+                                    element: 'NULL'
+                                    relationship: 'NULL'
+                                    parent: 'NULL'
+                                }
+                            }
+                            element: 'sys_created_on'
                         }
                     },
                     {
@@ -4228,6 +4415,29 @@ declare global {
                         }
                     },
                     {
+                        table: 'sys_ui_list_element'
+                        id: '590f8ff8b5e14dcc856e2bfe3ce46f65'
+                        key: {
+                            list_id: {
+                                id: '6dcb827c5c3843d18f8841f580271899'
+                                key: {
+                                    name: 'x_906694_opsfloor_plan'
+                                    view: {
+                                        id: '4b6b25e9e2ed4018893a081ab31120b4'
+                                        key: {
+                                            name: 'text_search'
+                                        }
+                                    }
+                                    sys_domain: 'global'
+                                    element: 'NULL'
+                                    relationship: 'NULL'
+                                    parent: 'NULL'
+                                }
+                            }
+                            element: 'number'
+                        }
+                    },
+                    {
                         table: 'sys_security_acl_role'
                         id: '5e0775b55ca54b78b420c066064d2b5b'
                         key: {
@@ -4517,6 +4727,19 @@ declare global {
                         }
                     },
                     {
+                        table: 'sys_user_role_contains'
+                        id: '694c58f68cab435da33af61843e07a14'
+                        key: {
+                            role: {
+                                id: 'ff226427ca494f0eb2def56e0a8f2056'
+                                key: {
+                                    name: 'x_906694_opsfloor.player'
+                                }
+                            }
+                            contains: '1bc156f3771000101ecaff046910619e'
+                        }
+                    },
+                    {
                         table: 'sys_dictionary'
                         id: '69ebb067b9954470a0706fdceb7ba29c'
                         key: {
@@ -4562,6 +4785,23 @@ declare global {
                             name: 'x_906694_opsfloor_score'
                             element: 'problems_fixed'
                             language: 'en'
+                        }
+                    },
+                    {
+                        table: 'sys_ui_list'
+                        id: '6dcb827c5c3843d18f8841f580271899'
+                        key: {
+                            name: 'x_906694_opsfloor_plan'
+                            view: {
+                                id: '4b6b25e9e2ed4018893a081ab31120b4'
+                                key: {
+                                    name: 'text_search'
+                                }
+                            }
+                            sys_domain: 'global'
+                            element: 'NULL'
+                            relationship: 'NULL'
+                            parent: 'NULL'
                         }
                     },
                     {
@@ -4930,6 +5170,52 @@ declare global {
                         }
                     },
                     {
+                        table: 'sys_ui_list_element'
+                        id: '850eaac40aeb436face277952e0ef66f'
+                        key: {
+                            list_id: {
+                                id: '6dcb827c5c3843d18f8841f580271899'
+                                key: {
+                                    name: 'x_906694_opsfloor_plan'
+                                    view: {
+                                        id: '4b6b25e9e2ed4018893a081ab31120b4'
+                                        key: {
+                                            name: 'text_search'
+                                        }
+                                    }
+                                    sys_domain: 'global'
+                                    element: 'NULL'
+                                    relationship: 'NULL'
+                                    parent: 'NULL'
+                                }
+                            }
+                            element: 'pace'
+                        }
+                    },
+                    {
+                        table: 'sys_ui_list_element'
+                        id: '85937f1ab1324bc4801bd3b19568d5bc'
+                        key: {
+                            list_id: {
+                                id: '389f2b6dc9a240c1ae2ef0d71e1ed617'
+                                key: {
+                                    name: 'x_906694_opsfloor_score'
+                                    view: {
+                                        id: '0d6b25068d2149528e245e651a4dc0eb'
+                                        key: {
+                                            name: 'text_search'
+                                        }
+                                    }
+                                    sys_domain: 'global'
+                                    element: 'NULL'
+                                    relationship: 'NULL'
+                                    parent: 'NULL'
+                                }
+                            }
+                            element: 'title'
+                        }
+                    },
+                    {
                         table: 'sys_ui_element'
                         id: '86baf5fdfa09406a998ba609ce1250db'
                         key: {
@@ -4987,6 +5273,29 @@ declare global {
                         }
                     },
                     {
+                        table: 'sys_ui_list_element'
+                        id: '89d2e2180e1741f8b1067beefe89fb41'
+                        key: {
+                            list_id: {
+                                id: '6dcb827c5c3843d18f8841f580271899'
+                                key: {
+                                    name: 'x_906694_opsfloor_plan'
+                                    view: {
+                                        id: '4b6b25e9e2ed4018893a081ab31120b4'
+                                        key: {
+                                            name: 'text_search'
+                                        }
+                                    }
+                                    sys_domain: 'global'
+                                    element: 'NULL'
+                                    relationship: 'NULL'
+                                    parent: 'NULL'
+                                }
+                            }
+                            element: 'state'
+                        }
+                    },
+                    {
                         table: 'sys_variable_value'
                         id: '8ac68c4ce4ed40bc90b1e98b39705da0'
                         key: {
@@ -5033,6 +5342,29 @@ declare global {
                         key: {
                             document_key: '3bd039262134f5c11efe75e084da63ef'
                             variable: '6c9c4ee31b630010affd0e55cc4bcbbf'
+                        }
+                    },
+                    {
+                        table: 'sys_ui_list_element'
+                        id: '91453a5b668d42d98fa8d359b21ce42b'
+                        key: {
+                            list_id: {
+                                id: '389f2b6dc9a240c1ae2ef0d71e1ed617'
+                                key: {
+                                    name: 'x_906694_opsfloor_score'
+                                    view: {
+                                        id: '0d6b25068d2149528e245e651a4dc0eb'
+                                        key: {
+                                            name: 'text_search'
+                                        }
+                                    }
+                                    sys_domain: 'global'
+                                    element: 'NULL'
+                                    relationship: 'NULL'
+                                    parent: 'NULL'
+                                }
+                            }
+                            element: 'player'
                         }
                     },
                     {
@@ -5598,6 +5930,19 @@ declare global {
                         }
                     },
                     {
+                        table: 'sys_security_acl_role'
+                        id: 'aab64d2795724621b0bcf82c7669f7bc'
+                        key: {
+                            sys_security_acl: '2dd149b421c1f5b1c7e7ff0abd3a2ee8'
+                            sys_user_role: {
+                                id: 'ff226427ca494f0eb2def56e0a8f2056'
+                                key: {
+                                    name: 'x_906694_opsfloor.player'
+                                }
+                            }
+                        }
+                    },
+                    {
                         table: 'sys_choice'
                         id: 'abb300d06130490cbcc0fdaac1aab5e5'
                         key: {
@@ -5682,6 +6027,29 @@ declare global {
                             id: '3bd039262134f5c11efe75e084da63ef'
                             table: 'var__m_sys_pd_activity_type_prop_d4dde0875b00001070e4492c11f91a90'
                             field: 'associated_table'
+                        }
+                    },
+                    {
+                        table: 'sys_ui_list_element'
+                        id: 'b0fc6a2bc153462fa6ff07e2da530c13'
+                        key: {
+                            list_id: {
+                                id: '6dcb827c5c3843d18f8841f580271899'
+                                key: {
+                                    name: 'x_906694_opsfloor_plan'
+                                    view: {
+                                        id: '4b6b25e9e2ed4018893a081ab31120b4'
+                                        key: {
+                                            name: 'text_search'
+                                        }
+                                    }
+                                    sys_domain: 'global'
+                                    element: 'NULL'
+                                    relationship: 'NULL'
+                                    parent: 'NULL'
+                                }
+                            }
+                            element: 'mode'
                         }
                     },
                     {
@@ -5797,6 +6165,29 @@ declare global {
                         key: {
                             document_key: '3bd039262134f5c11efe75e084da63ef'
                             variable: 'c23322e91bbb001094630f28cc4bcbae'
+                        }
+                    },
+                    {
+                        table: 'sys_ui_list_element'
+                        id: 'b43d85c5ad8d4b6193646bdfaec17fd5'
+                        key: {
+                            list_id: {
+                                id: '389f2b6dc9a240c1ae2ef0d71e1ed617'
+                                key: {
+                                    name: 'x_906694_opsfloor_score'
+                                    view: {
+                                        id: '0d6b25068d2149528e245e651a4dc0eb'
+                                        key: {
+                                            name: 'text_search'
+                                        }
+                                    }
+                                    sys_domain: 'global'
+                                    element: 'NULL'
+                                    relationship: 'NULL'
+                                    parent: 'NULL'
+                                }
+                            }
+                            element: 'end_reason'
                         }
                     },
                     {
@@ -6424,6 +6815,14 @@ declare global {
                         }
                     },
                     {
+                        table: 'sys_dictionary'
+                        id: 'd51ac6d18df944d5a6316bf90b77aa32'
+                        key: {
+                            name: 'x_906694_opsfloor_score'
+                            element: 'title'
+                        }
+                    },
+                    {
                         table: 'sys_element_mapping'
                         id: 'd542ecb349494afc86ab4a536f8e6837'
                         key: {
@@ -6562,6 +6961,29 @@ declare global {
                         id: 'db8749ea0f5c4d8e938708c0161dcec2'
                         key: {
                             name: 'x_906694_opsfloor/public/main.js.map'
+                        }
+                    },
+                    {
+                        table: 'sys_ui_list_element'
+                        id: 'dbb7463913e3477ca6a0b818358774c8'
+                        key: {
+                            list_id: {
+                                id: '6dcb827c5c3843d18f8841f580271899'
+                                key: {
+                                    name: 'x_906694_opsfloor_plan'
+                                    view: {
+                                        id: '4b6b25e9e2ed4018893a081ab31120b4'
+                                        key: {
+                                            name: 'text_search'
+                                        }
+                                    }
+                                    sys_domain: 'global'
+                                    element: 'NULL'
+                                    relationship: 'NULL'
+                                    parent: 'NULL'
+                                }
+                            }
+                            element: 'name'
                         }
                     },
                     {
@@ -7147,6 +7569,19 @@ declare global {
                         id: 'f6724bb5ea9143069a0cf5d30a1b49fb'
                         key: {
                             name: 'x_906694_opsfloor/public/main'
+                        }
+                    },
+                    {
+                        table: 'sys_security_acl_role'
+                        id: 'f6c2f8d40ae14338a03f64a71ddd8086'
+                        key: {
+                            sys_security_acl: '9bd8baf7eb19259656c2cd828acaf1f2'
+                            sys_user_role: {
+                                id: 'ff226427ca494f0eb2def56e0a8f2056'
+                                key: {
+                                    name: 'x_906694_opsfloor.player'
+                                }
+                            }
                         }
                     },
                     {

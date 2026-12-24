@@ -85,11 +85,15 @@ export const strong = (elementId, value, more) => paragraph(elementId, value, ty
 export const change = (elementId, component, event, props, ...targets) => node(elementId, component, props, { eventMappings: [on(elementId, event, ...targets)] });
 export const select = (elementId, label, names, selected, ...targets) => change(elementId, 'Select', 'sn_select.NOW_SELECT#SELECTED_ITEM_SET',
     { label: words(label), items: lit(choices(names)), selectedItem: selected, search: lit('none') }, ...targets);
-export const group = (elementId, label, items, selected, ...targets) => change(elementId, 'Grouped button', 'sn_grouped_button.NOW_GROUPED_BUTTON#SELECTED_ITEMS_SET',
-    { label: words(label), items: lit(items), select: lit('single'), selectedItems: list(selected), variant: lit('secondary-selection') }, ...targets);
+/** The buttons stand in a grid that fills the width of the part. With no width of its own, the grid has one column. */
+export const group = (elementId, label, items, selected, ...targets) => node(elementId, 'Grouped button',
+    { label: words(label), items: lit(items), select: lit('single'), selectedItems: list(selected), variant: lit('secondary-selection') },
+    { eventMappings: [on(elementId, 'sn_grouped_button.NOW_GROUPED_BUTTON#SELECTED_ITEMS_SET', ...targets)],
+        styles: { default: { flex: '0 1 auto', width: `${items.length * 112}px`, 'max-width': '100%' } } });
 export const pill = (elementId, label, more) => node(elementId, 'Highlighted value', { label, color: lit('low'), variant: lit('tertiary'), icon: lit(null),
     tooltipContent: label }, more);
-export const PAGE = { padding: '16px', 'max-width': '1200px' };
+/** A page uses the width of the window. Only a very wide window leaves space at the side. */
+export const PAGE = { padding: '16px', 'max-width': '1680px' };
 /** Two parts side by side. They stand under each other when the page is narrow. */
 export const pair = (elementId, children, more) => line(elementId, children, { align: 'stretch', ...more });
 export const WIDE = { flex: '2 1 480px', 'min-width': '0' };
@@ -126,7 +130,10 @@ const attributes = (shape) => Object.entries(shape).map(([name, value]) => ` ${n
 /** Our own drawing of a service. It has a white ground, because the ink of a picture does not follow the theme. */
 const drawing = ({ shapes }) => `data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' width='64' height='64'><rect width='32' height='32' fill='#fff'/><g fill='none' stroke='#000'>${
     shapes.map(([tag, shape]) => `<${tag}${attributes(shape)}/>`).join('')}</g></svg>`)}`;
-export const picture = (elementId, src, alt, size = 64) => node(elementId, 'Image', { src, alt, fit: lit('contain'), position: lit('center center'), width: lit(size), height: lit(size) });
+/** The image part takes a full line of its parent, so each picture gets a width of its own. */
+export const picture = (elementId, src, alt, size = 64) => node(elementId, 'Image',
+    { src, alt, fit: lit('contain'), position: lit('center center'), width: lit(size), height: lit(size) },
+    { styles: { default: { flex: '0 0 auto', width: `${size}px` } } });
 /** The twelve services with their key, picture and place in the order from the foundation to the front door. */
 export const SERVICES = SQUARES.map((square) => ({ id: square.code, name: square.name, key: square.keyLabel, picture: drawing(square) }));
 

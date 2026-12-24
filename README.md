@@ -94,7 +94,7 @@ The Wallboard has its own address, `/x/906694/ops-floor-wallboard/wall`.
 
 **XML files.** The SDK cannot write some rows: files of a theme, form actions with no UI action, options of a ribbon card. They stand as XML in `src/native/assets/metadata`, and `metadataDir` in `now.config.json` names that folder. Without that line the build leaves them out and says nothing. Two scripts write them: `node src/native/assets/make-theme-files.mjs` and `node src/native/scripts/actions/make-files.mjs`.
 
-**Warnings.** The page check gives 39 warnings and no error. They come from parts copied from stock pages (older node form, stock windows, controller calls) and from the frame of the old Play page.
+**Warnings.** The page check gives 67 warnings and no error. They come from parts copied from stock pages (older node form, stock windows, controller calls) and from the frame of the old Play page. 28 of them say that a node lacks `isHidden`. That is on purpose: a node with any `isHidden`, also an empty one, turns off the hide rule of its preset.
 
 **Playbook.** After an install that changes it, open Workflow Studio, find the playbook "Ops Floor: prepare a shift" and activate it. Until then the Prepare tab has nothing to show.
 
@@ -102,17 +102,17 @@ The Wallboard has its own address, `/x/906694/ops-floor-wallboard/wall`.
 
 Use a user with only the player role, then a lead. Each line says what to press and what must happen.
 
-1. **Lobby.** Turn sound off and choose another look for a lit square. Press "Go to the floor". The shift has no sound and shows the new look, and the button says "Sound: off".
+1. **Lobby.** Turn sound off and choose another look for a lit square. Press "Go to the floor". The shift has no sound and shows the new look, and the button says "Sound: off". "Shifts this week" shows a number, and not a message about permission. It also stands on Stats.
 2. **Start.** Press "Start the shift". A wait sign with "Stop waiting" stands in the place of the board until the run starts.
 3. **Pause.** The window says Paused and shows the rules of this mode. Resume counts down. Leave run asks first, in the same window.
 4. **End of a run.** Handover shows KEPT, LOST or PRACTICE, one to five stars, the score, the best and the rank, and if the score is saved. The message "Score saved" has a link that opens the score sheet. Open "More about this shift": the Timeline has one bar for each hour or change. The arrow beside Play again holds Change mode.
 5. **Back to the Lobby tab.** The latest shifts and the best three have the new score, with no reload.
-6. **High scores.** On Stats, press a bar. The list opens with the filters of that bar.
+6. **High scores.** Mode, Pace and Show as stand in one row, with no cut names. On Stats, scores show no decimals, and each mode has its own score charts. Press a bar. The list opens with the filters of that bar.
 7. **Debrief.** Open a shift from the Logbook, go back, and open another. Debrief shows the second one. Tick two and press Compare. New ticks do not change the shown pair before the next press.
-8. **Logbook.** Latest shifts stand in groups by end reason. The best-score lists have no check boxes. My shifts loads more rows as you scroll.
-9. **Score sheet.** The tab Rules shows the rules of the mode of that shift.
+8. **Logbook.** Latest shifts stand in groups by end reason. The best-score lists have no check boxes. Sort a list of plans by Mode: it sorts, and no message says that a part of the query was ignored. My shifts loads more rows as you scroll.
+9. **Score sheet.** The header shows four facts with words, such as Live Queue and not live_queue. None of them is a link. The card under them names the player. No warning stands on the page. The tab Rules shows the rules of the mode of that shift.
 10. **New plan.** The tab Templates holds Monday morning and Patch night. A press fills the form. After a save, the tab Prepare shows five cards.
-11. **Search.** Type the number of a shift, then the name of a plan. Each result opens its record page.
+11. **Search.** Type the number of a shift, then the name of a plan. Each result has a title and opens its record page. The header shows results on the page of the platform, so also open the page of the game once, from `search/<id of the search view>/params/search-term/<word>`. If a word finds nothing but a number does, the text index is not built yet. Also check that `sys_ui_list.view` of both `text_search` lists is the stock view `0c029fc00a0a0b2c001aa3d4ed9f69e8`.
 12. **Shift desk** (lead). The buttons on the cards say the name of the plan to a screen reader. Retire asks first.
 13. **Wallboard.** Light for everybody. Its links open the scores and the guide of the game.
 
@@ -168,7 +168,7 @@ ServiceNow loads the Prototype library on UI Pages. It replaces `Array.from` wit
 2. **Side icons.** Before the switch the experience shows Play, Play (new), High scores, Logbook, Debrief, Ops review and How to play. A lead also sees Shift desk.
 3. **The frame.** The game opens on the first page, takes keys after Start, and plays sound.
 4. **Access.** A user with only the player role can open all three pages, save a score and see player names. A user without it cannot open the experience, the `.do` address or the API.
-5. **The role.** `sys_user_role_contains` links the player role to the platform's own `canvas_user`, `8536f54bc713330072b211d4d8c26080`.
+5. **The role.** `sys_user_role_contains` links the player role to two roles of the platform: `canvas_user`, `8536f54bc713330072b211d4d8c26080`, and `template_read_global`, `1bc156f3771000101ecaff046910619e`.
 6. **Errors.** An error answer has the form `{ "result": { "error": { "code": "...", "message": "..." } } }`.
 7. **Scores page.** With no rows, each list says "No scores yet. Be the first." After a save, Refresh shows the new score.
 8. **Workspaces menu.** Ops Floor is in the menu. Reload the page, or sign in again, if it is missing.

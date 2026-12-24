@@ -19,9 +19,12 @@ const SOURCE_ID = 'ops_floor_scores';
 
 const from = (filterQuery) => [{ isDatabaseView: false, allowRealTime: true, label: 'Ops Floor Score', sourceType: 'table', tableOrViewName: SCORE,
     filterQuery, preferredVisualizations: [part('Single score')], id: SOURCE_ID, dataCategories: ['trend', 'group', 'simple'] }];
+/** Without a format of its own, a best score or an average shows two decimals. */
+const digits = (decimalPrecision) => ({ customFormat: true, rounding: 'HALF_UP', decimalPrecision, abbreviationEnabled: false, numberInTooltipsEnabled: true,
+    thousandSeparatorEnabled: true });
 /** measure('AVG', 'score', 'Average score'). A count needs no field. */
-const measure = (aggregateFunction, aggregateField, label, n = 1) => ({ dataSource: SOURCE_ID, id: `measure_${n}`, label, aggregateFunction,
-    ...(aggregateField ? { aggregateField } : {}), axisId: 'primary', numberFormat: { customFormat: false } });
+const measure = (aggregateFunction, aggregateField, label, n = 1, decimals = 0) => ({ dataSource: SOURCE_ID, id: `measure_${n}`, label, aggregateFunction,
+    ...(aggregateField ? { aggregateField } : {}), axisId: 'primary', numberFormat: digits(decimals) });
 const SHIFTS = measure('COUNT', '', 'Shifts');
 
 const field = (groupByField, isChoice = true) => ({ dataSource: SOURCE_ID, groupByField, isRange: false, isChoice, isPaBucket: false });
@@ -52,7 +55,9 @@ const REGISTER = { showDataLabels: true, dataLabelsType: 'both', truncationType:
 const BARS = { ...LEGEND, yAxisHidden: false, yAxisPosition: 'bottom', yAxisShowGrid: true, xAxisWrapLabels: true, xAxisMaxLabelSize: 100,
     xAxisTruncationType: 'end', yAxisStyle: 'clean', showDataLabels: true, dataLabelPosition: 'middle', showStackedValues: 'none',
     showOverlappingLabels: false, chartVariation: 'grouped', xAxisTitle: '', yAxisTitle: '' };
-const LINES = { ...LEGEND, extensionType: 'line', chartVariation: 'side-by-side', showDataLabels: false, disableTooltip: false, showXGrid: false,
+// The legend stands above the lines, away from the days. A mark on each point shows a line that has only one day or one week.
+const LINES = { ...LEGEND, legendPosition: 'top', showMarkers: true, extensionType: 'line', chartVariation: 'side-by-side', showDataLabels: false,
+    disableTooltip: false, showXGrid: false,
     showYGrid: true, hideYAxis0: false, yAxis0Position: 'left', yAxis0Title: '', yAxis0From: '', yAxis0To: '', hideYAxis1: true, hideYAxis2: true,
     hideYAxis3: true, hideYAxis4: true, yAxisStyle: 'default', lineStrokeWidth: '2', xAxisTitle: '', dataCategory: 'group' };
 const ARC = { gaugeArcAngle: '180', innerRadius: 0.7, valueLabelSize: 'md', scoreLabel: 'none', scoreSize: 'auto', showZero: true,
@@ -72,7 +77,8 @@ const FAMILY = { Area: { ...LINES, extensionType: 'area', chartVariation: 'stack
 
 /** One chart: its kind, its title, the shifts it reads and what it shows. */
 export const chart = (kind, headerTitle, query, { metrics = [SHIFTS], groups = null, each, ...more } = {}) => ({
-    ...COMMON, ...FAMILY[kind], headerTitle, dataSources: from(query), metrics, groupBy: groups, trendBy: each ? over(each, metrics) : null, ...more });
+    ...COMMON, ...FAMILY[kind], ...(each && !groups?.length && metrics.length === 1 ? { showLegend: false } : {}), headerTitle,
+    dataSources: from(query), metrics, groupBy: groups, trendBy: each ? over(each, metrics) : null, ...more });
 
 const LIST = { fixedQuery: '', followFilters: true, groupByField: '', hideViewAll: false, hideHighlightedValues: true, showBorder: true, bare: false,
     highlightedValueConfigId: '', hideHighlightContent: true, highlightContent: { patterns: [], color: '' }, hideLinks: false, wordWrap: false,
@@ -101,37 +107,42 @@ const averageScore = measure('AVG', 'score', 'Average score');
  * A tab is [name, first sentence, widgets]. The sentence says what to look for.
  */
 const own = (name) => id('par_dashboard_widget', name);
+const LAST_WEEK = `${DAY}ONLast 7 days@javascript:gs.beginningOfLast7Days()@javascript:gs.endOfLast7Days()`;
+/** The two modes count points in their own way, so each mode has its own gauge and its own full arc:
+ * the goal of Runbook, and the most points that a full Live Queue shift can earn. */
+const gauge = (name, mode, maxValue) => chart('Gauge', `Average ${name} score, last 7 days. The full arc is ${maxValue.toLocaleString('en-US')} points.`,
+    `${mode}^${LAST_WEEK}`, { metrics: [averageScore], minValue: 0, maxValue });
+const bestOfDay = (name, mode) => chart('Step', `Best ${name} score of each day`, mode, { each: 'date', metrics: [measure('MAX', 'score', 'Best score')] });
+// The dashboard draws its fold button over the first 47 px of this part. So the first three columns stay empty.
 export const TOP = [
-    [spare(OWNER, 1), 'Mode filter', 'Filter', 0, 0, 12, 7, choiceFilter(spare(OWNER, 1), 'Mode', 'mode')],
-    [spare(OWNER, 2), 'Pace filter', 'Filter', 12, 0, 12, 7, choiceFilter(spare(OWNER, 2), 'Pace', 'pace')],
-    [own('Number of shifts'), 'Number of shifts', 'Single score', 24, 0, 24, 7, chart('Single score', 'Number of shifts', '')],
+    [spare(OWNER, 1), 'Mode filter', 'Filter', 3, 0, 13, 7, choiceFilter(spare(OWNER, 1), 'Mode', 'mode')],
+    [spare(OWNER, 2), 'Pace filter', 'Filter', 16, 0, 12, 7, choiceFilter(spare(OWNER, 2), 'Pace', 'pace')],
+    [own('Number of shifts'), 'Number of shifts', 'Single score', 28, 0, 20, 7, chart('Single score', 'Number of shifts', '')],
 ];
 export const TABS = [
     ['All play', 'Look at the last week. Is it higher or lower than the week before? Press a mark or a number to see the shifts behind it.', [
-        [own('Shifts for each week by mode'), 'Shifts for each week by mode', 'Area', 0, 4, 24, 18,
+        [own('Shifts for each week by mode'), 'Shifts for each week by mode', 'Area', 0, 4, 48, 16,
             chart('Area', 'Shifts for each week, by mode', '', { each: 'week', groups: [by('mode')] })],
-        [own('Best score of each day'), 'Best score of each day', 'Step', 24, 4, 24, 18,
-            chart('Step', 'Best score of each day', '', { each: 'date', metrics: [measure('MAX', 'score', 'Best score')] })],
-        [own('Average of the last 7 days'), 'Average of the last 7 days', 'Gauge', 0, 22, 16, 14,
-            chart('Gauge', 'Average score, last 7 days. The full arc is the goal, 1000 points.',
-                `${DAY}ONLast 7 days@javascript:gs.beginningOfLast7Days()@javascript:gs.endOfLast7Days()`,
-                { metrics: [averageScore], minValue: 0, maxValue: 1000 })],
-        [own('Mode by pace'), 'Mode by pace', 'Pivot Table', 16, 22, 32, 14,
+        [own('Best score of each day'), 'Best Runbook score of each day', 'Step', 0, 20, 24, 18, bestOfDay('Runbook', RUNBOOK)],
+        [spare(OWNER, 31), 'Best Live Queue score of each day', 'Step', 24, 20, 24, 18, bestOfDay('Live Queue', QUEUE)],
+        [own('Average of the last 7 days'), 'Runbook average of the last 7 days', 'Gauge', 0, 38, 16, 14, gauge('Runbook', RUNBOOK, 1000)],
+        [spare(OWNER, 32), 'Live Queue average of the last 7 days', 'Gauge', 16, 38, 16, 14, gauge('Live Queue', QUEUE, 72000)],
+        [own('Mode by pace'), 'Mode by pace', 'Pivot Table', 32, 38, 16, 14,
             chart('Pivot Table', 'Shifts, mode by pace', '', { groups: across('mode', 'pace') })],
-        [own('Calendar'), 'Calendar', 'Calendar Report', 0, 36, 48, 32, {
+        [own('Calendar'), 'Calendar', 'Calendar Report', 0, 52, 48, 32, {
             table: SCORE, reportSource: '', encodedQuery: '', startDateField: DAY, hideEndDate: true, endDateField: '', eventDisplayFields: 'number,mode,score',
             componentTitle: 'Shifts by date', componentDescription: '', showDescription: false, headerTitleAlignment: 'start', lineClamp: 1, headingLevel: 2,
             headingVariant: false, hideDevSettings: false, followFilters: true, showFilterOverview: true, viewType: 'MONTH', eventColor: '',
             filterConfigurations: '@state.parFilters', refreshRequest: '', allowHighlightField: false, highlightFieldId: '' }],
-        [own('Latest shifts'), 'Latest shifts', 'List - Simple', 0, 68, 48, 18,
+        [own('Latest shifts'), 'Latest shifts', 'List - Simple', 0, 84, 48, 18,
             shiftList('Latest shifts', 'number,player,mode,pace,score,sys_created_on', `ORDERBYDESC${DAY}`)],
     ]],
     ['Runbook', 'Look at how shifts end. Many shifts that end with three failed changes mean that players add a step too often.', [
         [own('How shifts end'), 'How shifts end', 'Pie', 0, 4, 24, 18,
             chart('Pie', 'How Runbook shifts end', RUNBOOK, { groups: [by('end_reason')] })],
         [own('Spread of scores'), 'Spread of scores', 'Boxplot', 24, 4, 24, 18,
-            chart('Boxplot', 'Spread of scores, by mode. Half of all scores are inside the box. The line in the box is the middle score.', '',
-                { groups: [by('mode'), by('number', { choice: false })], metrics: [measure('MAX', 'score', 'Score')] })],
+            chart('Boxplot', 'Spread of Runbook scores, by pace. Half of all scores are inside the box. The line in the box is the middle score.', RUNBOOK,
+                { groups: [by('pace'), by('number', { choice: false })], metrics: [measure('MAX', 'score', 'Score')] })],
         [spare(OWNER, 7), 'Average score of each day', 'Scatter', 0, 22, 48, 18,
             chart('Scatter', 'Average Runbook score of each day, by pace', RUNBOOK, { each: 'date', metrics: [averageScore], groups: [by('pace')] })],
         [own('Score against play time'), 'Score against play time', 'List - Simple', 0, 40, 48, 18,
@@ -145,7 +156,7 @@ export const TABS = [
             chart('Line', `Best streak of each day. ${SINCE}`, `${QUEUE}^${FACTS}`, { each: 'date', metrics: [measure('MAX', 'best_streak', 'Best streak')] })],
         [own('Share of the error budget used'), 'Share of the error budget used', 'Dial', 0, 22, 24, 14,
             chart('Dial', 'Error budget left at the end, on average. The full arc is 5 marks. The empty part was used.', QUEUE,
-                { metrics: [measure('AVG', 'budget_left', 'Marks left')], minValue: 0, maxValue: 5 })],
+                { metrics: [measure('AVG', 'budget_left', 'Marks left', 1, 1)], minValue: 0, maxValue: 5 })],
         [spare(OWNER, 8), 'How Live Queue shifts end', 'Semi donut', 24, 22, 24, 14,
             chart('Semi donut', 'How Live Queue shifts end', QUEUE, { groups: [by('end_reason')] })],
     ]],
@@ -234,6 +245,8 @@ export const records = [
     row('par_visualization', SHIFTS_THIS_WEEK, { name: 'Shifts this week', description: 'The number of Ops Floor shifts since the start of the week.',
         type: 'single_score', macroponent: part('Single score'), active: true, certified: false,
         properties: chart('Single score', 'Shifts this week', week) }),
+    // A saved chart has a sharing list of its own. With no row in it, only an admin sees the chart.
+    row('par_visualization_permission', spare(OWNER, 33), { component: SHIFTS_THIS_WEEK, role: PLAYER, write: false, can_share: false, owner: false }),
     ...collection(GROUP, [{ key: 'home', optional: ['tabSysId'] }]),
     ...reviewPage(GROUP, lit(''), [10, 11], {}),
     ...reviewPage('Ops Floor Ops review lead', ALL_PLAY, [12, 13], { order: 100 }),

@@ -878,11 +878,7 @@
      }
     },
     "slot": null,
-    "styles": null,
-    "isHidden": {
-     "type": "JSON_LITERAL",
-     "value": null
-    }
+    "styles": null
    },
    {
     "bundleLink": {
@@ -906,11 +902,7 @@
     },
     "propertyValues": {},
     "slot": null,
-    "styles": null,
-    "isHidden": {
-     "type": "JSON_LITERAL",
-     "value": null
-    }
+    "styles": null
    }
   ]
  },

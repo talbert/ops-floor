@@ -1,7 +1,7 @@
 // The record page: a score sheet that nobody can change, and a shift plan that its owner can change.
 // It is the page "Standard record page" of the platform, on the same Form controller and with the same presets. Taken
 // out: Agent Assist, the email template and the two tabs that only task records need.
-import { SCREEN, box, button, call, collection, concat, data, equal, id, input, lit, node, on, page, payload, prop, repeat, run, source, spare, map, words } from '../kit.mjs';
+import { SCREEN, box, button, call, collection, compare, concat, data, equal, id, input, lit, node, on, page, payload, prop, repeat, row, run, source, spare, map, words } from '../kit.mjs';
 import { PLAN, SCORE, extra, formConfig, lessonController, lessonNodes, missing, scores } from '../records.js';
 import { areaFor } from '../player-parts.js';
 import { either, not, paragraph, when } from '../shift-page.js';
@@ -13,6 +13,8 @@ const sheet = 'Ops Floor Score sheet';
 const plan = 'Ops Floor Shift plan';
 
 const preset = (presetId) => ({ preset: { controllerElementId: RECORD, disabledEventTargetIds: [], id: presetId } });
+/** A preset with its own hide rule. A node with any isHidden, also an empty one, turns that rule off, so this one has none. */
+const ruled = (presetId) => ({ ...preset(presetId), isHidden: undefined });
 const css = (styles) => ({ styles: { default: styles } });
 const record = (...address) => data(RECORD, ...address);
 const field = (name) => record('form', 'fields', name, 'value');
@@ -49,7 +51,7 @@ const formController = {
 const tabs = (elementId, presetId, items, props, more) => ({
     ...node(elementId, 'Tabs', { fixedWidth: lit(false), dynamicTabData: lit(null), items: { type: 'LIST_CONTAINER', container: [] }, size: lit('md'),
         showInlinePadding: lit(true), viewportConfiguration: lit({ validation: { name: { required: true }, order: { required: false }, icon: { required: false } },
-            enableDataDrivenTabs: true }), ...props }, { ...preset(presetId), ...more }),
+            enableDataDrivenTabs: true }), ...props }, { ...ruled(presetId), ...more }),
     items: items.map(({ id: key, label, order, icon = null, hide = lit(null), type = 'local' }) => ({ conditional: hide, icon, id: key, label: words(label), order, type })),
     overrides: { composition: items.map(({ id: key, content }) => ({ ...content, slot: key })) },
 });
@@ -118,8 +120,8 @@ const STOCK_BOX = '9aeb8ba90de3e59686276ced85f01329';
 
 const header = box('top_container', [
     box('header_title_row', [
-        node('primary_field', 'Heading', {}, preset('e61aa04af8f8f7b18abc73e3f61ab4e8')),
-        node('record_tags', 'Record tags', {}, preset('bb47e4096486f87229798213f0f2dd25')),
+        node('primary_field', 'Heading', {}, ruled('e61aa04af8f8f7b18abc73e3f61ab4e8')),
+        node('record_tags', 'Record tags', {}, ruled('bb47e4096486f87229798213f0f2dd25')),
     ], { layout: { 'flex-direction': 'row', 'align-items': 'center', gap: '8px' }, css: { flex: '1 1 320px', 'min-width': '0' } }),
     box('top_right_container', [
         node('form_record_presence', 'Form record presence', {}, { isHidden: readable, ...preset('9b4d683a06ba0776ae4fb859635deaa9') }),
@@ -127,11 +129,12 @@ const header = box('top_container', [
     ], { layout: { 'flex-direction': 'row', 'align-items': 'center', 'justify-content': 'flex-end', gap: '8px' } }),
     node('secondary_items', 'Display value block', { delimiter: lit(''), displayInline: lit(false), hideLabels: lit(false), layoutType: lit('dynamic'), maxLinesPerValue: lit(1),
         rowsBeforeToggleShown: lit(2), title: words('') }, {
-        isHidden: missing(RECORD, 'form', 'header', 'transformedSecondaryItems'), ...preset('06f0936926a6997bd5b952e61fea9290'), ...css({ flex: '1 1 100%' }),
+        // With an empty list, this part says that it is not configured.
+        isHidden: either(missing(RECORD, 'form', 'header', 'transformedSecondaryItems'), equal(record('form', 'header', 'transformedSecondaryItems', 'length'), lit(0))), ...preset('06f0936926a6997bd5b952e61fea9290'), ...css({ flex: '1 1 100%' }),
         eventMappings: [on('secondary_items', 'sn_now_record_side.NOW_DISPLAY_VALUE_BLOCK#LINK_CLICKED', call(RECORD, FORM, 'RECORD#NAV_ITEM_SELECTED', map({
             fields: map({ sysId: payload('item', 'data', 'sysId'), table: payload('item', 'data', 'table') }) })))],
     }),
-], { ...preset(STOCK_BOX), layout: { 'flex-direction': 'row', 'flex-wrap': 'wrap', gap: '12px' }, css: { padding: 'var(--now-scalable-space--lg)' } });
+], { ...ruled(STOCK_BOX), layout: { 'flex-direction': 'row', 'flex-wrap': 'wrap', gap: '12px' }, css: { padding: 'var(--now-scalable-space--lg)' } });
 
 const popover = node('reference_info_popover', 'Custom popover', { positions: lit(null) }, {
     ...preset('79ebea45f4861cca5a2606fb0217d3a6'),
@@ -157,25 +160,28 @@ function recordPage({ name, screen, main, side, onSide = [], ribbon = [], resour
     const body = [
         header,
         box('ribbon_container', [
-            node('ribbon', 'Ribbon', { orientation: lit('horizontal'), collapsed: record('isRibbonCollapsed'), transparentBackground: lit(false) }, preset('1ec6e4584e27cec152a3aa1458d32ad3')),
+            // A row of cards has a fixed height of 209 px. Cards in columns are as high as their text.
+            node('ribbon', 'Ribbon', { orientation: lit('vertical'), transparentBackground: lit(false) }, ruled('1ec6e4584e27cec152a3aa1458d32ad3')),
             ...ribbon,
-        ], { ...preset(STOCK_BOX), css: { width: '100%' } }),
+        ], { ...ruled(STOCK_BOX), css: { width: '100%' } }),
         box('warning_messages_container', [
-            node('security_constraints', 'Heading', {}, preset('abde2a176dbec6a2c889b214adf6c1ba')),
-            node('record_not_found', 'Heading', {}, preset('abceeaa72dc8c1f3b48eb274e3f6cab4')),
-        ], { ...preset(STOCK_BOX), css: { width: '100%' } }),
+            node('security_constraints', 'Heading', {}, ruled('abde2a176dbec6a2c889b214adf6c1ba')),
+            node('record_not_found', 'Heading', {}, ruled('abceeaa72dc8c1f3b48eb274e3f6cab4')),
+        ], { ...ruled(STOCK_BOX), css: { width: '100%' } }),
         node('resizable_panes', 'Resizable panes', { rightPaneConstraints: record('sidebarPaneContraints'), defaultDividerPosition: record('sidebarDividerPosition'),
             disabled: record('sidebarDisabled'), leftPaneConstraints: lit('{"minRatio": 20, "minPixels": 320}') }, {
-            ...preset('e8db8b59f978c9e9329d1140af585dc7'), ...css({ width: '100%' }), eventMappings: [sizes('resizable_panes', 'form_and_realted_list')],
+            ...ruled('e8db8b59f978c9e9329d1140af585dc7'), ...css({ width: '100%' }), eventMappings: [sizes('resizable_panes', 'form_and_realted_list')],
             overrides: { composition: [
                 tabs('record_page_tabs', 'abc439a2c9c33b26a86ce612d541a42f', main, { selectedTab: prop('selectedTab'), spaceBetweenItems: lit('none'), enableCollapsing: lit(false),
                     initiallyCollapsed: lit(false), position: lit('top'), maxWidth: lit(240), hideLabel: lit(false) }, { slot: 'left' }),
                 tabs('contextual_sidebar', 'abcdd4a6c98b3d26c14c3a1bd54ea42e', side, { selectedTabIndex: lit(0), spaceBetweenItems: lit('sm'), enableCollapsing: lit(true),
-                    initiallyCollapsed: lit(false), position: lit('right'), maxWidth: lit(null), hideLabel: lit(false) }, { slot: 'right', ...css({ width: '100%', overflow: 'hidden' }),
+                    // Icons only: a closed side bar is 48 px wide. It opens at the start when the player left it open.
+                    initiallyCollapsed: compare(prop('userPrefs', 'workspace.showAgentAssist'), 'NOT_EQUAL', lit('true')),
+                    position: lit('right'), maxWidth: lit(null), hideLabel: lit(true) }, { slot: 'right', ...css({ width: '100%', overflow: 'hidden' }),
                     eventMappings: onSide.length ? [on('contextual_sidebar', 'now_uxf_tab_set.UXF_TAB_SET#TAB_SELECTED', ...onSide)] : [] }),
             ] },
         }),
-        node('domain_form_layout', 'Domain Form Layout', {}, preset('83581462835c111ce7b6f31b42c23b26')),
+        node('domain_form_layout', 'Domain Form Layout', {}, ruled('83581462835c111ce7b6f31b42c23b26')),
     ];
     return page(name, {
         collection: 'Ops Floor Record', props: PROPS, body, overlays: [dialogs, popover], resources: [formController, ...resources], scripts,
@@ -187,6 +193,16 @@ function recordPage({ name, screen, main, side, onSide = [], ribbon = [], resour
         page: { layout: layout(body), form_factors: {}, root_component_config: { bare: true } }, screen,
     });
 }
+
+// ---- the facts under the title ----
+
+/**
+ * The page reads these rows. The field "Secondary fields" of the header is only for the older workspace. The platform makes a
+ * link of a reference, and that link would open the user record on our score sheet. So no fact is a reference: the card
+ * shows the player of a score, and the form shows the owner of a plan.
+ */
+const facts = (header, from, fields) => fields.map((field, i) => row('sys_aw_form_header_secondary_values', spare('E_records', from + i),
+    { form_header: header, field, order: (i + 1) * 100, active: true }));
 
 // ---- the score sheet ----
 
@@ -238,7 +254,8 @@ const planPage = recordPage({
                 activityView: lit('stacked'), compactMode: lit(null), daClientActionContract: lit(null), enableFullWidthCards: lit(true), hidePriorityIndicator: lit(true),
                 recordGeneratorQuery: lit(null), selectedActivityContextId: lit(''), selectedLaneContextId: lit(''), selectedPlaybookContextId: lit(''), userId: lit(null), userSession: lit(null) }),
         ]) },
-        { id: 'record_history', label: 'Record history', order: 300, hide: either(record('isNew'), not(record('isAudited'))), content: history },
+        // The Form controller writes the history only for a tab with this id.
+        { id: 'recordHistory', label: 'Record history', order: 300, hide: either(record('isNew'), not(record('isAudited'))), content: history },
         related,
     ],
     side: [
@@ -252,4 +269,6 @@ const planPage = recordPage({
 export const records = [
     ...collection('Ops Floor Record', [{ key: 'record', fields: ['table', 'sysId'], optional: ['query', 'extraParams', 'views', 'selectedTab'] }]),
     ...sheetPage, ...planPage,
+    ...facts(extra('header score'), 69, ['mode', 'pace', 'score', 'end_reason']),
+    ...facts(extra('header plan'), 74, ['number', 'mode', 'pace', 'state']),
 ];

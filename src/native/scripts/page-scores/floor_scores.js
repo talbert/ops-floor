@@ -69,15 +69,11 @@ function include({ imports }, api, helpers) {
 
     /** The filters after an event of a control. */
     function changed(filters, elementId, payload) {
-        const { value, selectedFilter, pillValue, item } = payload || {};
+        const { value, pillValue, item } = payload || {};
         const one = Array.isArray(value) ? value[0] : value;
         const id = (one && one.id) || one || (item && item.id);
         switch (elementId) {
-            case 'mode_filter': {
-                let picked = selectedFilter;
-                try { picked = JSON.parse(selectedFilter); } catch (e) { /* a plain word */ }
-                return clean({ ...filters, mode: (Array.isArray(picked) ? picked[0] : picked) || 'all' });
-            }
+            case 'mode_filter': return clean({ ...filters, mode: id || 'all' });
             case 'pace_filter': return clean({ ...filters, pace: id || 'all' });
             case 'place_filter': return clean({ ...filters, place: id || 'all' });
             case 'quick_filter': return clean({ ...filters, quick: Array.isArray(value) ? value : [] });
@@ -128,16 +124,19 @@ function include({ imports }, api, helpers) {
         return `${parts.join('^')}^ORDERBYDESC${tile === 'count' ? 'sys_created_on' : 'score'}`;
     }
 
-    /** The two queries of the charts. */
+    /** The queries of the charts. A score is only compared inside one mode, so each mode has its own. */
     function statsQuery({ mode, from, to }) {
-        const parts = [];
-        if (MODES[mode]) parts.push(`mode=${mode}`);
-        parts.push(...span({ from, to }));
-        return { all: parts.join('^'), mine: [ME, ...parts].join('^') };
+        const days = span({ from, to });
+        const join = (...parts) => [...parts, ...days].join('^');
+        return {
+            all: MODES[mode] ? join(`mode=${mode}`) : join(), runbook: join('mode=runbook'), live_queue: join('mode=live_queue'),
+            my_runbook: join(ME, 'mode=runbook'), my_live_queue: join(ME, 'mode=live_queue'),
+        };
     }
     /**
-     * The filters behind a pressed part of a chart. `stats` holds the mode and the days of the tab. The pressed query can name
-     * a mode, a pace and a day. A day that cannot be read leaves the days of the tab in place.
+     * The filters behind a pressed part of a chart. `stats` holds the mode and the days of the tab. A chart of one mode has the
+     * mode at the end of its id. The pressed query can name a mode, a pace and a day. A day that cannot be read leaves the days
+     * of the tab in place.
      */
     function chartFilters(elementId, payload, stats) {
         if (elementId === 'week_chart') return clean({ ...FIRST, mode: 'all', pace: 'all', place: 'week' });
@@ -145,11 +144,12 @@ function include({ imports }, api, helpers) {
         const text = String(params.query || (payload && payload['params.query']) || '');
         const found = (name, names) => (new RegExp(`(?:^|\\^)${name}(?:=|IN)(\\w+)`).exec(text) || []).slice(1).find((value) => names[value]);
         const { from = '', to = '', mode = 'all' } = stats || {};
+        const ofChart = Object.keys(MODES).find((name) => elementId.endsWith(`_${name}`));
         const own = span({ from, to });
         const days = text.split('^').filter((part) => /^sys_created_on(ON|BETWEEN|>)/.test(part) && !own.includes(part))
             .map((part) => (/\d{4}-\d\d-\d\d/.exec(part) || [])[0]).filter(Boolean);
         return clean({
-            ...FIRST, mode: found('mode', MODES) || mode, pace: found('pace', PACES) || 'all', place: elementId === 'my_average' ? 'mine' : 'all',
+            ...FIRST, mode: ofChart || found('mode', MODES) || mode, pace: found('pace', PACES) || 'all', place: elementId.startsWith('my_') ? 'mine' : 'all',
             ...(days.length ? { day: days[0] } : { from, to }),
         });
     }

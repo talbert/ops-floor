@@ -6,8 +6,7 @@ function handler({ api, event, helpers, imports }) {
     if (event.elementId === 'stats_mode') next.mode = (value && value[0]) || 'all';
     else if (String(event.name).endsWith('VALUE_START_SET')) next.from = String(value || '').slice(0, 10);
     else if (String(event.name).endsWith('VALUE_END_SET')) next.to = String(value || '').slice(0, 10);
-    const query = scores.statsQuery(next);
+    const queries = scores.statsQuery(next);
     api.setState('stats', () => next);
-    api.setState('stats_query', () => query.all);
-    api.setState('stats_mine', () => query.mine);
+    api.setState('stats_queries', () => queries);
 }
