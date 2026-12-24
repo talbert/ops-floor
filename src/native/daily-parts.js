@@ -8,7 +8,7 @@ const DAILY = '7538e761a56c1f13a067f6a1193368b8';
 const WATCHER = 'bba46ec077223010f5025df90f5a9920';
 export const day = (...path) => state('daily', ...path);
 /** The first value of the state `daily`. */
-export const DAY = { is_known: false, plan: '', mode: 'runbook', is_open: false, name: '', line: '', game: '', own: '', streak: '', button: '', standard: [],
+export const DAY = { is_known: false, plan: '', mode: 'runbook', is_open: false, is_ranked: false, name: '', line: '', game: '', own: '', streak: '', button: '', standard: [],
     relaxed: [], played: '', next: '', days: [] };
 /** The script of a page. Each page needs a row of its own for it. */
 export const dailyScript = (id) => scriptsOf('daily', { daily_show: id }, { includes: ['floor_text'] });
@@ -34,15 +34,15 @@ export const dailyBoard = (pace, name, { css } = {}) => column(`daily_${pace}`, 
 ], { css: { flex: '1 1 200px', 'min-width': '0' }, gap: '4px', isHidden: not(day(pace, 0)) });
 const boards = () => line('daily_boards', [dailyBoard('standard', 'Standard'), dailyBoard('relaxed', 'Relaxed')], { align: 'flex-start', css: { gap: '16px' } });
 
-/** The words on the left and the board on the right. `buttons` stand under the words, and `pictures` before them. */
-export const dailyCard = (buttons, frame, pictures = []) => column('daily_part', [line('daily_split', [
+/** The words on the left and the board on the right. `buttons` stand under the words, and `pictures` before them. `isHidden` is for a page that has a quieter form too. */
+export const dailyCard = (buttons, frame, pictures = [], isHidden = not(day('is_known'))) => column('daily_part', [line('daily_split', [
     ...pictures,
     column('daily_words', [
         note('daily_eyebrow', 'Shift of the day'), heading('daily_name', day('name'), '2'), paragraph('daily_line', day('line')), strong('daily_game', day('game')),
         paragraph('daily_own', day('own')), ...buttons, note('daily_streak', day('streak'), { isHidden: not(day('streak')) }),
     ], { css: { flex: '2 1 360px', 'min-width': '0' }, gap: '8px' }),
     column('daily_side', [boards(), note('daily_played', day('played')), note('daily_next', day('next'))], { css: { flex: '1 1 280px', 'min-width': '0' } }),
-], { align: 'flex-start', css: { gap: '24px' } })], { css: frame, isHidden: not(day('is_known')) });
+], { align: 'flex-start', css: { gap: '24px' } })], { css: frame, isHidden });
 
 /** The own days, newest first. `open` is the target that opens a score sheet. */
 export const dailyDays = (open, frame) => column('days_part', [

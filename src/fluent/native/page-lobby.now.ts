@@ -677,12 +677,154 @@ Record({
                                                     "value": {
                                                         "code": null,
                                                         "comment": "",
-                                                        "message": "You look after twelve services. Runbook trains your memory. Live Queue tests your speed. Not sure? Start with Runbook."
+                                                        "message": "You look after twelve services. Watch the squares light up, then press them in the same order. The game tells you the rest as you play."
                                                     }
                                                 },
                                                 "css": {
                                                     "type": "JSON_LITERAL",
                                                     "value": "p { margin: 0; font-size: 16px; line-height: 1.4; font-variant-numeric: tabular-nums;  }"
+                                                }
+                                            },
+                                            "slot": null,
+                                            "styles": null
+                                        },
+                                        {
+                                            "definition": {
+                                                "id": "d356d14b6e293a3020a244b63d278d8f",
+                                                "type": "MACROPONENT"
+                                            },
+                                            "elementId": "welcome_actions",
+                                            "elementLabel": "Welcome actions",
+                                            "eventMappings": [],
+                                            "isHidden": {
+                                                "type": "JSON_LITERAL",
+                                                "value": null
+                                            },
+                                            "preset": null,
+                                            "propertyValues": {},
+                                            "slot": null,
+                                            "styles": null,
+                                            "overrides": {
+                                                "composition": [
+                                                    {
+                                                        "definition": {
+                                                            "id": "d37ce8abca89d02905fed903c8e34d8e",
+                                                            "type": "MACROPONENT"
+                                                        },
+                                                        "elementId": "play_first",
+                                                        "elementLabel": "Play first",
+                                                        "eventMappings": [
+                                                            {
+                                                                "eventMappingId": "play_first_clicked",
+                                                                "isConfiguration": false,
+                                                                "offRowStorageId": null,
+                                                                "sourceEventApiName": "sn_button.NOW_BUTTON#CLICKED",
+                                                                "sourceEventCorrelationId": null,
+                                                                "sourceEventDefinition": {
+                                                                    "apiName": "sn_button.NOW_BUTTON#CLICKED",
+                                                                    "id": null,
+                                                                    "type": "UXEVENT"
+                                                                },
+                                                                "sourceEventSysId": null,
+                                                                "targets": [
+                                                                    {
+                                                                        "broker": null,
+                                                                        "clientScript": {
+                                                                            "payload": {
+                                                                                "type": "JSON_LITERAL",
+                                                                                "value": {}
+                                                                            },
+                                                                            "sysId": "187f9af3c3a04051d37760ee39eb590f"
+                                                                        },
+                                                                        "conditional": null,
+                                                                        "declarativeAction": null,
+                                                                        "event": null,
+                                                                        "operation": null,
+                                                                        "targetId": "play_first_clicked_1",
+                                                                        "type": "CLIENT_SCRIPT"
+                                                                    }
+                                                                ]
+                                                            }
+                                                        ],
+                                                        "isHidden": {
+                                                            "type": "JSON_LITERAL",
+                                                            "value": null
+                                                        },
+                                                        "preset": null,
+                                                        "propertyValues": {
+                                                            "label": {
+                                                                "type": "TRANSLATION_LITERAL",
+                                                                "value": {
+                                                                    "code": null,
+                                                                    "comment": "",
+                                                                    "message": "Play your first shift"
+                                                                }
+                                                            },
+                                                            "variant": {
+                                                                "type": "JSON_LITERAL",
+                                                                "value": "primary"
+                                                            },
+                                                            "size": {
+                                                                "type": "JSON_LITERAL",
+                                                                "value": "lg"
+                                                            }
+                                                        },
+                                                        "slot": null,
+                                                        "styles": null
+                                                    }
+                                                ],
+                                                "layout": {
+                                                    "default": {
+                                                        "children": null,
+                                                        "items": [
+                                                            {
+                                                                "element_id": "play_first",
+                                                                "styles": {}
+                                                            }
+                                                        ],
+                                                        "root": null,
+                                                        "rules": null,
+                                                        "styles": {
+                                                            "flex-direction": "row",
+                                                            "flex-wrap": "wrap",
+                                                            "align-items": "center",
+                                                            "gap": "8px"
+                                                        },
+                                                        "type": "flex"
+                                                    },
+                                                    "version": "3.1.0"
+                                                }
+                                            }
+                                        },
+                                        {
+                                            "definition": {
+                                                "id": "4335ba6dca80378f7ba7a67cd6667bec",
+                                                "type": "MACROPONENT"
+                                            },
+                                            "elementId": "welcome_note",
+                                            "elementLabel": "Welcome note",
+                                            "eventMappings": [],
+                                            "isHidden": {
+                                                "type": "JSON_LITERAL",
+                                                "value": null
+                                            },
+                                            "preset": null,
+                                            "propertyValues": {
+                                                "tag": {
+                                                    "type": "JSON_LITERAL",
+                                                    "value": "p"
+                                                },
+                                                "text": {
+                                                    "type": "TRANSLATION_LITERAL",
+                                                    "value": {
+                                                        "code": null,
+                                                        "comment": "",
+                                                        "message": "This is a normal game of Runbook. You can play it as often as you like."
+                                                    }
+                                                },
+                                                "css": {
+                                                    "type": "JSON_LITERAL",
+                                                    "value": "p { margin: 0; font-size: 14px; line-height: 1.4; font-variant-numeric: tabular-nums;  }"
                                                 }
                                             },
                                             "slot": null,
@@ -699,6 +841,14 @@ Record({
                                                 },
                                                 {
                                                     "element_id": "welcome_text",
+                                                    "styles": {}
+                                                },
+                                                {
+                                                    "element_id": "welcome_actions",
+                                                    "styles": {}
+                                                },
+                                                {
+                                                    "element_id": "welcome_note",
                                                     "styles": {}
                                                 }
                                             ],
@@ -726,18 +876,87 @@ Record({
                     "elementLabel": "Daily part",
                     "eventMappings": [],
                     "isHidden": {
-                        "type": "UNARY",
+                        "type": "BINARY",
                         "operation": {
-                            "operand": {
-                                "type": "STATE_BINDING",
-                                "binding": {
-                                    "address": [
-                                        "daily",
-                                        "is_known"
-                                    ]
+                            "left": {
+                                "type": "BINARY",
+                                "operation": {
+                                    "left": {
+                                        "type": "UNARY",
+                                        "operation": {
+                                            "operand": {
+                                                "type": "STATE_BINDING",
+                                                "binding": {
+                                                    "address": [
+                                                        "daily",
+                                                        "is_known"
+                                                    ]
+                                                }
+                                            },
+                                            "operator": "NOT"
+                                        }
+                                    },
+                                    "operator": "OR",
+                                    "right": {
+                                        "type": "UNARY",
+                                        "operation": {
+                                            "operand": {
+                                                "type": "STATE_BINDING",
+                                                "binding": {
+                                                    "address": [
+                                                        "numbers",
+                                                        "is_settled"
+                                                    ]
+                                                }
+                                            },
+                                            "operator": "NOT"
+                                        }
+                                    }
                                 }
                             },
-                            "operator": "NOT"
+                            "operator": "OR",
+                            "right": {
+                                "type": "UNARY",
+                                "operation": {
+                                    "operand": {
+                                        "type": "BINARY",
+                                        "operation": {
+                                            "left": {
+                                                "type": "UNARY",
+                                                "operation": {
+                                                    "operand": {
+                                                        "type": "STATE_BINDING",
+                                                        "binding": {
+                                                            "address": [
+                                                                "numbers",
+                                                                "is_new"
+                                                            ]
+                                                        }
+                                                    },
+                                                    "operator": "NOT"
+                                                }
+                                            },
+                                            "operator": "OR",
+                                            "right": {
+                                                "type": "UNARY",
+                                                "operation": {
+                                                    "operand": {
+                                                        "type": "STATE_BINDING",
+                                                        "binding": {
+                                                            "address": [
+                                                                "daily",
+                                                                "is_ranked"
+                                                            ]
+                                                        }
+                                                    },
+                                                    "operator": "NOT"
+                                                }
+                                            }
+                                        }
+                                    },
+                                    "operator": "NOT"
+                                }
+                            }
                         }
                     },
                     "preset": null,
@@ -1133,51 +1352,6 @@ Record({
                                                     },
                                                     {
                                                         "definition": {
-                                                            "id": "4335ba6dca80378f7ba7a67cd6667bec",
-                                                            "type": "MACROPONENT"
-                                                        },
-                                                        "elementId": "daily_new",
-                                                        "elementLabel": "Daily new",
-                                                        "eventMappings": [],
-                                                        "isHidden": {
-                                                            "type": "UNARY",
-                                                            "operation": {
-                                                                "operand": {
-                                                                    "type": "STATE_BINDING",
-                                                                    "binding": {
-                                                                        "address": [
-                                                                            "numbers",
-                                                                            "is_new"
-                                                                        ]
-                                                                    }
-                                                                },
-                                                                "operator": "NOT"
-                                                            }
-                                                        },
-                                                        "preset": null,
-                                                        "propertyValues": {
-                                                            "tag": {
-                                                                "type": "JSON_LITERAL",
-                                                                "value": "p"
-                                                            },
-                                                            "text": {
-                                                                "type": "TRANSLATION_LITERAL",
-                                                                "value": {
-                                                                    "code": null,
-                                                                    "comment": "",
-                                                                    "message": "New here? Play one normal shift first. This one counts only once a day."
-                                                                }
-                                                            },
-                                                            "css": {
-                                                                "type": "JSON_LITERAL",
-                                                                "value": "p { margin: 0; font-size: 14px; line-height: 1.4; font-variant-numeric: tabular-nums;  }"
-                                                            }
-                                                        },
-                                                        "slot": null,
-                                                        "styles": null
-                                                    },
-                                                    {
-                                                        "definition": {
                                                             "id": "d356d14b6e293a3020a244b63d278d8f",
                                                             "type": "MACROPONENT"
                                                         },
@@ -1254,13 +1428,37 @@ Record({
                                                                                 ]
                                                                             }
                                                                         },
-                                                                        "variant": {
-                                                                            "type": "JSON_LITERAL",
-                                                                            "value": "primary"
-                                                                        },
                                                                         "size": {
                                                                             "type": "JSON_LITERAL",
                                                                             "value": "lg"
+                                                                        },
+                                                                        "variant": {
+                                                                            "type": "CLIENT_TRANSFORM",
+                                                                            "transform": {
+                                                                                "operator": "IF",
+                                                                                "operands": {
+                                                                                    "type": "LIST_CONTAINER",
+                                                                                    "container": [
+                                                                                        {
+                                                                                            "type": "STATE_BINDING",
+                                                                                            "binding": {
+                                                                                                "address": [
+                                                                                                    "daily",
+                                                                                                    "is_ranked"
+                                                                                                ]
+                                                                                            }
+                                                                                        },
+                                                                                        {
+                                                                                            "type": "JSON_LITERAL",
+                                                                                            "value": "primary"
+                                                                                        },
+                                                                                        {
+                                                                                            "type": "JSON_LITERAL",
+                                                                                            "value": "secondary"
+                                                                                        }
+                                                                                    ]
+                                                                                }
+                                                                            }
                                                                         }
                                                                     },
                                                                     "slot": null,
@@ -1384,6 +1582,111 @@ Record({
                                                             "id": "4335ba6dca80378f7ba7a67cd6667bec",
                                                             "type": "MACROPONENT"
                                                         },
+                                                        "elementId": "daily_once",
+                                                        "elementLabel": "Daily once",
+                                                        "eventMappings": [],
+                                                        "isHidden": {
+                                                            "type": "UNARY",
+                                                            "operation": {
+                                                                "operand": {
+                                                                    "type": "STATE_BINDING",
+                                                                    "binding": {
+                                                                        "address": [
+                                                                            "daily",
+                                                                            "is_ranked"
+                                                                        ]
+                                                                    }
+                                                                },
+                                                                "operator": "NOT"
+                                                            }
+                                                        },
+                                                        "preset": null,
+                                                        "propertyValues": {
+                                                            "tag": {
+                                                                "type": "JSON_LITERAL",
+                                                                "value": "p"
+                                                            },
+                                                            "text": {
+                                                                "type": "CLIENT_TRANSFORM",
+                                                                "transform": {
+                                                                    "operator": "CONCAT",
+                                                                    "operands": {
+                                                                        "type": "LIST_CONTAINER",
+                                                                        "container": [
+                                                                            {
+                                                                                "type": "TRANSLATION_LITERAL",
+                                                                                "value": {
+                                                                                    "code": null,
+                                                                                    "comment": "",
+                                                                                    "message": "This is your one ranked try of today, at the pace "
+                                                                                }
+                                                                            },
+                                                                            {
+                                                                                "type": "CLIENT_TRANSFORM",
+                                                                                "transform": {
+                                                                                    "operator": "IF",
+                                                                                    "operands": {
+                                                                                        "type": "LIST_CONTAINER",
+                                                                                        "container": [
+                                                                                            {
+                                                                                                "type": "BINARY",
+                                                                                                "operation": {
+                                                                                                    "left": {
+                                                                                                        "type": "STATE_BINDING",
+                                                                                                        "binding": {
+                                                                                                            "address": [
+                                                                                                                "pace"
+                                                                                                            ]
+                                                                                                        }
+                                                                                                    },
+                                                                                                    "operator": "EQUAL",
+                                                                                                    "right": {
+                                                                                                        "type": "JSON_LITERAL",
+                                                                                                        "value": "relaxed"
+                                                                                                    }
+                                                                                                }
+                                                                                            },
+                                                                                            {
+                                                                                                "type": "TRANSLATION_LITERAL",
+                                                                                                "value": {
+                                                                                                    "code": null,
+                                                                                                    "comment": "",
+                                                                                                    "message": "Relaxed"
+                                                                                                }
+                                                                                            },
+                                                                                            {
+                                                                                                "type": "TRANSLATION_LITERAL",
+                                                                                                "value": {
+                                                                                                    "code": null,
+                                                                                                    "comment": "",
+                                                                                                    "message": "Standard"
+                                                                                                }
+                                                                                            }
+                                                                                        ]
+                                                                                    }
+                                                                                }
+                                                                            },
+                                                                            {
+                                                                                "type": "JSON_LITERAL",
+                                                                                "value": "."
+                                                                            }
+                                                                        ]
+                                                                    }
+                                                                }
+                                                            },
+                                                            "css": {
+                                                                "type": "JSON_LITERAL",
+                                                                "value": "p { margin: 0; font-size: 16px; line-height: 1.4; font-variant-numeric: tabular-nums; font-weight: 700; }"
+                                                            }
+                                                        },
+                                                        "slot": null,
+                                                        "styles": null
+                                                    },
+                                                    {
+                                                        "definition": {
+                                                            "id": "4335ba6dca80378f7ba7a67cd6667bec",
+                                                            "type": "MACROPONENT"
+                                                        },
                                                         "elementId": "daily_streak",
                                                         "elementLabel": "Daily streak",
                                                         "eventMappings": [],
@@ -1451,11 +1754,11 @@ Record({
                                                                 "styles": {}
                                                             },
                                                             {
-                                                                "element_id": "daily_new",
+                                                                "element_id": "daily_buttons",
                                                                 "styles": {}
                                                             },
                                                             {
-                                                                "element_id": "daily_buttons",
+                                                                "element_id": "daily_once",
                                                                 "styles": {}
                                                             },
                                                             {
@@ -2471,12 +2774,108 @@ Record({
                                                                 }
                                                             },
                                                             "variant": {
-                                                                "type": "JSON_LITERAL",
-                                                                "value": "primary"
+                                                                "type": "CLIENT_TRANSFORM",
+                                                                "transform": {
+                                                                    "operator": "IF",
+                                                                    "operands": {
+                                                                        "type": "LIST_CONTAINER",
+                                                                        "container": [
+                                                                            {
+                                                                                "type": "BINARY",
+                                                                                "operation": {
+                                                                                    "left": {
+                                                                                        "type": "STATE_BINDING",
+                                                                                        "binding": {
+                                                                                            "address": [
+                                                                                                "numbers",
+                                                                                                "is_new"
+                                                                                            ]
+                                                                                        }
+                                                                                    },
+                                                                                    "operator": "OR",
+                                                                                    "right": {
+                                                                                        "type": "STATE_BINDING",
+                                                                                        "binding": {
+                                                                                            "address": [
+                                                                                                "daily",
+                                                                                                "is_ranked"
+                                                                                            ]
+                                                                                        }
+                                                                                    }
+                                                                                }
+                                                                            },
+                                                                            {
+                                                                                "type": "JSON_LITERAL",
+                                                                                "value": "secondary"
+                                                                            },
+                                                                            {
+                                                                                "type": "CLIENT_TRANSFORM",
+                                                                                "transform": {
+                                                                                    "operator": "IF",
+                                                                                    "operands": {
+                                                                                        "type": "LIST_CONTAINER",
+                                                                                        "container": [
+                                                                                            {
+                                                                                                "type": "BINARY",
+                                                                                                "operation": {
+                                                                                                    "left": {
+                                                                                                        "type": "STATE_BINDING",
+                                                                                                        "binding": {
+                                                                                                            "address": [
+                                                                                                                "mode"
+                                                                                                            ]
+                                                                                                        }
+                                                                                                    },
+                                                                                                    "operator": "EQUAL",
+                                                                                                    "right": {
+                                                                                                        "type": "JSON_LITERAL",
+                                                                                                        "value": "runbook"
+                                                                                                    }
+                                                                                                }
+                                                                                            },
+                                                                                            {
+                                                                                                "type": "JSON_LITERAL",
+                                                                                                "value": "primary"
+                                                                                            },
+                                                                                            {
+                                                                                                "type": "JSON_LITERAL",
+                                                                                                "value": "secondary"
+                                                                                            }
+                                                                                        ]
+                                                                                    }
+                                                                                }
+                                                                            }
+                                                                        ]
+                                                                    }
+                                                                }
                                                             },
                                                             "size": {
-                                                                "type": "JSON_LITERAL",
-                                                                "value": "lg"
+                                                                "type": "CLIENT_TRANSFORM",
+                                                                "transform": {
+                                                                    "operator": "IF",
+                                                                    "operands": {
+                                                                        "type": "LIST_CONTAINER",
+                                                                        "container": [
+                                                                            {
+                                                                                "type": "STATE_BINDING",
+                                                                                "binding": {
+                                                                                    "address": [
+                                                                                        "numbers",
+                                                                                        "is_new"
+                                                                                    ]
+                                                                                }
+                                                                            },
+                                                                            {
+                                                                                "type": "JSON_LITERAL",
+                                                                                "value": "md"
+                                                                            },
+                                                                            {
+                                                                                "type": "JSON_LITERAL",
+                                                                                "value": "lg"
+                                                                            }
+                                                                        ]
+                                                                    }
+                                                                }
                                                             }
                                                         },
                                                         "slot": null,
@@ -2749,12 +3148,108 @@ Record({
                                                                 }
                                                             },
                                                             "variant": {
-                                                                "type": "JSON_LITERAL",
-                                                                "value": "primary"
+                                                                "type": "CLIENT_TRANSFORM",
+                                                                "transform": {
+                                                                    "operator": "IF",
+                                                                    "operands": {
+                                                                        "type": "LIST_CONTAINER",
+                                                                        "container": [
+                                                                            {
+                                                                                "type": "BINARY",
+                                                                                "operation": {
+                                                                                    "left": {
+                                                                                        "type": "STATE_BINDING",
+                                                                                        "binding": {
+                                                                                            "address": [
+                                                                                                "numbers",
+                                                                                                "is_new"
+                                                                                            ]
+                                                                                        }
+                                                                                    },
+                                                                                    "operator": "OR",
+                                                                                    "right": {
+                                                                                        "type": "STATE_BINDING",
+                                                                                        "binding": {
+                                                                                            "address": [
+                                                                                                "daily",
+                                                                                                "is_ranked"
+                                                                                            ]
+                                                                                        }
+                                                                                    }
+                                                                                }
+                                                                            },
+                                                                            {
+                                                                                "type": "JSON_LITERAL",
+                                                                                "value": "secondary"
+                                                                            },
+                                                                            {
+                                                                                "type": "CLIENT_TRANSFORM",
+                                                                                "transform": {
+                                                                                    "operator": "IF",
+                                                                                    "operands": {
+                                                                                        "type": "LIST_CONTAINER",
+                                                                                        "container": [
+                                                                                            {
+                                                                                                "type": "BINARY",
+                                                                                                "operation": {
+                                                                                                    "left": {
+                                                                                                        "type": "STATE_BINDING",
+                                                                                                        "binding": {
+                                                                                                            "address": [
+                                                                                                                "mode"
+                                                                                                            ]
+                                                                                                        }
+                                                                                                    },
+                                                                                                    "operator": "EQUAL",
+                                                                                                    "right": {
+                                                                                                        "type": "JSON_LITERAL",
+                                                                                                        "value": "live_queue"
+                                                                                                    }
+                                                                                                }
+                                                                                            },
+                                                                                            {
+                                                                                                "type": "JSON_LITERAL",
+                                                                                                "value": "primary"
+                                                                                            },
+                                                                                            {
+                                                                                                "type": "JSON_LITERAL",
+                                                                                                "value": "secondary"
+                                                                                            }
+                                                                                        ]
+                                                                                    }
+                                                                                }
+                                                                            }
+                                                                        ]
+                                                                    }
+                                                                }
                                                             },
                                                             "size": {
-                                                                "type": "JSON_LITERAL",
-                                                                "value": "lg"
+                                                                "type": "CLIENT_TRANSFORM",
+                                                                "transform": {
+                                                                    "operator": "IF",
+                                                                    "operands": {
+                                                                        "type": "LIST_CONTAINER",
+                                                                        "container": [
+                                                                            {
+                                                                                "type": "STATE_BINDING",
+                                                                                "binding": {
+                                                                                    "address": [
+                                                                                        "numbers",
+                                                                                        "is_new"
+                                                                                    ]
+                                                                                }
+                                                                            },
+                                                                            {
+                                                                                "type": "JSON_LITERAL",
+                                                                                "value": "md"
+                                                                            },
+                                                                            {
+                                                                                "type": "JSON_LITERAL",
+                                                                                "value": "lg"
+                                                                            }
+                                                                        ]
+                                                                    }
+                                                                }
                                                             }
                                                         },
                                                         "slot": null,
@@ -2950,6 +3445,208 @@ Record({
                                 "items": [
                                     {
                                         "element_id": "pace_choice",
+                                        "styles": {}
+                                    }
+                                ],
+                                "root": null,
+                                "rules": null,
+                                "styles": {
+                                    "flex-direction": "row",
+                                    "flex-wrap": "wrap",
+                                    "align-items": "center",
+                                    "gap": "8px"
+                                },
+                                "type": "flex"
+                            },
+                            "version": "3.1.0"
+                        }
+                    }
+                },
+                {
+                    "definition": {
+                        "id": "d356d14b6e293a3020a244b63d278d8f",
+                        "type": "MACROPONENT"
+                    },
+                    "elementId": "daily_quiet",
+                    "elementLabel": "Daily quiet",
+                    "eventMappings": [],
+                    "isHidden": {
+                        "type": "BINARY",
+                        "operation": {
+                            "left": {
+                                "type": "UNARY",
+                                "operation": {
+                                    "operand": {
+                                        "type": "STATE_BINDING",
+                                        "binding": {
+                                            "address": [
+                                                "numbers",
+                                                "is_new"
+                                            ]
+                                        }
+                                    },
+                                    "operator": "NOT"
+                                }
+                            },
+                            "operator": "OR",
+                            "right": {
+                                "type": "UNARY",
+                                "operation": {
+                                    "operand": {
+                                        "type": "STATE_BINDING",
+                                        "binding": {
+                                            "address": [
+                                                "daily",
+                                                "is_ranked"
+                                            ]
+                                        }
+                                    },
+                                    "operator": "NOT"
+                                }
+                            }
+                        }
+                    },
+                    "preset": null,
+                    "propertyValues": {},
+                    "slot": null,
+                    "styles": null,
+                    "overrides": {
+                        "composition": [
+                            {
+                                "definition": {
+                                    "id": "4335ba6dca80378f7ba7a67cd6667bec",
+                                    "type": "MACROPONENT"
+                                },
+                                "elementId": "daily_quiet_line",
+                                "elementLabel": "Daily quiet line",
+                                "eventMappings": [],
+                                "isHidden": {
+                                    "type": "JSON_LITERAL",
+                                    "value": null
+                                },
+                                "preset": null,
+                                "propertyValues": {
+                                    "tag": {
+                                        "type": "JSON_LITERAL",
+                                        "value": "p"
+                                    },
+                                    "text": {
+                                        "type": "CLIENT_TRANSFORM",
+                                        "transform": {
+                                            "operator": "CONCAT",
+                                            "operands": {
+                                                "type": "LIST_CONTAINER",
+                                                "container": [
+                                                    {
+                                                        "type": "TRANSLATION_LITERAL",
+                                                        "value": {
+                                                            "code": null,
+                                                            "comment": "",
+                                                            "message": "Shift of the day: "
+                                                        }
+                                                    },
+                                                    {
+                                                        "type": "STATE_BINDING",
+                                                        "binding": {
+                                                            "address": [
+                                                                "daily",
+                                                                "name"
+                                                            ]
+                                                        }
+                                                    },
+                                                    {
+                                                        "type": "TRANSLATION_LITERAL",
+                                                        "value": {
+                                                            "code": null,
+                                                            "comment": "",
+                                                            "message": ". You get one ranked try a day, so play a normal shift first."
+                                                        }
+                                                    }
+                                                ]
+                                            }
+                                        }
+                                    },
+                                    "css": {
+                                        "type": "JSON_LITERAL",
+                                        "value": "p { margin: 0; font-size: 14px; line-height: 1.4; font-variant-numeric: tabular-nums;  }"
+                                    }
+                                },
+                                "slot": null,
+                                "styles": null
+                            },
+                            {
+                                "definition": {
+                                    "id": "d37ce8abca89d02905fed903c8e34d8e",
+                                    "type": "MACROPONENT"
+                                },
+                                "elementId": "play_daily_quiet",
+                                "elementLabel": "Play daily quiet",
+                                "eventMappings": [
+                                    {
+                                        "eventMappingId": "play_daily_quiet_clicked",
+                                        "isConfiguration": false,
+                                        "offRowStorageId": null,
+                                        "sourceEventApiName": "sn_button.NOW_BUTTON#CLICKED",
+                                        "sourceEventCorrelationId": null,
+                                        "sourceEventDefinition": {
+                                            "apiName": "sn_button.NOW_BUTTON#CLICKED",
+                                            "id": null,
+                                            "type": "UXEVENT"
+                                        },
+                                        "sourceEventSysId": null,
+                                        "targets": [
+                                            {
+                                                "broker": null,
+                                                "clientScript": {
+                                                    "payload": {
+                                                        "type": "JSON_LITERAL",
+                                                        "value": {}
+                                                    },
+                                                    "sysId": "187f9af3c3a04051d37760ee39eb590f"
+                                                },
+                                                "conditional": null,
+                                                "declarativeAction": null,
+                                                "event": null,
+                                                "operation": null,
+                                                "targetId": "play_daily_quiet_clicked_1",
+                                                "type": "CLIENT_SCRIPT"
+                                            }
+                                        ]
+                                    }
+                                ],
+                                "isHidden": {
+                                    "type": "JSON_LITERAL",
+                                    "value": null
+                                },
+                                "preset": null,
+                                "propertyValues": {
+                                    "label": {
+                                        "type": "TRANSLATION_LITERAL",
+                                        "value": {
+                                            "code": null,
+                                            "comment": "",
+                                            "message": "Use my ranked try now"
+                                        }
+                                    },
+                                    "variant": {
+                                        "type": "JSON_LITERAL",
+                                        "value": "tertiary"
+                                    }
+                                },
+                                "slot": null,
+                                "styles": null
+                            }
+                        ],
+                        "layout": {
+                            "default": {
+                                "children": null,
+                                "items": [
+                                    {
+                                        "element_id": "daily_quiet_line",
+                                        "styles": {}
+                                    },
+                                    {
+                                        "element_id": "play_daily_quiet",
                                         "styles": {}
                                     }
                                 ],
@@ -5900,6 +6597,10 @@ Record({
                             "styles": {}
                         },
                         {
+                            "element_id": "daily_quiet",
+                            "styles": {}
+                        },
+                        {
                             "element_id": "lobby_name",
                             "styles": {}
                         },
@@ -7320,6 +8021,37 @@ Record({
                         "type": "CLIENT_SCRIPT"
                     }
                 ]
+            },
+            {
+                "eventMappingId": "my_numbers_data_fetch_failed",
+                "isConfiguration": false,
+                "offRowStorageId": null,
+                "sourceEventApiName": "sn_uxf.DATA_FETCH_FAILED",
+                "sourceEventCorrelationId": null,
+                "sourceEventDefinition": {
+                    "apiName": "sn_uxf.DATA_FETCH_FAILED",
+                    "id": null,
+                    "type": "UXEVENT"
+                },
+                "sourceEventSysId": null,
+                "targets": [
+                    {
+                        "broker": null,
+                        "clientScript": {
+                            "payload": {
+                                "type": "JSON_LITERAL",
+                                "value": {}
+                            },
+                            "sysId": "87f75c405eeda8a954bc0bbcad963baf"
+                        },
+                        "conditional": null,
+                        "declarativeAction": null,
+                        "event": null,
+                        "operation": null,
+                        "targetId": "my_numbers_data_fetch_failed_1",
+                        "type": "CLIENT_SCRIPT"
+                    }
+                ]
             }
         ],
         "readEvaluationMode": "EAGER"
@@ -8187,6 +8919,10 @@ Record({
         "comment": ""
     },
     {
+        "message": ". You get one ranked try a day, so play a normal shift first.",
+        "comment": ""
+    },
+    {
         "message": "A plan keeps a mode and a pace under a name. This one is for: ",
         "comment": ""
     },
@@ -8303,10 +9039,6 @@ Record({
         "comment": ""
     },
     {
-        "message": "New here? Play one normal shift first. This one counts only once a day.",
-        "comment": ""
-    },
-    {
         "message": "No plan is ready. You can save one below.",
         "comment": ""
     },
@@ -8343,6 +9075,10 @@ Record({
         "comment": ""
     },
     {
+        "message": "Play your first shift",
+        "comment": ""
+    },
+    {
         "message": "Press each ticket before its bar of time runs out. Some tickets need more than one press.",
         "comment": ""
     },
@@ -8372,6 +9108,10 @@ Record({
     },
     {
         "message": "Shift of the day",
+        "comment": ""
+    },
+    {
+        "message": "Shift of the day: ",
         "comment": ""
     },
     {
@@ -8423,7 +9163,19 @@ Record({
         "comment": ""
     },
     {
+        "message": "This is a normal game of Runbook. You can play it as often as you like.",
+        "comment": ""
+    },
+    {
+        "message": "This is your one ranked try of today, at the pace ",
+        "comment": ""
+    },
+    {
         "message": "This plan has a fixed seed, so each run is the same. It is for practice, and its score is not saved.",
+        "comment": ""
+    },
+    {
+        "message": "Use my ranked try now",
         "comment": ""
     },
     {
@@ -8447,7 +9199,7 @@ Record({
         "comment": ""
     },
     {
-        "message": "You look after twelve services. Runbook trains your memory. Live Queue tests your speed. Not sure? Start with Runbook.",
+        "message": "You look after twelve services. Watch the squares light up, then press them in the same order. The game tells you the rest as you play.",
         "comment": ""
     },
     {
@@ -8538,6 +9290,7 @@ Record({
             "type": "JSON_LITERAL",
             "value": {
                 "is_known": false,
+                "is_settled": false,
                 "is_new": false,
                 "shifts": 0
             }
@@ -8707,6 +9460,7 @@ Record({
                 "plan": "",
                 "mode": "runbook",
                 "is_open": false,
+                "is_ranked": false,
                 "name": "",
                 "line": "",
                 "game": "",
@@ -8771,6 +9525,8 @@ Record({
     helpers.screen.updateStatus({ title: 'Play' });
     helpers.timing.setTimeout(() => helpers.screen.updateStatus({ title: 'Play' }), 100);
     load({ mode, pace });
+    // The shift of the day waits for the number of shifts, but not for ever.
+    helpers.timing.setTimeout(() => api.setState('numbers', ({ currentValue: old }) => (old.is_settled ? old : { ...old, is_settled: true })), 3000);
 }
 `,
         script_api_version: '2.0.0',
@@ -8790,12 +9546,12 @@ Record({
         script: `function handler({ api, event, helpers, imports }) {
     // One press on Play opens the floor and starts the run: \`go\` is the moment of this press, and the floor uses it once.
     // A saved plan opens without a start, because its notice about practice has a button of its own.
-    if (event.elementId === 'play_daily') {
+    if (['play_daily', 'play_daily_quiet'].includes(event.elementId)) {
         const { mode, plan } = api.state.daily;
         api.emit('NAV_ITEM_SELECTED', { route: 'shift', fields: { mode }, params: { pace: api.state.pace, plan, go: String(Date.now()) } });
         return;
     }
-    const mode = { play_runbook: 'runbook', play_live_queue: 'live_queue' }[event.elementId];
+    const mode = { play_first: 'runbook', play_runbook: 'runbook', play_live_queue: 'live_queue' }[event.elementId];
     const plan = mode ? null : event.context.item.value;
     api.emit('NAV_ITEM_SELECTED', plan
         ? { route: 'shift', fields: { mode: plan.mode }, params: { pace: plan.pace, plan: plan.sys_id } }
@@ -8935,11 +9691,14 @@ Record({
         const { best } = (bests[mode] || {})[pace] || {};
         return best > 0 ? \`Your best \${num(best)}. \${GRADES[gradeOf(mode, pace, best) - 1]}.\` : api.state.short_lines[mode];
     };
+    // With no answer the page still goes on: it shows the shift of the day as for a known player.
+    api.setState('numbers', ({ currentValue: old }) => (old.is_settled ? old : { ...old, is_settled: true }));
+    if (String(event.name).endsWith('FAILED')) return;
     const answer = api.data.my_numbers.output || api.data.my_numbers;
     const numbers = (answer && answer.result) || answer || {};
     const shifts = Number(numbers.shifts);
     if (numbers.shifts === undefined || numbers.shifts === null || !(shifts >= 0)) return;
-    api.setState('numbers', () => ({ is_known: true, is_new: shifts === 0, shifts }));
+    api.setState('numbers', () => ({ is_known: true, is_settled: true, is_new: shifts === 0, shifts }));
     const bests = numbers.modes || {};
     const { pace } = api.state;
     api.setState('bests', () => bests);
@@ -9174,7 +9933,7 @@ Record({
     const rows = (pace) => boards[pace].top.map((one, i) => ({ id: \`\${pace}\${i}\`, who: \`\${one.place}. \${one.player}\`, points: num(one.points) }));
 
     api.setState('daily', () => ({
-        is_known: true, plan: day.plan, mode: day.mode, is_open: mine.state === 'open', name: day.name, line: day.line,
+        is_known: true, plan: day.plan, mode: day.mode, is_open: mine.state === 'open', is_ranked: mine.state === 'none', name: day.name, line: day.line,
         game: \`Today: \${MODES[day.mode]}. Everybody gets the same board.\`, own, streak,
         button: mine.state === 'none' ? \`Play \${day.name}\` : 'Practice this board',
         standard: rows('standard'), relaxed: rows('relaxed'),
@@ -10571,12 +11330,154 @@ Record({
                                                     "value": {
                                                         "code": null,
                                                         "comment": "",
-                                                        "message": "You look after twelve services. Runbook trains your memory. Live Queue tests your speed. Not sure? Start with Runbook."
+                                                        "message": "You look after twelve services. Watch the squares light up, then press them in the same order. The game tells you the rest as you play."
                                                     }
                                                 },
                                                 "css": {
                                                     "type": "JSON_LITERAL",
                                                     "value": "p { margin: 0; font-size: 16px; line-height: 1.4; font-variant-numeric: tabular-nums;  }"
+                                                }
+                                            },
+                                            "slot": null,
+                                            "styles": null
+                                        },
+                                        {
+                                            "definition": {
+                                                "id": "d356d14b6e293a3020a244b63d278d8f",
+                                                "type": "MACROPONENT"
+                                            },
+                                            "elementId": "welcome_actions",
+                                            "elementLabel": "Welcome actions",
+                                            "eventMappings": [],
+                                            "isHidden": {
+                                                "type": "JSON_LITERAL",
+                                                "value": null
+                                            },
+                                            "preset": null,
+                                            "propertyValues": {},
+                                            "slot": null,
+                                            "styles": null,
+                                            "overrides": {
+                                                "composition": [
+                                                    {
+                                                        "definition": {
+                                                            "id": "d37ce8abca89d02905fed903c8e34d8e",
+                                                            "type": "MACROPONENT"
+                                                        },
+                                                        "elementId": "play_first",
+                                                        "elementLabel": "Play first",
+                                                        "eventMappings": [
+                                                            {
+                                                                "eventMappingId": "play_first_clicked",
+                                                                "isConfiguration": false,
+                                                                "offRowStorageId": null,
+                                                                "sourceEventApiName": "sn_button.NOW_BUTTON#CLICKED",
+                                                                "sourceEventCorrelationId": null,
+                                                                "sourceEventDefinition": {
+                                                                    "apiName": "sn_button.NOW_BUTTON#CLICKED",
+                                                                    "id": null,
+                                                                    "type": "UXEVENT"
+                                                                },
+                                                                "sourceEventSysId": null,
+                                                                "targets": [
+                                                                    {
+                                                                        "broker": null,
+                                                                        "clientScript": {
+                                                                            "payload": {
+                                                                                "type": "JSON_LITERAL",
+                                                                                "value": {}
+                                                                            },
+                                                                            "sysId": "f3ebd88dfc7ef4f5a0b65eee42d39fdd"
+                                                                        },
+                                                                        "conditional": null,
+                                                                        "declarativeAction": null,
+                                                                        "event": null,
+                                                                        "operation": null,
+                                                                        "targetId": "play_first_clicked_1",
+                                                                        "type": "CLIENT_SCRIPT"
+                                                                    }
+                                                                ]
+                                                            }
+                                                        ],
+                                                        "isHidden": {
+                                                            "type": "JSON_LITERAL",
+                                                            "value": null
+                                                        },
+                                                        "preset": null,
+                                                        "propertyValues": {
+                                                            "label": {
+                                                                "type": "TRANSLATION_LITERAL",
+                                                                "value": {
+                                                                    "code": null,
+                                                                    "comment": "",
+                                                                    "message": "Play your first shift"
+                                                                }
+                                                            },
+                                                            "variant": {
+                                                                "type": "JSON_LITERAL",
+                                                                "value": "primary"
+                                                            },
+                                                            "size": {
+                                                                "type": "JSON_LITERAL",
+                                                                "value": "lg"
+                                                            }
+                                                        },
+                                                        "slot": null,
+                                                        "styles": null
+                                                    }
+                                                ],
+                                                "layout": {
+                                                    "default": {
+                                                        "children": null,
+                                                        "items": [
+                                                            {
+                                                                "element_id": "play_first",
+                                                                "styles": {}
+                                                            }
+                                                        ],
+                                                        "root": null,
+                                                        "rules": null,
+                                                        "styles": {
+                                                            "flex-direction": "row",
+                                                            "flex-wrap": "wrap",
+                                                            "align-items": "center",
+                                                            "gap": "8px"
+                                                        },
+                                                        "type": "flex"
+                                                    },
+                                                    "version": "3.1.0"
+                                                }
+                                            }
+                                        },
+                                        {
+                                            "definition": {
+                                                "id": "4335ba6dca80378f7ba7a67cd6667bec",
+                                                "type": "MACROPONENT"
+                                            },
+                                            "elementId": "welcome_note",
+                                            "elementLabel": "Welcome note",
+                                            "eventMappings": [],
+                                            "isHidden": {
+                                                "type": "JSON_LITERAL",
+                                                "value": null
+                                            },
+                                            "preset": null,
+                                            "propertyValues": {
+                                                "tag": {
+                                                    "type": "JSON_LITERAL",
+                                                    "value": "p"
+                                                },
+                                                "text": {
+                                                    "type": "TRANSLATION_LITERAL",
+                                                    "value": {
+                                                        "code": null,
+                                                        "comment": "",
+                                                        "message": "This is a normal game of Runbook. You can play it as often as you like."
+                                                    }
+                                                },
+                                                "css": {
+                                                    "type": "JSON_LITERAL",
+                                                    "value": "p { margin: 0; font-size: 14px; line-height: 1.4; font-variant-numeric: tabular-nums;  }"
                                                 }
                                             },
                                             "slot": null,
@@ -10593,6 +11494,14 @@ Record({
                                                 },
                                                 {
                                                     "element_id": "welcome_text",
+                                                    "styles": {}
+                                                },
+                                                {
+                                                    "element_id": "welcome_actions",
+                                                    "styles": {}
+                                                },
+                                                {
+                                                    "element_id": "welcome_note",
                                                     "styles": {}
                                                 }
                                             ],
@@ -10620,18 +11529,87 @@ Record({
                     "elementLabel": "Daily part",
                     "eventMappings": [],
                     "isHidden": {
-                        "type": "UNARY",
+                        "type": "BINARY",
                         "operation": {
-                            "operand": {
-                                "type": "STATE_BINDING",
-                                "binding": {
-                                    "address": [
-                                        "daily",
-                                        "is_known"
-                                    ]
+                            "left": {
+                                "type": "BINARY",
+                                "operation": {
+                                    "left": {
+                                        "type": "UNARY",
+                                        "operation": {
+                                            "operand": {
+                                                "type": "STATE_BINDING",
+                                                "binding": {
+                                                    "address": [
+                                                        "daily",
+                                                        "is_known"
+                                                    ]
+                                                }
+                                            },
+                                            "operator": "NOT"
+                                        }
+                                    },
+                                    "operator": "OR",
+                                    "right": {
+                                        "type": "UNARY",
+                                        "operation": {
+                                            "operand": {
+                                                "type": "STATE_BINDING",
+                                                "binding": {
+                                                    "address": [
+                                                        "numbers",
+                                                        "is_settled"
+                                                    ]
+                                                }
+                                            },
+                                            "operator": "NOT"
+                                        }
+                                    }
                                 }
                             },
-                            "operator": "NOT"
+                            "operator": "OR",
+                            "right": {
+                                "type": "UNARY",
+                                "operation": {
+                                    "operand": {
+                                        "type": "BINARY",
+                                        "operation": {
+                                            "left": {
+                                                "type": "UNARY",
+                                                "operation": {
+                                                    "operand": {
+                                                        "type": "STATE_BINDING",
+                                                        "binding": {
+                                                            "address": [
+                                                                "numbers",
+                                                                "is_new"
+                                                            ]
+                                                        }
+                                                    },
+                                                    "operator": "NOT"
+                                                }
+                                            },
+                                            "operator": "OR",
+                                            "right": {
+                                                "type": "UNARY",
+                                                "operation": {
+                                                    "operand": {
+                                                        "type": "STATE_BINDING",
+                                                        "binding": {
+                                                            "address": [
+                                                                "daily",
+                                                                "is_ranked"
+                                                            ]
+                                                        }
+                                                    },
+                                                    "operator": "NOT"
+                                                }
+                                            }
+                                        }
+                                    },
+                                    "operator": "NOT"
+                                }
+                            }
                         }
                     },
                     "preset": null,
@@ -11027,51 +12005,6 @@ Record({
                                                     },
                                                     {
                                                         "definition": {
-                                                            "id": "4335ba6dca80378f7ba7a67cd6667bec",
-                                                            "type": "MACROPONENT"
-                                                        },
-                                                        "elementId": "daily_new",
-                                                        "elementLabel": "Daily new",
-                                                        "eventMappings": [],
-                                                        "isHidden": {
-                                                            "type": "UNARY",
-                                                            "operation": {
-                                                                "operand": {
-                                                                    "type": "STATE_BINDING",
-                                                                    "binding": {
-                                                                        "address": [
-                                                                            "numbers",
-                                                                            "is_new"
-                                                                        ]
-                                                                    }
-                                                                },
-                                                                "operator": "NOT"
-                                                            }
-                                                        },
-                                                        "preset": null,
-                                                        "propertyValues": {
-                                                            "tag": {
-                                                                "type": "JSON_LITERAL",
-                                                                "value": "p"
-                                                            },
-                                                            "text": {
-                                                                "type": "TRANSLATION_LITERAL",
-                                                                "value": {
-                                                                    "code": null,
-                                                                    "comment": "",
-                                                                    "message": "New here? Play one normal shift first. This one counts only once a day."
-                                                                }
-                                                            },
-                                                            "css": {
-                                                                "type": "JSON_LITERAL",
-                                                                "value": "p { margin: 0; font-size: 14px; line-height: 1.4; font-variant-numeric: tabular-nums;  }"
-                                                            }
-                                                        },
-                                                        "slot": null,
-                                                        "styles": null
-                                                    },
-                                                    {
-                                                        "definition": {
                                                             "id": "d356d14b6e293a3020a244b63d278d8f",
                                                             "type": "MACROPONENT"
                                                         },
@@ -11148,13 +12081,37 @@ Record({
                                                                                 ]
                                                                             }
                                                                         },
-                                                                        "variant": {
-                                                                            "type": "JSON_LITERAL",
-                                                                            "value": "primary"
-                                                                        },
                                                                         "size": {
                                                                             "type": "JSON_LITERAL",
                                                                             "value": "lg"
+                                                                        },
+                                                                        "variant": {
+                                                                            "type": "CLIENT_TRANSFORM",
+                                                                            "transform": {
+                                                                                "operator": "IF",
+                                                                                "operands": {
+                                                                                    "type": "LIST_CONTAINER",
+                                                                                    "container": [
+                                                                                        {
+                                                                                            "type": "STATE_BINDING",
+                                                                                            "binding": {
+                                                                                                "address": [
+                                                                                                    "daily",
+                                                                                                    "is_ranked"
+                                                                                                ]
+                                                                                            }
+                                                                                        },
+                                                                                        {
+                                                                                            "type": "JSON_LITERAL",
+                                                                                            "value": "primary"
+                                                                                        },
+                                                                                        {
+                                                                                            "type": "JSON_LITERAL",
+                                                                                            "value": "secondary"
+                                                                                        }
+                                                                                    ]
+                                                                                }
+                                                                            }
                                                                         }
                                                                     },
                                                                     "slot": null,
@@ -11278,6 +12235,111 @@ Record({
                                                             "id": "4335ba6dca80378f7ba7a67cd6667bec",
                                                             "type": "MACROPONENT"
                                                         },
+                                                        "elementId": "daily_once",
+                                                        "elementLabel": "Daily once",
+                                                        "eventMappings": [],
+                                                        "isHidden": {
+                                                            "type": "UNARY",
+                                                            "operation": {
+                                                                "operand": {
+                                                                    "type": "STATE_BINDING",
+                                                                    "binding": {
+                                                                        "address": [
+                                                                            "daily",
+                                                                            "is_ranked"
+                                                                        ]
+                                                                    }
+                                                                },
+                                                                "operator": "NOT"
+                                                            }
+                                                        },
+                                                        "preset": null,
+                                                        "propertyValues": {
+                                                            "tag": {
+                                                                "type": "JSON_LITERAL",
+                                                                "value": "p"
+                                                            },
+                                                            "text": {
+                                                                "type": "CLIENT_TRANSFORM",
+                                                                "transform": {
+                                                                    "operator": "CONCAT",
+                                                                    "operands": {
+                                                                        "type": "LIST_CONTAINER",
+                                                                        "container": [
+                                                                            {
+                                                                                "type": "TRANSLATION_LITERAL",
+                                                                                "value": {
+                                                                                    "code": null,
+                                                                                    "comment": "",
+                                                                                    "message": "This is your one ranked try of today, at the pace "
+                                                                                }
+                                                                            },
+                                                                            {
+                                                                                "type": "CLIENT_TRANSFORM",
+                                                                                "transform": {
+                                                                                    "operator": "IF",
+                                                                                    "operands": {
+                                                                                        "type": "LIST_CONTAINER",
+                                                                                        "container": [
+                                                                                            {
+                                                                                                "type": "BINARY",
+                                                                                                "operation": {
+                                                                                                    "left": {
+                                                                                                        "type": "STATE_BINDING",
+                                                                                                        "binding": {
+                                                                                                            "address": [
+                                                                                                                "pace"
+                                                                                                            ]
+                                                                                                        }
+                                                                                                    },
+                                                                                                    "operator": "EQUAL",
+                                                                                                    "right": {
+                                                                                                        "type": "JSON_LITERAL",
+                                                                                                        "value": "relaxed"
+                                                                                                    }
+                                                                                                }
+                                                                                            },
+                                                                                            {
+                                                                                                "type": "TRANSLATION_LITERAL",
+                                                                                                "value": {
+                                                                                                    "code": null,
+                                                                                                    "comment": "",
+                                                                                                    "message": "Relaxed"
+                                                                                                }
+                                                                                            },
+                                                                                            {
+                                                                                                "type": "TRANSLATION_LITERAL",
+                                                                                                "value": {
+                                                                                                    "code": null,
+                                                                                                    "comment": "",
+                                                                                                    "message": "Standard"
+                                                                                                }
+                                                                                            }
+                                                                                        ]
+                                                                                    }
+                                                                                }
+                                                                            },
+                                                                            {
+                                                                                "type": "JSON_LITERAL",
+                                                                                "value": "."
+                                                                            }
+                                                                        ]
+                                                                    }
+                                                                }
+                                                            },
+                                                            "css": {
+                                                                "type": "JSON_LITERAL",
+                                                                "value": "p { margin: 0; font-size: 16px; line-height: 1.4; font-variant-numeric: tabular-nums; font-weight: 700; }"
+                                                            }
+                                                        },
+                                                        "slot": null,
+                                                        "styles": null
+                                                    },
+                                                    {
+                                                        "definition": {
+                                                            "id": "4335ba6dca80378f7ba7a67cd6667bec",
+                                                            "type": "MACROPONENT"
+                                                        },
                                                         "elementId": "daily_streak",
                                                         "elementLabel": "Daily streak",
                                                         "eventMappings": [],
@@ -11345,11 +12407,11 @@ Record({
                                                                 "styles": {}
                                                             },
                                                             {
-                                                                "element_id": "daily_new",
+                                                                "element_id": "daily_buttons",
                                                                 "styles": {}
                                                             },
                                                             {
-                                                                "element_id": "daily_buttons",
+                                                                "element_id": "daily_once",
                                                                 "styles": {}
                                                             },
                                                             {
@@ -12365,12 +13427,108 @@ Record({
                                                                 }
                                                             },
                                                             "variant": {
-                                                                "type": "JSON_LITERAL",
-                                                                "value": "primary"
+                                                                "type": "CLIENT_TRANSFORM",
+                                                                "transform": {
+                                                                    "operator": "IF",
+                                                                    "operands": {
+                                                                        "type": "LIST_CONTAINER",
+                                                                        "container": [
+                                                                            {
+                                                                                "type": "BINARY",
+                                                                                "operation": {
+                                                                                    "left": {
+                                                                                        "type": "STATE_BINDING",
+                                                                                        "binding": {
+                                                                                            "address": [
+                                                                                                "numbers",
+                                                                                                "is_new"
+                                                                                            ]
+                                                                                        }
+                                                                                    },
+                                                                                    "operator": "OR",
+                                                                                    "right": {
+                                                                                        "type": "STATE_BINDING",
+                                                                                        "binding": {
+                                                                                            "address": [
+                                                                                                "daily",
+                                                                                                "is_ranked"
+                                                                                            ]
+                                                                                        }
+                                                                                    }
+                                                                                }
+                                                                            },
+                                                                            {
+                                                                                "type": "JSON_LITERAL",
+                                                                                "value": "secondary"
+                                                                            },
+                                                                            {
+                                                                                "type": "CLIENT_TRANSFORM",
+                                                                                "transform": {
+                                                                                    "operator": "IF",
+                                                                                    "operands": {
+                                                                                        "type": "LIST_CONTAINER",
+                                                                                        "container": [
+                                                                                            {
+                                                                                                "type": "BINARY",
+                                                                                                "operation": {
+                                                                                                    "left": {
+                                                                                                        "type": "STATE_BINDING",
+                                                                                                        "binding": {
+                                                                                                            "address": [
+                                                                                                                "mode"
+                                                                                                            ]
+                                                                                                        }
+                                                                                                    },
+                                                                                                    "operator": "EQUAL",
+                                                                                                    "right": {
+                                                                                                        "type": "JSON_LITERAL",
+                                                                                                        "value": "runbook"
+                                                                                                    }
+                                                                                                }
+                                                                                            },
+                                                                                            {
+                                                                                                "type": "JSON_LITERAL",
+                                                                                                "value": "primary"
+                                                                                            },
+                                                                                            {
+                                                                                                "type": "JSON_LITERAL",
+                                                                                                "value": "secondary"
+                                                                                            }
+                                                                                        ]
+                                                                                    }
+                                                                                }
+                                                                            }
+                                                                        ]
+                                                                    }
+                                                                }
                                                             },
                                                             "size": {
-                                                                "type": "JSON_LITERAL",
-                                                                "value": "lg"
+                                                                "type": "CLIENT_TRANSFORM",
+                                                                "transform": {
+                                                                    "operator": "IF",
+                                                                    "operands": {
+                                                                        "type": "LIST_CONTAINER",
+                                                                        "container": [
+                                                                            {
+                                                                                "type": "STATE_BINDING",
+                                                                                "binding": {
+                                                                                    "address": [
+                                                                                        "numbers",
+                                                                                        "is_new"
+                                                                                    ]
+                                                                                }
+                                                                            },
+                                                                            {
+                                                                                "type": "JSON_LITERAL",
+                                                                                "value": "md"
+                                                                            },
+                                                                            {
+                                                                                "type": "JSON_LITERAL",
+                                                                                "value": "lg"
+                                                                            }
+                                                                        ]
+                                                                    }
+                                                                }
                                                             }
                                                         },
                                                         "slot": null,
@@ -12643,12 +13801,108 @@ Record({
                                                                 }
                                                             },
                                                             "variant": {
-                                                                "type": "JSON_LITERAL",
-                                                                "value": "primary"
+                                                                "type": "CLIENT_TRANSFORM",
+                                                                "transform": {
+                                                                    "operator": "IF",
+                                                                    "operands": {
+                                                                        "type": "LIST_CONTAINER",
+                                                                        "container": [
+                                                                            {
+                                                                                "type": "BINARY",
+                                                                                "operation": {
+                                                                                    "left": {
+                                                                                        "type": "STATE_BINDING",
+                                                                                        "binding": {
+                                                                                            "address": [
+                                                                                                "numbers",
+                                                                                                "is_new"
+                                                                                            ]
+                                                                                        }
+                                                                                    },
+                                                                                    "operator": "OR",
+                                                                                    "right": {
+                                                                                        "type": "STATE_BINDING",
+                                                                                        "binding": {
+                                                                                            "address": [
+                                                                                                "daily",
+                                                                                                "is_ranked"
+                                                                                            ]
+                                                                                        }
+                                                                                    }
+                                                                                }
+                                                                            },
+                                                                            {
+                                                                                "type": "JSON_LITERAL",
+                                                                                "value": "secondary"
+                                                                            },
+                                                                            {
+                                                                                "type": "CLIENT_TRANSFORM",
+                                                                                "transform": {
+                                                                                    "operator": "IF",
+                                                                                    "operands": {
+                                                                                        "type": "LIST_CONTAINER",
+                                                                                        "container": [
+                                                                                            {
+                                                                                                "type": "BINARY",
+                                                                                                "operation": {
+                                                                                                    "left": {
+                                                                                                        "type": "STATE_BINDING",
+                                                                                                        "binding": {
+                                                                                                            "address": [
+                                                                                                                "mode"
+                                                                                                            ]
+                                                                                                        }
+                                                                                                    },
+                                                                                                    "operator": "EQUAL",
+                                                                                                    "right": {
+                                                                                                        "type": "JSON_LITERAL",
+                                                                                                        "value": "live_queue"
+                                                                                                    }
+                                                                                                }
+                                                                                            },
+                                                                                            {
+                                                                                                "type": "JSON_LITERAL",
+                                                                                                "value": "primary"
+                                                                                            },
+                                                                                            {
+                                                                                                "type": "JSON_LITERAL",
+                                                                                                "value": "secondary"
+                                                                                            }
+                                                                                        ]
+                                                                                    }
+                                                                                }
+                                                                            }
+                                                                        ]
+                                                                    }
+                                                                }
                                                             },
                                                             "size": {
-                                                                "type": "JSON_LITERAL",
-                                                                "value": "lg"
+                                                                "type": "CLIENT_TRANSFORM",
+                                                                "transform": {
+                                                                    "operator": "IF",
+                                                                    "operands": {
+                                                                        "type": "LIST_CONTAINER",
+                                                                        "container": [
+                                                                            {
+                                                                                "type": "STATE_BINDING",
+                                                                                "binding": {
+                                                                                    "address": [
+                                                                                        "numbers",
+                                                                                        "is_new"
+                                                                                    ]
+                                                                                }
+                                                                            },
+                                                                            {
+                                                                                "type": "JSON_LITERAL",
+                                                                                "value": "md"
+                                                                            },
+                                                                            {
+                                                                                "type": "JSON_LITERAL",
+                                                                                "value": "lg"
+                                                                            }
+                                                                        ]
+                                                                    }
+                                                                }
                                                             }
                                                         },
                                                         "slot": null,
@@ -12844,6 +14098,208 @@ Record({
                                 "items": [
                                     {
                                         "element_id": "pace_choice",
+                                        "styles": {}
+                                    }
+                                ],
+                                "root": null,
+                                "rules": null,
+                                "styles": {
+                                    "flex-direction": "row",
+                                    "flex-wrap": "wrap",
+                                    "align-items": "center",
+                                    "gap": "8px"
+                                },
+                                "type": "flex"
+                            },
+                            "version": "3.1.0"
+                        }
+                    }
+                },
+                {
+                    "definition": {
+                        "id": "d356d14b6e293a3020a244b63d278d8f",
+                        "type": "MACROPONENT"
+                    },
+                    "elementId": "daily_quiet",
+                    "elementLabel": "Daily quiet",
+                    "eventMappings": [],
+                    "isHidden": {
+                        "type": "BINARY",
+                        "operation": {
+                            "left": {
+                                "type": "UNARY",
+                                "operation": {
+                                    "operand": {
+                                        "type": "STATE_BINDING",
+                                        "binding": {
+                                            "address": [
+                                                "numbers",
+                                                "is_new"
+                                            ]
+                                        }
+                                    },
+                                    "operator": "NOT"
+                                }
+                            },
+                            "operator": "OR",
+                            "right": {
+                                "type": "UNARY",
+                                "operation": {
+                                    "operand": {
+                                        "type": "STATE_BINDING",
+                                        "binding": {
+                                            "address": [
+                                                "daily",
+                                                "is_ranked"
+                                            ]
+                                        }
+                                    },
+                                    "operator": "NOT"
+                                }
+                            }
+                        }
+                    },
+                    "preset": null,
+                    "propertyValues": {},
+                    "slot": null,
+                    "styles": null,
+                    "overrides": {
+                        "composition": [
+                            {
+                                "definition": {
+                                    "id": "4335ba6dca80378f7ba7a67cd6667bec",
+                                    "type": "MACROPONENT"
+                                },
+                                "elementId": "daily_quiet_line",
+                                "elementLabel": "Daily quiet line",
+                                "eventMappings": [],
+                                "isHidden": {
+                                    "type": "JSON_LITERAL",
+                                    "value": null
+                                },
+                                "preset": null,
+                                "propertyValues": {
+                                    "tag": {
+                                        "type": "JSON_LITERAL",
+                                        "value": "p"
+                                    },
+                                    "text": {
+                                        "type": "CLIENT_TRANSFORM",
+                                        "transform": {
+                                            "operator": "CONCAT",
+                                            "operands": {
+                                                "type": "LIST_CONTAINER",
+                                                "container": [
+                                                    {
+                                                        "type": "TRANSLATION_LITERAL",
+                                                        "value": {
+                                                            "code": null,
+                                                            "comment": "",
+                                                            "message": "Shift of the day: "
+                                                        }
+                                                    },
+                                                    {
+                                                        "type": "STATE_BINDING",
+                                                        "binding": {
+                                                            "address": [
+                                                                "daily",
+                                                                "name"
+                                                            ]
+                                                        }
+                                                    },
+                                                    {
+                                                        "type": "TRANSLATION_LITERAL",
+                                                        "value": {
+                                                            "code": null,
+                                                            "comment": "",
+                                                            "message": ". You get one ranked try a day, so play a normal shift first."
+                                                        }
+                                                    }
+                                                ]
+                                            }
+                                        }
+                                    },
+                                    "css": {
+                                        "type": "JSON_LITERAL",
+                                        "value": "p { margin: 0; font-size: 14px; line-height: 1.4; font-variant-numeric: tabular-nums;  }"
+                                    }
+                                },
+                                "slot": null,
+                                "styles": null
+                            },
+                            {
+                                "definition": {
+                                    "id": "d37ce8abca89d02905fed903c8e34d8e",
+                                    "type": "MACROPONENT"
+                                },
+                                "elementId": "play_daily_quiet",
+                                "elementLabel": "Play daily quiet",
+                                "eventMappings": [
+                                    {
+                                        "eventMappingId": "play_daily_quiet_clicked",
+                                        "isConfiguration": false,
+                                        "offRowStorageId": null,
+                                        "sourceEventApiName": "sn_button.NOW_BUTTON#CLICKED",
+                                        "sourceEventCorrelationId": null,
+                                        "sourceEventDefinition": {
+                                            "apiName": "sn_button.NOW_BUTTON#CLICKED",
+                                            "id": null,
+                                            "type": "UXEVENT"
+                                        },
+                                        "sourceEventSysId": null,
+                                        "targets": [
+                                            {
+                                                "broker": null,
+                                                "clientScript": {
+                                                    "payload": {
+                                                        "type": "JSON_LITERAL",
+                                                        "value": {}
+                                                    },
+                                                    "sysId": "f3ebd88dfc7ef4f5a0b65eee42d39fdd"
+                                                },
+                                                "conditional": null,
+                                                "declarativeAction": null,
+                                                "event": null,
+                                                "operation": null,
+                                                "targetId": "play_daily_quiet_clicked_1",
+                                                "type": "CLIENT_SCRIPT"
+                                            }
+                                        ]
+                                    }
+                                ],
+                                "isHidden": {
+                                    "type": "JSON_LITERAL",
+                                    "value": null
+                                },
+                                "preset": null,
+                                "propertyValues": {
+                                    "label": {
+                                        "type": "TRANSLATION_LITERAL",
+                                        "value": {
+                                            "code": null,
+                                            "comment": "",
+                                            "message": "Use my ranked try now"
+                                        }
+                                    },
+                                    "variant": {
+                                        "type": "JSON_LITERAL",
+                                        "value": "tertiary"
+                                    }
+                                },
+                                "slot": null,
+                                "styles": null
+                            }
+                        ],
+                        "layout": {
+                            "default": {
+                                "children": null,
+                                "items": [
+                                    {
+                                        "element_id": "daily_quiet_line",
+                                        "styles": {}
+                                    },
+                                    {
+                                        "element_id": "play_daily_quiet",
                                         "styles": {}
                                     }
                                 ],
@@ -15798,6 +17254,10 @@ Record({
                             "styles": {}
                         },
                         {
+                            "element_id": "daily_quiet",
+                            "styles": {}
+                        },
+                        {
                             "element_id": "lobby_name",
                             "styles": {}
                         },
@@ -17218,6 +18678,37 @@ Record({
                         "type": "CLIENT_SCRIPT"
                     }
                 ]
+            },
+            {
+                "eventMappingId": "my_numbers_data_fetch_failed",
+                "isConfiguration": false,
+                "offRowStorageId": null,
+                "sourceEventApiName": "sn_uxf.DATA_FETCH_FAILED",
+                "sourceEventCorrelationId": null,
+                "sourceEventDefinition": {
+                    "apiName": "sn_uxf.DATA_FETCH_FAILED",
+                    "id": null,
+                    "type": "UXEVENT"
+                },
+                "sourceEventSysId": null,
+                "targets": [
+                    {
+                        "broker": null,
+                        "clientScript": {
+                            "payload": {
+                                "type": "JSON_LITERAL",
+                                "value": {}
+                            },
+                            "sysId": "7e2421d313dc39ffd27e9cdb61a8cad8"
+                        },
+                        "conditional": null,
+                        "declarativeAction": null,
+                        "event": null,
+                        "operation": null,
+                        "targetId": "my_numbers_data_fetch_failed_1",
+                        "type": "CLIENT_SCRIPT"
+                    }
+                ]
             }
         ],
         "readEvaluationMode": "EAGER"
@@ -18141,6 +19632,10 @@ Record({
         "comment": ""
     },
     {
+        "message": ". You get one ranked try a day, so play a normal shift first.",
+        "comment": ""
+    },
+    {
         "message": "A plan keeps a mode and a pace under a name. This one is for: ",
         "comment": ""
     },
@@ -18257,10 +19752,6 @@ Record({
         "comment": ""
     },
     {
-        "message": "New here? Play one normal shift first. This one counts only once a day.",
-        "comment": ""
-    },
-    {
         "message": "No plan is ready. You can save one below.",
         "comment": ""
     },
@@ -18305,6 +19796,10 @@ Record({
         "comment": ""
     },
     {
+        "message": "Play your first shift",
+        "comment": ""
+    },
+    {
         "message": "Press each ticket before its bar of time runs out. Some tickets need more than one press.",
         "comment": ""
     },
@@ -18334,6 +19829,10 @@ Record({
     },
     {
         "message": "Shift of the day",
+        "comment": ""
+    },
+    {
+        "message": "Shift of the day: ",
         "comment": ""
     },
     {
@@ -18389,11 +19888,23 @@ Record({
         "comment": ""
     },
     {
+        "message": "This is a normal game of Runbook. You can play it as often as you like.",
+        "comment": ""
+    },
+    {
+        "message": "This is your one ranked try of today, at the pace ",
+        "comment": ""
+    },
+    {
         "message": "This plan has a fixed seed, so each run is the same. It is for practice, and its score is not saved.",
         "comment": ""
     },
     {
         "message": "Today on the floor",
+        "comment": ""
+    },
+    {
+        "message": "Use my ranked try now",
         "comment": ""
     },
     {
@@ -18417,7 +19928,7 @@ Record({
         "comment": ""
     },
     {
-        "message": "You look after twelve services. Runbook trains your memory. Live Queue tests your speed. Not sure? Start with Runbook.",
+        "message": "You look after twelve services. Watch the squares light up, then press them in the same order. The game tells you the rest as you play.",
         "comment": ""
     },
     {
@@ -18508,6 +20019,7 @@ Record({
             "type": "JSON_LITERAL",
             "value": {
                 "is_known": false,
+                "is_settled": false,
                 "is_new": false,
                 "shifts": 0
             }
@@ -18677,6 +20189,7 @@ Record({
                 "plan": "",
                 "mode": "runbook",
                 "is_open": false,
+                "is_ranked": false,
                 "name": "",
                 "line": "",
                 "game": "",
@@ -18741,6 +20254,8 @@ Record({
     helpers.screen.updateStatus({ title: 'Play' });
     helpers.timing.setTimeout(() => helpers.screen.updateStatus({ title: 'Play' }), 100);
     load({ mode, pace });
+    // The shift of the day waits for the number of shifts, but not for ever.
+    helpers.timing.setTimeout(() => api.setState('numbers', ({ currentValue: old }) => (old.is_settled ? old : { ...old, is_settled: true })), 3000);
 }
 `,
         script_api_version: '2.0.0',
@@ -18760,12 +20275,12 @@ Record({
         script: `function handler({ api, event, helpers, imports }) {
     // One press on Play opens the floor and starts the run: \`go\` is the moment of this press, and the floor uses it once.
     // A saved plan opens without a start, because its notice about practice has a button of its own.
-    if (event.elementId === 'play_daily') {
+    if (['play_daily', 'play_daily_quiet'].includes(event.elementId)) {
         const { mode, plan } = api.state.daily;
         api.emit('NAV_ITEM_SELECTED', { route: 'shift', fields: { mode }, params: { pace: api.state.pace, plan, go: String(Date.now()) } });
         return;
     }
-    const mode = { play_runbook: 'runbook', play_live_queue: 'live_queue' }[event.elementId];
+    const mode = { play_first: 'runbook', play_runbook: 'runbook', play_live_queue: 'live_queue' }[event.elementId];
     const plan = mode ? null : event.context.item.value;
     api.emit('NAV_ITEM_SELECTED', plan
         ? { route: 'shift', fields: { mode: plan.mode }, params: { pace: plan.pace, plan: plan.sys_id } }
@@ -18905,11 +20420,14 @@ Record({
         const { best } = (bests[mode] || {})[pace] || {};
         return best > 0 ? \`Your best \${num(best)}. \${GRADES[gradeOf(mode, pace, best) - 1]}.\` : api.state.short_lines[mode];
     };
+    // With no answer the page still goes on: it shows the shift of the day as for a known player.
+    api.setState('numbers', ({ currentValue: old }) => (old.is_settled ? old : { ...old, is_settled: true }));
+    if (String(event.name).endsWith('FAILED')) return;
     const answer = api.data.my_numbers.output || api.data.my_numbers;
     const numbers = (answer && answer.result) || answer || {};
     const shifts = Number(numbers.shifts);
     if (numbers.shifts === undefined || numbers.shifts === null || !(shifts >= 0)) return;
-    api.setState('numbers', () => ({ is_known: true, is_new: shifts === 0, shifts }));
+    api.setState('numbers', () => ({ is_known: true, is_settled: true, is_new: shifts === 0, shifts }));
     const bests = numbers.modes || {};
     const { pace } = api.state;
     api.setState('bests', () => bests);
@@ -19144,7 +20662,7 @@ Record({
     const rows = (pace) => boards[pace].top.map((one, i) => ({ id: \`\${pace}\${i}\`, who: \`\${one.place}. \${one.player}\`, points: num(one.points) }));
 
     api.setState('daily', () => ({
-        is_known: true, plan: day.plan, mode: day.mode, is_open: mine.state === 'open', name: day.name, line: day.line,
+        is_known: true, plan: day.plan, mode: day.mode, is_open: mine.state === 'open', is_ranked: mine.state === 'none', name: day.name, line: day.line,
         game: \`Today: \${MODES[day.mode]}. Everybody gets the same board.\`, own, streak,
         button: mine.state === 'none' ? \`Play \${day.name}\` : 'Practice this board',
         standard: rows('standard'), relaxed: rows('relaxed'),

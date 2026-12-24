@@ -178,15 +178,19 @@ This is fast enough (probe P2). At 10 writes a second for 60 seconds, 600 of 600
 |---|---|---|
 | `screen` | text | `ready`, `starting`, `playing`, `paused`, `counting`, `over` or `fault` |
 | `squares` | list of 12 `{ square, css, text, name }` | The squares in board order. `square` is its number, 0 to 11, and never changes. `name` is the spoken name: "DNS, major, 2 presses left". |
-| `head` | list of `{ label, value }` | The top bar. Runbook: Failed, Steps, At risk, Kept, Next. Live Queue: Error budget, Score, and Queue while it is quiet. |
+| `head` | list of `{ label, value }` | The top bar. Runbook: Steps, At risk, Kept, Next. Live Queue: Score, and Queue while it is quiet. The losses have a part of their own, `lives`. |
 | `progress` | `{ steps, now }` or `{ label, value, max }` | The changes of Runbook, or the hours of Live Queue |
 | `time` | css text | Runbook only: the bar of the time for this press |
-| `frame` | `{ text, css }` | Over the board: the banner, the frame and LAST MARK |
+| `frame` | `{ text, css }` | Over the board, in the gaps around the squares: the frame, and the labels 2 MARKS LEFT, LAST MARK and LAST CHANCE. No word stands over a ticket |
+| `banner` | `{ text, css }` | Over the changes or the hours, for 1.4 seconds: the name of a special hour or of the last change, a grade, a new best. A new level shows in `combo` |
+| `lives` | `{ text, css, left, was, at }` | The life meter: `Error budget 4 of 5` or `Failed 1 of 3`, and one block for each loss that is left. `was` and `at` are its last change |
 | `combo` | `{ text, css }` | Live Queue only: the multiplier and the streak |
 | `choice` | `{ open, keep, next, keepName, nextName }` | Runbook only: the two cards, each with `text` and `css`, and their spoken names |
 | `chase` | `{ text, value, max, name }` | The next goal and the bar on the way to it |
 | `caller` | list with one `{ label }` | Runbook only: a line from a caller |
+| `pulse` | `{ level, sources }` | The pulse under a tense moment. Level 0 is silence. `sources` starts as `[]`, and after that it always has one file |
 | `line` | text | The status line |
+| `total` | text | After a run: `1,170 points. `, before the line of the save |
 | `step` | text | Runbook only: "1, DNS", for a screen reader |
 | `count` | text | `3`, `2`, `1`, a word such as `Watch`, or empty |
 | `tone`, `alarm` | list | `sources` of the two audio players: one address. Empty, `[]`, until the first tone. Changed only when a tone must play, and never set back to empty. |
@@ -199,7 +203,7 @@ The text of a square is one or two short lines: the name of the service, and the
 
 | State | Ground, outline and sign | Word |
 |---|---|---|
-| idle | paper, thin gray outline, a small drawing of the service | |
+| idle | a tile: a quiet tone, one strong edge under it (3.9 to 1 in light, 3.5 to 1 in dark), a drawing of the service with a touch of the color of its column. Before a run one calm sweep of color goes over the board | |
 | lit | the color of its column, or the look that the player chose, and a large drawing | no word, but the step is also spoken and can be shown as text |
 | incident | blue, triangle | INCIDENT |
 | major | orange, star | MAJOR |
@@ -222,7 +226,9 @@ shift_root                Container, region "Ops Floor" (the shell has the main 
     pause_button          Button                    only while playing
   numbers                 Container, row
     progress              Stepper (Runbook), Progress bar (Live Queue)
+    banner                Stylized text             over progress, takes no press. game.view.banner
     head                  Label value stacked       items = game.view.head
+    lives                 Stylized text             the life meter. game.view.lives. It stands before head
     combo                 Stylized text             Live Queue only: the streak and what it pays. game.view.combo
   status                  Container, row
     line                  Stylized text             text = game.view.line
@@ -235,7 +241,7 @@ shift_root                Container, region "Ops Floor" (the shell has the main 
           board           Repeater, grid 4 by 3     repeatWith = game.view.squares
             square        Card Base Container       spoken name = item.name
               square_text Stylized text             css and text = item.css, item.text
-          board_frame     Stylized text             over the board, takes no press: banner, frame, last mark. game.view.frame
+          board_frame     Stylized text             over the board, takes no press: frame, last mark. game.view.frame
       cover               Container                 in the place of the board while it is hidden: the pause, the count,
                                                     and Loader Custom with "Stop waiting" while a run starts
       actions             Container, row
@@ -251,6 +257,7 @@ shift_root                Container, region "Ops Floor" (the shell has the main 
   sound_box               Container, 1 by 1 px, hidden from sight
     tone_player           Audio player              sources = game.view.tone
     alert_player          Audio player              sources = game.view.alarm: the tones of a loss
+    pulse_player          Audio player              sources = game.view.pulse.sources, loop while its level is not 0
 overlays
   paused_window           Custom modal              Resume and Leave run, the question before a run is left,
                                                     and help_area: a viewport with the rules of the mode
@@ -274,7 +281,7 @@ overlays
 ### The other sub-pages
 
 - **Briefing.** Heading, a Stepper with the parts of a turn (a press makes the line of that part bold), one line on scoring, and the button "Start the shift", which asks the board to start. The property `running` is `no`, `first` (a run is on: rules and no button) or `yes` (a run is on, and the player knows the rules: nothing). Three variants: Runbook, Live Queue, default.
-- **Handover.** One property, `facts` (JSON). Heading by end reason. The score in 40 px, a Carousel text with one item that rolls once from 0. The stamp NEW BEST, only when the save says so. Highlighted value for Complete, how far the shift came (`Reached hour 6`, `2 of 6 changes closed`) or PRACTICE. Star rating, read only: the grade of the score, with a line that says how many points the next grade needs. A Confirmation message for the save, and "Save again" when it failed. Split button: Play again, with Change mode in the arrow. The lesson. One line from a caller. Label value tabbed for the best, the rank and the facts. A folded Stylized Container "More about this shift" with the Log. Not on the page: Related content, which showed nothing in the browser test, and the joke signature.
+- **Handover.** One property, `facts` (JSON). Heading by end reason. The score in 40 px, a Carousel text with one item that rolls once from 0. The stamp NEW BEST, only when the save says so. Highlighted value for Complete, how far the shift came (`Reached hour 6`, `2 of 6 changes closed`) or PRACTICE. Star rating, read only: the grade of the score, with a line that says how many points the next grade needs. A Confirmation message for the save, and "Save again" when it failed. Split button: Change mode, with Play again in the arrow. The main Play again stands under the board, at all widths. The lesson. One line from a caller. Label value tabbed for the best, the rank and the facts. A folded Stylized Container "More about this shift" with the Log. Not on the page: Related content, which showed nothing in the browser test, and the joke signature.
 - **Log.** A Timeline with one bar for each hour or change and a mark for each pause, and the same lines as text under it. It has its own viewport on Handover. In the Timeline each hour or change takes one hour of a day that starts at 8, because the run has no real hours.
 
 The order on Handover is fixed: score, grade, save, next action, lesson. The folded panel comes last, so the page is short when it opens.
@@ -283,7 +290,7 @@ The order on Handover is fixed: score, grade, save, next action, lesson. The fol
 
 One job for each page, one primary button, and filters in one place.
 
-**Lobby** (`floor`). Two Template cards, one for each mode, with the rules in one line and the own best with its grade. Under each card a large primary button, **Play Runbook** and **Play Live Queue**: one press opens the board and starts the run. Radio buttons for the pace of both games. Under it: your five latest shifts (List - Simple), top three (embedded page), ready plans (Template cards, fed by our composite broker `plan_cards`), the saved chart "Shifts this week". A folded "Settings" part: Toggle for sound, Toggle "Show each step in words", Checkbox "Skip the practice notice next time", Color selector with four safe looks for a lit square. A folded "Save as a plan" part: name (Input), note (Textarea), Save. A Message shows when the player has no scores. A line says whose name the score will carry. The lead variant puts today's numbers and a link to Shift desk on top. The numbers, the plans and the lists are read again when the player comes back to the tab.
+**Lobby** (`floor`). Two Template cards, one for each mode, with the rules in one line and the own best with its grade. Under each card a large button, **Play Runbook** and **Play Live Queue**: one press opens the board and starts the run. **Only one button is primary.** A new player, with no saved shift, sees **Play your first shift**, a normal game of Runbook, and the shift of the day is a quiet line under the cards. A known player sees the shift of the day first, with the words "This is your one ranked try of today" under its button. When that try is used, the button of the chosen mode is the primary one. Radio buttons for the pace of both games. Under it: your five latest shifts (List - Simple), top three (embedded page), ready plans (Template cards, fed by our composite broker `plan_cards`), the saved chart "Shifts this week". A folded "Settings" part: Toggle for sound, Toggle "Show each step in words", Checkbox "Skip the practice notice next time", Color selector with four safe looks for a lit square. A folded "Save as a plan" part: name (Input), note (Textarea), Save. A Message shows when the player has no scores. A line says whose name the score will carry. The lead variant puts today's numbers and a link to Shift desk on top. The numbers, the plans and the lists are read again when the player comes back to the tab.
 
 **High scores** (`scores`). Tabs:
 
@@ -438,7 +445,7 @@ The API name is the scope and the name: `x_906694_opsfloor.OPSFLOOR_SHIFT#SAY`. 
 | Leave run, Stay | `shift_leave`: show or hide the question, say it, and put the focus on Stay or Resume |
 | Leave run, confirmed | `shift_leave`: round + 1, screen `ready`, the pace and the plan of the address, focus on Start. The run is not saved. |
 | The run ends | `shift_run_over`: load Handover, then `shift_save` |
-| The save ends | Handover puts the focus on Play again, or on Save again, after one second |
+| The save ends | `floor_shift` puts the focus on `again_button` under the board, or on `save_again_button`, after one second |
 | `save_score` answers | `shift_saved` or `shift_save_failed`, if the round fits: write `save`, load Handover's facts again, show an alert, tell the shell that the page is clean |
 | `mode` in the address changes | The shell opens the other board. The run on this one is paused, because the player left. |
 | `go` in the address changes | `shift_ready`: with a new `go` and no open run, a run starts a moment later with the pace and the plan of the address. |
@@ -590,11 +597,11 @@ At 390 px a square is about 90 px wide. Test with the longest name, "Service Des
 - Each square is a button with a full name: "DNS, major, 2 presses left".
 - One polite status line, at most one message each 1000 ms, the most important first. Losses are urgent. A line that must wait goes out with the next write of the board, so it needs no timer.
 - In Runbook each step is spoken as "1, DNS". The setting "Show each step in words" also shows it as text.
-- A Heading cannot take the focus: by its code it draws a plain heading with no Tab stop. So when the save has ended, the end of the run and the score with the save line are spoken, and one second later the focus goes to Play again, or to Save again after a failure. The second is there so that a last press on the board does not start a new run.
+- A Heading cannot take the focus: by its code it draws a plain heading with no Tab stop. So when the save has ended, the end of the run and the score with the save line are spoken, and one second later the focus goes to Play again, or to Save again after a failure. Both stand under the board, at all widths, and only one of them is the primary button. The second is there so that a last press on the board does not start a new run. For the same reason Play again does nothing in the first 0.6 seconds after the end.
 - A button that goes away never keeps the focus. Leave run, Stay and a fault each put it on the next button.
 - `DESIGN.md` says it openly: with a screen reader, play Runbook at Relaxed pace. Live Queue needs quick sight and hands. The Access tab says so too.
 
-**Sound.** Two Audio players in a hidden Container of 1 by 1 px, one for the tones of a loss, so that no other tone cuts them off, with `autoplay` on and `loop` off, so that no controls show. `floor_sound` makes the tones of `DESIGN.md` section 8 as short WAV data addresses, once, when the page opens. A tone plays when `game.view.tone` or `game.view.alarm` changes, in the same write as the board. The tone starts 8 to 23 ms later (probe P6). The player plays its first source as soon as the page loads, so `sources` starts as an empty list. The same address sent again plays nothing, so each tone has two addresses with a different length of silence at the end, and `floor_sound` takes them in turn. Nobody has listened to the tones yet. Sound is never the only sign of anything. The game is complete without it.
+**Sound.** Three Audio players in a hidden Container of 1 by 1 px, one for the tones of a loss, so that no other tone cuts them off, with `autoplay` on, so that no controls show. The third one is the pulse: one file with two soft knocks and a silence, which `loop` repeats, so a beat needs no write. It has four levels: the four quarters of the last hour of Live Queue, level 2 at the last mark, and 250, 500, 850 and 1,200 points at risk in Runbook. It is 12 dB under a ticket tone, it lies below the lowest square, and it is silent for two thirds of its time. A pause, the end and a leave put a file with no sound in its place, and that ends the old one at once. `floor_sound` makes the tones of `DESIGN.md` section 8 as short WAV data addresses, once, when the page opens. A tone plays when `game.view.tone` or `game.view.alarm` changes, in the same write as the board. The tone starts 8 to 23 ms later (probe P6). The player plays its first source as soon as the page loads, so `sources` starts as an empty list. The same address sent again plays nothing, so each tone has two addresses with a different length of silence at the end, and `floor_sound` takes them in turn. Nobody has listened to the tones yet. Sound is never the only sign of anything. The game is complete without it.
 
 ## 15. Who may do what
 
@@ -1455,7 +1462,7 @@ How to read it:
 | F-EDT-453 | Knowledge content | rejected |  | It needs an article in a shared knowledge base, and the article body is HTML. |  |
 | F-EDT-454 | Progress bar | used | Shift | How many of the eight hours are done, on the Live Queue board. | P22 |
 | F-EDT-455 | Pill list | used | High scores | Active score filters that can be removed. | P22 |
-| F-EDT-456 | Split button | used | Handover | Play again, with Change mode in the menu. | P22 |
+| F-EDT-456 | Split button | used | Handover | Change mode, with Play again in the menu. | P22 |
 | F-EDT-457 | Input URL | used | Shift | The key pad. One focused field turns typed letters into squares. | P4 |
 | F-EDT-457b | Input password | rejected |  | A game must never ask for a password or secret. |  |
 | F-EDT-458 | Typeahead multi | rejected |  | The guide shows one service at a time, so one Typeahead is enough. |  |
@@ -1463,7 +1470,7 @@ How to read it:
 | F-EDT-460 | Accordion | used | How to play | Questions and answers. | P22 |
 | F-EDT-460b | Accordion Item | used | How to play | One question and its answer. | P22 |
 | F-EDT-461 | Comparator | used | Debrief | This shift against the player's best. | P22 |
-| F-EDT-461b | Audio player | used | Shift | The tone of a square, a hit and a miss, with mute. | P6 |
+| F-EDT-461b | Audio player | used | Shift | The tone of a square, a hit and a miss, and the pulse of a tense moment, with mute. | P6 |
 | F-EDT-461c | Mini Calendar | used | High scores | Pick a day to see its shifts. | P22 |
 | F-EDT-461d | Timeline | used | Log | Each change or hour of the shift in order, and each pause. | P22 |
 | F-EDT-461e | Node map | used | How to play | Services from Power up to Website. | P22 |

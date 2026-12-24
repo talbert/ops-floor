@@ -94,7 +94,7 @@ const handover = ({ mode, name, order, handover: from }) => {
         body: [part('handover_root', [
             heading('handover_heading', sheet('heading'), '2'),
             // The picture stands beside the words. Its place is there from the start, also when no picture comes, and the row has the
-            // height of a run with NEW BEST. So Play again does not move away from a player who is about to press it.
+            // height of a run with NEW BEST. So the buttons do not move away from a player who is about to press one.
             line('handover_top', [
                 column('handover_words', [
                     line('handover_score_line', [
@@ -115,11 +115,12 @@ const handover = ({ mode, name, order, handover: from }) => {
             node('handover_save', 'Confirmation message', { header: sheet('save'), headerLevel: lit('3'), headerStyle: lit('header-tertiary'), icon: sheet('look', 'icon'),
                 iconStatus: sheet('look', 'status'), caption: words(''), moreInfo: lit(''), primaryActionLabel: lit(''), secondaryActionLabel: lit('') }, { isHidden: not(sheet('boxed')) }),
             line('handover_actions', [
-                button('handover_save_again', 'Save again', { variant: 'primary', isHidden: not(sheet('failed')) }, saveAgain.send()),
-                node('handover_play_again', 'Split button', { label: words('Play again'), variant: lit('secondary'), items: lit([{ id: 'mode', label: 'Change mode' }]),
-                    tooltipContent: lit({ action: 'Play again', trigger: 'More choices' }), configAria: lit({ trigger: { 'aria-label': 'More choices: Change mode' } }) },
-                { eventMappings: [on('handover_play_again', 'sn_split_button.NOW_SPLIT_BUTTON#ACTION_CLICKED', again.send()),
-                    on('handover_play_again', 'sn_split_button.NOW_SPLIT_BUTTON#ITEM_CLICKED', change.send())] }),
+                button('handover_save_again', 'Save again', { variant: 'secondary', isHidden: not(sheet('failed')) }, saveAgain.send()),
+                // Play again is the main button under the board. Here it is only in the menu.
+                node('handover_change_mode', 'Split button', { label: words('Change mode'), variant: lit('secondary'), items: lit([{ id: 'again', label: 'Play again' }]),
+                    tooltipContent: lit({ action: 'Choose another game', trigger: 'More choices' }), configAria: lit({ trigger: { 'aria-label': 'More choices: Play again' } }) },
+                { eventMappings: [on('handover_change_mode', 'sn_split_button.NOW_SPLIT_BUTTON#ACTION_CLICKED', change.send()),
+                    on('handover_change_mode', 'sn_split_button.NOW_SPLIT_BUTTON#ITEM_CLICKED', again.send())] }),
             ]),
             paragraph('handover_lesson', sheet('lesson')),
             paragraph('handover_caller', sheet('caller'), small, { isHidden: not(sheet('caller')) }),

@@ -3075,7 +3075,7 @@ Record({
                                     },
                                     "variant": {
                                         "type": "JSON_LITERAL",
-                                        "value": "primary"
+                                        "value": "secondary"
                                     }
                                 },
                                 "slot": null,
@@ -3086,49 +3086,17 @@ Record({
                                     "id": "601b7854918a645b0d8c7a3f7a901b55",
                                     "type": "MACROPONENT"
                                 },
-                                "elementId": "handover_play_again",
-                                "elementLabel": "Handover play again",
+                                "elementId": "handover_change_mode",
+                                "elementLabel": "Handover change mode",
                                 "eventMappings": [
                                     {
-                                        "eventMappingId": "handover_play_again_action_clicked",
+                                        "eventMappingId": "handover_change_mode_action_clicked",
                                         "isConfiguration": false,
                                         "offRowStorageId": null,
                                         "sourceEventApiName": "sn_split_button.NOW_SPLIT_BUTTON#ACTION_CLICKED",
                                         "sourceEventCorrelationId": null,
                                         "sourceEventDefinition": {
                                             "apiName": "sn_split_button.NOW_SPLIT_BUTTON#ACTION_CLICKED",
-                                            "id": null,
-                                            "type": "UXEVENT"
-                                        },
-                                        "sourceEventSysId": null,
-                                        "targets": [
-                                            {
-                                                "broker": null,
-                                                "clientScript": null,
-                                                "conditional": null,
-                                                "declarativeAction": null,
-                                                "event": {
-                                                    "apiName": "x_906694_opsfloor.OPSFLOOR_HANDOVER#PLAY_AGAIN_REQUESTED_RELAY_df615ff93e00d9229c38eb03daae1339",
-                                                    "sysId": "6c0fdb91ce4dbfc6db461d96c98b4108",
-                                                    "payload": {
-                                                        "type": "JSON_LITERAL",
-                                                        "value": {}
-                                                    }
-                                                },
-                                                "operation": null,
-                                                "targetId": "handover_play_again_action_clicked_1",
-                                                "type": "EVENT"
-                                            }
-                                        ]
-                                    },
-                                    {
-                                        "eventMappingId": "handover_play_again_item_clicked",
-                                        "isConfiguration": false,
-                                        "offRowStorageId": null,
-                                        "sourceEventApiName": "sn_split_button.NOW_SPLIT_BUTTON#ITEM_CLICKED",
-                                        "sourceEventCorrelationId": null,
-                                        "sourceEventDefinition": {
-                                            "apiName": "sn_split_button.NOW_SPLIT_BUTTON#ITEM_CLICKED",
                                             "id": null,
                                             "type": "UXEVENT"
                                         },
@@ -3148,7 +3116,39 @@ Record({
                                                     }
                                                 },
                                                 "operation": null,
-                                                "targetId": "handover_play_again_item_clicked_1",
+                                                "targetId": "handover_change_mode_action_clicked_1",
+                                                "type": "EVENT"
+                                            }
+                                        ]
+                                    },
+                                    {
+                                        "eventMappingId": "handover_change_mode_item_clicked",
+                                        "isConfiguration": false,
+                                        "offRowStorageId": null,
+                                        "sourceEventApiName": "sn_split_button.NOW_SPLIT_BUTTON#ITEM_CLICKED",
+                                        "sourceEventCorrelationId": null,
+                                        "sourceEventDefinition": {
+                                            "apiName": "sn_split_button.NOW_SPLIT_BUTTON#ITEM_CLICKED",
+                                            "id": null,
+                                            "type": "UXEVENT"
+                                        },
+                                        "sourceEventSysId": null,
+                                        "targets": [
+                                            {
+                                                "broker": null,
+                                                "clientScript": null,
+                                                "conditional": null,
+                                                "declarativeAction": null,
+                                                "event": {
+                                                    "apiName": "x_906694_opsfloor.OPSFLOOR_HANDOVER#PLAY_AGAIN_REQUESTED_RELAY_df615ff93e00d9229c38eb03daae1339",
+                                                    "sysId": "6c0fdb91ce4dbfc6db461d96c98b4108",
+                                                    "payload": {
+                                                        "type": "JSON_LITERAL",
+                                                        "value": {}
+                                                    }
+                                                },
+                                                "operation": null,
+                                                "targetId": "handover_change_mode_item_clicked_1",
                                                 "type": "EVENT"
                                             }
                                         ]
@@ -3165,7 +3165,7 @@ Record({
                                         "value": {
                                             "code": null,
                                             "comment": "",
-                                            "message": "Play again"
+                                            "message": "Change mode"
                                         }
                                     },
                                     "variant": {
@@ -3176,15 +3176,15 @@ Record({
                                         "type": "JSON_LITERAL",
                                         "value": [
                                             {
-                                                "id": "mode",
-                                                "label": "Change mode"
+                                                "id": "again",
+                                                "label": "Play again"
                                             }
                                         ]
                                     },
                                     "tooltipContent": {
                                         "type": "JSON_LITERAL",
                                         "value": {
-                                            "action": "Play again",
+                                            "action": "Choose another game",
                                             "trigger": "More choices"
                                         }
                                     },
@@ -3192,7 +3192,7 @@ Record({
                                         "type": "JSON_LITERAL",
                                         "value": {
                                             "trigger": {
-                                                "aria-label": "More choices: Change mode"
+                                                "aria-label": "More choices: Play again"
                                             }
                                         }
                                     }
@@ -3210,7 +3210,7 @@ Record({
                                         "styles": {}
                                     },
                                     {
-                                        "element_id": "handover_play_again",
+                                        "element_id": "handover_change_mode",
                                         "styles": {}
                                     }
                                 ],
@@ -3654,6 +3654,10 @@ Record({
         "comment": ""
     },
     {
+        "message": "Change mode",
+        "comment": ""
+    },
+    {
         "message": "Hide each part of the shift",
         "comment": ""
     },
@@ -3663,10 +3667,6 @@ Record({
     },
     {
         "message": "NEW BEST",
-        "comment": ""
-    },
-    {
-        "message": "Play again",
         "comment": ""
     },
     {
@@ -3864,11 +3864,6 @@ Record({
         if (cheer) helpers.timing.setTimeout(() => api.setState('cheer', () => [{ name: cheer }]), 300);
     }
     api.emit('MACROPONENT_VIEWPORT_LOAD_REQUESTED', { viewportElementId: 'log_area', route: 'log', fields: { mode: api.context.props.mode }, params: { rows, times } });
-    // A Heading cannot take the focus, so it goes to the next action when the save has ended. It waits a moment, because
-    // the last press on the board may still be on its way, and it must not start a new run.
-    if (save.state !== 'saving') {
-        helpers.timing.setTimeout(() => helpers.focus(save.state === 'failed' ? 'handover_save_again' : 'handover_play_again'), 1000);
-    }
 }
 `,
         script_api_version: '2.0.0',
@@ -4995,7 +4990,7 @@ Record({
                                     },
                                     "variant": {
                                         "type": "JSON_LITERAL",
-                                        "value": "primary"
+                                        "value": "secondary"
                                     }
                                 },
                                 "slot": null,
@@ -5006,49 +5001,17 @@ Record({
                                     "id": "601b7854918a645b0d8c7a3f7a901b55",
                                     "type": "MACROPONENT"
                                 },
-                                "elementId": "handover_play_again",
-                                "elementLabel": "Handover play again",
+                                "elementId": "handover_change_mode",
+                                "elementLabel": "Handover change mode",
                                 "eventMappings": [
                                     {
-                                        "eventMappingId": "handover_play_again_action_clicked",
+                                        "eventMappingId": "handover_change_mode_action_clicked",
                                         "isConfiguration": false,
                                         "offRowStorageId": null,
                                         "sourceEventApiName": "sn_split_button.NOW_SPLIT_BUTTON#ACTION_CLICKED",
                                         "sourceEventCorrelationId": null,
                                         "sourceEventDefinition": {
                                             "apiName": "sn_split_button.NOW_SPLIT_BUTTON#ACTION_CLICKED",
-                                            "id": null,
-                                            "type": "UXEVENT"
-                                        },
-                                        "sourceEventSysId": null,
-                                        "targets": [
-                                            {
-                                                "broker": null,
-                                                "clientScript": null,
-                                                "conditional": null,
-                                                "declarativeAction": null,
-                                                "event": {
-                                                    "apiName": "x_906694_opsfloor.OPSFLOOR_HANDOVER#PLAY_AGAIN_REQUESTED_RELAY_081b5f997ba26aad9f1c28b8c9eed76c",
-                                                    "sysId": "f0a1176641af68086bd7d787316ee962",
-                                                    "payload": {
-                                                        "type": "JSON_LITERAL",
-                                                        "value": {}
-                                                    }
-                                                },
-                                                "operation": null,
-                                                "targetId": "handover_play_again_action_clicked_1",
-                                                "type": "EVENT"
-                                            }
-                                        ]
-                                    },
-                                    {
-                                        "eventMappingId": "handover_play_again_item_clicked",
-                                        "isConfiguration": false,
-                                        "offRowStorageId": null,
-                                        "sourceEventApiName": "sn_split_button.NOW_SPLIT_BUTTON#ITEM_CLICKED",
-                                        "sourceEventCorrelationId": null,
-                                        "sourceEventDefinition": {
-                                            "apiName": "sn_split_button.NOW_SPLIT_BUTTON#ITEM_CLICKED",
                                             "id": null,
                                             "type": "UXEVENT"
                                         },
@@ -5068,7 +5031,39 @@ Record({
                                                     }
                                                 },
                                                 "operation": null,
-                                                "targetId": "handover_play_again_item_clicked_1",
+                                                "targetId": "handover_change_mode_action_clicked_1",
+                                                "type": "EVENT"
+                                            }
+                                        ]
+                                    },
+                                    {
+                                        "eventMappingId": "handover_change_mode_item_clicked",
+                                        "isConfiguration": false,
+                                        "offRowStorageId": null,
+                                        "sourceEventApiName": "sn_split_button.NOW_SPLIT_BUTTON#ITEM_CLICKED",
+                                        "sourceEventCorrelationId": null,
+                                        "sourceEventDefinition": {
+                                            "apiName": "sn_split_button.NOW_SPLIT_BUTTON#ITEM_CLICKED",
+                                            "id": null,
+                                            "type": "UXEVENT"
+                                        },
+                                        "sourceEventSysId": null,
+                                        "targets": [
+                                            {
+                                                "broker": null,
+                                                "clientScript": null,
+                                                "conditional": null,
+                                                "declarativeAction": null,
+                                                "event": {
+                                                    "apiName": "x_906694_opsfloor.OPSFLOOR_HANDOVER#PLAY_AGAIN_REQUESTED_RELAY_081b5f997ba26aad9f1c28b8c9eed76c",
+                                                    "sysId": "f0a1176641af68086bd7d787316ee962",
+                                                    "payload": {
+                                                        "type": "JSON_LITERAL",
+                                                        "value": {}
+                                                    }
+                                                },
+                                                "operation": null,
+                                                "targetId": "handover_change_mode_item_clicked_1",
                                                 "type": "EVENT"
                                             }
                                         ]
@@ -5085,7 +5080,7 @@ Record({
                                         "value": {
                                             "code": null,
                                             "comment": "",
-                                            "message": "Play again"
+                                            "message": "Change mode"
                                         }
                                     },
                                     "variant": {
@@ -5096,15 +5091,15 @@ Record({
                                         "type": "JSON_LITERAL",
                                         "value": [
                                             {
-                                                "id": "mode",
-                                                "label": "Change mode"
+                                                "id": "again",
+                                                "label": "Play again"
                                             }
                                         ]
                                     },
                                     "tooltipContent": {
                                         "type": "JSON_LITERAL",
                                         "value": {
-                                            "action": "Play again",
+                                            "action": "Choose another game",
                                             "trigger": "More choices"
                                         }
                                     },
@@ -5112,7 +5107,7 @@ Record({
                                         "type": "JSON_LITERAL",
                                         "value": {
                                             "trigger": {
-                                                "aria-label": "More choices: Change mode"
+                                                "aria-label": "More choices: Play again"
                                             }
                                         }
                                     }
@@ -5130,7 +5125,7 @@ Record({
                                         "styles": {}
                                     },
                                     {
-                                        "element_id": "handover_play_again",
+                                        "element_id": "handover_change_mode",
                                         "styles": {}
                                     }
                                 ],
@@ -5574,6 +5569,10 @@ Record({
         "comment": ""
     },
     {
+        "message": "Change mode",
+        "comment": ""
+    },
+    {
         "message": "Hide each part of the shift",
         "comment": ""
     },
@@ -5583,10 +5582,6 @@ Record({
     },
     {
         "message": "NEW BEST",
-        "comment": ""
-    },
-    {
-        "message": "Play again",
         "comment": ""
     },
     {
@@ -5784,11 +5779,6 @@ Record({
         if (cheer) helpers.timing.setTimeout(() => api.setState('cheer', () => [{ name: cheer }]), 300);
     }
     api.emit('MACROPONENT_VIEWPORT_LOAD_REQUESTED', { viewportElementId: 'log_area', route: 'log', fields: { mode: api.context.props.mode }, params: { rows, times } });
-    // A Heading cannot take the focus, so it goes to the next action when the save has ended. It waits a moment, because
-    // the last press on the board may still be on its way, and it must not start a new run.
-    if (save.state !== 'saving') {
-        helpers.timing.setTimeout(() => helpers.focus(save.state === 'failed' ? 'handover_save_again' : 'handover_play_again'), 1000);
-    }
 }
 `,
         script_api_version: '2.0.0',

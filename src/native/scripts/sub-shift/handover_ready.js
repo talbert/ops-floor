@@ -79,9 +79,4 @@ function handler({ api, event, helpers, imports }) {
         if (cheer) helpers.timing.setTimeout(() => api.setState('cheer', () => [{ name: cheer }]), 300);
     }
     api.emit('MACROPONENT_VIEWPORT_LOAD_REQUESTED', { viewportElementId: 'log_area', route: 'log', fields: { mode: api.context.props.mode }, params: { rows, times } });
-    // A Heading cannot take the focus, so it goes to the next action when the save has ended. It waits a moment, because
-    // the last press on the board may still be on its way, and it must not start a new run.
-    if (save.state !== 'saving') {
-        helpers.timing.setTimeout(() => helpers.focus(save.state === 'failed' ? 'handover_save_again' : 'handover_play_again'), 1000);
-    }
 }

@@ -55,6 +55,20 @@ function address(tones, silence) {
     return `data:audio/wav;base64,${base64(bytes)}`;
 }
 
+// The pulse under a tense moment. It lies under the game and never over it: each beat is two soft knocks, at a quarter of the
+// loudness of a ticket and below the lowest square (Power, 196 Hz), and most of its time is silent. A higher level has a
+// higher tone and a shorter wait. [Hz, ms from one beat to the next]
+const PULSES = [[123, 1120], [131, 960], [139, 800], [147, 660]];
+const PULSE_LEVEL = 0.25;
+
+/** The `sources` of the pulse of a level from 1 to 4: one beat, which the player repeats. Level 0 is a file with no sound. */
+export function pulseOf(level) {
+    if (!PULSES[level - 1]) return [address([[100, 100, 'sine', 0, 0]], 0)];
+    const [hz, every] = PULSES[level - 1];
+    const beat = [[hz, 90, 'triangle', 0, PULSE_LEVEL], [hz, 70, 'triangle', 170, 0.7 * PULSE_LEVEL]];
+    return [address(beat, samples(every) - samples(170) - samples(70))];
+}
+
 /**
  * The `sources` of the Audio player for a group of events, or null when they make no sound.
  * The player does not play an address that it has just played. So the same tone after `last` gets a second address.

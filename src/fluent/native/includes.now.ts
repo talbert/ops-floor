@@ -1315,8 +1315,8 @@ function choiceText(r) {
     keep: { title: \`1  KEEP \${keep}\`, note: 'Close. The points are yours.', name: \`Close the change and keep \${keep} points. Key 1.\` },
     next: {
       title: \`2  TRY FOR \${more}\`,
-      note: \`Miss? Backwards saves \${saves}.\`,
-      name: \`Add a step and try for \${more} points. After a miss, press the older steps backwards to save \${saves}. Key 2.\`,
+      note: \`If you fail, you can save \${saves}.\`,
+      name: \`Add a step and try for \${more} points. If you fail, you can still save \${saves}, and the game tells you how. Key 2.\`,
     },
   };
 }
@@ -1820,6 +1820,20 @@ function address(tones, silence) {
     return \`data:audio/wav;base64,\${base64(bytes)}\`;
 }
 
+// The pulse under a tense moment. It lies under the game and never over it: each beat is two soft knocks, at a quarter of the
+// loudness of a ticket and below the lowest square (Power, 196 Hz), and most of its time is silent. A higher level has a
+// higher tone and a shorter wait. [Hz, ms from one beat to the next]
+const PULSES = [[123, 1120], [131, 960], [139, 800], [147, 660]];
+const PULSE_LEVEL = 0.25;
+
+/** The \`sources\` of the pulse of a level from 1 to 4: one beat, which the player repeats. Level 0 is a file with no sound. */
+function pulseOf(level) {
+    if (!PULSES[level - 1]) return [address([[100, 100, 'sine', 0, 0]], 0)];
+    const [hz, every] = PULSES[level - 1];
+    const beat = [[hz, 90, 'triangle', 0, PULSE_LEVEL], [hz, 70, 'triangle', 170, 0.7 * PULSE_LEVEL]];
+    return [address(beat, samples(every) - samples(170) - samples(70))];
+}
+
 /**
  * The \`sources\` of the Audio player for a group of events, or null when they make no sound.
  * The player does not play an address that it has just played. So the same tone after \`last\` gets a second address.
@@ -1831,7 +1845,7 @@ function sourcesFor(events, last = []) {
     return [first === last[0] ? address(tones, 2) : first];
 }
 
-return { sourcesFor, isAlarm };
+return { pulseOf, sourcesFor, isAlarm };
 })();
 return module0;
 })();
@@ -1847,13 +1861,14 @@ Record({
     data: {
         access: 'package_private',
         api_name: 'x_906694_opsfloor.floor_view',
-        includes: '23c5afe68d85a1a81a1142d1914245a7,beb4f5fd8e1da096317844db38240533',
+        includes: '23c5afe68d85a1a81a1142d1914245a7,beb4f5fd8e1da096317844db38240533,2b1b265e89bd9b9338551b485d15b4dc',
         name: 'floor_view',
         required_translations: '[]',
         script: `function include({ imports }) {
     // Makes game.view, the one value that the board binds to. Every value in it is ready to show.
     const engine = imports['x_906694_opsfloor.floor_engine']();
     const text = imports['x_906694_opsfloor.floor_text']();
+    const tones = imports['x_906694_opsfloor.floor_sound']();
 
     // ---- colors ----
 
@@ -1877,6 +1892,10 @@ Record({
         green: color('alert--positive-4', '24, 62, 5'),
     };
     const [BLUE_1, GREEN_1, ORANGE_1, VIOLET_1] = LIT.column;
+    // A color between two others, so that it follows light and dark. A square with no ticket is a tile: a quiet tone and one
+    // edge under it, with no line around it. Its drawing has a touch of the color that its column lights up in.
+    const mix = (one, percent, other) => \`color-mix(in srgb, \${one} \${percent}%, \${other})\`;
+    const TILE = mix(INK, 6, PAPER);
 
     // ---- the parts of the css ----
 
@@ -1896,6 +1915,7 @@ Record({
     const hover = (line) => \`\${line ? \`@media (hover: hover) { div:hover p { \${line} } } \` : ''}div:active { translate: 0 1px; }\`;
 
     /** The same look with less motion, for a player who asked for it here or in the system. */
+    // The first rule of a css text is the strongest, so a rule here that must win over it needs !important.
     const still = (calm, rules) => (calm ? rules : \`@media (prefers-reduced-motion: reduce) { \${rules} }\`);
 
     /** High contrast of the system takes all grounds away. These parts are drawn by their ground, so they keep one. */
@@ -1918,7 +1938,7 @@ Record({
     // state: [ground, ink, width of the outline in px, its kind, its place in from the edge]
     // Paper on a dark ground has its line inside, or the line would look like a part of the page.
     const LOOKS = {
-        idle: [PAPER, INK, 1],
+        idle: [TILE, INK, 1],
         incident: [BLUE_1, INK, 2],
         major: [ORANGE_1, INK, 5],
         problem: [VIOLET_1, INK, 6, 'double'],
@@ -1934,12 +1954,13 @@ Record({
 
     /**
      * \`id\` names the ticket or the mark. \`limitMs\` is the time of a ticket, and \`from\` is how much of it had passed when the
-     * bar began. \`mark\` is the answer to the last press on an empty square: { kind: 'good' | 'dud', id, words }.
+     * bar began. \`wake\` names the sweep of color over the empty board before a run. \`mark\` is the answer to the last press on an empty square: { kind: 'good' | 'dud', id, words }.
      */
-    function squareCss({ state, square, id, left = 0, total = 0, limitMs = 0, from = 0, hot = false, mark = null, lit, calm }) {
+    function squareCss({ state, square, id, left = 0, total = 0, limitMs = 0, from = 0, hot = false, wake = '', mark = null, lit, calm }) {
         const [paint, ink, width, kind, inset] = state === 'lit' ? litLook(lit, square) : LOOKS[state];
         const idle = state === 'idle';
         const line = hot ? Math.max(3, width) : width;
+        const tile = idle && !hot;
         const rules = [];
         const frames = [];
         const moves = []; // of the whole square
@@ -1950,11 +1971,11 @@ Record({
         // The first line is the name, and it never moves. The second one is the word. The vw is that of the window, and an open side
         // menu can make the board narrow in a wide window. So the largest letters still fit the smallest card, 154 px.
         rules.push(\`p { position: relative; box-sizing: border-box; min-height: \${SQUARE_HEIGHT}; margin: 0; padding: 6px 8px; white-space: pre-line;\`
-            + \` \${ground(paint, ink, line, kind, inset)}\${idle && !hot ? \` outline-color: \${FAINT};\` : ''} border-radius: 0; text-indent: 32px;\`
+            + \` \${ground(paint, ink, line, kind, inset)}\${tile ? \` box-shadow: 0 0 0 4px \${paint}, 0 3px 0 4px \${FAINT}; outline-color: transparent;\` : ''} border-radius: 0; text-indent: 32px;\`
             + \` font-size: clamp(16px, 2.4vw, 26px); font-weight: 700; line-height: 1.2; font-variant-numeric: tabular-nums; }\`,
-        \`div p::first-line { font-size: clamp(14px, 1.3vw, 15px); font-weight: \${idle && !hot ? 400 : 700}; line-height: 24px; }\`,
+        \`div p::first-line { font-size: clamp(14px, 1.3vw, 15px); font-weight: \${tile ? 400 : 700}; line-height: 24px; }\`,
         // Under the mouse only a quiet gray line: a dark one looks like a lit square, or like DNS while it pays triple.
-        FILL, hover(line < 3 && !inset ? 'outline-width: 2px; outline-offset: 2px;' : ''),
+        FILL, hover(line < 3 && !inset ? \`outline-width: 2px; outline-offset: 2px;\${tile ? \` outline-color: \${FAINT};\` : ''}\` : ''),
         // The key of the square.
         \`div::before { content: '\${text.LETTERS[square]}'; position: absolute; z-index: 1; left: 8px; top: 6px; box-sizing: border-box; width: 24px; height: 24px;\`
             + \` border: 1px solid \${idle ? FAINT : ink}; background-color: \${idle ? PAPER : ink}; color: \${idle ? INK : paint};\`
@@ -1962,7 +1983,12 @@ Record({
 
         // The sign of the kind. A lit square has its drawing, large, so that a player can remember a picture too.
         if (SIGNS[state]) rules.push(\`div p::before { \${sign(state, ink, \`right: 8px; bottom: \${limitMs || state === 'hold' ? 20 : 8}px;\`)} }\`);
-        else rules.push(\`div p::before { \${drawing(text.PICTURES[square], idle ? FAINT : ink, idle ? 32 : 64)} }\`);
+        else rules.push(\`div p::before { \${drawing(text.PICTURES[square], idle ? mix(LIT[lit] && lit !== 'column' ? LIT[lit] : LIT.column[square % 4], 45, INK) : ink, idle ? 44 : 64)} }\`);
+        if (tile && wake) {
+            rules.push(\`div p { animation: \${wake} 480ms ease-out \${square * 45}ms; }\`);
+            const glow = mix(LIT.column[square % 4], 55, PAPER);
+            frames.push(\`@keyframes \${wake} { 0%, 30% { background-color: \${glow}; box-shadow: 0 0 0 4px \${glow}, 0 3px 0 4px \${FAINT}; } }\`);
+        }
 
         // One dot for each press that is left, and a ring for each press that is done.
         if (total > 0) {
@@ -2005,7 +2031,7 @@ Record({
         rules.push(\`\${NARROW} { div p { padding: 4px; text-indent: 0; font-size: clamp(11px, 3.2vw, 24px); } div p::first-line { font-size: clamp(11px, 2vw, 14px); font-weight: 400; line-height: 18px; }\`
             + \` div::before { display: none; } div p::before { right: 4px; scale: .7; transform-origin: 100% 100%; } div p::after { left: 4px; font-size: \${mark ? 'clamp(11px, 3.2vw, 24px)' : '10px'}; } }\`);
         // Less motion: words and colors come and go, and the bar goes in four steps.
-        rules.push(still(calm, \`div { animation: none; }\${mark ? ' div p, div p::after { animation-timing-function: step-end; translate: none !important; }' : ''}\`
+        rules.push(still(calm, \`div { animation: none; }\${tile && wake ? ' div p { animation: none; }' : ''}\${mark ? ' div p, div p::after { animation-timing-function: step-end; translate: none !important; }' : ''}\`
             + \`\${limitMs > 0 ? ' div::after { animation-timing-function: steps(4, end); }' : mark ? ' div::after { animation: none; }' : ''}\`));
         // The ring of a good answer must stay empty. The place of the bar goes away, or a white bar would lie on white.
         rules.push(strong(limitMs > 0 ? 'div p::before, div::after' : 'div p::before'));
@@ -2024,7 +2050,7 @@ Record({
         return {
             square: i,
             css: squareCss({
-                state, square: i, hot, lit: g.lit, calm: g.calm,
+                state, square: i, hot, lit: g.lit, calm: g.calm, wake: ['ready', 'counting'].includes(g.screen) ? \`wake\${g.round}\` : '',
                 id: ticket ? ticket.id : mark ? mark.until : 0,
                 left: model.pressesLeft, total: model.pressesTotal,
                 ...(runs && { limitMs: ticket.limitMs, from: shownAfter(g, ticket.closesAt - ticket.limitMs) }),
@@ -2061,7 +2087,7 @@ Record({
 
     // ---- the parts around the squares ----
 
-    const BANNER_MS = 900;
+    const BANNER_MS = 1400;
     const NOTHING = { text: '', css: 'p { display: none; }' };
 
     /** The board is hidden in a pause, so that nobody can study it. Before the first moment of a run there is nothing to study. */
@@ -2074,37 +2100,100 @@ Record({
             + \` font-size: 120px; font-weight: 700; line-height: 1; color: \${INK}; text-shadow: 3px 0 \${PAPER}, -3px 0 \${PAPER}, 0 3px \${PAPER}, 0 -3px \${PAPER};\`
             + \` animation: \${name} 240ms ease-out; }\`,
         \`@keyframes \${name} { 0% { scale: 1.5; opacity: 0; } 100% { scale: 1; opacity: 1; } }\`,
-        \`\${NARROW} { div p { font-size: 72px; } }\`, still(g.calm, 'div p { animation: none; }')].join(' ') };
+        \`\${NARROW} { div p { font-size: 72px; } }\`, still(g.calm, 'div p { animation: none !important; }')].join(' ') };
     }
 
-    /** The layer over the board: the banner is the text, the frame and the label LAST MARK are drawn by the css. */
+    /** How many losses the run can still take: the error budget of Live Queue, or the changes of Runbook that may still fail. */
+    const livesOf = (seen) => (seen.live ? [seen.live.budget, seen.live.maxBudget]
+        : [seen.runbook.maxFailed - seen.runbook.failed, seen.runbook.maxFailed]);
+
+    /**
+     * The layer over the board: the count, the frame and a small label on its edge. The frame lies in the gap around the
+     * squares and the label on the empty edge of two of them, so no ticket is ever covered. The names of the hours and of the
+     * grades stand in \`banner\`, over the changes or the hours. The frame answers them, so that the eye goes there.
+     */
     function frame(g, seen) {
         if (g.screen === 'counting' && !isHidden(g)) return countOver(g);
         if (g.screen !== 'playing' && g.screen !== 'over') return NOTHING;
-        const { kind, at, words, wordsAt } = g.frame;
-        const last = g.screen === 'playing' && seen.live && seen.live.budget === 1;
+        const { kind, at, wordsAt } = g.frame;
+        const [left, max] = livesOf(seen);
+        const last = g.screen === 'playing' && left === 1;
+        // Runbook has only three lives, so the frame waits there for the last one.
+        const low = g.screen === 'playing' && left === 2 && max > 3;
         const ms = kind === 'loss' ? 420 : 700;
-        const framed = last || (kind && g.run.t - at < ms);
-        const banner = g.run.t - wordsAt < BANNER_MS ? words : '';
-        if (!framed && !banner) return NOTHING;
-        const [shows, goes] = [\`banner\${wordsAt}\`, \`frame\${kind}\${at}\`];
-        const rules = [\`p { position: absolute; inset: 0; margin: 0; display: flex; align-items: center; justify-content: center; pointer-events: none;\`
-            + \` font-size: 56px; font-weight: 700; line-height: 1.1; text-align: center; color: \${INK}; text-shadow: 2px 0 \${PAPER}, -2px 0 \${PAPER}, 0 2px \${PAPER}, 0 -2px \${PAPER};\`
-            + \` opacity: 0; animation: \${shows} \${BANNER_MS}ms ease-out; }\`,
-        \`@keyframes \${shows} { 0% { opacity: .6; scale: .9; } 12% { scale: 1; } 75% { opacity: .6; } 100% { opacity: 0; } }\`];
-        if (framed) {
-            // The frame lies in the gap around the squares, so it covers none of them.
-            rules.push(\`div::before { content: ''; position: absolute; inset: 0; outline: 4px solid \${last || kind === 'loss' ? RED : GREEN}; outline-offset: 2px; pointer-events: none;\`
-                + \`\${last ? '' : \` opacity: 0; animation: \${goes} \${ms}ms ease-out;\`} }\`);
-            if (!last) rules.push(\`@keyframes \${goes} { 0%, 40% { opacity: 1; } 100% { opacity: 0; } }\`);
+        const flash = !last && Boolean(kind) && g.run.t - at < ms;
+        const news = !last && !low && !flash && Boolean(newsOf(g));
+        if (!last && !low && !flash && !news) return NOTHING;
+        const paint = last || low || (flash && kind === 'loss') ? RED : flash || g.frame.rank === 2 ? GREEN : INK;
+        const name = flash ? \`frame\${kind}\${at}\` : \`news\${wordsAt}\`;
+        const rules = [\`p { position: absolute; inset: 0; margin: 0; pointer-events: none; }\`,
+            \`div::before { content: ''; position: absolute; inset: 0; outline: 4px \${low ? 'dashed' : 'solid'} \${paint}; outline-offset: 2px; pointer-events: none;\`
+                + \`\${last || low ? '' : ' opacity: 0;'}\${flash ? \` animation: \${name} \${ms}ms ease-out;\` : news ? \` animation: \${name} \${BANNER_MS}ms ease-out;\` : ''} }\`];
+        if (flash) rules.push(\`@keyframes \${name} { 0%, 40% { opacity: 1; outline-style: solid;\${low ? \` outline-color: \${kind === 'loss' ? RED : GREEN};\` : ''} } 100% { opacity: \${low ? 1 : 0}; } }\`);
+        // Two slow beats, far under three flashes a second.
+        if (news) rules.push(\`@keyframes \${name} { 0%, 25%, 55%, 80% { opacity: 1; } 40% { opacity: .2; } 100% { opacity: 0; } }\`);
+        if (last || low) {
+            // In Runbook the bar of the time stands close over the board, so the label begins lower.
+            rules.push(\`div::after { content: '\${last ? (seen.live ? 'LAST MARK' : 'LAST CHANCE') : '2 MARKS LEFT'}'; position: absolute; left: 50%; top: \${seen.live ? -13 : -8}px; translate: -50% 0; padding: 0 8px;\`
+                + \` background-color: \${last ? RED : ORANGE_1}; color: \${last ? PAPER : INK}; outline: 1px solid \${last ? RED : INK};\`
+                + \` font-size: 12px; font-weight: 700; line-height: \${seen.live ? 18 : 16}px; white-space: nowrap; pointer-events: none; }\`);
         }
-        if (last) {
-            rules.push(\`div::after { content: 'LAST MARK'; position: absolute; left: 50%; top: -13px; translate: -50% 0; padding: 0 8px; background-color: \${RED}; color: \${PAPER};\`
-                + ' font-size: 12px; font-weight: 700; line-height: 18px; white-space: nowrap; pointer-events: none; }');
+        rules.push(still(g.calm, 'div::before { animation-timing-function: step-end; }'));
+        return { text: '', css: rules.join(' ') };
+    }
+
+    /** The news of this moment: the name of an hour or of the last change, a grade, a new best. The streak meter tells its own level. */
+    const newsOf = ({ screen, frame: { words, wordsAt, rank }, run }) => (['playing', 'over'].includes(screen) && rank > 1 && run.t - wordsAt < BANNER_MS ? words : '');
+
+    /**
+     * The banner: a ribbon over the changes or the hours, which it speaks about. Nothing that a player presses stands there. It
+     * comes in from the side, stays, and goes by its own css.
+     */
+    function banner(g) {
+        const words = newsOf(g);
+        if (!words) return NOTHING;
+        const { wordsAt, rank } = g.frame;
+        // The longest names take two lines.
+        const size = words.length <= 12 ? 30 : words.length <= 14 ? 26 : 18;
+        const name = \`banner\${wordsAt}\`;
+        const stripes = \`repeating-linear-gradient(135deg, \${INK} 0 6px, transparent 6px 12px)\`;
+        return { text: words, css: [\`p { position: absolute; left: 0; top: 50%; box-sizing: border-box; width: 100%; height: 44px; margin: -22px 0 0; padding: 0 20px; display: flex; align-items: center;\`
+            + \` justify-content: center; text-align: center; background: \${stripes} 0 0 / 12px 100% no-repeat, \${stripes} 100% 0 / 12px 100% no-repeat, \${rank > 2 ? ORANGE_1 : GREEN_1}; color: \${INK};\`
+            + \` outline: 3px solid \${INK}; outline-offset: -3px; font-size: \${size}px; font-weight: 700; line-height: 1.1; pointer-events: none; opacity: 0; animation: \${name} \${BANNER_MS}ms ease-out; }\`,
+        \`@keyframes \${name} { 0% { opacity: 1; translate: -32px 0; scale: .8; } 12% { translate: 0 0; scale: 1.12; } 22% { scale: 1; } 85% { opacity: 1; } 100% { opacity: 0; } }\`,
+        still(g.calm, 'div p { animation-timing-function: step-end !important; translate: none !important; scale: none !important; }')].join(' ') };
+    }
+
+    /**
+     * The life meter: one tall block for each loss that the run can still take, and a low stub for each one that is used. So it
+     * reads by height, by number and by color. A lost block drops out, and the meter shakes. At 2 the ground is orange and the
+     * line strong, at 1 the ground is dark red. \`was\` and \`at\` are the last change, so the css stays the same until the next one.
+     */
+    function lives(g, seen) {
+        const [left, max] = livesOf(seen);
+        const old = g.view.lives;
+        const runs = g.screen === 'playing' || g.screen === 'over';
+        const { was, at } = !runs || !old ? { was: left, at: 0 } : old.left === left ? old : { was: old.left, at: g.run.t };
+        const [paint, ink, width] = left <= 1 ? [RED, PAPER, 3] : left === 2 ? [ORANGE_1, INK, 3] : [TILE, INK, 1];
+        const step = Number((136 / max).toFixed(2)); // 132 px inside, and 4 px between two blocks
+        const row = (from, blocks, height) => \`content: ''; position: absolute; left: \${Number((8 + from * step).toFixed(2))}px; bottom: 6px; width: \${Number(Math.max(0, blocks * step - 4).toFixed(2))}px; height: \${height}px;\`
+            + \` -webkit-mask: repeating-linear-gradient(90deg, #000 0 \${Number((step - 4).toFixed(2))}px, transparent 0 \${step}px); mask: repeating-linear-gradient(90deg, #000 0 \${Number((step - 4).toFixed(2))}px, transparent 0 \${step}px);\`;
+        const [lost, won] = [was > left, was < left];
+        const css = [\`p { position: relative; box-sizing: border-box; width: 148px; height: 44px; margin: 0; padding: 4px 8px 0; background-color: \${paint}; color: \${ink}; outline: \${width}px solid \${left === 2 ? INK : left <= 1 ? RED : FAINT}; outline-offset: \${1 - width}px;\`
+            + \` font-size: 12px; font-weight: \${left <= 2 ? 700 : 400}; line-height: 14px; white-space: nowrap; font-variant-numeric: tabular-nums;\${lost ? \` animation: lost\${at} 360ms ease-out;\` : won ? \` animation: won\${at} 280ms ease-out;\` : ''} }\`,
+        'div { position: relative; }',
+        \`div p::before { \${row(left, max - left, 4)} background-color: \${ink}; }\`,
+        \`div p::after { \${row(0, left, 18)} background-color: \${ink}; }\`];
+        const parts = ['div p::before', 'div p::after'];
+        if (lost) {
+            css.push(\`div::after { \${row(left, was - left, 18)} background-color: \${RED}; opacity: 0; pointer-events: none; animation: drop\${at} 700ms ease-in; }\`,
+                \`@keyframes lost\${at} { 0%, 100% { translate: 0; } 20%, 60% { translate: -6px; } 40%, 80% { translate: 6px; } }\`,
+                \`@keyframes drop\${at} { 0%, 30% { opacity: 1; translate: 0 0; } 100% { opacity: 0; translate: 0 26px; } }\`);
         }
-        rules.push(\`\${NARROW} { div p { font-size: 32px; } }\`,
-            still(g.calm, \`div p, div::before { animation-timing-function: step-end; } div p { scale: none !important; }\`));
-        return { text: banner, css: rules.join(' ') };
+        if (won) css.push(\`@keyframes won\${at} { 0% { scale: 1.15; } 100% { scale: 1; } }\`);
+        css.push(still(g.calm, 'div p, div::after { animation: none !important; }'), strong(parts.join(', ')));
+        const label = seen.live ? \`Error budget \${left} of \${max}\` : \`Failed \${max - left} of \${max}\`;
+        return { text: label, css: css.join(' '), left, was, at };
     }
 
     /** Live Queue: the multiplier of the next ticket, the streak, and a bar to the next step. */
@@ -2116,12 +2205,12 @@ Record({
         const paint = { 1: GRAY, 2: ORANGE_1 }[multiplier] || VIOLET_1;
         const { kind, at } = g.meter;
         const name = \`\${kind}\${at}\`;
-        const body = kind === 'drop' ? '0%, 100% { translate: 0; } 20%, 60% { translate: -5px; } 40%, 80% { translate: 5px; }' : '0% { scale: 1.2; } 100% { scale: 1; }';
+        const body = kind === 'drop' ? '0%, 100% { translate: 0; } 20%, 60% { translate: -5px; } 40%, 80% { translate: 5px; }' : '0% { scale: 1; } 35% { scale: 1.3; } 100% { scale: 1; }';
         const css = [\`p { position: relative; box-sizing: border-box; min-width: 132px; height: 44px; margin: 0; padding: 2px 8px 8px; white-space: pre-line; background-color: \${paint}; color: \${INK};\`
-            + \` outline: 1px solid \${INK}; outline-offset: -1px; font-size: 12px; line-height: 14px; font-variant-numeric: tabular-nums;\${kind ? \` animation: \${name} 280ms ease-out;\` : ''} }\`,
+            + \` outline: 1px solid \${INK}; outline-offset: -1px; font-size: 12px; line-height: 14px; font-variant-numeric: tabular-nums;\${kind ? \` animation: \${name} \${kind === 'rise' ? 480 : 280}ms ease-out;\` : ''} }\`,
         'div p::first-line { font-size: 20px; font-weight: 700; line-height: 20px; }',
         \`div p::before { content: ''; position: absolute; left: 1px; right: 1px; bottom: 1px; height: 6px; background-color: \${INK}; transform-origin: 0 50%; transform: scaleX(\${Number(share.toFixed(3))}); transition: transform 180ms ease-out; }\`,
-        still(g.calm, 'div p { animation: none; } div p::before { transition: none; }'), strong('div p::before')];
+        still(g.calm, 'div p { animation: none !important; } div p::before { transition: none; }'), strong('div p::before')];
         if (kind) css.push(\`@keyframes \${name} { \${body} }\`);
         return { text: \`x\${multiplier}\\nStreak \${text.num(streak)}\`, css: css.join(' ') };
     }
@@ -2179,11 +2268,11 @@ Record({
 
     const item = ([label, value]) => ({ label, value });
 
-    /** The numbers in one row. The change, the hour and the streak are not here, because \`progress\` and \`combo\` show them. */
+    /** The numbers in one row. The change, the hour, the losses and the streak have a part of their own: \`progress\`, \`lives\` and \`combo\`. */
     function head(seen) {
-        if (seen.runbook) return text.runbookStats(seen.runbook).slice(1).map(item);
-        const [, budget, , , score] = text.liveStats(seen.live, seen.score).map(item);
-        return seen.live.quiet ? [budget, score, item(['Queue', QUIET])] : [budget, score];
+        if (seen.runbook) return text.runbookStats(seen.runbook).slice(2).map(item);
+        const [, , , , score] = text.liveStats(seen.live, seen.score).map(item);
+        return seen.live.quiet ? [score, item(['Queue', QUIET])] : [score];
     }
 
     /** Runbook: a Stepper with a word under each change. Live Queue: a Progress bar for the hours. */
@@ -2205,6 +2294,26 @@ Record({
         return { steps, now: now ? now.id : '' };
     }
 
+    /**
+     * The pulse under a tense moment, 0 for none, 1 to 4. It rises in the four quarters of the last hour. At the last mark it is
+     * there too, and in Runbook while many points are at risk. It changes with a write that comes anyway, so it costs none.
+     */
+    const AT_RISK = [250, 500, 850, 1200];
+    function tension(g, seen) {
+        if (g.screen !== 'playing') return 0;
+        if (seen.runbook) return AT_RISK.filter((points) => seen.runbook.atRisk >= points).length;
+        const { hourEndsAt } = g.run.live;
+        const hourMs = hourEndsAt / seen.live.hour;
+        const late = seen.live.last ? Math.min(4, 1 + Math.floor((4 * (g.run.t - hourEndsAt + hourMs)) / hourMs)) : 0;
+        return Math.max(late, seen.live.budget === 1 ? 2 : 0);
+    }
+    /** The sources of the player of the pulse. Empty until the first one. Then no pulse is a file with no sound: a new file ends the old one at once. */
+    function pulse(g, seen) {
+        const old = g.view.pulse || { level: 0, sources: [] };
+        const level = tension(g, seen);
+        return level === old.level ? old : { level, sources: tones.pulseOf(level) };
+    }
+
     /** The Audio player plays when it gets another list, so the same sound stays the same list. */
     const sound = (old, next) => (old && old[0] === next[0] ? old : next);
 
@@ -2213,8 +2322,8 @@ Record({
         // Before a run the top bar shows the numbers of a run that has not begun.
         const run = g.run || engine.createRun({ mode: g.mode, pace: g.pace, seed: 1 });
         const seen = engine.view(run, run.t);
-        const parts = { head: head(seen), progress: progress(g, seen), frame: frame(g, seen), combo: combo(g, seen), choice: choice(g, seen),
-            chase: chase(g, seen), caller: caller(g, seen) };
+        const parts = { head: head(seen), progress: progress(g, seen), frame: frame(g, seen), banner: banner(g), lives: lives(g, seen), combo: combo(g, seen),
+            choice: choice(g, seen), chase: chase(g, seen), caller: caller(g, seen), pulse: pulse(g, seen) };
         for (const key of Object.keys(parts)) parts[key] = keep(g.view[key], parts[key]);
         return {
             ...parts,
@@ -2223,6 +2332,7 @@ Record({
             squares: squares(g, seen),
             time: time(g, seen),
             line: g.line,
+            total: g.screen === 'over' ? \`\${text.count(seen.score, 'point')}. \` : '',
             step: g.step,
             count: g.count,
             tone: sound(g.view.tone, g.tone),

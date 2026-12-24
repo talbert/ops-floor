@@ -176,12 +176,13 @@ export function shiftPage({ mode, name, order, spares }) {
     const choices = line('choices', [choice('close_button', 'keep'), choice('extend_button', 'next')],
         { css: { flex: '6 1 448px', 'min-width': '0' }, isHidden: not(seen('choice', 'open')) });
 
-    // The end of the run, also when Handover does not load beside the board.
+    // The end of the run. The main button stands here at all widths: in the place of the choices, close to the board, also when
+    // Handover stands far below or does not load. After a failed save it is Save again. Handover has Change mode.
+    const failed = equal(state('save', 'state'), lit('failed'));
     const endPart = line('end_part', [
-        paragraph('save_line', state('save', 'message'), type(16, 'font-weight: 700;')),
-        press('again_button', 'Play again', 'shift_start', { variant: 'primary' }),
-        press('save_again_button', 'Save again', 'shift_save', { variant: 'secondary', isHidden: not(equal(state('save', 'state'), lit('failed'))) }),
-        button('change_mode_button', 'Change mode', { variant: 'secondary' }, go.send({ route: 'floor' })),
+        press('save_again_button', 'Save again', 'shift_save', { variant: 'primary', isHidden: not(failed) }),
+        press('again_button', 'Play again', 'shift_start', { props: { variant: when(failed, lit('secondary'), lit('primary')) } }),
+        paragraph('save_line', concat(seen('total'), state('save', 'message')), type(16, 'font-weight: 700;')),
     ], { isHidden: not(is('over')) });
 
     // The window of a pause. Leave run asks in the same window, because the shell shows one window at a time.
@@ -220,9 +221,11 @@ export function shiftPage({ mode, name, order, spares }) {
     ], { isHidden: not(is('starting')) });
     const covered = seen('hidden');
 
-    // Over the board: the frame, the banner and the last mark. It takes no press.
-    const boardFrame = text('board_frame', 'p', seen('frame', 'text'), seen('frame', 'css'),
+    // A layer over another part, which takes no press.
+    const over = (elementId, field) => text(elementId, 'p', seen(field, 'text'), seen(field, 'css'),
         { styles: { default: { position: 'absolute', inset: '0', 'z-index': '1', 'pointer-events': 'none' } } });
+    // Over the board: the count, the frame and the last mark. The banner stands over the changes or the hours, where no ticket can be.
+    const [boardFrame, banner] = [over('board_frame', 'frame'), over('banner', 'banner')];
     // What the run is after, beside the board. The next grade or the own best, a bar on the way to it, and in Runbook a caller.
     const chase = column('chase', [
         text('chase_goal', 'p', seen('chase', 'text'), type(22, 'font-weight: 700;')),
@@ -260,9 +263,11 @@ export function shiftPage({ mode, name, order, spares }) {
             press('pause_button', 'Pause', 'shift_pause', { variant: 'secondary', isHidden: not(is('playing')) }),
         ]),
         line('numbers', [
-            box('progress_part', [progress], { css: { flex: '0 1 360px', 'min-width': runbook ? '280px' : '160px' }, props: {
+            box('progress_part', [progress, banner], { css: { flex: runbook ? '2 1 300px' : '1 1 280px', 'min-width': '280px', 'max-width': runbook ? '480px' : '360px', position: 'relative' }, props: {
                 ariaRegionName: words(runbook ? 'Changes' : 'Hours') } }),
-            numbers('head', seen('head'), { styles: { default: { flex: '1 1 320px', 'min-width': '0' } } }),
+            // The life meter stands close to the left corner of the board, and it has a fixed place too.
+            text('lives', 'p', seen('lives', 'text'), seen('lives', 'css'), { styles: { default: { flex: '0 0 auto', height: '44px', 'min-width': '148px' } } }),
+            numbers('head', seen('head'), { styles: { default: { flex: runbook ? '1 1 230px' : '1 1 160px', 'min-width': '0' } } }),
             // The streak has a fixed place, so nothing moves when it grows.
             ...(runbook ? [] : [text('combo', 'p', seen('combo', 'text'), seen('combo', 'css'),
                 { styles: { default: { flex: '0 0 auto', height: '44px', 'min-width': '132px' } } })]),
@@ -293,7 +298,10 @@ export function shiftPage({ mode, name, order, spares }) {
         // The player draws no controls in here. It starts with no source, because it plays its first one at once.
         box('sound_box', [node('tone_player', 'Audio player', { sources: seen('tone'), muted: state('settings', 'muted'), autoplay: lit(true), loop: lit(false) }),
             // The sound of a loss has a player of its own, so it does not cut off another tone.
-            node('alert_player', 'Audio player', { sources: seen('alarm'), muted: state('settings', 'muted'), autoplay: lit(true), loop: lit(false) })],
+            node('alert_player', 'Audio player', { sources: seen('alarm'), muted: state('settings', 'muted'), autoplay: lit(true), loop: lit(false) }),
+            // The pulse repeats one beat by itself, so it needs no write for each beat. With no pulse it has a file with no sound, and plays it once.
+            node('pulse_player', 'Audio player', { sources: seen('pulse', 'sources'), muted: state('settings', 'muted'), autoplay: lit(true),
+                loop: not(equal(seen('pulse', 'level'), lit(0))) })],
             { css: { visibility: 'hidden', overflow: 'hidden', width: '1px', height: '1px' } }),
     ], { gap: '8px', css: { padding: '8px 16px', 'max-width': '1440px' }, props: { ariaRegionName: words('Ops Floor') } })];
 
