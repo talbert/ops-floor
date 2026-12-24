@@ -14,6 +14,7 @@ function include({ imports }, api, helpers) {
     const MAX_SEED = 2147483646;
     const TABS = { runbook: { title: 'Runbook', icon: 'change-outline' }, live_queue: { title: 'Live Queue', icon: 'headset-outline' } };
     const NO_SAVE = { round: 0, state: 'none', attempt: 0, again: false, final: false, number: '', sys_id: '', rank: null, is_best: false, message: '' };
+    const NO_NOTE = { id: '', note: '', round: 0, run_id: '' };
 
     const say = (text, urgent = false) => api.emit('OPSFLOOR_SHIFT#SAY', { text, urgent });
     /**
@@ -21,8 +22,13 @@ function include({ imports }, api, helpers) {
      * for the part that began the events. So the page calls this in one place only: when the sub-page has loaded. The
      * start, each answer of the save, a leave and a fault all load a sub-page, after they wrote the state.
      */
-    const markTab = () => helpers.screen.updateStatus({ isDirty: isOn() || ['saving', 'failed'].includes(api.state.save.state) });
+    const markTab = () => helpers.screen.updateStatus({ isDirty: isOn() || isUnsaved() });
     const isOn = () => ['starting', 'playing', 'paused', 'counting'].includes(api.state.game.screen);
+    /** Save again can still help. After a refusal for good there is no score to lose. */
+    const canSaveAgain = ({ state, final }) => state === 'failed' && !final;
+    const isUnsaved = () => api.state.save.state === 'saving' || canSaveAgain(api.state.save);
+    /** The page is on the screen. On a hidden page no run starts, and no window opens over another page. */
+    const isHere = () => !api.context.props.screen || api.context.props.screen.isActive !== false;
     /** The button that had the focus is hidden now, and the next one shows a moment later. */
     const focusSoon = (elementId, ms = 100) => helpers.timing.setTimeout(() => helpers.focus(elementId), ms);
     const notify = (id, status, icon, content, more) => api.emit('NOW_UXF_PAGE#ADD_NOTIFICATIONS',
@@ -42,9 +48,14 @@ function include({ imports }, api, helpers) {
         if (api.data.preferences.result) loadedSettings();
     }
 
-    /** The saved settings are here. Only values that the game knows are taken over. */
+    const saveSettings = (settings) => api.data.save_settings.execute({ name: PREFERENCE, value: JSON.stringify(settings) });
+
+    /**
+     * The saved settings are here. Only values that the game knows are taken over. What the player changed while they were
+     * on their way wins, and is saved together with them.
+     */
     function loadedSettings() {
-        const { settings: old, settings_known: known, game } = api.state;
+        const { settings: old, settings_known: known, settings_early: early, game } = api.state;
         const found = rowsOf(api.data.preferences).find((one) => one && one.name === PREFERENCE);
         let saved = null;
         try {
@@ -52,11 +63,14 @@ function include({ imports }, api, helpers) {
         } catch (e) {
             // a value that somebody typed by hand
         }
-        const settings = !saved || typeof saved !== 'object' ? old : { muted: saved.muted === true, say_steps: saved.say_steps === true,
+        const base = !saved || typeof saved !== 'object' ? old : { muted: saved.muted === true, say_steps: saved.say_steps === true,
             skip_notice: saved.skip_notice === true, lit: LOOKS.includes(saved.lit) ? saved.lit : 'column', // an old record says ink
             knows_runbook: saved.knows_runbook === true, knows_live_queue: saved.knows_live_queue === true };
+        const settings = { ...base, ...early };
         api.setState('settings', () => settings);
         api.setState('settings_known', () => true);
+        api.setState('settings_early', () => ({}));
+        if (Object.keys(early).length) saveSettings(settings);
         control.look(settings.lit);
         if (known) return;
         tellPractice(game.seed, settings);
@@ -64,12 +78,13 @@ function include({ imports }, api, helpers) {
         if (isOn() && knows(settings)) showBriefing(true, settings);
     }
 
-    /** Turns one setting over, and saves all of them with the user. Before the old ones are here, a save would lose them. */
+    /** Turns one setting over, and saves all of them with the user. Before the old ones are here, a save would lose them, so it waits. */
     function setting(name) {
         const { settings: old, settings_known: known } = api.state;
         const next = { ...old, [name]: !old[name] };
         api.setState('settings', () => next);
-        if (known) api.data.save_settings.execute({ name: PREFERENCE, value: JSON.stringify(next) });
+        api.setState('settings_early', ({ currentValue: early }) => ({ ...early, [name]: next[name] }));
+        if (known) saveSettings(next);
     }
     /** After the first finished run of a mode, its rules make way for the chase. */
     const learned = () => { if (!knows(api.state.settings)) setting(`knows_${api.state.game.mode}`); };
@@ -125,7 +140,8 @@ function include({ imports }, api, helpers) {
     function open() {
         const next = address();
         if (next.plan && !isDaily(next.plan)) api.data.plan_row.refresh();
-        if (freshGo()) {
+        // On a hidden page the press on Play waits for back().
+        if (isHere() && freshGo()) {
             // The first value of the state is the empty board of this mode, so the start needs no ready() before it. The
             // start counts the rounds from the state that this script sees, and ready() would add one that it does not see.
             if (isCalm()) control.calmed(true);
@@ -133,7 +149,7 @@ function include({ imports }, api, helpers) {
         } else {
             // The board belongs to one mode, so the mode comes from the first value of the state and not from the address.
             control.ready({ mode: api.state.game.mode, ...next, lit: api.state.settings.lit, calm: isCalm() });
-            tellDaily(next.plan);
+            if (!isFresh()) tellDaily(next.plan);
             focusSoon('start_button', 200);
         }
         // The shell gives the tab the name of the collection. It can do so a moment after this script, so the name goes out twice.
@@ -145,15 +161,15 @@ function include({ imports }, api, helpers) {
     /**
      * The address has another pace, plan or `go`. Only the player drops an open run or a score that is not saved. The new
      * values can come one by one and in any order: a new pace with an unused `go` waits for the event of `go`, and the start
-     * comes a moment after `go`, as an event of the page, so that it reads the whole address.
+     * comes a moment after `go`, as an event of the page, so that it reads the whole address. On a hidden page `go` waits for back().
      */
     function moved(name) {
-        const { game, save } = api.state;
+        const { game } = api.state;
         const next = address();
-        if (name !== 'go' && isFresh()) return;
+        if (isFresh() && (name !== 'go' || !isHere())) return;
         const pressed = freshGo();
         if (!pressed && next.pace === game.pace && next.plan === game.plan) return;
-        if (!isOn() && !['saving', 'failed'].includes(save.state)) {
+        if (!isOn() && !isUnsaved()) {
             if (pressed) helpers.timing.setTimeout(() => api.emit('OPSFLOOR_BRIEFING#START_REQUESTED', {}), 50);
             else leave();
             return;
@@ -165,6 +181,14 @@ function include({ imports }, api, helpers) {
         say(words);
     }
 
+    /** The player is back on this page. The Lobby can have changed the settings, and a press on Play can wait here. */
+    function back() {
+        if (api.state.settings_known) api.setState('settings_early', () => ({})); // they are saved
+        api.data.preferences.refresh();
+        if (isFresh() || (!isOn() && !isUnsaved())) moved('go');
+        paused();
+    }
+
     // ---- the place beside the board ----
 
     const show = (route, params) => api.emit('MACROPONENT_VIEWPORT_LOAD_REQUESTED',
@@ -173,11 +197,11 @@ function include({ imports }, api, helpers) {
     const showBriefing = (running, settings = api.state.settings) => show('briefing', { running: !running ? 'no' : knows(settings) ? 'yes' : 'first' });
     function showHandover(save, best = api.state.ticket.best) {
         const { round, pace, calm, run, view, result, log } = api.state.game;
-        const { state, number, sys_id, rank, is_best, message } = save;
+        const { state, final, number, sys_id, rank, is_best, message } = save;
         // Nobody can read a caller while the tickets come, so Live Queue tells one at the end. Runbook keeps its last one.
         const caller = api.state.game.mode === 'live_queue' ? CALLERS[run.seed % CALLERS.length] : view.caller[0].label;
         show('handover', { facts: { round, pace, calm, caller, practice: state === 'practice', result, log, best, before: api.state.ticket.before, daily: api.state.ticket.ranked,
-            save: { state, number, sys_id, rank, is_best, message } } });
+            save: { state, final, number, sys_id, rank, is_best, message } } });
     }
 
     // ---- the bodies of the two calls ----
@@ -240,27 +264,38 @@ function include({ imports }, api, helpers) {
     /** No run came: a ranked try waits, each other run goes on as practice. */
     const noRun = (round, plan = api.state.game.plan) => (isDaily(plan) ? refused(round, DAILY_LOST) : practice(round));
 
-    /** The one ranked score of the day waits for Save again. After a refusal for good there is no score to lose. */
-    const isRankedUnsaved = () => api.state.save.state === 'failed' && !api.state.save.final && api.state.ticket.ranked;
+    /** The one ranked score of the day waits for Save again. */
+    const isRankedUnsaved = () => canSaveAgain(api.state.save) && api.state.ticket.ranked;
 
     /**
-     * Tells the server that the board of the ranked try has opened. Until the server knows it, the Lobby offers the try once more,
-     * and a second start would throw this run away. The run does not wait for the answer. While none has come, the note goes out
-     * again, each time after twice the wait. The first wait is shorter than the 8 seconds before the server allows a second start.
+     * Tells the server that the board of the ranked try has opened, or that the player has left the try. Until the server knows the
+     * first, the Lobby offers the try once more, and a second start would throw this run away. Until it knows the second, the try
+     * stays open and practice stays closed. The run does not wait for the answer. The state `telling` holds the last note until the
+     * server has it. Each note goes out from an update of that state, so `opened` never goes out after `left`.
      */
-    function tellOpened(round, runId, wait = 3000) {
-        api.data.daily_note.execute({ run_id: runId, note: 'opened', round });
-        helpers.timing.setTimeout(() => api.setState('ticket', ({ currentValue: t }) => {
-            if (t.run_id === runId && !t.noted) helpers.timing.setTimeout(() => tellOpened(round, runId, 2 * wait), 0);
-            return t;
+    function tell(note, round, runId) {
+        const next = { id: `${note} ${round} ${Date.now()}`, note, round, run_id: runId };
+        api.setState('telling', () => {
+            helpers.timing.setTimeout(() => repeatNote(next), 0);
+            return next;
+        });
+    }
+    const sendNote = ({ run_id, note, round }) => api.data.daily_note.execute({ run_id, note, round });
+    /** Each time after twice the wait. The first wait is shorter than the 8 seconds before the server allows a second start. */
+    function repeatNote(mine, wait = 3000) {
+        sendNote(mine);
+        helpers.timing.setTimeout(() => api.setState('telling', ({ currentValue: now }) => {
+            if (now.id === mine.id) helpers.timing.setTimeout(() => repeatNote(mine, 2 * wait), 0);
+            return now;
         }), wait);
     }
 
-    /** The answer of daily_note. Only `save_failed` can go better the next time. */
+    /** The answer of daily_note. Only `save_failed` can go better the next time. A late answer to `opened` does not end `left`. */
     function noted(event) {
         const answer = answerOf(event);
         if (!answer || answer.code === 'save_failed') return;
-        api.setState('ticket', ({ currentValue: t }) => (t.round === answer.round ? { ...t, noted: true } : t));
+        const isOpen = answer.ok && ['issued', 'playing'].includes(answer.data.state);
+        api.setState('telling', ({ currentValue: now }) => (now.round === answer.round && !(now.note === 'left' && isOpen) ? NO_NOTE : now));
     }
 
     // ---- the start ----
@@ -273,7 +308,11 @@ function include({ imports }, api, helpers) {
 
     /** `again` is a press on Play again. It needs no count, unless the address has changed. */
     function start({ again = false } = {}) {
-        const { game, save: last } = api.state;
+        const { game, save: last, telling } = api.state;
+        if (!isHere()) {
+            stay(game.round);
+            return;
+        }
         if (again && game.screen === 'over' && Date.now() - game.base - game.run.t < LAST_PRESS_MS) return;
         // The server drops the last run at a new start, so the start waits for the save. The limit of the save ends the wait.
         if (last.state === 'saving') {
@@ -293,10 +332,13 @@ function include({ imports }, api, helpers) {
         const seed = plan === game.plan ? game.seed : null;
         const round = control.start({ pace, plan, again: again && pace === game.pace && plan === game.plan });
         if (round === null) return; // a run is on
-        api.setState('ticket', () => ({ round, run_id: '', best: null, before: null, practice: false, ranked: false, noted: false }));
+        api.setState('ticket', () => ({ round, run_id: '', best: null, before: null, practice: false, ranked: false }));
         api.setState('save', () => ({ ...NO_SAVE, round }));
         api.emit('NOW_UXF_PAGE#CLEAR_NOTIFICATIONS', {});
         showBriefing(true);
+        // The last run is gone, so its `opened` stops. Its `left` goes on, and once more now: before it the server refuses practice.
+        if (telling.note === 'left') sendNote(telling);
+        else api.setState('telling', () => NO_NOTE);
         // A plan with a fixed seed is for practice only.
         if (seed) {
             practice(round);
@@ -322,7 +364,7 @@ function include({ imports }, api, helpers) {
         const ranked = isDaily(api.state.game.plan);
         const best = Number.isInteger(data.best) ? data.best : null;
         api.setState('ticket', ({ currentValue: t }) => (t.round === round && !t.practice ? { ...t, run_id: data.run_id, best, before: best, ranked } : t));
-        if (opens && ranked) tellOpened(round, data.run_id);
+        if (opens && ranked) tell('opened', round, data.run_id);
     }
 
     // ---- the save ----
@@ -336,8 +378,15 @@ function include({ imports }, api, helpers) {
         });
     }
 
+    /** The player pressed Play again during the save, and then left the page. So the next run does not start, and Handover shows. */
+    const stay = (round, best) => change(round, (old) => (old.state === 'saved' && old.again ? { ...old, again: false } : old), best);
+
     function shown(save, best) {
         const goesOn = save.state === 'saved' && save.again;
+        if (goesOn && !isHere()) {
+            stay(save.round, best);
+            return;
+        }
         if (!goesOn) showHandover(save, best);
         // The end of the run is still being read out, so this waits a moment.
         const words = `${TEXT.score} ${num(api.state.game.result.score)}. ${save.message}`;
@@ -346,11 +395,12 @@ function include({ imports }, api, helpers) {
         // its way, and it must not start a new run.
         if (save.state !== 'saving' && !goesOn) {
             helpers.timing.setTimeout(() => api.setState('save', ({ currentValue: old }) => {
-                if (old.round === save.round && old.state === save.state) focusSoon(save.state === 'failed' ? 'save_again_button' : 'again_button', 0);
+                if (old.round === save.round && old.state === save.state) focusSoon(canSaveAgain(save) ? 'save_again_button' : 'again_button', 0);
                 return old;
             }), 1000);
         }
-        if (save.state === 'failed') notify('opsfloor_save', 'critical', 'circle-exclamation-outline', save.message, { action: { type: 'acknowledge', label: 'Save again' } });
+        if (save.state === 'failed') notify('opsfloor_save', 'critical', 'circle-exclamation-outline', save.message,
+            canSaveAgain(save) ? { action: { type: 'acknowledge', label: 'Save again' } } : {});
         if (save.state === 'saved' && save.sys_id && !goesOn) {
             notify('opsfloor_saved', 'positive', 'circle-check-outline', `${save.message} Number ${save.number}.`,
                 { textLinkProps: { label: 'Open the score sheet', href: `/${SCORE}.do?sys_id=${save.sys_id}`, opensWindow: false } });
@@ -373,7 +423,8 @@ function include({ imports }, api, helpers) {
     function save() {
         const { game, ticket } = api.state;
         const { round, result } = game;
-        if (!result || ticket.round !== round || ['saving', 'saved', 'practice'].includes(api.state.save.state)) return;
+        const { state, final } = api.state.save;
+        if (!result || ticket.round !== round || final || ['saving', 'saved', 'practice'].includes(state)) return;
         if (!ticket.run_id) {
             change(round, (old) => ({ ...old, state: 'practice', message: TEXT.practice }));
             return;
@@ -382,6 +433,8 @@ function include({ imports }, api, helpers) {
         api.emit('NOW_UXF_PAGE#CLEAR_NOTIFICATIONS', {});
         change(round, (old) => ({ ...old, state: 'saving', attempt, message: TEXT.saving }));
         api.data.save_score.execute({ run_id: ticket.run_id, score: scoreBody(result), facts: factsBody(result), round });
+        // The pressed Save again is hidden now. Play again stays, and a press on it waits for the save.
+        if (attempt > 1) focusSoon('again_button');
         helpers.timing.setTimeout(() => change(round, (old) => (old.state === 'saving' && old.attempt === attempt
             ? failed(apiReason('network'))(old) : old)), LIMIT_MS);
     }
@@ -397,10 +450,8 @@ function include({ imports }, api, helpers) {
             // Only `save_failed` can go better the next time. After another refusal the ranked try is over, and practice opens.
             const final = answer.code !== 'save_failed';
             const { ticket } = api.state;
-            if (final && ticket.ranked && ticket.round === answer.round) {
-                api.data.daily_note.execute({ run_id: ticket.run_id, note: 'left', round: answer.round });
-            }
-            change(answer.round, (old) => ({ ...failed(answer.message)(old), final }));
+            if (final && ticket.ranked && ticket.round === answer.round) tell('left', answer.round, ticket.run_id);
+            change(answer.round, (old) => (old.state === 'saved' ? old : { ...failed(answer.message)(old), final }));
             return;
         }
         const { number, sys_id, rank, is_best, best, daily } = answer.data;
@@ -415,8 +466,6 @@ function include({ imports }, api, helpers) {
 
     // ---- the window of a pause ----
 
-    /** The page must be on the screen, or the window would open over another page. */
-    const isHere = () => !api.context.props.screen || api.context.props.screen.isActive !== false;
     const showWindow = (isOpen) => api.emit('OPSFLOOR_SHIFT#WINDOW', { isOpen });
 
     /** The run has stopped, or the player is back on a page with a stopped run. */
@@ -457,7 +506,7 @@ function include({ imports }, api, helpers) {
     function leave() {
         const { plan: old, round } = api.state.game;
         // The player ends a ranked try. The server closes it, so that practice opens at once.
-        if (isOn() && api.state.ticket.ranked) api.data.daily_note.execute({ run_id: api.state.ticket.run_id, note: 'left', round });
+        if (isOn() && api.state.ticket.ranked) tell('left', round, api.state.ticket.run_id);
         const next = address();
         if (api.state.game.screen === 'paused') showWindow(false);
         control.leave(next);
@@ -469,5 +518,5 @@ function include({ imports }, api, helpers) {
         focusSoon('start_button');
     }
 
-    return { loaded, setting, settingFailed, planned, noticePressed, control, say, markTab, focusSoon, showBriefing, open, moved, paused, showWindow, windowMoved, resume, ask, start, issued, practice, noRun, noted, over, save, saved, saveFailed, leave };
+    return { loaded, setting, settingFailed, planned, noticePressed, control, say, markTab, focusSoon, showBriefing, open, moved, back, paused, showWindow, windowMoved, resume, ask, start, issued, practice, noRun, noted, over, save, saved, saveFailed, leave };
 }

@@ -12,6 +12,8 @@ function handler({ api, event, helpers, imports }) {
         if (!active || !api.state.was_away) return;
         const seen = api.state.seen + 1;
         api.setState('seen', () => seen);
+        // The changes until now are saved, and the board can have made newer ones. Before the first read they are not saved yet.
+        if (api.state.settings_read === 'here') api.setState('settings_early', () => ({}));
         ['daily', 'my_numbers', 'plan_cards', 'preferences', 'today_count', 'ready_count'].forEach((key) => { if (api.data[key]) api.data[key].refresh(); });
         load({ mode, pace, seen: String(seen) }); // the same address would not read again
         return;

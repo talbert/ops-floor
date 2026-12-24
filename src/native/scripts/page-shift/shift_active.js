@@ -4,8 +4,5 @@ function handler({ api, event, helpers, imports }) {
     const { name, value } = event.payload || {};
     if (name !== 'screen' || !value) return;
     if (value.isActive === false) shift.control.pause();
-    else if (value.isActive === true) {
-        api.data.preferences.refresh(); // the Lobby can have changed them
-        shift.paused();
-    }
+    else if (value.isActive === true) shift.back();
 }

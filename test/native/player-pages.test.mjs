@@ -133,6 +133,7 @@ function open(name, { props = {}, server = {}, width = 1280 } = {}) {
 
     const handle = (targets, event, item) => {
         for (const target of targets) {
+            if (target.conditional && !value(target.conditional, { payload: event.payload, item })) continue;
             if (target.type === 'CLIENT_SCRIPT') script(target.clientScript.sysId, { ...event, context: { item: { value: item } } });
             else if (target.type === 'EVENT') send(target.event.apiName, value(target.event.payload, { payload: event.payload, item }));
             else if (target.type === 'DATABROKER_OP') seen.calls.push([target.operation.parentResourceId, target.operation.operationName]);
@@ -375,6 +376,7 @@ test('Lobby: settings are read, checked and saved', () => {
     assert.deepEqual([page.state.settings.lit, page.state.settings.knows_live_queue], ['column', true], 'an old record says ink, also for a player who never chose');
     for (const value of ['not json', '', 'null', '3']) page.answer('preferences', { result: { preferences: [{ name: NAME, value }] } });
     assert.equal(page.state.settings.muted, true);
+    assert.equal(page.seen.calls.length, 0, 'a read saves nothing');
     page.fire('sound_toggle', { value: true });
     page.fire('steps_toggle', { value: true });
     page.fire('notice_box', { name: 'skip_notice', value: true });
@@ -385,6 +387,72 @@ test('Lobby: settings are read, checked and saved', () => {
     assert.equal(saved.name, NAME);
     assert.deepEqual(JSON.parse(saved.value), { muted: false, say_steps: true, skip_notice: true, lit: 'blue', knows_runbook: false, knows_live_queue: true });
     assert.deepEqual(page.read('lit_color', 'initialColor'), { type: 'id', value: 'blue' });
+});
+
+test('Lobby: a setting that changes before the saved ones come is kept, and saved together with them', () => {
+    const OLD = { muted: true, say_steps: false, skip_notice: true, lit: 'blue', knows_runbook: true, knows_live_queue: true };
+    const answer = { result: { preferences: [{ name: 'x_906694_opsfloor.settings', value: JSON.stringify(OLD) }] } };
+    const early = () => {
+        const page = open('Ops Floor Lobby');
+        const saves = () => page.seen.calls.filter(([key]) => key === 'save_settings').map(([, input]) => JSON.parse(input.value));
+        page.fire('steps_toggle', { value: true });
+        page.fire('sound_toggle', { value: true });
+        assert.deepEqual([page.state.settings.say_steps, page.state.settings.muted, saves()], [true, false, []], 'the page shows the change, and nothing is saved over the old ones');
+        return { page, saves };
+    };
+    const MERGED = { ...OLD, say_steps: true, muted: false };
+    const { page, saves } = early();
+    page.answer('preferences', answer);
+    assert.deepEqual([page.state.settings, saves()], [MERGED, [MERGED]]);
+    assert.equal(page.read('lit_color', 'initialColor').value, 'blue');
+    page.fire('notice_box', { value: false });
+    assert.deepEqual(saves()[1], { ...MERGED, skip_notice: false }, 'from now on each change is saved at once');
+
+    // A player with no saved settings.
+    const fresh = early();
+    fresh.page.answer('preferences', { result: { preferences: [] } });
+    assert.deepEqual(fresh.saves().map((s) => [s.say_steps, s.lit]), [[true, 'column']]);
+
+    // The read fails: the page says so, and the next change asks again. Then all of them are saved.
+    for (const [output, event] of [[{}, 'DATA_FETCH_FAILED'], [{}, 'DATA_FETCH_SUCCEEDED']]) {
+        const late = early();
+        late.page.answer('preferences', output, { event });
+        assert.match(late.page.seen.notices.at(-1).content, /not saved yet/);
+        assert.equal(late.page.state.settings.say_steps, true);
+        late.page.fire('notice_box', { value: false });
+        assert.deepEqual([late.page.seen.calls, late.saves()], [[['preferences', 'refresh']], []]);
+        late.page.answer('preferences', answer);
+        assert.deepEqual(late.saves(), [{ ...MERGED, skip_notice: false }]);
+    }
+    const quiet = open('Ops Floor Lobby');
+    quiet.answer('preferences', {}, { event: 'DATA_FETCH_FAILED' });
+    assert.deepEqual(quiet.seen.notices, [], 'no word when nothing was changed');
+
+    // Back in the Lobby the settings are read again. A change before that answer loses nothing that the board has saved.
+    const back = open('Ops Floor Lobby');
+    back.answer('preferences', { result: { preferences: [{ name: 'x_906694_opsfloor.settings', value: '{"muted":true}' }] } });
+    back.fire('sound_toggle', { value: true });
+    for (const isActive of [false, true]) back.change({ screen: { isActive } });
+    back.fire('steps_toggle', { value: true });
+    back.answer('preferences', answer);
+    assert.deepEqual(back.state.settings, { ...OLD, say_steps: true }, 'an older change does not come back');
+    assert.deepEqual(JSON.parse(back.seen.calls.at(-1)[1].value), { ...OLD, say_steps: true });
+});
+
+test('Lobby: the first saved shift ends the welcome, and later a score of anybody costs one read', () => {
+    for (const name of ['Ops Floor Lobby', 'Ops Floor Lobby lead']) {
+        const page = open(name);
+        const numbers = (shifts) => page.answer('my_numbers', { output: { result: { shifts, modes: {} } } });
+        const scored = () => { page.seen.calls.length = 0; page.answer('daily_watcher', {}, { event: 'MESSAGE_RECEIVED' }); return page.seen.calls; };
+        assert.deepEqual(scored(), [['daily', 'REFRESH']], 'the number is on its way already');
+        page.answer('daily', daily());
+        numbers(0);
+        assert.deepEqual([page.shows('welcome_part'), page.shows('daily_quiet')], [true, true]);
+        assert.deepEqual(scored(), [['daily', 'REFRESH'], ['my_numbers', 'REFRESH']]);
+        numbers(1);
+        assert.deepEqual([page.shows('welcome_part'), page.shows('daily_quiet'), page.shows('daily_part'), page.read('shift_badge', 'value')], [false, false, true, 1]);
+        assert.deepEqual(scored(), [['daily', 'REFRESH']]);
+    }
 });
 
 test('Lobby: the looks of the Color selector are the looks of the board', () => {
@@ -610,6 +678,10 @@ test('High scores: a line says how far the first place is, only while the list s
     const line = () => (page.shows('race_line') ? page.read('race_text', 'text') : null);
     assert.equal(line(), null, 'nothing before the scores are here');
     page.answer('high_scores', { results: [SCORE('a'.repeat(32)), SCORE('b'.repeat(32), { score: 90 })] });
+    assert.equal(line(), 'First place has 1,491 points.', 'nobody knows the own numbers yet');
+    page.answer('my_numbers', { output: { result: { error: { code: 'read_failed' } } } });
+    assert.equal(line(), 'First place has 1,491 points.');
+    page.answer('my_numbers', { output: { result: { shifts: 0, modes: { runbook: { standard: { shifts: 0, best: null } } } } } });
     assert.equal(line(), 'First place has 1,491 points. You have no score here yet.');
     page.answer('my_numbers', { output: { result: { modes: { runbook: { standard: { shifts: 3, best: 1240 }, relaxed: { shifts: 0, best: null } }, live_queue: {} } } } });
     assert.equal(line(), 'First place has 1,491 points. Your best is 1,240. 251 to go.');

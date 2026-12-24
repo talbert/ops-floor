@@ -3,7 +3,7 @@ import { ENGINE_VERSION } from '../client/game/engine/config.js';
 import { SQUARES } from '../client/game/squares.js';
 import { TEXT } from '../client/game/text.js';
 import {
-    SCOPE, box, button, concat, equal, id, inside, list, lit, map, node, on, repeat, run, send, setState, source, spare, state, text, viewport, words,
+    SCOPE, box, button, call, concat, equal, id, inside, list, lit, map, node, on, repeat, run, send, setState, source, spare, state, text, viewport, words,
 } from './kit.mjs';
 import { FRAME, PREFERENCE, SAVE_PREFERENCE, column, heading, line, paragraph, preferences, relay, resource, type, when } from './shift-page.js';
 
@@ -44,6 +44,8 @@ export const rows = (elementId, table, query, fields, { orderBy = 'sys_created_o
 export const count = (elementId, table, query, targets) => resource(elementId, BROKER.count, 'GRAPHQL', { table: lit(table),
     encodedQuery: typeof query === 'string' ? lit(query) : query, groupBy: lit(''), returnRowCount: lit(true) }, { eager: true, targets });
 export const myNumbers = (targets) => resource('my_numbers', BROKER.my_numbers, 'REST', {}, { eager: true, targets });
+/** Reads the own numbers again. `more` can hold a `conditional`. */
+export const numbersAgain = (more) => call('my_numbers', BROKER.my_numbers, 'REFRESH', lit({}), more);
 /** A stock writer uses only what the script sends with EXECUTE. */
 export const writer = (elementId, kind, targets) => resource(elementId, BROKER[kind], 'GRAPHQL', kind === 'save_preference'
     ? { name: lit(PREFERENCE), value: lit('') } : { table: lit(PLANS) }, { targets });

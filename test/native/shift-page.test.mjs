@@ -360,7 +360,7 @@ for (const [why, answer] of Object.entries({
 }
 
 for (const [why, answer, words] of [
-    ['a refusal', ({ round }) => [50, OK, { ok: false, round, code: 'run_expired', message: 'This run is too old to save.' }], /not saved\. This run is too old/],
+    ['a refusal that can go better', ({ round }) => [50, OK, { ok: false, round, code: 'save_failed', message: 'The score could not be saved.' }], /not saved\. The score could not be saved/],
     ['an error', () => [50, BAD], /not saved\. Something went wrong/],
     ['no answer', () => [1e9], /not saved\. No answer from the server/],
 ]) {
@@ -379,6 +379,10 @@ for (const [why, answer, words] of [
         assert.deepEqual(['save_again_button', 'again_button'].map((id) => page.get(id, 'variant')), ['primary', 'secondary'], 'one main button, and now it is Save again');
         assert.equal(page.areas.side.get('handover_save_again', 'variant'), 'secondary');
         page.areas.side.click('handover_save_again');
+        page.wait(50);
+        assert.deepEqual([page.state.save.state, page.shows('save_again_button')], ['saving', false]);
+        page.wait(60);
+        assert.equal(page.seen.focus.at(-1), 'again_button', 'the pressed button is gone, so the focus goes to the one that stays');
         page.wait(15000);
         assert.equal(page.state.save.state, 'saved');
         assert.equal(page.seen.focus.at(-1), 'again_button');
@@ -472,6 +476,83 @@ test('the second press of a double click on the board does not start a new run, 
     assert.equal(page.state.game.screen, 'playing');
     assert.equal(page.seen.focus.at(-1), 'key_pad', 'the focus for the end of the old run does not come');
     assert.ok(![...page.seen.focus, ...page.seen.missed].includes('again_button'), 'it is not even asked for');
+});
+
+test('Play again during a save, and then another page: no run starts on the hidden page, and Handover shows', () => {
+    for (const mode of MODES) for (const lag of [0, 3]) {
+        const page = open('shift', { mode }, {}, { ...GOOD, lag, save_score: (input) => [4000, ...saved(input).slice(1)] });
+        page.click('start_button');
+        until(page, 'over');
+        page.wait(700);
+        page.click('again_button');
+        page.wait(300);
+        page.change('screen', { isActive: false });
+        page.wait(60000);
+        assert.deepEqual([page.state.game.screen, page.state.save.state, page.state.save.again], ['over', 'saved', false]);
+        assert.deepEqual([calls(page, 'start_run').length, calls(page, 'save_score').length], [1, 1]);
+        assert.match(page.areas.side.name, /Handover/);
+        assert.equal(page.areas.side.state.sheet.save, page.state.save.message);
+        assert.equal(page.seen.dirty.at(-1), false);
+        page.change('screen', { isActive: true });
+        page.wait(1000);
+        assert.equal(page.state.game.screen, 'over', 'the wish is over too');
+        page.click('again_button');
+        page.wait(500);
+        assert.equal(page.state.game.screen, 'playing');
+    }
+    // The player is back before the save has answered: then the run starts as asked.
+    const back = open('shift', { mode: 'runbook' }, {}, { ...GOOD, save_score: (input) => [4000, ...saved(input).slice(1)] });
+    back.click('start_button');
+    until(back, 'over');
+    back.wait(700);
+    back.click('again_button');
+    for (const isActive of [false, true]) { back.change('screen', { isActive }); back.wait(500); }
+    back.wait(4000);
+    assert.equal(back.state.game.screen, 'playing');
+});
+
+test('no start on a hidden page: a press on Play in the Lobby waits until the page shows, and an old one starts nothing', () => {
+    const starts = (page) => calls(page, 'start_run').length;
+    // The page opens or gets the press while it is still hidden.
+    for (const hidden of [
+        () => open('shift', { mode: 'runbook' }, { go: String(T0), screen: { isActive: false } }, GOOD),
+        () => { const page = open('shift', { mode: 'runbook' }, { screen: { isActive: false } }, GOOD); page.change('pace', 'relaxed'); page.change('go', String(page.now())); return page; },
+    ]) {
+        for (const [ms, count] of [[2000, 1], [20000, 0]]) {
+            const page = hidden();
+            page.wait(ms);
+            assert.deepEqual([page.state.game.screen, starts(page)], ['ready', 0]);
+            page.change('screen', { isActive: true });
+            page.wait(3000);
+            assert.deepEqual([page.state.game.screen, starts(page)], [count ? 'playing' : 'ready', count]);
+            assert.equal(page.state.game.pace, page.props.pace ?? 'standard');
+        }
+    }
+    const page = open('shift', { mode: 'runbook' }, { screen: { isActive: false } }, GOOD);
+    page.areas.side.click('briefing_start');
+    page.wait(1000);
+    assert.equal(starts(page), 0);
+});
+
+test('a refusal for good: Play again is the main button, and nothing offers Save again', () => {
+    const page = open('shift', { mode: 'runbook' }, {}, { ...GOOD, save_score: ({ round }) => [50, OK, { ok: false, round, code: 'run_expired', message: 'This run is too old to save.' }] });
+    page.click('start_button');
+    until(page, 'over');
+    page.wait(3000);
+    assert.deepEqual([page.state.save.state, page.state.save.final], ['failed', true]);
+    assert.deepEqual([page.shows('save_again_button'), page.get('again_button', 'variant'), page.seen.focus.at(-1)], [false, 'primary', 'again_button']);
+    assert.ok(!page.areas.side.shows('handover_save_again') && page.areas.side.shows('handover_save'));
+    assert.match(page.get('save_line', 'text'), /not saved\. This run is too old/);
+    const { items: [notice] } = page.seen.notices.at(-1)[1];
+    assert.deepEqual([notice.id, notice.action], ['opsfloor_save', { type: 'dismiss' }]);
+    assert.equal(page.seen.dirty.at(-1), false, 'there is nothing to lose');
+    page.areas.side.fire('handover_save_again', 'NOW_BUTTON#CLICKED');
+    page.wait(1000);
+    assert.equal(calls(page, 'save_score').length, 1);
+    page.change('go', String(page.now()));
+    until(page, 'playing');
+    const first = of('sys_ux_macroponent').find((r) => r.fields.name === 'Ops Floor Shift Runbook').fields.state_properties.find((s) => s.name === 'save').initialValue.value;
+    assert.equal(first.final, false);
 });
 
 test('Play again during a save that fails starts nothing, and Save again works', () => {
@@ -664,6 +745,26 @@ test('the settings of the Lobby count in a shift, and the buttons and the letter
     early.wait(100);
     assert.equal(JSON.parse(calls(early, 'save_settings')[0].value).muted, true);
     assert.match(early.seen.notices.at(-1)[1].items[0].content, /not saved/);
+});
+
+test('a setting that changes before the saved ones come is kept, and saved together with them', () => {
+    const old = { muted: false, say_steps: false, skip_notice: true, lit: 'green', knows_runbook: true, knows_live_queue: true };
+    const server = { ...GOOD, save_settings: () => [20, OK, {}], preferences: settingsOf(old) };
+    const page = open('shift', { mode: 'runbook' }, {}, server);
+    const sent = () => calls(page, 'save_settings').map((c) => JSON.parse(c.value));
+    // The first read is still out.
+    Object.assign(page.state, { settings: { muted: false, say_steps: false, skip_notice: false, lit: 'column', knows_runbook: false, knows_live_queue: false }, settings_known: false });
+    page.click('sound_button');
+    assert.deepEqual([page.state.settings.muted, sent()], [true, []]);
+    page.change('screen', { isActive: true });
+    page.wait(200);
+    assert.deepEqual([page.state.settings, sent()], [{ ...old, muted: true }, [{ ...old, muted: true }]]);
+    // A change while a later read is out: the answer does not take it back.
+    server.preferences = settingsOf({ ...old, muted: true, lit: 'blue' });
+    page.change('screen', { isActive: true });
+    page.click('steps_button');
+    page.wait(200);
+    assert.deepEqual([page.state.settings, sent().at(-1)], [{ ...old, muted: true, lit: 'blue', say_steps: true }, { ...old, muted: true, lit: 'blue', say_steps: true }]);
 });
 
 test('a practice plan gives a notice, and the player can turn it off', () => {
@@ -1388,7 +1489,7 @@ for (const [why, answer] of Object.entries({
         page.wait(60000);
         assert.equal(notes(), 4);
         assert.ok(calls(page, 'daily_note').every((c) => c.note === 'opened' && c.run_id === 'a'.repeat(32)));
-        assert.equal(page.state.ticket.noted, true);
+        assert.equal(page.state.telling.note, '', 'the server has it');
     });
 }
 
@@ -1430,6 +1531,64 @@ test('daily: leaving the ranked try ends it on the server', () => {
     assert.deepEqual(calls(page, 'daily_note').map((c) => c.note), ['opened', 'left']);
 });
 
+/** Presses Pause and leaves the run. */
+const leaveRun = (page) => {
+    page.click('pause_button');
+    page.wait(1100);
+    page.click('ask_leave_button');
+    page.wait(100);
+    page.click('leave_button');
+};
+
+test('daily: the note "left" goes out until the server has it, and "opened" never follows it', () => {
+    for (const lag of [0, 3]) for (const lost of [() => [1e9], () => [50, BAD], ({ round }) => [50, OK, { ok: false, round, code: 'save_failed', message: 'No.' }]]) {
+        // The notes that are lost: the first ones of both kinds, or only "left".
+        for (const isLost of [(input, n) => n <= 5, (input, n) => input.note === 'left' && n <= 4]) {
+            const page = daily({ lag, daily_note: (input, n) => (isLost(input, n) ? lost(input) : noted(input)) });
+            page.click('start_button');
+            page.wait(2500);
+            leaveRun(page);
+            page.wait(600000);
+            const notes = calls(page, 'daily_note').map((c) => c.note);
+            assert.match(notes.join(), /^(opened,)+left(,left)+$/);
+            assert.ok(calls(page, 'daily_note').every((c) => c.run_id === 'a'.repeat(32)));
+            assert.ok(notes.length <= 6 && page.state.telling.note === '', 'it stops with the answer');
+        }
+    }
+    // The answer to "opened" is late. It must not count as the answer to "left".
+    const late = daily({ daily_note: (input, n) => (n === 1 ? [4100, ...noted(input).slice(1)] : n < 4 ? [50, BAD] : noted(input)) });
+    late.click('start_button');
+    late.wait(2000);
+    leaveRun(late);
+    late.wait(60000);
+    assert.equal(calls(late, 'daily_note').at(-1).note, 'left');
+    assert.equal(late.state.telling.note, '');
+});
+
+test('daily: a new start sends a lost "left" once more and does not wait for it', () => {
+    let isLeft = false;
+    const page = daily({ daily_note: (input, n) => { if (input.note === 'left' && n < 3) return [50, BAD]; isLeft = isLeft || input.note === 'left'; return noted(input); },
+        start_run: (input, n) => (n === 1 ? started(input) : [50, OK, { ok: false, round: input.round, ...(isLeft ? { code: 'daily_used', message: 'Done.', seed: SEED } : { code: 'daily_open', message: 'Still open.' }) }]) });
+    page.click('start_button');
+    page.wait(2500);
+    leaveRun(page);
+    page.wait(500);
+    page.click('start_button');
+    assert.deepEqual(page.seen.calls.slice(-2).map(([name, input]) => input.note ?? name), ['left', 'start_run'], 'both at once');
+    until(page, 'playing');
+    assert.equal(page.state.ticket.practice, true);
+    page.wait(60000);
+    assert.deepEqual(calls(page, 'daily_note').map((c) => c.note), ['opened', 'left', 'left']);
+    // A server that never answers a note holds up no start.
+    const silent = daily({ daily_note: () => [1e9] });
+    silent.click('start_button');
+    silent.wait(2500);
+    leaveRun(silent);
+    silent.wait(100);
+    silent.click('start_button');
+    until(silent, 'playing');
+});
+
 test('daily: Play again cannot drop a ranked score that is not saved yet', () => {
     const page = daily({ save_score: (input, n) => (n === 1 ? [50, BAD] : saved(input)) });
     page.click('start_button');
@@ -1468,6 +1627,7 @@ test('daily: a refusal for good ends the try, and Play again is practice', () =>
     page.wait(2000);
     assert.equal(page.state.save.state, 'failed');
     assert.deepEqual(calls(page, 'daily_note').map((c) => c.note), ['opened', 'left']);
+    assert.equal(page.shows('save_again_button'), false);
     page.click('again_button');
     until(page, 'playing');
     assert.deepEqual([page.state.ticket.practice, page.state.ticket.ranked], [true, false]);

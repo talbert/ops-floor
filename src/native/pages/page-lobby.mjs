@@ -2,7 +2,7 @@
 import { SCREEN, collection, data, id, inside, item, page, row, session, spare } from '../kit.mjs';
 import {
     DONE, EMBEDDED, FAILED, FRAME, ME, MODES, MODE_LINE, NARROW, PACES, PAGE, PLANS, READ, SCORES, SERVICES, UNREAD, WIDE, areaFor, button, change, choices,
-    column, concat, count, equal, fold, heading, line, lit, map, myNumbers, node, note, on, pair, panel, paragraph, picture, planCards, preferences, repeat, rows,
+    column, concat, count, equal, fold, heading, line, lit, map, myNumbers, node, note, numbersAgain, on, pair, panel, paragraph, picture, planCards, preferences, repeat, rows,
     scriptsOf, slotted, smallList, state, strong, weekChart, when, windowsOf, window_, words, writer,
 } from '../player-parts.js';
 import { cheerPart } from '../cheer.js';
@@ -173,15 +173,18 @@ function lobby(name, { lead, from, daily, screen }) {
             collection: ROUTE, props: [SCREEN], body, overlays, scripts: [...scripts.rows, ...dayScript.rows], dispatched: links.dispatched,
             first: {
                 mode: 'runbook', pace: 'standard', settings: { muted: false, say_steps: false, skip_notice: false, lit: 'column', knows_runbook: false, knows_live_queue: false }, lit_now: { type: 'id', value: 'column' },
+                // `settings_read`: waiting, here or failed. `settings_early`: what the player changed since the last read began.
+                settings_read: 'waiting', settings_early: {},
                 numbers: { is_known: false, is_settled: false, is_new: false, shifts: 0 }, bests: {}, short_lines: SHORT, taglines: SHORT, plans: [], no_plans: false, plan_name: '', plan_note: '', plan_id: '', plan_gone: '',
                 seen: 0, was_away: false, plans_again: false, daily: DAY, ending: '', cheer: [],
             },
             resources: [
-                myNumbers({ [READ]: [run('lobby_numbers')], [UNREAD]: [run('lobby_numbers')] }), preferences({ [READ]: [run('lobby_loaded')] }),
+                myNumbers({ [READ]: [run('lobby_numbers')], [UNREAD]: [run('lobby_numbers')] }), preferences({ [READ]: [run('lobby_loaded')], [UNREAD]: [run('lobby_loaded')] }),
                 // A draft in this answer always belongs to the player. The look-up steps in when our own broker gives no list.
                 planCards(OPEN_PLANS, state('mode'), state('pace'), { [READ]: [run('lobby_plans')], [UNREAD]: [run('lobby_plans')] }),
                 rows('ready_plans', PLANS, OPEN_PLANS, 'name,number,mode,pace,seed,state', { eager: false, targets: { [READ]: [run('lobby_plans')] } }),
-                ...dailyRead(dayScript.run, { hears: true }), dailyNote(), motion({ [READ]: [dayScript.run('daily_show')] }),
+                // The first saved shift ends the welcome. Only a player with no shift needs the number again, so for all others a score costs one read.
+                ...dailyRead(dayScript.run, { hears: true, also: [numbersAgain({ conditional: isNew })] }), dailyNote(), motion({ [READ]: [dayScript.run('daily_show')] }),
                 writer('save_settings', 'save_preference', { [FAILED]: [run('lobby_failed')] }),
                 ...['create_plan', 'update_plan', 'remove_plan'].map((key) => writer(key, key.split('_')[0],
                     { [DONE]: [run('lobby_done')], [FAILED]: [run('lobby_failed')] })),
