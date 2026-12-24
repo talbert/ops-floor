@@ -1,0 +1,6 @@
+{
+    "scope": "x_906694_ofprobe",
+    "scopeId": "4f87928c5c97a31feabfc52b53c3e0e2",
+    "name": "Ops Floor Probes",
+    "tsconfigPath": "./src/server/tsconfig.json"
+}
