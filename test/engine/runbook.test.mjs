@@ -131,6 +131,32 @@ test('the multiplier in the view is that of the next clean run, also between two
   assert.equal(run.view().runbook.multiplier, 1);
 });
 
+test('after a miss, the multiplier in the view is that of the next change, because this one has no clean run left', () => {
+  const run = cleanTo(start('runbook'), 6);
+  run.choose('extend', run.state.t + 400);
+  run.until('your_turn');
+  assert.equal(run.view().runbook.multiplier, 5);
+  run.press(wrongSquare(run), run.state.t);
+  const seen = {};
+  while (run.state.runbook.change === 1) {
+    seen[run.view().phase] = run.view().runbook.multiplier;
+    if (run.view().phase === 'backout_input') pressAll(run);
+    else run.next();
+  }
+  assert.deepEqual(seen, { reveal: 1, backout_lead: 1, backout_input: 1, gap: 1 });
+
+  // Change 6 has no change after it, so the multiplier stays.
+  const last = start('runbook');
+  while (last.state.runbook.change < 6 || last.view().phase !== 'input') {
+    const { phase } = last.state.runbook;
+    if (phase === 'input') pressAll(last);
+    else if (phase === 'choice') last.choose('close', last.state.t + 400);
+    else last.next();
+  }
+  last.press(wrongSquare(last), last.state.t);
+  assert.deepEqual([last.view().phase, last.view().runbook.multiplier], ['reveal', 3]);
+});
+
 test('a new change plays all its steps at the normal speed', () => {
   const run = playRunbook(start('runbook'), { goal: () => 5 });
   let isFirst = false;

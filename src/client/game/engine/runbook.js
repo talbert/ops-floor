@@ -258,9 +258,12 @@ export function score(s) {
   return s.runbook.kept;
 }
 
-/** The length of the next run that can be clean. Between two changes that is the first one of the next change. */
+/** From a miss to the start of the next change. This change can have no clean run any more. */
+const LOST_PHASES = ['reveal', 'backout_lead', 'backout_input', 'gap'];
+
+/** The length of the next run that can be clean. After the last change there is none, so the length stays. */
 function nextRunLength(r) {
-  if (r.phase === 'gap') return startLength(r.change + 1);
+  if (LOST_PHASES.includes(r.phase) && !isLastChange(r.change)) return startLength(r.change + 1);
   return r.steps.length + (r.phase === 'choice' ? 1 : 0);
 }
 
