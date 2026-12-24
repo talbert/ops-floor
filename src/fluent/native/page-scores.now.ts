@@ -2268,6 +2268,75 @@ Record({
                                                         },
                                                         "slot": null,
                                                         "styles": null
+                                                    },
+                                                    {
+                                                        "definition": {
+                                                            "id": "d37ce8abca89d02905fed903c8e34d8e",
+                                                            "type": "MACROPONENT"
+                                                        },
+                                                        "elementId": "race_button",
+                                                        "elementLabel": "Race button",
+                                                        "eventMappings": [
+                                                            {
+                                                                "eventMappingId": "race_button_clicked",
+                                                                "isConfiguration": false,
+                                                                "offRowStorageId": null,
+                                                                "sourceEventApiName": "sn_button.NOW_BUTTON#CLICKED",
+                                                                "sourceEventCorrelationId": null,
+                                                                "sourceEventDefinition": {
+                                                                    "apiName": "sn_button.NOW_BUTTON#CLICKED",
+                                                                    "id": null,
+                                                                    "type": "UXEVENT"
+                                                                },
+                                                                "sourceEventSysId": null,
+                                                                "targets": [
+                                                                    {
+                                                                        "broker": null,
+                                                                        "clientScript": null,
+                                                                        "conditional": null,
+                                                                        "declarativeAction": null,
+                                                                        "event": {
+                                                                            "apiName": "x_906694_opsfloor.NAV_ITEM_SELECTED_RELAY_7dc7227a36d927845bbed6e5168a59c0",
+                                                                            "sysId": "c67e4ac5a87a68308ceadae1fd25fac2",
+                                                                            "payload": {
+                                                                                "type": "CLIENT_TRANSFORM_SCRIPT",
+                                                                                "script": {
+                                                                                    "apiVersion": "1.0.0",
+                                                                                    "controllerElementId": null,
+                                                                                    "inlineScript": "function evaluateEvent({ api, event }) {\\n    // Where Play leads from the list: the board of its filters, and one press starts the run as in the Lobby. With both modes\\n    // in the list there is no one board, so the Lobby opens. With both paces the run has the standard one.\\n    const { mode, pace } = api.state.filters;\\n    const to = { external: null, multiInstField: null, navigationOptions: null, passiveNavigation: null, redirect: null, targetRoute: null, title: null };\\n    if (mode === 'all') return { ...to, route: 'floor', fields: {}, params: {} };\\n    return { ...to, route: 'shift', fields: { mode }, params: { pace: pace === 'relaxed' ? 'relaxed' : 'standard', go: String(Date.now()) } };\\n}\\n",
+                                                                                    "scriptSysId": null,
+                                                                                    "target": null
+                                                                                }
+                                                                            }
+                                                                        },
+                                                                        "operation": null,
+                                                                        "targetId": "race_button_clicked_1",
+                                                                        "type": "EVENT"
+                                                                    }
+                                                                ]
+                                                            }
+                                                        ],
+                                                        "isHidden": {
+                                                            "type": "JSON_LITERAL",
+                                                            "value": null
+                                                        },
+                                                        "preset": null,
+                                                        "propertyValues": {
+                                                            "label": {
+                                                                "type": "TRANSLATION_LITERAL",
+                                                                "value": {
+                                                                    "code": null,
+                                                                    "comment": "",
+                                                                    "message": "Play this board"
+                                                                }
+                                                            },
+                                                            "variant": {
+                                                                "type": "JSON_LITERAL",
+                                                                "value": "secondary"
+                                                            }
+                                                        },
+                                                        "slot": null,
+                                                        "styles": null
                                                     }
                                                 ],
                                                 "layout": {
@@ -2276,6 +2345,10 @@ Record({
                                                         "items": [
                                                             {
                                                                 "element_id": "race_text",
+                                                                "styles": {}
+                                                            },
+                                                            {
+                                                                "element_id": "race_button",
                                                                 "styles": {}
                                                             }
                                                         ],
@@ -2683,18 +2756,13 @@ Record({
                                                                 "apiName": "x_906694_opsfloor.NAV_ITEM_SELECTED_RELAY_7dc7227a36d927845bbed6e5168a59c0",
                                                                 "sysId": "c67e4ac5a87a68308ceadae1fd25fac2",
                                                                 "payload": {
-                                                                    "type": "JSON_LITERAL",
-                                                                    "value": {
-                                                                        "external": null,
-                                                                        "fields": null,
-                                                                        "multiInstField": null,
-                                                                        "navigationOptions": null,
-                                                                        "params": null,
-                                                                        "passiveNavigation": null,
-                                                                        "redirect": null,
-                                                                        "route": "floor",
-                                                                        "targetRoute": null,
-                                                                        "title": null
+                                                                    "type": "CLIENT_TRANSFORM_SCRIPT",
+                                                                    "script": {
+                                                                        "apiVersion": "1.0.0",
+                                                                        "controllerElementId": null,
+                                                                        "inlineScript": "function evaluateEvent({ api, event }) {\\n    // Where Play leads from the list: the board of its filters, and one press starts the run as in the Lobby. With both modes\\n    // in the list there is no one board, so the Lobby opens. With both paces the run has the standard one.\\n    const { mode, pace } = api.state.filters;\\n    const to = { external: null, multiInstField: null, navigationOptions: null, passiveNavigation: null, redirect: null, targetRoute: null, title: null };\\n    if (mode === 'all') return { ...to, route: 'floor', fields: {}, params: {} };\\n    return { ...to, route: 'shift', fields: { mode }, params: { pace: pace === 'relaxed' ? 'relaxed' : 'standard', go: String(Date.now()) } };\\n}\\n",
+                                                                        "scriptSysId": null,
+                                                                        "target": null
                                                                     }
                                                                 }
                                                             },
@@ -11257,6 +11325,10 @@ Record({
     },
     {
         "message": "Play one, or take a filter away.",
+        "comment": ""
+    },
+    {
+        "message": "Play this board",
         "comment": ""
     },
     {

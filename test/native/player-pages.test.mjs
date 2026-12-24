@@ -66,13 +66,18 @@ function open(name, { props = {}, server = {} } = {}) {
             case 'UNARY': return !value(v.operation.operand, scope);
             case 'BINARY': return { EQUAL: (a, b) => a === b, OR: (a, b) => Boolean(a || b) }[v.operation.operator](value(v.operation.left, scope), value(v.operation.right, scope));
             case 'CLIENT_TRANSFORM': return { IF: () => (parts[0] ? parts[1] : parts[2]), CONCAT: () => parts.join('') }[v.transform.operator]();
-            case 'CLIENT_TRANSFORM_SCRIPT': return byScript(v.script);
+            case 'CLIENT_TRANSFORM_SCRIPT': return byScript(v.script, scope);
             default: throw new Error(`no such value: ${JSON.stringify(v)}`);
         }
     };
 
     /** A script that gives a value. It gets the state and the data to read, and nothing to write with. */
-    function byScript({ scriptSysId }) {
+    function byScript({ scriptSysId, inlineScript }, scope) {
+        if (inlineScript) {
+            const asked = new Function(`"use strict"; return (${inlineScript});`)();
+            assert.equal(asked.name, 'evaluateEvent');
+            return asked({ api: { state: structuredClone(state), context: { props, session } }, event: { payload: scope.payload } });
+        }
         const { fields: made } = of('sys_ux_client_script').find((r) => r.sys_id === scriptSysId);
         assert.deepEqual([made.type, made.macroponent, made.includes], ['transform', row.sys_id, undefined], made.name);
         const helpers = { translateSync: (message, ...values) => {
@@ -191,7 +196,7 @@ test('every handler names an event of its part, a script of its page, a state an
             if (v.type === 'DATA_OUTPUT_BINDING') assert.ok(resources.includes(first), `${page.name}: no resource ${first}`);
             if (v.type === 'CONTEXT_BINDING' && v.binding.category === 'props') assert.ok(inputs.includes(first), `${page.name}: no input ${first}`);
             if (v.type === 'CLIENT_SCRIPT') { assert.ok(own.includes(v.clientScript.sysId), `${page.name}: a script of another page`); used.add(v.clientScript.sysId); }
-            if (v.type === 'CLIENT_TRANSFORM_SCRIPT') { assert.ok(own.includes(v.script.scriptSysId), `${page.name}: a value script of another page`); used.add(v.script.scriptSysId); }
+            if (v.type === 'CLIENT_TRANSFORM_SCRIPT' && !v.script.inlineScript) { assert.ok(own.includes(v.script.scriptSysId), `${page.name}: a value script of another page`); used.add(v.script.scriptSysId); }
         });
         assert.deepEqual(own.filter((script) => !used.has(script)), [], `${page.name} has a script that nothing runs`);
         for (const node of nodesOf(page.composition)) {
@@ -238,6 +243,11 @@ test('texts are plain, and the scripts use only what the page runtime gives them
     const root = new URL('../../src/native/scripts/', import.meta.url);
     const folders = ['page-lobby', 'page-scores', 'page-guide', 'page-top-three', 'daily'].flatMap((f) => readdirSync(new URL(`${f}/`, root)).map((name) => `${f}/${name}`));
     const used = [...of('sys_ux_client_script'), ...of('sys_ux_client_script_include')].map((r) => r.fields.script);
+    each(PAGES.map((r) => r.fields.composition), (v) => {
+        if (v.type !== 'CLIENT_TRANSFORM_SCRIPT' || !v.script.inlineScript) return;
+        assert.match(v.script.inlineScript, /^function evaluateEvent\(\{ api, event \}\) \{/);
+        used.push(v.script.inlineScript);
+    });
     const unused = folders.filter((f) => !used.includes(readFileSync(new URL(f, root), 'utf8')));
     assert.deepEqual(unused, [], 'a script file that no page uses');
 });
@@ -517,8 +527,20 @@ test('High scores: cards, pages, an empty list and a fault', () => {
 
     page.answer('high_scores', { results: [] });
     assert.deepEqual([page.shows('score_empty'), page.shows('score_area')], [true, false]);
+    // Play opens the board of the filters: an empty list asks for its first score.
+    const before = Date.now();
     page.fire('score_empty', { action: { id: 'play' } });
-    assert.equal(page.seen.shell.at(-1).route, 'floor');
+    const { route, fields, params: { go, ...params } } = page.seen.shell.at(-1);
+    assert.deepEqual([route, fields, params], ['shift', { mode: 'runbook' }, { pace: 'relaxed' }]);
+    assert.ok(Number(go) >= before && Number(go) <= Date.now(), 'the board uses a press only in its first seconds');
+    page.fire('pace_filter', { value: ['all'] });
+    page.fire('race_button');
+    assert.equal(page.seen.shell.at(-1).params.pace, 'standard');
+    page.fire('mode_filter', { value: ['all'] });
+    page.fire('score_empty', { action: { id: 'play' } });
+    assert.deepEqual([page.seen.shell.at(-1).route, page.seen.shell.at(-1).params], ['floor', {}], 'both modes are no board');
+    page.fire('clear_filters');
+    page.fire('mode_filter', { value: ['runbook'] });
     page.answer('high_scores', {}, { event: 'DATA_FETCH_FAILED' });
     assert.equal(page.shows('score_fault'), true);
     page.fire('again_button');

@@ -54,6 +54,9 @@ export const equal = (left, right) => compare(left, 'EQUAL', right);
 /** A value from a script of the same page, in a row with the type "transform". The script only reads: it gets no setState and no emit. */
 export const scripted = (script) => ({ type: 'CLIENT_TRANSFORM_SCRIPT',
     script: { apiVersion: '2.0.0', controllerElementId: null, inlineScript: null, scriptSysId: /^[0-9a-f]{32}$/.test(script) ? script : id('sys_ux_client_script', script), target: null } });
+/** The payload of an event from a script, `function evaluateEvent({ api, event })`. UI Builder keeps such a script inside the handler, in no row. */
+export const scriptedPayload = (code) => ({ type: 'CLIENT_TRANSFORM_SCRIPT',
+    script: { apiVersion: '1.0.0', controllerElementId: null, inlineScript: code, scriptSysId: null, target: null } });
 
 // ---- targets and handlers ----
 

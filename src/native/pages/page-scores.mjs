@@ -1,5 +1,5 @@
 // High scores: the list of everybody, my own shifts, and charts. One state, `filters`, holds every filter of the list.
-import { SCOPE, SCREEN, collection, data, input, inside, item, list, map, page, payload, row, scripted, session, setState, source, spare } from '../kit.mjs';
+import { SCOPE, SCREEN, collection, data, input, inside, item, list, map, page, payload, row, scripted, scriptedPayload, session, setState, source, spare } from '../kit.mjs';
 import {
     FRAME, ME, MODES, NARROW, PACES, PAGE, READ, SCORES, SEASON, UNREAD, WIDE, button, cards, change, choices, column, concat, count, equal, fold, group, heading, line, lit,
     myNumbers, node, note, on, pair, panel, repeat, rows, scriptsOf, select, smallList, state, strong, tab, tabs, watcher, weekChart, words,
@@ -25,6 +25,11 @@ const raceScripts = [
     { name: RACE.hidden, label: 'race_line/isHidden', type: 'transform', code: source('scripts/page-scores/race_hidden.js') },
 ];
 const press = (elementId, label, script, more) => button(elementId, label, more, run(script));
+/** Opens the board of the filters. A script makes the address, because "Both" is no board. */
+const playHere = () => {
+    const target = go.send();
+    return { ...target, event: { ...target.event, payload: scriptedPayload(source('scripts/page-scores/play_here.js')) } };
+};
 const status = (name) => equal(state('status'), lit(name));
 const filter = (elementId, component, event, props) => change(elementId, component, event, props, run('scores_filter'));
 const MODE_ITEMS = [{ id: 'all', label: 'Both' }, ...choices(MODES)];
@@ -71,13 +76,13 @@ const everybody = tab('scores', 'High scores', 'star-outline', [
             { eventMappings: [on('used_filters', 'now_pill_list.NOW_PILL_CLICKED', run('scores_filter'))] }),
         press('clear_filters', 'Clear the filters', 'scores_filter', { variant: 'tertiary' }),
     ]),
-    line('race_line', [strong('race_text', scripted(RACE.text))], { isHidden: scripted(RACE.hidden) }),
+    line('race_line', [strong('race_text', scripted(RACE.text)), button('race_button', 'Play this board', { variant: 'secondary' }, playHere())], { isHidden: scripted(RACE.hidden) }),
     line('news_line', [strong('news_text', 'A new shift is saved.'), press('news_button', 'Show it', 'scores_query', { variant: 'secondary' })], { isHidden: not(state('news')) }),
     node('score_loader', 'Skeleton Loader Custom', { shape: lit('rectangle'), lines: lit(4) }, { isHidden: not(status('loading')) }),
     line('score_fault', [strong('fault_text', 'The scores did not load.'), press('again_button', 'Try again', 'scores_query', { variant: 'secondary' })], { isHidden: not(status('failed')) }),
     node('score_empty', 'Empty state', { heading: lit({ label: 'No shifts here yet' }), content: words('Play one, or take a filter away.'), illustration: lit('no-data'),
         actions: lit([{ id: 'play', label: 'Play a shift', variant: 'primary' }]) }, { isHidden: not(status('empty')),
-        eventMappings: [on('score_empty', 'sn_template_messag.NOW_TEMPLATE_MESSAGE_EMPTY_STATE#ACTION_CLICKED', go.send({ route: 'floor' }))] }),
+        eventMappings: [on('score_empty', 'sn_template_messag.NOW_TEMPLATE_MESSAGE_EMPTY_STATE#ACTION_CLICKED', playHere())] }),
     column('score_area', [
         scoreCards,
         smallList('score_list', 'High scores', SCORES, 'number,player,mode,pace,score,sys_created_on', { limit: 10, targets: [run('scores_open')],
