@@ -2117,118 +2117,198 @@ Record({
                 },
                 {
                     "definition": {
-                        "id": "d356d14b6e293a3020a244b63d278d8f",
+                        "id": "297daccbb5868323fe1436e1c2238a4b",
                         "type": "MACROPONENT"
                     },
                     "elementId": "example",
                     "elementLabel": "Example",
                     "eventMappings": [],
                     "isHidden": {
-                        "type": "UNARY",
-                        "operation": {
-                            "operand": {
-                                "type": "BINARY",
-                                "operation": {
-                                    "left": {
-                                        "type": "STATE_BINDING",
-                                        "binding": {
-                                            "address": [
-                                                "clear"
-                                            ]
-                                        }
-                                    },
-                                    "operator": "EQUAL",
-                                    "right": {
-                                        "type": "JSON_LITERAL",
-                                        "value": "THUMBS_DOWN"
-                                    }
-                                }
-                            },
-                            "operator": "NOT"
-                        }
+                        "type": "JSON_LITERAL",
+                        "value": null
                     },
                     "preset": null,
-                    "propertyValues": {},
-                    "slot": null,
-                    "styles": {
-                        "default": {
-                            "border": "1px solid rgb(var(--now-color_text--primary, 0, 0, 0))",
-                            "padding": "16px"
+                    "propertyValues": {
+                        "expanded": {
+                            "type": "BINARY",
+                            "operation": {
+                                "left": {
+                                    "type": "STATE_BINDING",
+                                    "binding": {
+                                        "address": [
+                                            "clear"
+                                        ]
+                                    }
+                                },
+                                "operator": "EQUAL",
+                                "right": {
+                                    "type": "JSON_LITERAL",
+                                    "value": "THUMBS_DOWN"
+                                }
+                            }
+                        },
+                        "ariaHidden": {
+                            "type": "CLIENT_TRANSFORM",
+                            "transform": {
+                                "operator": "IF",
+                                "operands": {
+                                    "type": "LIST_CONTAINER",
+                                    "container": [
+                                        {
+                                            "type": "BINARY",
+                                            "operation": {
+                                                "left": {
+                                                    "type": "STATE_BINDING",
+                                                    "binding": {
+                                                        "address": [
+                                                            "clear"
+                                                        ]
+                                                    }
+                                                },
+                                                "operator": "EQUAL",
+                                                "right": {
+                                                    "type": "JSON_LITERAL",
+                                                    "value": "THUMBS_DOWN"
+                                                }
+                                            }
+                                        },
+                                        {
+                                            "type": "JSON_LITERAL",
+                                            "value": "false"
+                                        },
+                                        {
+                                            "type": "JSON_LITERAL",
+                                            "value": "true"
+                                        }
+                                    ]
+                                }
+                            }
                         }
                     },
+                    "slot": null,
+                    "styles": null,
                     "overrides": {
                         "composition": [
                             {
                                 "definition": {
-                                    "id": "1f6e0643eca7a637e36bd7833549ec9e",
+                                    "id": "d356d14b6e293a3020a244b63d278d8f",
                                     "type": "MACROPONENT"
                                 },
-                                "elementId": "example_heading",
-                                "elementLabel": "Example heading",
+                                "elementId": "example_part",
+                                "elementLabel": "Example part",
                                 "eventMappings": [],
                                 "isHidden": {
                                     "type": "JSON_LITERAL",
                                     "value": null
                                 },
                                 "preset": null,
-                                "propertyValues": {
-                                    "label": {
-                                        "type": "TRANSLATION_LITERAL",
-                                        "value": {
-                                            "code": null,
-                                            "comment": "",
-                                            "message": "An example"
-                                        }
-                                    },
-                                    "level": {
-                                        "type": "JSON_LITERAL",
-                                        "value": "3"
-                                    },
-                                    "variant": {
-                                        "type": "JSON_LITERAL",
-                                        "value": "header-tertiary"
-                                    },
-                                    "hasNoMargin": {
-                                        "type": "JSON_LITERAL",
-                                        "value": true
+                                "propertyValues": {},
+                                "slot": null,
+                                "styles": {
+                                    "default": {
+                                        "border": "1px solid rgb(var(--now-color_text--primary, 0, 0, 0))",
+                                        "padding": "16px"
                                     }
                                 },
-                                "slot": null,
-                                "styles": null
-                            },
-                            {
-                                "definition": {
-                                    "id": "4335ba6dca80378f7ba7a67cd6667bec",
-                                    "type": "MACROPONENT"
-                                },
-                                "elementId": "example_text",
-                                "elementLabel": "Example text",
-                                "eventMappings": [],
-                                "isHidden": {
-                                    "type": "JSON_LITERAL",
-                                    "value": null
-                                },
-                                "preset": null,
-                                "propertyValues": {
-                                    "tag": {
-                                        "type": "JSON_LITERAL",
-                                        "value": "p"
-                                    },
-                                    "text": {
-                                        "type": "TRANSLATION_LITERAL",
-                                        "value": {
-                                            "code": null,
-                                            "comment": "",
-                                            "message": "The runbook was Network, DNS, Email, Power, and you made a mistake. To back out, leave out the newest step, which is Power. Press the others in reverse order: Email, DNS, Network. That saves half of the points at risk."
+                                "overrides": {
+                                    "composition": [
+                                        {
+                                            "definition": {
+                                                "id": "1f6e0643eca7a637e36bd7833549ec9e",
+                                                "type": "MACROPONENT"
+                                            },
+                                            "elementId": "example_heading",
+                                            "elementLabel": "Example heading",
+                                            "eventMappings": [],
+                                            "isHidden": {
+                                                "type": "JSON_LITERAL",
+                                                "value": null
+                                            },
+                                            "preset": null,
+                                            "propertyValues": {
+                                                "label": {
+                                                    "type": "TRANSLATION_LITERAL",
+                                                    "value": {
+                                                        "code": null,
+                                                        "comment": "",
+                                                        "message": "An example"
+                                                    }
+                                                },
+                                                "level": {
+                                                    "type": "JSON_LITERAL",
+                                                    "value": "3"
+                                                },
+                                                "variant": {
+                                                    "type": "JSON_LITERAL",
+                                                    "value": "header-tertiary"
+                                                },
+                                                "hasNoMargin": {
+                                                    "type": "JSON_LITERAL",
+                                                    "value": true
+                                                }
+                                            },
+                                            "slot": null,
+                                            "styles": null
+                                        },
+                                        {
+                                            "definition": {
+                                                "id": "4335ba6dca80378f7ba7a67cd6667bec",
+                                                "type": "MACROPONENT"
+                                            },
+                                            "elementId": "example_text",
+                                            "elementLabel": "Example text",
+                                            "eventMappings": [],
+                                            "isHidden": {
+                                                "type": "JSON_LITERAL",
+                                                "value": null
+                                            },
+                                            "preset": null,
+                                            "propertyValues": {
+                                                "tag": {
+                                                    "type": "JSON_LITERAL",
+                                                    "value": "p"
+                                                },
+                                                "text": {
+                                                    "type": "TRANSLATION_LITERAL",
+                                                    "value": {
+                                                        "code": null,
+                                                        "comment": "",
+                                                        "message": "The runbook was Network, DNS, Email, Power, and you made a mistake. To back out, leave out the newest step, which is Power. Press the others in reverse order: Email, DNS, Network. That saves half of the points at risk."
+                                                    }
+                                                },
+                                                "css": {
+                                                    "type": "JSON_LITERAL",
+                                                    "value": "p { margin: 0; font-size: 16px; line-height: 1.4; font-variant-numeric: tabular-nums;  }"
+                                                }
+                                            },
+                                            "slot": null,
+                                            "styles": null
                                         }
-                                    },
-                                    "css": {
-                                        "type": "JSON_LITERAL",
-                                        "value": "p { margin: 0; font-size: 16px; line-height: 1.4; font-variant-numeric: tabular-nums;  }"
+                                    ],
+                                    "layout": {
+                                        "default": {
+                                            "children": null,
+                                            "items": [
+                                                {
+                                                    "element_id": "example_heading",
+                                                    "styles": {}
+                                                },
+                                                {
+                                                    "element_id": "example_text",
+                                                    "styles": {}
+                                                }
+                                            ],
+                                            "root": null,
+                                            "rules": null,
+                                            "styles": {
+                                                "flex-direction": "column",
+                                                "gap": "12px"
+                                            },
+                                            "type": "flex"
+                                        },
+                                        "version": "3.1.0"
                                     }
-                                },
-                                "slot": null,
-                                "styles": null
+                                }
                             }
                         ],
                         "layout": {
@@ -2236,19 +2316,14 @@ Record({
                                 "children": null,
                                 "items": [
                                     {
-                                        "element_id": "example_heading",
-                                        "styles": {}
-                                    },
-                                    {
-                                        "element_id": "example_text",
+                                        "element_id": "example_part",
                                         "styles": {}
                                     }
                                 ],
                                 "root": null,
                                 "rules": null,
                                 "styles": {
-                                    "flex-direction": "column",
-                                    "gap": "12px"
+                                    "flex-direction": "column"
                                 },
                                 "type": "flex"
                             },

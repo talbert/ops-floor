@@ -1,6 +1,6 @@
 // The two page collections: "Ops Floor guide" gives the tabs of How to play, and "Ops Floor help" the short help beside other pages.
 // A third, small one holds the three best scores, because one page cannot stand under two parent pages.
-import { SCREEN, id, input, item, page, payload, prop, row, spare } from '../kit.mjs';
+import { SCREEN, id, input, inside, item, page, payload, prop, row, spare } from '../kit.mjs';
 import {
     EMBEDDED, FRAME, MODES, READ, SCORES, SEASON, SERVICES, column, equal, heading, line, lit, node, note, on, pair, panel, paragraph, picture, repeat, rows,
     scriptsOf, send, setState, slotted, state, strong, when, words,
@@ -38,6 +38,9 @@ const service = (code) => SERVICES.find((one) => one.id === code);
 const STEPS = [['watch', 'Watch', 'The squares light up in order. You cannot press yet.'], ['repeat', 'Repeat', 'Press the same squares in the same order. Each press restarts the clock.'],
     ['choose', 'Choose', 'Close the change and keep the points, or add a step. There is no clock here.']];
 
+/** The player said that the rule was not clear. */
+const UNCLEAR = equal(state('clear'), lit('THUMBS_DOWN'));
+
 const runbook = part('Ops Floor Guide Runbook', {
     key: 'guide/runbook', of: GUIDE, tab: 'Runbook', order: 100, icon: 'change-outline', first: { step: 'watch', clear: 'NONE' },
     body: [
@@ -57,7 +60,9 @@ const runbook = part('Ops Floor Guide Runbook', {
                 negativeFeedback: lit({ heading: 'What was hard?', items: [{ type: 'checklist', value: [{ id: 'order', label: 'The order of the presses', checked: false }, { id: 'points', label: 'The points', checked: false }] }] }) },
             { eventMappings: [on('clear_answer', 'sn_feedback.SN_FEEDBACK#FEEDBACK_CLICKED', setState('clear', payload('button')))] }),
             note('clear_note', 'Nothing is stored. No opens an example.')]),
-        panel('example', [heading('example_heading', 'An example', '3'), paragraph('example_text', EXAMPLE)], {}, { isHidden: not(equal(state('clear'), lit('THUMBS_DOWN'))) }),
+        // It opens under the question with a short movement, so the player sees where the answer came from.
+        node('example', 'Collapse', { expanded: UNCLEAR, ariaHidden: when(UNCLEAR, lit('false'), lit('true')) },
+            inside([panel('example_part', [heading('example_heading', 'An example', '3'), paragraph('example_text', EXAMPLE)], {})])),
     ],
 });
 

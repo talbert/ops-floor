@@ -688,11 +688,17 @@ test('The guide pages: the stepper, the example and the word help', () => {
     own.internal_event_mappings.MACROPONENT_READY = [];
     pageOf('Ops Floor Guide Live Queue').fields.internal_event_mappings.MACROPONENT_READY = [];
     const page = open('Ops Floor Guide Runbook');
-    assert.deepEqual([page.shows('step_watch'), page.shows('step_choose'), page.shows('example')], [true, false, false]);
+    assert.deepEqual([page.shows('step_watch'), page.shows('step_choose')], [true, false]);
+    // The example is in the page all the time. The part Collapse opens it, and keeps it from a screen reader while it is shut.
+    const example = () => [page.read('example', 'expanded'), page.read('example', 'ariaHidden')];
+    assert.deepEqual(example(), [false, 'true']);
     page.fire('change_steps', { value: 'choose', item: {} });
     assert.deepEqual([page.shows('step_watch'), page.shows('step_choose')], [false, true]);
     page.fire('clear_answer', { button: 'THUMBS_DOWN', isSelected: true });
-    assert.equal(page.shows('example'), true);
+    assert.deepEqual(example(), [true, 'false']);
+    assert.deepEqual(page.node('example').overrides.composition.map((n) => n.elementId), ['example_part']);
+    page.fire('clear_answer', { button: 'THUMBS_UP', isSelected: true });
+    assert.deepEqual(example(), [false, 'true']);
     const queue = open('Ops Floor Guide Live Queue');
     queue.fire('budget_help');
     assert.equal(queue.seen.popovers[0].popoverElementId, "[component-id$='budget_word']");
