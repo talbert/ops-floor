@@ -4116,7 +4116,7 @@ Record({
                             "value": {
                                 "code": null,
                                 "comment": "",
-                                "message": "The keys work while the field Key pad has the focus. Press Tab to reach it, or click it. With a mouse, a square answers when you let the button go."
+                                "message": "The keys work while the field Key pad has the focus. Press Tab to reach it, or click it. With a mouse, a square answers when you let the button go. Alt+P also pauses. In Runbook, Alt+1 closes the change and Alt+2 adds a step. These three work without the Key pad. On a Mac, Alt is the Option key."
                             }
                         },
                         "css": {
@@ -4731,7 +4731,7 @@ Record({
         "comment": ""
     },
     {
-        "message": "The keys work while the field Key pad has the focus. Press Tab to reach it, or click it. With a mouse, a square answers when you let the button go.",
+        "message": "The keys work while the field Key pad has the focus. Press Tab to reach it, or click it. With a mouse, a square answers when you let the button go. Alt+P also pauses. In Runbook, Alt+1 closes the change and Alt+2 adds a step. These three work without the Key pad. On a Mac, Alt is the Option key.",
         "comment": ""
     },
     {
@@ -8186,7 +8186,7 @@ Record({
                             "value": {
                                 "code": null,
                                 "comment": "",
-                                "message": "The keys work while the field Key pad has the focus. Press Tab to reach it, or click it. With a mouse, a square answers when you let the button go."
+                                "message": "The keys work while the field Key pad has the focus. Press Tab to reach it, or click it. With a mouse, a square answers when you let the button go. Alt+P also pauses. In Runbook, Alt+1 closes the change and Alt+2 adds a step. These three work without the Key pad. On a Mac, Alt is the Option key."
                             }
                         },
                         "css": {
@@ -8558,7 +8558,7 @@ Record({
         "comment": ""
     },
     {
-        "message": "The keys work while the field Key pad has the focus. Press Tab to reach it, or click it. With a mouse, a square answers when you let the button go.",
+        "message": "The keys work while the field Key pad has the focus. Press Tab to reach it, or click it. With a mouse, a square answers when you let the button go. Alt+P also pauses. In Runbook, Alt+1 closes the change and Alt+2 adds a step. These three work without the Key pad. On a Mac, Alt is the Option key.",
         "comment": ""
     },
     {

@@ -93,4 +93,15 @@ Not tested: a user with only the player role, phone width, dark mode, sound by e
 # The switch and the All menu (2026-12-24)
 
 The native pages took over: `landing_path` is `floor`, and `play`, `scores` and `how-to-play` open the native pages (read back from the instance). Then nine rows for the All menu went in. Read-back found one fault: a Role object in `roles` of a `Record()` on `sys_app_module` is stored as `[object Object]`, with no build error. Write the role name as text. In `ApplicationMenu()` the Role object works.
-Not seen in a browser yet: the landing page, the menu, and if `route` or `ux_list` on a link changes how it opens.
+Seen in Chrome later that day: the bare address opens the native Lobby, all eight links show, and My shifts opens the right filtered list. The other seven links were not clicked.
+
+# The shortcut keys (2026-12-24)
+
+Alt+P (pause), Alt+1 (close the change) and Alt+2 (add a step) work in Chrome on a Mac. Rows: `sys_ux_keyboard_shortcut` with type `page_level`, a definition that names the stock Button, and `keyboard_shortcuts` on the page.
+
+- The 61 stock rows still come back from the server with our 3, each with a component tag. The help list went from 19 to 22 entries. Cmd+Option+G still opens the search.
+- **A script that only `keyboard_shortcuts` names is not in the page code that the browser gets.** The key is taken, the event `PAGE_LEVEL_SHORTCUT_<sys_id>` goes to the page, and nothing happens, with no error. The first Alt+1 and Alt+2 failed like this. A page event with a handler works, and so does a script that a button also names.
+- No letter lands in the key pad. At a wrong moment (Watch, or a pause) nothing changes. Resume and Alt+P at once: the window is open and Resume has the focus.
+- On a page of the game with no such shortcut, Alt+P does nothing, and a field still gets the letter.
+
+Not tested: Windows, a held key, another user than the admin, two boards open at once (the address opened only one).

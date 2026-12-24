@@ -489,6 +489,10 @@ declare global {
                         table: 'sys_ux_screen'
                         id: '3d66ffdda6784ca1bc88f7e43fb33960'
                     }
+                    '3db8a61e1f50e9957af3845dc0d0fc0c': {
+                        table: 'sys_ux_keyboard_shortcut'
+                        id: '3db8a61e1f50e9957af3845dc0d0fc0c'
+                    }
                     '3e04ba19101f5d95b918aa031613fa4f': {
                         table: 'sys_ux_screen'
                         id: '3e04ba19101f5d95b918aa031613fa4f'
@@ -588,6 +592,11 @@ declare global {
                     '46afb4b0438ad89ae75dfb3908e1580b': {
                         table: 'sys_ui_related_list_entry'
                         id: '46afb4b0438ad89ae75dfb3908e1580b'
+                    }
+                    '46d141e7d70b662de5c9b7305e4fa72b': {
+                        table: 'sys_ux_client_script'
+                        id: '46d141e7d70b662de5c9b7305e4fa72b'
+                        deleted: true
                     }
                     '471ffc1ad4ea77653ef078c705ba01dd': {
                         table: 'sys_highlighted_value_condition'
@@ -701,6 +710,11 @@ declare global {
                         table: 'sys_ux_screen'
                         id: '52de561854f927ffbd5e533849979bae'
                     }
+                    '53ba17ffe37a84083a4452f3982f7a37': {
+                        table: 'sys_ux_client_script'
+                        id: '53ba17ffe37a84083a4452f3982f7a37'
+                        deleted: true
+                    }
                     '53c93669c157e00130cced84f23860dc': {
                         table: 'sys_ux_macroponent'
                         id: '53c93669c157e00130cced84f23860dc'
@@ -728,6 +742,10 @@ declare global {
                     '5665f442b1564d2ab74363f9e3b6e206': {
                         table: 'sys_ux_screen_type'
                         id: '5665f442b1564d2ab74363f9e3b6e206'
+                    }
+                    '57076cee64e36f4ee747d9fb3ce84029': {
+                        table: 'sys_ux_keyboard_shortcut_definition'
+                        id: '57076cee64e36f4ee747d9fb3ce84029'
                     }
                     '57f2ca76c58cd7764105672183232e9b': {
                         table: 'sys_ux_client_script'
@@ -832,6 +850,10 @@ declare global {
                     '6372964d859c7873fa97893ede8e5a59': {
                         table: 'sys_ux_client_script'
                         id: '6372964d859c7873fa97893ede8e5a59'
+                    }
+                    '63d0df6c472094eb3419cb91f8f7b616': {
+                        table: 'sys_ux_keyboard_shortcut'
+                        id: '63d0df6c472094eb3419cb91f8f7b616'
                     }
                     '64fc4fd5345c3bc238c734751d955c1a': {
                         table: 'sys_ux_screen'
@@ -953,6 +975,10 @@ declare global {
                         table: 'sys_ux_screen_type'
                         id: '70d3e94544ed140ea9ae767b48f04b4c'
                     }
+                    '7102d3428919ba51fe7833a826c90e27': {
+                        table: 'sys_ux_keyboard_shortcut'
+                        id: '7102d3428919ba51fe7833a826c90e27'
+                    }
                     '712f3885f38717f45f50b968571fc777': {
                         table: 'sys_ux_screen'
                         id: '712f3885f38717f45f50b968571fc777'
@@ -1036,6 +1062,10 @@ declare global {
                     '777ecafd5deb33ee00c97b17d44ba5be': {
                         table: 'sys_ux_client_script'
                         id: '777ecafd5deb33ee00c97b17d44ba5be'
+                    }
+                    '77bf549c75f7604ff02d3a1878ebba27': {
+                        table: 'sys_ux_event'
+                        id: '77bf549c75f7604ff02d3a1878ebba27'
                     }
                     '77d00a8adb244150aa9fc3b788ca2e0d': {
                         table: 'sys_ux_client_script'
@@ -1444,6 +1474,10 @@ declare global {
                     '9fb68ebd249c555380ed9d75be1d805e': {
                         table: 'sys_ux_form_action_layout'
                         id: '9fb68ebd249c555380ed9d75be1d805e'
+                    }
+                    a00906297d594dff50403d2cd2391c68: {
+                        table: 'sys_ux_keyboard_shortcut_definition'
+                        id: 'a00906297d594dff50403d2cd2391c68'
                     }
                     a07a72843ebdc0eb6261fec79d2573bf: {
                         table: 'sys_ux_screen'
@@ -2368,6 +2402,10 @@ declare global {
                     f99028a83852a28fa9f0ba1a0251ed75: {
                         table: 'sys_notification_category'
                         id: 'f99028a83852a28fa9f0ba1a0251ed75'
+                    }
+                    fa9e36d9fcea203ebcbe5b588e1c6f32: {
+                        table: 'sys_ux_keyboard_shortcut_definition'
+                        id: 'fa9e36d9fcea203ebcbe5b588e1c6f32'
                     }
                     fcaabb0523a9df89398bcaeaabd7dabd: {
                         table: 'sys_ux_client_script'

@@ -1,6 +1,6 @@
 // The Shift page: one board for each mode, and a page for a mode that does not exist.
 import { SCREEN, button, collection, input, page, row, spare } from '../kit.mjs';
-import { SHIFT_EVENTS, column, floorShift, heading, line, navigation, paragraph, relayed, shiftOf, shiftPage } from '../shift-page.js';
+import { SHIFT_EVENTS, column, commands, floorShift, heading, line, navigation, paragraph, relayed, shiftOf, shiftPage } from '../shift-page.js';
 
 const NOT_FOUND = 'Ops Floor Shift not found';
 const go = navigation(NOT_FOUND, spare('C_shift', 7));
@@ -13,6 +13,7 @@ const EVENTS = {
     'OPSFLOOR_SHIFT#FAULT': { round: 'number' },
     'OPSFLOOR_SHIFT#WINDOW': { isOpen: 'boolean' },
     'OPSFLOOR_SHIFT#SETTING': { name: 'string' },
+    'OPSFLOOR_SHIFT#CHOICE': { choice: 'string' },
     'OPSFLOOR_BRIEFING#START_REQUESTED': {},
     'OPSFLOOR_HANDOVER#PLAY_AGAIN_REQUESTED': {},
     'OPSFLOOR_HANDOVER#SAVE_AGAIN_REQUESTED': {},
@@ -25,6 +26,7 @@ const events = Object.entries(EVENTS).map(([name, fields]) => row('sys_ux_event'
 
 export const records = [
     ...events,
+    ...commands,
     ...collection('Ops Floor Shift', [{ key: 'shift', fields: ['mode'], optional: ['pace', 'plan'] }]),
     floorShift,
     ...shiftPage({ mode: 'runbook', name: 'Runbook', order: 100, spares: [1, 2, 3, 19, 20, 24, 25] }),

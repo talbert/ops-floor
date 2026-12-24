@@ -153,17 +153,18 @@ export const collection = (name, routes, app = APP) => [
 
 /**
  * One page: the page row, its client scripts and its screen.
- * `events` maps a page event to its targets. `scripts` is a list of { name, code, includes }: `name` is the name in
+ * `events` maps a page event to its targets. `shortcuts` does the same for a key shortcut, by the sys_id of its row. `scripts` is a list of { name, code, includes }: `name` is the name in
  * ids.json, or an id with `label`; `includes` are names of our client script includes, also the ones another include uses.
  * `page` and `screen` add or replace fields of the two rows.
  */
 export function page(name, { collection: group, body, overlays = [], props = [], first = {}, resources = [], events = {}, handled = [],
-    dispatched = [], scripts = [], css = { 'flex-direction': 'column' }, page: pageFields = {}, screen = {}, app = APP, parent }) {
+    dispatched = [], scripts = [], shortcuts = {}, css = { 'flex-direction': 'column' }, page: pageFields = {}, screen = {}, app = APP, parent }) {
     const owner = id('sys_ux_macroponent', name);
     const composition = [...body, ...overlays];
     return [
         row('sys_ux_macroponent', name, {
-            name, category: 'page', extends: PAGE_TEMPLATE, schema_version: '1.0.0', props, bundles: [], keyboard_shortcuts: {},
+            name, category: 'page', extends: PAGE_TEMPLATE, schema_version: '1.0.0', props, bundles: [],
+            keyboard_shortcuts: Object.fromEntries(Object.entries(shortcuts).map(([key, targets], i) => [key, named(`page_shortcut_${i + 1}`, [targets].flat())])),
             style_config: {}, data: resources, disable_auto_reflow: false,
             internal_event_mappings: Object.fromEntries(Object.entries(events)
                 .map(([event, targets]) => [event, named(keyOf('page', event), [targets].flat())])),

@@ -402,8 +402,8 @@ function include({ imports }, api, helpers) {
         choose(choice, now) {
             change((g) => {
                 const next = act(g, now, (run, t) => engine.choose(run, choice, t));
-                // The buttons go away after a choice, so the focus must not stay on one.
-                if (next !== g || byMouse(g, now)) focusPad(next);
+                // The buttons go away after a choice, so the focus must not stay on one. A shortcut also comes in a pause: then the window keeps it.
+                if (next !== g || (g.screen === 'playing' && byMouse(g, now))) focusPad(next);
                 return next;
             });
         },

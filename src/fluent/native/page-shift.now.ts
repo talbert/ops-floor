@@ -145,6 +145,28 @@ Record({
 })
 
 Record({
+    $id: Now.ID['77bf549c75f7604ff02d3a1878ebba27'],
+    table: 'sys_ux_event',
+    data: {
+        event_name: 'OPSFLOOR_SHIFT#CHOICE',
+        label: 'OPSFLOOR_SHIFT#CHOICE',
+        props: `[
+    {
+        "fieldType": "string",
+        "interfaceApiName": null,
+        "label": "choice",
+        "mandatory": false,
+        "name": "choice",
+        "readOnly": false,
+        "typeMetadata": null
+    }
+]`,
+        required_translations: `[]`,
+        schema_version: '1.0.0',
+    },
+})
+
+Record({
     $id: Now.ID['f5cc0f604296c6652af573f03284cb4c'],
     table: 'sys_ux_event',
     data: {
@@ -189,6 +211,87 @@ Record({
         props: `[]`,
         required_translations: `[]`,
         schema_version: '1.0.0',
+    },
+})
+
+Record({
+    $id: Now.ID['a00906297d594dff50403d2cd2391c68'],
+    table: 'sys_ux_keyboard_shortcut_definition',
+    data: {
+        action_key: 'OPSFLOOR_PAUSE',
+        action_payload: `{}`,
+        component: 'd37ce8abca89d02905fed903c8e34d8e',
+        name: 'Ops Floor: pause the shift',
+    },
+})
+
+Record({
+    $id: Now.ID['7102d3428919ba51fe7833a826c90e27'],
+    table: 'sys_ux_keyboard_shortcut',
+    data: {
+        active: true,
+        category: 'page_actions',
+        definition: 'a00906297d594dff50403d2cd2391c68',
+        description: 'Ops Floor: pause the shift',
+        label: 'Ops Floor: pause the shift',
+        name: 'Ops Floor: pause the shift',
+        order: 0,
+        shortcut: `{"mac":{"shiftKey":false,"altKey":true,"metaKey":false,"key":"P"},"windows":{"shiftKey":false,"altKey":true,"ctrlKey":false,"key":"P"}}`,
+        type: 'page_level',
+    },
+})
+
+Record({
+    $id: Now.ID['57076cee64e36f4ee747d9fb3ce84029'],
+    table: 'sys_ux_keyboard_shortcut_definition',
+    data: {
+        action_key: 'OPSFLOOR_CLOSE',
+        action_payload: `{}`,
+        component: 'd37ce8abca89d02905fed903c8e34d8e',
+        name: 'Ops Floor: close the change',
+    },
+})
+
+Record({
+    $id: Now.ID['63d0df6c472094eb3419cb91f8f7b616'],
+    table: 'sys_ux_keyboard_shortcut',
+    data: {
+        active: true,
+        category: 'page_actions',
+        definition: '57076cee64e36f4ee747d9fb3ce84029',
+        description: 'Ops Floor: close the change',
+        label: 'Ops Floor: close the change',
+        name: 'Ops Floor: close the change',
+        order: 0,
+        shortcut: `{"mac":{"shiftKey":false,"altKey":true,"metaKey":false,"key":"1"},"windows":{"shiftKey":false,"altKey":true,"ctrlKey":false,"key":"1"}}`,
+        type: 'page_level',
+    },
+})
+
+Record({
+    $id: Now.ID['fa9e36d9fcea203ebcbe5b588e1c6f32'],
+    table: 'sys_ux_keyboard_shortcut_definition',
+    data: {
+        action_key: 'OPSFLOOR_ADD',
+        action_payload: `{}`,
+        component: 'd37ce8abca89d02905fed903c8e34d8e',
+        name: 'Ops Floor: add a step',
+    },
+})
+
+Record({
+    $id: Now.ID['3db8a61e1f50e9957af3845dc0d0fc0c'],
+    table: 'sys_ux_keyboard_shortcut',
+    data: {
+        active: true,
+        category: 'page_actions',
+        definition: 'fa9e36d9fcea203ebcbe5b588e1c6f32',
+        description: 'Ops Floor: add a step',
+        label: 'Ops Floor: add a step',
+        name: 'Ops Floor: add a step',
+        order: 0,
+        shortcut: `{"mac":{"shiftKey":false,"altKey":true,"metaKey":false,"key":"2"},"windows":{"shiftKey":false,"altKey":true,"ctrlKey":false,"key":"2"}}`,
+        type: 'page_level',
     },
 })
 
@@ -5409,7 +5512,7 @@ Record({
         "reference": "macroponent"
     }
 }`,
-        handled_events: '51d0f77f60ba5a0b69d643a472daf24a,bcbbcd5cb78f88415f20c60de5636ed6,8d4a7967e19f987d9a439fdd3eb8d747,ef51621dbee53b4ee5455df6765fb2f1,f5cc0f604296c6652af573f03284cb4c,75bf0456347e6ac2906a8c38c6098927,aa97b703aea60c63371bd6487d03a4ce,0555482aa4dd483e40093ba4f086af5a,9c199dfaef4697272177b4c919ec6703,3e4fadd28af8dd213bbe1e56f47ead18,6288f9404ccdc73d40f5d3b13100ffb5,b94818a0cc2cebbe41369181e4c8d6a6',
+        handled_events: '51d0f77f60ba5a0b69d643a472daf24a,bcbbcd5cb78f88415f20c60de5636ed6,8d4a7967e19f987d9a439fdd3eb8d747,ef51621dbee53b4ee5455df6765fb2f1,f5cc0f604296c6652af573f03284cb4c,75bf0456347e6ac2906a8c38c6098927,aa97b703aea60c63371bd6487d03a4ce,0555482aa4dd483e40093ba4f086af5a,77bf549c75f7604ff02d3a1878ebba27,9c199dfaef4697272177b4c919ec6703,3e4fadd28af8dd213bbe1e56f47ead18,6288f9404ccdc73d40f5d3b13100ffb5,b94818a0cc2cebbe41369181e4c8d6a6',
         internal_event_mappings: `{
     "MACROPONENT_READY": [
         {
@@ -5794,6 +5897,24 @@ Record({
             "type": "CLIENT_SCRIPT"
         }
     ],
+    "x_906694_opsfloor.OPSFLOOR_SHIFT#CHOICE": [
+        {
+            "broker": null,
+            "clientScript": {
+                "payload": {
+                    "type": "JSON_LITERAL",
+                    "value": {}
+                },
+                "sysId": "bafd885892baaa2c6b2affc9e1882c2c"
+            },
+            "conditional": null,
+            "declarativeAction": null,
+            "event": null,
+            "operation": null,
+            "targetId": "page_choice_1",
+            "type": "CLIENT_SCRIPT"
+        }
+    ],
     "x_906694_opsfloor.OPSFLOOR_HANDOVER#CHANGE_MODE_REQUESTED": [
         {
             "broker": null,
@@ -5825,7 +5946,68 @@ Record({
         }
     ]
 }`,
-        keyboard_shortcuts: `{}`,
+        keyboard_shortcuts: `{
+    "7102d3428919ba51fe7833a826c90e27": [
+        {
+            "broker": null,
+            "clientScript": {
+                "payload": {
+                    "type": "JSON_LITERAL",
+                    "value": {}
+                },
+                "sysId": "cc7c509338f137891a2c19b9b8f2f155"
+            },
+            "conditional": null,
+            "declarativeAction": null,
+            "event": null,
+            "operation": null,
+            "targetId": "page_shortcut_1_1",
+            "type": "CLIENT_SCRIPT"
+        }
+    ],
+    "63d0df6c472094eb3419cb91f8f7b616": [
+        {
+            "broker": null,
+            "clientScript": null,
+            "conditional": null,
+            "declarativeAction": null,
+            "event": {
+                "apiName": "x_906694_opsfloor.OPSFLOOR_SHIFT#CHOICE",
+                "sysId": "77bf549c75f7604ff02d3a1878ebba27",
+                "payload": {
+                    "type": "JSON_LITERAL",
+                    "value": {
+                        "choice": "close"
+                    }
+                }
+            },
+            "operation": null,
+            "targetId": "page_shortcut_2_1",
+            "type": "EVENT"
+        }
+    ],
+    "3db8a61e1f50e9957af3845dc0d0fc0c": [
+        {
+            "broker": null,
+            "clientScript": null,
+            "conditional": null,
+            "declarativeAction": null,
+            "event": {
+                "apiName": "x_906694_opsfloor.OPSFLOOR_SHIFT#CHOICE",
+                "sysId": "77bf549c75f7604ff02d3a1878ebba27",
+                "payload": {
+                    "type": "JSON_LITERAL",
+                    "value": {
+                        "choice": "extend"
+                    }
+                }
+            },
+            "operation": null,
+            "targetId": "page_shortcut_3_1",
+            "type": "EVENT"
+        }
+    ]
+}`,
         layout: `{
     "default": {
         "children": null,
@@ -6457,9 +6639,11 @@ Record({
         name: 'shift_choice',
         required_translations: `[]`,
         script: `function handler({ api, event, helpers, imports }) {
-    // Close the change, or add a step.
+    // Close the change, or add a step: from one of the two buttons, or from the page event of Alt+1 and Alt+2.
     const shift = imports['x_906694_opsfloor.floor_shift'](api, helpers);
-    shift.control.choose(event.elementId === 'close_button' ? 'close' : 'extend', Date.now());
+    const buttons = { close_button: 'close', extend_button: 'extend' };
+    const choice = buttons[event.elementId] || (event.payload && event.payload.choice);
+    if (choice === 'close' || choice === 'extend') shift.control.choose(choice, Date.now());
 }
 `,
         script_api_version: '2.0.0',
@@ -11513,7 +11697,26 @@ Record({
         }
     ]
 }`,
-        keyboard_shortcuts: `{}`,
+        keyboard_shortcuts: `{
+    "7102d3428919ba51fe7833a826c90e27": [
+        {
+            "broker": null,
+            "clientScript": {
+                "payload": {
+                    "type": "JSON_LITERAL",
+                    "value": {}
+                },
+                "sysId": "905c97764f275c099abb17f50b24099a"
+            },
+            "conditional": null,
+            "declarativeAction": null,
+            "event": null,
+            "operation": null,
+            "targetId": "page_shortcut_1_1",
+            "type": "CLIENT_SCRIPT"
+        }
+    ]
+}`,
         layout: `{
     "default": {
         "children": null,
@@ -12083,9 +12286,11 @@ Record({
         name: 'shift_choice',
         required_translations: `[]`,
         script: `function handler({ api, event, helpers, imports }) {
-    // Close the change, or add a step.
+    // Close the change, or add a step: from one of the two buttons, or from the page event of Alt+1 and Alt+2.
     const shift = imports['x_906694_opsfloor.floor_shift'](api, helpers);
-    shift.control.choose(event.elementId === 'close_button' ? 'close' : 'extend', Date.now());
+    const buttons = { close_button: 'close', extend_button: 'extend' };
+    const choice = buttons[event.elementId] || (event.payload && event.payload.choice);
+    if (choice === 'close' || choice === 'extend') shift.control.choose(choice, Date.now());
 }
 `,
         script_api_version: '2.0.0',

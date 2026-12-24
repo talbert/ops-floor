@@ -9,7 +9,6 @@ The feature map has 1,336 rows. The game uses 714. Six wait for the next round. 
 | Kanban board | It showed no lanes in the browser test. The cause is open. Shift desk uses four columns of cards. |
 | Related content, Search facets | They showed nothing in the browser test. A Quick filter does the job of the facets. |
 | Buttons on playbook cards | One link would need its own action row and handler. |
-| Alt shortcut keys (6 rows) | Next. A bad shortcut row could stop shortcuts for every user, so they go in last, one at a time, with a signed-in browser open. |
 
 ## Left out on purpose
 
@@ -27,5 +26,5 @@ The feature map has 1,336 rows. The game uses 714. Six wait for the next round. 
 
 ## Native, but not what you may expect
 
-- Plain letters are not real shortcuts. UI Builder wants Alt, Ctrl or Cmd with a letter, so letters work only while the key pad field has the focus.
+- Plain letters are not real shortcuts. UI Builder wants Alt, Ctrl or Cmd with a letter, so letters work only while the key pad field has the focus. Alt+P, Alt+1 and Alt+2 are real shortcuts and work anywhere on the board.
 - The clock is one self-renewing timer in a client script. No native countdown can be paused or sends an event at zero.

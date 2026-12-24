@@ -1,7 +1,7 @@
 // The Shift page, written once for its two boards, and the builders that its sub-pages and the Lobby share with it.
 import { firstGame } from '../../scripts/build-includes.mjs';
 import {
-    SCOPE, SCREEN, box, button, compare, concat, equal, id, input, inside, item, list, lit, loadViewport, map, node, on, page, payload, prop, repeat,
+    part,    SCOPE, SCREEN, box, button, compare, concat, equal, id, input, inside, item, list, lit, loadViewport, map, node, on, page, payload, prop, repeat,
     row, run, send, source, spare, state, text, viewport, words,
 } from './kit.mjs';
 
@@ -76,7 +76,7 @@ export function relay(pageName, event, key) {
 /** Opens another page of the game: go.send({ route: 'floor' }). */
 export const navigation = (pageName, key = `NAV_ITEM_SELECTED_RELAY, on ${pageName}`) => relay(pageName, NAVIGATE, key);
 /** Shift events that only the boards use, so they are not in ids.json: name to id. */
-export const SHIFT_EVENTS = { 'OPSFLOOR_SHIFT#WINDOW': spare('C_shift', 18), 'OPSFLOOR_SHIFT#SETTING': spare('C_shift', 28) };
+export const SHIFT_EVENTS = { 'OPSFLOOR_SHIFT#WINDOW': spare('C_shift', 18), 'OPSFLOOR_SHIFT#SETTING': spare('C_shift', 28), 'OPSFLOOR_SHIFT#CHOICE': spare('C_shift', 37) };
 /** Tells the Shift page one of the events of design section 9. */
 export const toParent = (pageName, eventName, key) => relay(pageName, ours(eventName), key);
 /** The parts of page() that a list of relays needs. */
@@ -109,10 +109,31 @@ const SCRIPTS = ['shift_ready', 'shift_start', 'shift_run_issued', 'shift_practi
     'shift_settings', 'shift_fault'];
 const MORE_SCRIPTS = ['shift_say', 'shift_paused', 'shift_plan', 'shift_side', 'shift_window', 'shift_loaded', 'shift_notice']; // no names in ids.json: they take spare ids
 
+/**
+ * The commands with Alt. They work without the key pad, and only on a page that names the shortcut in keyboard_shortcuts.
+ * The platform sends the code of a script only when something else than a shortcut names it too: a part of the page or an event.
+ * So a command names the script of a button, or sends a page event.
+ * An action key is a name that no component knows: the type page_level sends the keys to the page, and nothing else answers.
+ */
+const BUTTON = part('Button');
+const COMMANDS = [
+    { key: 'P', label: 'Ops Floor: pause the shift', action: 'OPSFLOOR_PAUSE', script: 'shift_pause', modes: ['runbook', 'live_queue'], definition: 29, shortcut: 30 },
+    { key: '1', label: 'Ops Floor: close the change', action: 'OPSFLOOR_CLOSE', choice: 'close', modes: ['runbook'], definition: 31, shortcut: 32 },
+    { key: '2', label: 'Ops Floor: add a step', action: 'OPSFLOOR_ADD', choice: 'extend', modes: ['runbook'], definition: 33, shortcut: 34 },
+];
+export const commands = COMMANDS.flatMap(({ key, label, action, definition, shortcut }) => [
+    row('sys_ux_keyboard_shortcut_definition', spare('C_shift', definition), { name: label, component: BUTTON, action_key: action, action_payload: '{}' }),
+    // The install runs no rule, so both systems are written here, with the letter in upper case.
+    row('sys_ux_keyboard_shortcut', spare('C_shift', shortcut), { name: label, label, description: label, active: true, order: 0,
+        category: 'page_actions', type: 'page_level', definition: spare('C_shift', definition), shortcut: JSON.stringify({
+            mac: { shiftKey: false, altKey: true, metaKey: false, key }, windows: { shiftKey: false, altKey: true, ctrlKey: false, key } }) }),
+]);
+
 /** @param {{ mode: 'runbook' | 'live_queue', name: string, order: number, spares: number[] }} board */
 export function shiftPage({ mode, name, order, spares }) {
     const pageName = `Ops Floor Shift ${name}`;
     const runbook = mode === 'runbook';
+    const mine = COMMANDS.filter((c) => c.modes.includes(mode));
     const ids = Object.fromEntries([...SCRIPTS.map((s) => [s, `${s}, on ${pageName}`]), ...MORE_SCRIPTS.map((s, i) => [s, spare('C_shift', spares[i])])]);
     const script = (s) => run(ids[s]);
     const go = navigation(pageName);
@@ -259,6 +280,7 @@ export function shiftPage({ mode, name, order, spares }) {
         'OPSFLOOR_SHIFT#FAULT': ['shift_fault'], 'OPSFLOOR_BRIEFING#START_REQUESTED': ['shift_start'],
         'OPSFLOOR_HANDOVER#PLAY_AGAIN_REQUESTED': ['shift_start'], 'OPSFLOOR_HANDOVER#SAVE_AGAIN_REQUESTED': ['shift_save'],
         'OPSFLOOR_SHIFT#SETTING': ['shift_settings'],
+        ...(runbook && { 'OPSFLOOR_SHIFT#CHOICE': ['shift_choice'] }),
     };
     const links = relayed([go]);
     const rows = page(pageName, {
@@ -293,6 +315,8 @@ export function shiftPage({ mode, name, order, spares }) {
             ...Object.fromEntries(Object.entries(HANDLED).map(([event, scripts]) => [heard(event), scripts.map(script)])),
             [heard('OPSFLOOR_HANDOVER#CHANGE_MODE_REQUESTED')]: [go.send({ route: 'floor' })],
         },
+        shortcuts: Object.fromEntries(mine.map((c) => [spare('C_shift', c.shortcut),
+            c.choice ? send(heard('OPSFLOOR_SHIFT#CHOICE'), eventId('OPSFLOOR_SHIFT#CHOICE'), lit({ choice: c.choice })) : script(c.script)])),
         scripts: [...SCRIPTS, ...MORE_SCRIPTS].map((s) => ({ name: ids[s], label: s, code: source(`scripts/page-shift/${s}.js`), includes: FLOOR })),
         page: { disable_auto_reflow: true },
         screen: { ...links.screen, order, screen_condition: `mode=${mode}` },

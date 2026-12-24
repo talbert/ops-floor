@@ -198,6 +198,13 @@ function open(route, fields = {}, params = {}, server = {}) {
             },
             /** Esc, or the X of the window. */
             closeWindow() { const elementId = me.window; me.window = null; after(1000, () => me.fire(elementId, 'CANVAS_MODAL#CLOSED')); },
+            /** Alt and a key. The platform sends an event with no element and nothing in it. */
+            command(key) {
+                const { sys_id } = of('sys_ux_keyboard_shortcut').find((r) => JSON.parse(r.fields.shortcut).mac.key === key);
+                const targets = page.keyboard_shortcuts[sys_id];
+                if (targets) handle(targets, { name: `PAGE_LEVEL_SHORTCUT_${sys_id}`, payload: {} });
+                return Boolean(targets);
+            },
             pressSquare(i) { me.fire('square', 'NOW_CARD#CLICKED', {}, value(node('board').repeatWith)[i]); },
             /** An event that a part of the shell sends to this page. */
             hear(event, payload) {
@@ -839,4 +846,95 @@ test('the board, the lines and the buttons fit in 650 px, and nothing moves duri
         assert.deepEqual(order, ['services', 'cover', 'actions'], 'nothing stands between the board and its buttons');
         assert.equal(cssOf('cover')['min-height'], `calc(3 * ${/min-height: (.*?);/.exec(css)[1]} + 40px)`);
     }
+});
+
+test('a shortcut acts only on the boards, and takes no keys of the platform', () => {
+    const keys = shiftRows.filter((r) => r.table === 'sys_ux_keyboard_shortcut');
+    const definitions = shiftRows.filter((r) => r.table === 'sys_ux_keyboard_shortcut_definition');
+    assert.ok(keys.length >= 1);
+    assert.equal(definitions.length, keys.length);
+    const scripts = new Set(shiftRows.filter((r) => r.table === 'sys_ux_client_script').map((r) => r.sys_id));
+    const pages = shiftRows.filter((r) => r.table === 'sys_ux_macroponent');
+    const used = new Set(pages.flatMap((p) => Object.keys(p.fields.keyboard_shortcuts ?? {})));
+    const seen = new Set();
+    for (const { sys_id, fields } of keys) {
+        assert.equal(fields.type, 'page_level', 'any other type listens on every page of the instance');
+        assert.ok(used.has(sys_id));
+        assert.ok(definitions.some((d) => d.sys_id === fields.definition && d.fields.action_key.startsWith('OPSFLOOR_')));
+        const { mac, windows } = JSON.parse(fields.shortcut);
+        assert.deepEqual([mac.altKey, mac.shiftKey, mac.metaKey, windows.altKey, windows.shiftKey, windows.ctrlKey], [true, false, false, true, false, false]);
+        assert.equal(mac.key, windows.key);
+        assert.match(mac.key, /^[A-Z1-9]$/);
+        assert.notEqual(mac.key, 'Q', 'Alt+Q closes a tab');
+        assert.ok(!seen.has(mac.key));
+        seen.add(mac.key);
+    }
+    for (const page of pages) {
+        for (const targets of Object.values(page.fields.keyboard_shortcuts ?? {})) {
+            for (const t of targets.filter((x) => x.type === 'CLIENT_SCRIPT')) {
+                assert.ok(scripts.has(t.clientScript.sysId), 'the script belongs to these pages');
+                // Seen on the instance: the page is sent without the code of a script that only a shortcut names.
+                const rest = JSON.stringify({ ...page.fields, keyboard_shortcuts: null });
+                assert.ok(rest.includes(t.clientScript.sysId), 'something else on the page names the script too');
+            }
+        }
+    }
+});
+
+test('Alt+P, Alt+1 and Alt+2 do the work of the buttons, and cost nothing at a wrong moment', () => {
+    /** Plays the change of this moment to the choice. */
+    const toChoice = (page) => {
+        const steps = [];
+        for (let i = 0; i < 300 && !page.shows('choices'); i += 1) {
+            const lit = page.state.game.view.squares.findIndex((s) => / lit$|, lit/.test(s.name));
+            const { phase } = page.state.game.run.runbook;
+            if (phase !== 'input' && lit >= 0 && steps.at(-1) !== lit) steps.push(lit);
+            if (phase === 'input' && steps.length) page.fire('key_pad', 'NOW_INPUT_URL#INPUT', { name: '', data: 'QWERASDFZXCV'[steps.shift()] });
+            page.wait(100);
+        }
+        assert.ok(page.shows('choices'));
+        page.wait(500);
+    };
+    const page = open('shift', { mode: 'runbook' }, {}, GOOD);
+    for (const key of ['P', '1', '2']) assert.equal(page.command(key), true);
+    page.wait(100);
+    assert.equal(page.state.game.screen, 'ready', 'no run, nothing to do');
+    page.click('start_button');
+    page.wait(200);
+    const { run } = page.state.game;
+    page.command('1');
+    page.command('2');
+    assert.deepEqual([page.state.game.run.runbook.phase, page.state.game.run.score], [run.runbook.phase, run.score], 'no choice is open');
+
+    toChoice(page);
+    // In a pause the window keeps the focus, and a choice waits.
+    page.fire('key_pad', 'NOW_INPUT_URL#INVALID_SET', { value: true });
+    page.command('P');
+    page.wait(50);
+    assert.deepEqual([page.state.game.screen, page.seen.windows.at(-1)], ['paused', true]);
+    page.command('P');
+    page.wait(50);
+    assert.equal(page.state.game.screen, 'paused', 'the same key does not go on');
+    page.seen.focus.length = 0;
+    page.seen.missed.length = 0;
+    page.command('1');
+    page.wait(300);
+    assert.deepEqual([...new Set([...page.seen.focus, ...page.seen.missed])], ['resume_button'], 'the key pad behind the window does not ask for the focus');
+    assert.equal(page.state.game.log.filter((line) => line.kind === 'change').length, 0);
+    page.click('resume_button');
+    page.wait(4000);
+    assert.equal(page.state.game.screen, 'playing');
+    assert.ok(page.shows('choices'));
+
+    page.command('2');
+    page.wait(100);
+    assert.equal(page.shows('choices'), false);
+    assert.equal(page.state.game.log.filter((line) => line.kind === 'change').length, 0, 'the change goes on with one step more');
+    toChoice(page);
+    page.command('1');
+    page.wait(100);
+    assert.equal(page.state.game.log.filter((line) => line.kind === 'change').at(-1).good, true);
+
+    const queue = open('shift', { mode: 'live_queue' }, {}, GOOD);
+    assert.deepEqual(['P', '1', '2'].map((key) => queue.command(key)), [true, false, false]);
 });

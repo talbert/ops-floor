@@ -481,7 +481,13 @@ The letters follow the letter on the key, not the place on the keyboard. On a Fr
 
 **Without the key pad:** Tab goes to each square, Enter or Space presses it. The same 110 ms rule covers a held Enter. It does not cover a mouse click, because a mouse does not repeat by itself.
 
-**Commands with Alt** come last (probe P18): Alt+P pause, Alt+1 close the change, Alt+2 add a step. They are never needed. Never use Alt+Q or Alt+0. Check the deny list first. Install one row at a time and check after each row that the shortcut help of the shell still opens. A bad row could stop shortcuts for every user, so the row is removed at the first sign of trouble.
+**Commands with Alt** come last (probe P18): Alt+P pause, Alt+1 close the change, Alt+2 add a step. They are never needed. Never use Alt+Q or Alt+0. Check the deny list first. Install one row at a time and check after each row that the shortcut help of the shell still opens. A bad row could stop shortcuts for every user, so the row is switched off at the first sign of trouble.
+
+What the runtime does with them: the type `page_level` keeps the keys inside the pages that name the shortcut in `keyboard_shortcuts`. On another page the key press goes on untouched. But the entry shows in the shortcut help of every page, and nobody can give the same keys to another shortcut. So before an install on another instance, look for Alt+P, Alt+1 and Alt+2 in `sys_ux_keyboard_shortcut` and in `sys_ux_user_override`.
+
+A script that only a shortcut names is not sent to the browser: the page takes the key and nothing happens, with no error (seen on 2026-12-24). So Alt+P names the script of the Pause button, and Alt+1 and Alt+2 send the page event `OPSFLOOR_SHIFT#CHOICE`, which the page handles with the script of the two choice buttons.
+
+**The way back.** First stop: set `active` to false on the `sys_ux_keyboard_shortcut` row and reload. Full removal, in this order: empty `keyboard_shortcuts` on the Shift pages, delete the shortcut row, and delete its definition last. A shortcut with no definition may have no component tag, and one such item stops the shortcuts of everybody.
 
 On a phone the key pad must not take focus, or the phone would show its own keyboard over the board. A script cannot see the width of the window. So below 640 px the page hides the key pad with its breakpoint, and the call for focus finds nothing. Check on a real phone and on a tablet that no keyboard opens and no error shows.
 
@@ -825,20 +831,20 @@ pause()   resume()   leave({ pace, plan })
 
 ## Appendix. Feature table
 
-Every row of the four feature maps, in map order: 1,336 rows, **714 used**, **6 for the next round** and **616 rejected**.
+Every row of the four feature maps, in map order: 1,336 rows, **720 used**, **0 for the next round** and **616 rejected**.
 
 | Map | Used | Next round | Rejected | Rows |
 |---|---|---|---|---|
 | Experience, pages, routes, variants, sub-pages | 113 | 0 | 152 | 265 |
-| Editor, components, data, state, events, texts | 363 | 1 | 227 | 591 |
-| Workspaces, lists, records, actions, dashboards, themes | 217 | 6 | 224 | 447 |
-| Keyboard, sound, live display | 17 | 3 | 13 | 33 |
-| All | 710 | 10 | 616 | 1,336 |
+| Editor, components, data, state, events, texts | 364 | 0 | 227 | 591 |
+| Workspaces, lists, records, actions, dashboards, themes | 223 | 0 | 224 | 447 |
+| Keyboard, sound, live display | 20 | 0 | 13 | 33 |
+| All | 720 | 0 | 616 | 1,336 |
 
 How to read it:
 
 - **Id** is the number in the feature catalogue (chapter 17 of the monograph). The catalogue gives some numbers to more than one feature, so the second and later ones have a letter. Rows with no number there have `M` and the place in the map, or a name from the map such as `HANDLER-1`.
-- **Probe** names the experiment of section 17 for a row. 399 used rows have one, and 36 of these name P1 to P6. For the other 312, the map names a test or a tested pattern. The results are in `research/probe-results.md`.
+- **Probe** names the experiment of section 17 for a row. 406 used rows have one, and 36 of these name P1 to P6. For the other 314, the map names a test or a tested pattern. The results are in `research/probe-results.md`.
 - Some features appear in two maps, because two readers met them. Both rows stay, so that the table can be checked against the maps.
 - "Used" means that the source builds it. The test `test/native/features.test.mjs` looks for each used component on a page. "Used" does not say that a person has seen it work: section 17 and the probe results say that. "Next" is planned and not built: the menus for all users and the shortcut keys.
 - About four in ten rejected rows are tools and limits of the editor, settings of the whole instance, or parts for building components of our own.
@@ -1684,7 +1690,7 @@ How to read it:
 | F-EDT-407 | Duplicate with the keyboard | rejected |  | It is a part of the editor. It leaves nothing on a page that a player opens. |  |
 | F-EDT-408 | Shortcut records of the editor | rejected |  | They belong to the editor. A new global row would affect every user. |  |
 | F-EDT-409 | Shortcut list | rejected |  | Editor help only. The game shows its own keys. |  |
-| F-EDT-410 | Keyboard shortcuts of a page | next | Shift | Alt+P pauses, Alt+1 closes the change, Alt+2 adds a step. Never a square. | P18 |
+| F-EDT-410 | Keyboard shortcuts of a page | used | Shift | Alt+P pauses, Alt+1 closes the change, Alt+2 adds a step. Never a square. | P18 |
 | F-EDT-411 | Code view of the page | rejected |  | It is a part of the editor. It leaves nothing on a page that a player opens. |  |
 | F-EDT-412 | Code view of a layout | rejected |  | It is a part of the editor. It leaves nothing on a page that a player opens. |  |
 | F-EDT-413 | Code view of styles | rejected |  | It is a part of the editor. It leaves nothing on a page that a player opens. |  |
@@ -1756,7 +1762,7 @@ How to read it:
 | F-WSP-041 | AnnouncementsConfig property | rejected |  | A notice in the Lobby is a Message part, and an open season is a page variant. |  |
 | F-WSP-042 | Banner real-time updates | rejected |  | It is a setting of the whole instance. It would act for every user. |  |
 | F-WSP-043 | Workspace display preferences | used | Shell | Players wrap long list text. | P21 |
-| F-WSP-044 | Keyboard shortcut list | next | Shift | The help list of the shell shows our command keys. | P18 |
+| F-WSP-044 | Keyboard shortcut list | used | Shift | The help list of the shell shows our command keys. | P18 |
 | F-WSP-045 | Guided tour on a workspace page | rejected |  | The records of a tour are unknown, so it cannot come from source. The Carousel on How to play does the job. |  |
 | F-WSP-046 | Auto reflow off | used | Shift | Keeps the board at four by three. | P13 |
 | F-WSP-047 | Portal header, menu and footer | used | Wallboard | Wallboard header with links to both score lists. |  |
@@ -2158,7 +2164,7 @@ How to read it:
 | F-WSP-420 | Frame protection for experience paths | rejected |  | Shared property, and the game will have no frame. |  |
 | M3-444 | Side navigation item by role (availability.roles), ch09 9.4.4 | used | Shell | The Shift desk icon shows only for leads. | P21 |
 | M3-445 | Plus menu entry by role (condition.roles), ch09 9.4.5 | used | Shell | New shift entries for the player role. | P21 |
-| M3-446 | Keyboard shortcut rows, ch11 11.16 | next | Shift | Three command keys with Alt, never the squares. | P18 |
+| M3-446 | Keyboard shortcut rows, ch11 11.16 | used | Shift | Three command keys with Alt, never the squares. | P18 |
 | M3-447 | Notification tray route in the side panel, ch09 9.14.2 | rejected |  | The game shows its news in the Lobby and in messages of the page. The tray shows notices of the whole instance. |  |
 
 ### Keyboard, sound, live display
@@ -2166,12 +2172,12 @@ How to read it:
 | Id | Feature | Result | Where | Its job, or why not | Probe |
 |---|---|---|---|---|---|
 | M4-001 | Plain letter key as a UX keyboard shortcut (Q alone presses square 0) | rejected |  | The save rule and the browser code both need Alt, Ctrl or Cmd. The key pad does the job. |  |
-| M4-002 | sys_ux_keyboard_shortcut row with type page_level (modifier plus letter) | next | Shift | Three commands with Alt. Never a square. | P18 |
-| M4-003 | sys_ux_macroponent.keyboard_shortcuts on the game page | next | Shift | Ties the three command keys to the Shift page. | P18 |
+| M4-002 | sys_ux_keyboard_shortcut row with type page_level (modifier plus letter) | used | Shift | Three commands with Alt. Never a square. | P18 |
+| M4-003 | sys_ux_macroponent.keyboard_shortcuts on the game page | used | Shift | Ties the three command keys to the Shift page. | P18 |
 | M4-004 | sys_ux_keyboard_shortcut_definition | rejected |  | A definition only starts an action already registered in a component's own code, and it needs a component reference. The 62 rows point at platform components, and none has a 'press a square' action. The browser also stores shortcuts by definition id, so 12 shortcuts sharing one definition would overwrite each other. |  |
 | M4-005 | Node triggers list of type SHORTCUT | rejected |  | A trigger only turns on an action that the component already registered. The game's buttons and cards register none. It cannot start a page script. Page-level shortcuts do not use it. |  |
 | M4-006 | sys_ux_keyboard_shortcut_applicability | rejected |  | It adds a second definition to a shortcut. The game uses no definitions, so there is nothing to link. |  |
-| M4-007 | sys_ux_keyboard_shortcut_deny_list and free keys | next | Shift | The check before any command key is chosen. | P18 |
+| M4-007 | sys_ux_keyboard_shortcut_deny_list and free keys | used | Shift | The check before any command key is chosen. | P18 |
 | M4-008 | Input URL component as a key pad for plain letters | used | Shift | The main way to press squares by keyboard. | P4 |
 | M4-009 | Input component as a key pad | rejected |  | It waits 250 ms before it sends a letter, too slow for Live Queue. It is the fallback of probe P4 for Runbook. |  |
 | M4-010 | Button and clickable card as keyboard squares (Tab, Enter, Space) | used | Shift | Each square is a real button: Tab, Enter and Space work. | P3 |
