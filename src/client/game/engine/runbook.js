@@ -3,7 +3,7 @@
  * index.js always hands them its own copy.
  */
 import {
-  RUNBOOK, SQUARES, paced, litMs, gapMs, pressMs, backoutPressMs, runMultiplier, runPoints,
+  RUNBOOK, SQUARES, paced, litMs, gapMs, pressMs, backoutPressMs, runMultiplier, runPoints, startLength, isLastChange,
 } from './config.js';
 import { drawIndex } from './rng.js';
 
@@ -66,16 +66,20 @@ function startChange(s, at, emit) {
   const r = s.runbook;
   r.change += 1;
   r.steps = [];
-  const length = RUNBOOK.firstLength + r.change - 1;
+  const length = startLength(r.change);
   while (r.steps.length < length) addStep(s);
-  emit('change_started', at, { change: r.change, length });
+  emit('change_started', at, { change: r.change, length, last: isLastChange(r.change) });
   startLead(s, at);
 }
+
+/** An older step of this change, which the player has already repeated once. */
+const isKnown = (r) => r.cleanRuns > 0 && r.playIndex < r.steps.length - 1;
 
 function lightStep(s, at, emit) {
   const r = s.runbook;
   const length = r.steps.length;
-  const ms = litMs(s.pace, length);
+  const slow = litMs(s.pace, length);
+  const ms = isKnown(r) ? Math.min(slow, paced(s.pace, RUNBOOK.known.litMs)) : slow;
   r.lit = true;
   enter(r, 'playback', at + ms);
   emit('step_lit', at, { square: r.steps[r.playIndex], index: r.playIndex, length, ms });
@@ -172,7 +176,7 @@ export function runDue(s, emit) {
     case 'playback':
       if (r.lit) {
         r.lit = false;
-        r.dueAt = at + gapMs(s.pace, r.steps.length);
+        r.dueAt = at + (isKnown(r) ? paced(s.pace, RUNBOOK.known.gapMs) : gapMs(s.pace, r.steps.length));
         emit('step_unlit', at, { square: r.steps[r.playIndex], index: r.playIndex });
         r.playIndex += 1;
       } else if (r.playIndex < r.steps.length) {
@@ -222,8 +226,8 @@ export function press(s, square, at, emit) {
     failChange(s, at, Math.floor(r.atRisk * RUNBOOK.backoutShare), emit);
     return;
   }
-  const points = runPoints(length, r.cleanRuns);
-  const multiplier = runMultiplier(r.cleanRuns);
+  const points = runPoints(length, r.change);
+  const multiplier = runMultiplier(length);
   r.atRisk += points;
   r.cleanRuns += 1;
   r.bestLength = Math.max(r.bestLength, length);
@@ -235,7 +239,7 @@ export function press(s, square, at, emit) {
   enter(r, 'choice', null);
   r.choiceFrom = at + RUNBOOK.fixedChoiceGuardMs;
   emit('choice_open', at, {
-    atRisk: r.atRisk, nextLength: length + 1, nextPoints: runPoints(length + 1, r.cleanRuns),
+    atRisk: r.atRisk, nextLength: length + 1, nextPoints: runPoints(length + 1, r.change),
   });
 }
 
@@ -276,8 +280,10 @@ export function view(s, idleSquare, blocksLeft) {
       done: r.done,
       kept: r.kept,
       atRisk: r.atRisk,
-      multiplier: runMultiplier(r.cleanRuns),
-      nextPoints: r.phase === 'choice' ? runPoints(r.steps.length + 1, r.cleanRuns) : null,
+      multiplier: runMultiplier(r.steps.length + (r.phase === 'choice' ? 1 : 0)),
+      nextPoints: r.phase === 'choice' ? runPoints(r.steps.length + 1, r.change) : null,
+      saves: Math.floor(r.atRisk * RUNBOOK.backoutShare), // what a good back out keeps
+      last: isLastChange(r.change),
       blocks: open ? blocksLeft(r.dueAt - s.t, pressLimit(s)) : null,
     },
     live: null,

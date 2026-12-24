@@ -3,7 +3,7 @@
  * index.js always hands them its own copy.
  */
 import {
-  LIVE, SQUARES, paced, ticketLimitMs, nextTicketMs, boardLimit, streakMultiplier, ticketPoints,
+  LIVE, SQUARES, paced, ticketLimitMs, nextTicketMs, boardLimit, streakAfterLoss, streakMultiplier, streakStep, ticketPoints,
 } from './config.js';
 import { drawIndex } from './rng.js';
 
@@ -20,11 +20,13 @@ export function create(pace) {
     budget: LIVE.maxBudget,
     streak: 0,
     score: 0,
-    tickets: [], // { id, square, kind, left, limitMs, closesAt }, in id order
+    tickets: [], // { id, square, kind, left, limitMs, closesAt, escalated, pays }, in id order
     nextId: 1,
     nextTicketAt: paced(pace, LIVE.firstTicketMs),
     problemAt: null,
     quietUntil: null,
+    special: null, // the special hour that is on
+    specialsLeft: Object.keys(LIVE.special),
     lockUntil: 0,
     leftAt: perSquare(null), // when the last ticket left each square
     incidentCount: perSquare(0), // since the start or the last fix on that square
@@ -37,6 +39,9 @@ export function create(pace) {
     bestStreak: 0,
   };
 }
+
+/** The rules of the special hour that is on. */
+const ruleOf = (q) => LIVE.special[q.special] || {};
 
 /** The first due thing. Things due at the same time keep the order of this list. */
 function nextDue(q) {
@@ -82,7 +87,13 @@ function startHour(s, at, emit) {
   q.hourEndsAt = at + paced(s.pace, LIVE.hourMs);
   q.hourHadLoss = false;
   q.problemAt = q.hour >= LIVE.problemFromHour ? at + paced(s.pace, LIVE.problemAtMs) : null;
-  emit('hour_started', at, { hour: q.hour, newKind: LIVE.newKindByHour[q.hour - 1] });
+  q.special = null;
+  if (LIVE.specialHours.includes(q.hour)) q.special = q.specialsLeft.splice(drawIndex(s, q.specialsLeft.length), 1)[0];
+  const last = q.hour === LIVE.hours;
+  // Time to read the name of the hour.
+  if (q.special || last) q.nextTicketAt = Math.max(q.nextTicketAt, at + paced(s.pace, LIVE.breathMs));
+  if (ruleOf(q).clearHolds) for (const ticket of q.tickets.filter((one) => one.kind === 'hold')) lapse(s, ticket, at, emit);
+  emit('hour_started', at, { hour: q.hour, special: q.special, last, newKind: LIVE.newKindByHour[q.hour - 1] });
 }
 
 function endHour(s, at, emit) {
@@ -120,21 +131,24 @@ function openTicket(s, square, kind, at, emit, escalated = false) {
   const presses = LIVE.presses[kind];
   const id = q.nextId;
   q.nextId += 1;
-  q.tickets.push({ id, square, kind, left: presses, limitMs, closesAt: at + limitMs, escalated });
+  const pays = kind === 'hold' ? ruleOf(q).holdPoints || 0 : 0; // for a HOLD that is left alone
+  q.tickets.push({ id, square, kind, left: presses, limitMs, closesAt: at + limitMs, escalated, pays });
   if (kind === 'incident') q.incidentCount[square] += 1;
   emit('ticket_opened', at, { id, square, kind, presses, limitMs });
 }
 
-/** A landed ticket takes two draws, square then kind. A skipped try takes none. */
+/** A landed ticket takes three draws: square, hot square and kind. A skipped try takes none. */
 function landTicket(s, at, emit) {
   const q = s.live;
-  q.nextTicketAt = at + nextTicketMs(s.pace, q.hour);
+  const rule = ruleOf(q);
+  q.nextTicketAt = at + Math.round(nextTicketMs(s.pace, q.hour) * (rule.nextFactor || 1));
   if (q.tickets.length >= boardLimit(q.hour)) return;
   const free = freeSquares(q, at);
   if (free.length === 0) return;
-  const square = free[drawIndex(s, free.length)];
+  let square = free[drawIndex(s, free.length)];
+  if (drawIndex(s, 100) < (rule.hotPercent || 0) && free.includes(rule.hotSquare)) square = rule.hotSquare;
   const percent = drawIndex(s, 100);
-  const mix = LIVE.mix[q.hour - 1];
+  const mix = rule.mix || LIVE.mix[q.hour - 1];
   let kind = 'hold';
   if (percent < mix.incident) kind = 'incident';
   else if (percent < mix.incident + mix.major) kind = 'major';
@@ -167,7 +181,7 @@ function leave(q, ticket, at) {
 function loseBudget(q, square, cost) {
   q.budget = Math.max(0, q.budget - cost);
   q.budgetLost[square] += cost;
-  q.streak = 0;
+  q.streak = streakAfterLoss(q.streak);
   q.hourHadLoss = true;
 }
 
@@ -184,13 +198,15 @@ function lapse(s, ticket, at, emit) {
     q.problemsEscalated += 1;
     emit('problem_escalated', at, { id, square });
     // Late work on a known cause earns nothing, so fixing the problem always pays more.
-    q.streak = 0;
+    q.streak = streakAfterLoss(q.streak);
     openTicket(s, square, 'major', at, emit, true);
     return;
   }
   leave(q, ticket, at);
   if (kind === 'hold') {
-    emit('hold_cleared', at, { id, square });
+    const points = ticket.pays * streakMultiplier(q.streak + 1);
+    q.score += points;
+    emit('hold_cleared', at, { id, square, points });
     return;
   }
   const cost = LIVE.cost[kind];
@@ -218,8 +234,10 @@ function closeTicket(s, ticket, at, emit) {
   q.streak += 1;
   q.bestStreak = Math.max(q.bestStreak, q.streak);
   const multiplier = streakMultiplier(q.streak);
+  const rule = ruleOf(q);
+  const extra = (q.hour === LIVE.hours ? LIVE.lastHourFactor : 1) * (square === rule.hotSquare ? rule.hotFactor : 1);
   const points = ticket.escalated
-    ? 0 : ticketPoints(kind, ticket.closesAt - at, ticket.limitMs) * multiplier;
+    ? 0 : ticketPoints(kind, ticket.closesAt - at, ticket.limitMs) * multiplier * extra;
   q.score += points;
   emit('ticket_closed', at, { id, square, kind, points, streak: q.streak, multiplier });
   if (kind !== 'problem') return;
@@ -280,6 +298,10 @@ export function view(s, idleSquare, blocksLeft) {
       maxBudget: LIVE.maxBudget,
       streak: q.streak,
       multiplier: streakMultiplier(q.streak + 1),
+      step: streakStep(q.streak),
+      special: q.special,
+      hotSquare: ruleOf(q).hotSquare === undefined ? null : ruleOf(q).hotSquare,
+      last: q.hour === LIVE.hours,
       quiet: q.phase === 'running' && q.quietUntil !== null,
     },
   };

@@ -1,0 +1,31 @@
+live standard 450: finish 100% | score 75509 87395 96829 | sec 120 (p10 120) | reach h4..8 % 100 100 100 100 100 | last mark 2% | idle h1 23% | grades% 0 0 0 4 96 | x2..x5 median s (share) 9 (100%) 21 (100%) 40 (100%) 67 (97%) | monday loss 0.0 pts 8902; dns loss 0.1 pts 13295; vip loss 0.1 pts 11022; patch_night loss 0.2 pts 11077
+live standard 600: finish 49% | score 38914 57117 73584 | sec 120 (p10 105) | reach h4..8 % 100 100 100 100 90 | last mark 50% | idle h1 8% | grades% 0 0 2 81 17 | x2..x5 median s (share) 9 (100%) 22 (100%) 42 (99%) 69 (78%) | patch_night loss 0.6 pts 8979; monday loss 0.7 pts 7024; vip loss 0.7 pts 8826; dns loss 0.6 pts 9970
+live standard 800: finish 0% | score 15306 23902 33361 | sec 95 (p10 75) | reach h4..8 % 100 99 89 60 8 | last mark 82% | idle h1 5% | grades% 0 2 80 19 0 | x2..x5 median s (share) 9 (100%) 23 (99%) 44 (83%) 70 (20%) | dns loss 1.5 pts 4812; patch_night loss 1.5 pts 4913; vip loss 1.6 pts 4614; monday loss 1.4 pts 3221
+live standard 1100: finish 0% | score 3939 6753 10193 | sec 59 (p10 51) | reach h4..8 % 96 47 3 0 0 | last mark 87% | idle h1 5% | grades% 3 86 11 0 0 | x2..x5 median s (share) 12 (100%) 30 (69%) 52 (5%) - | patch_night loss 2.3 pts 2534; vip loss 2.8 pts 2026; monday loss 3.3 pts 1020; dns loss 3.0 pts 1822
+live relaxed 450: finish 100% | score 85173 97865 107756 | sec 180 (p10 180) | reach h4..8 % 100 100 100 100 100 | last mark 0% | idle h1 48% | grades% 0 0 0 19 82 | x2..x5 median s (share) 12 (100%) 31 (100%) 58 (100%) 98 (98%) | monday loss 0.0 pts 9520; vip loss 0.1 pts 12224; patch_night loss 0.2 pts 11877; dns loss 0.1 pts 15549
+live relaxed 600: finish 100% | score 74633 89612 101279 | sec 180 (p10 180) | reach h4..8 % 100 100 100 100 100 | last mark 1% | idle h1 31% | grades% 0 0 2 50 49 | x2..x5 median s (share) 13 (100%) 31 (100%) 59 (100%) 101 (95%) | monday loss 0.0 pts 8863; patch_night loss 0.4 pts 10680; dns loss 0.2 pts 13814; vip loss 0.2 pts 11200
+live relaxed 800: finish 88% | score 52452 72067 85765 | sec 180 (p10 177) | reach h4..8 % 100 100 100 99 97 | last mark 18% | idle h1 13% | grades% 0 2 19 76 4 | x2..x5 median s (share) 13 (100%) 32 (100%) 61 (98%) 103 (75%) | vip loss 0.3 pts 9591; dns loss 0.5 pts 11170; monday loss 0.1 pts 7644; patch_night loss 0.7 pts 9050
+live relaxed 1100: finish 4% | score 19074 30524 45106 | sec 154 (p10 125) | reach h4..8 % 100 99 95 84 37 | last mark 81% | idle h1 5% | grades% 2 47 51 1 0 | x2..x5 median s (share) 14 (100%) 34 (99%) 65 (81%) 103 (32%) | patch_night loss 1.3 pts 5625; dns loss 1.4 pts 6325; monday loss 1.2 pts 4322; vip loss 1.2 pts 5968
+problem left alone, standard: 450 67827 100% | 600 45627 49% | 800 22697 0% | 1100 6727 0%
+book 4 close: mean 164 p10/50/90 60 140 340 sec 43 grades% 67 33 0 0 0
+book 4 limit: mean 218 p10/50/90 15 205 380 sec 49 grades% 32 68 0 0 0
+book 4 greedy: mean 47 p10/50/90 0 30 130 sec 52 grades% 95 5 0 0 0
+book 5 close: mean 391 p10/50/90 190 370 670 sec 45 grades% 9 91 0 0 0
+book 5 limit: mean 731 p10/50/90 300 735 1170 sec 80 grades% 7 40 53 0 0
+book 5 greedy: mean 200 p10/50/90 15 185 380 sec 81 grades% 43 57 0 0 0
+book 6 close: mean 588 p10/50/90 370 670 670 sec 45 grades% 1 99 0 0 0
+book 6 limit: mean 1819 p10/50/90 730 1940 2740 sec 123 grades% 2 8 21 66 2
+book 6 greedy: mean 465 p10/50/90 70 425 910 sec 111 grades% 19 61 21 0 0
+book 7 close: mean 630 p10/50/90 520 670 670 sec 45 grades% 0 100 0 0 0
+book 7 limit: mean 3516 p10/50/90 1360 3925 4975 sec 171 grades% 0 4 8 19 70
+book 7 greedy: mean 890 p10/50/90 250 875 1485 sec 144 grades% 7 33 50 10 0
+book 9 close: mean 630 p10/50/90 520 670 670 sec 45 grades% 0 100 0 0 0
+book 9 limit: mean 7390 p10/50/90 2720 8350 10435 sec 263 grades% 0 1 2 7 89
+book 9 greedy: mean 1772 p10/50/90 610 1740 3035 sec 205 grades% 5 8 26 51 11
+best stop of span 4: 4, means at 3..: 164 218 172 83 50
+best stop of span 5: 5, means at 3..: 391 519 731 567 326 213
+best stop of span 6: 6, means at 4..: 733 1210 1819 1627 944 522
+best stop of span 7: 7, means at 5..: 1289 2532 3516 3261 2022 1184
+best stop of span 8: 8, means at 6..: 2732 4472 5654 5582 3924 2251
+best stop of span 9: 9, means at 7..: 4528 6142 7390 7215 5283 3200
+{"book":{"3":{"score":60,"seconds":2},"4":{"score":380,"seconds":5},"5":{"score":1430,"seconds":8},"6":{"score":3110,"seconds":11},"7":{"score":5560,"seconds":14},"8":{"score":8360,"seconds":18},"9":{"score":11510,"seconds":22},"10":{"score":15010,"seconds":26},"11":{"score":18860,"seconds":31},"12":{"score":23060,"seconds":36},"13":{"score":27610,"seconds":41},"14":{"score":32510,"seconds":47},"15":{"score":37760,"seconds":53},"16":{"score":43360,"seconds":59}},"allChanges":27.34,"threeFailed":13.9,"liveTop":[2700,8300,20300,44400,59850,73400,94850,126950,137150],"liveMean":113491,"tickets":[0,18,38,60,82,107,132,157,187],"mostTickets":[0,19,39,61,85,112,141,174,211],"quickestLoss":9.9}

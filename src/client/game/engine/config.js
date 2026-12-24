@@ -4,7 +4,7 @@
  * paced(), except the values whose names start with "fixed".
  */
 
-export const ENGINE_VERSION = 1;
+export const ENGINE_VERSION = 2;
 export const SQUARES = 12;
 export const MODES = ['runbook', 'live_queue'];
 export const PACE_FACTOR = { standard: 1, relaxed: 1.5 };
@@ -12,18 +12,22 @@ export const PACE_FACTOR = { standard: 1, relaxed: 1.5 };
 export const RUNBOOK = {
   changes: 6,
   maxFailed: 3,
-  firstLength: 3, // change 1; each later change starts one step longer
+  firstLength: 3,
+  changesPerStep: 2, // starts of 3, 3, 4, 4, 5, 5 steps
+  lastChangeFactor: 2, // the points of the last change count double
   maxLength: 16, // a clean run of this length closes the change
-  leadMs: 800,
-  lit: { base: 600, perStep: 25, min: 280 },
-  gap: { base: 200, perStep: 5, min: 120 },
-  readyMs: 300,
+  leadMs: 600,
+  lit: { base: 500, perStep: 20, min: 280 },
+  gap: { base: 160, perStep: 5, min: 120 },
+  // After the first clean run of a change, all steps but the new one play this fast.
+  known: { litMs: 240, gapMs: 100 },
+  readyMs: 200,
   press: { base: 3000, perStep: 100, min: 1500 },
   revealMs: 1000,
   backoutLeadMs: 1500,
   backoutExtraMs: 1000,
   fixedChoiceGuardMs: 400,
-  betweenChangesMs: 1200,
+  betweenChangesMs: 1000,
   pointsPerStep: 10,
   maxMultiplier: 5,
   backoutShare: 0.5,
@@ -33,31 +37,41 @@ export const LIVE = {
   hours: 8,
   hourMs: 15000,
   maxBudget: 5,
-  incidentLimit: { base: 2200, perHour: 160 },
+  incidentLimit: { base: 2800, perHour: 140 },
   majorExtraMs: 600,
   holdLimitMs: 1800,
   problemLimitMs: 6000,
   presses: { incident: 1, major: 3, problem: 5, hold: 0 },
   cost: { incident: 1, major: 2, hold: 1 },
-  newKindByHour: ['incident', 'hold', 'major', 'problem', null, null, null, null],
-  firstTicketMs: 1000,
-  nextTicket: { base: 1100, perHour: 90 },
-  boardLimit: { base: 2, hoursPerExtra: 2, max: 6 },
+  newKindByHour: ['incident', 'hold', 'major', null, 'problem', null, null, null],
+  firstTicketMs: 700,
+  nextTicket: { base: 800, perHour: 55 },
+  boardLimit: { base: 1, hoursPerExtra: 3, max: 6 },
   // Percent of new tickets, by hour. The rest are holds.
   mix: [
     { incident: 100, major: 0 },
     { incident: 85, major: 0 },
-    { incident: 75, major: 10 },
-    { incident: 75, major: 10 },
-    { incident: 75, major: 10 },
-    { incident: 65, major: 12 },
-    { incident: 65, major: 12 },
-    { incident: 65, major: 12 },
+    { incident: 72, major: 10 },
+    { incident: 72, major: 10 },
+    { incident: 72, major: 10 },
+    { incident: 63, major: 12 },
+    { incident: 63, major: 12 },
+    { incident: 63, major: 12 },
   ],
-  problemFromHour: 4,
+  // Each of these hours draws another special hour. A field that is missing keeps the number of the hour.
+  specialHours: [4, 6, 7],
+  special: {
+    dns: { hotSquare: 5, hotPercent: 40, hotFactor: 3 }, // 40 of 100 new tickets try to land on DNS, and DNS pays three times
+    patch_night: { mix: { incident: 45, major: 10 }, holdPoints: 100 }, // many HOLD squares, and each one that you leave alone pays
+    monday: { mix: { incident: 100, major: 0 }, nextFactor: 1.1, clearHolds: true }, // no HOLD at all, so the player can press everything
+    vip: { mix: { incident: 50, major: 35 }, nextFactor: 1.35 }, // many MAJOR tickets, and they come slower
+  },
+  breathMs: 1200, // no new ticket at the start of a special hour and of the last hour
+  lastHourFactor: 2, // tickets of the last hour pay double
+  problemFromHour: 5,
   problemAtMs: 6000,
   problemRetryMs: 100,
-  quietMs: 3000,
+  quietMs: 2000,
   fixedSquareRestMs: 600,
   fixedEmptyLockMs: 300,
   fixedLatePressMs: 200,
@@ -66,11 +80,13 @@ export const LIVE = {
     major: { base: 200, speed: 100 },
     problem: { base: 250, speed: 0 },
     cleanHour: 200,
-    shiftComplete: 1000,
-    perMarkLeft: 200,
+    shiftComplete: 5000,
+    perMarkLeft: 1000,
   },
   // Highest first: the first row whose streak is reached wins.
   multipliers: [
+    { streak: 75, value: 5 },
+    { streak: 45, value: 4 },
     { streak: 25, value: 3 },
     { streak: 10, value: 2 },
     { streak: 0, value: 1 },
@@ -104,13 +120,20 @@ export function backoutPressMs(pace, length) {
   return paced(pace, shrinking(RUNBOOK.press, length) + RUNBOOK.backoutExtraMs);
 }
 
-/** The multiplier of the next clean run, after `cleanRuns` clean runs in this change. */
-export function runMultiplier(cleanRuns) {
-  return Math.min(RUNBOOK.maxMultiplier, cleanRuns + 1);
+/** The multiplier of a clean run of `length` steps: longer runbooks pay more. */
+export function runMultiplier(length) {
+  return Math.max(1, Math.min(RUNBOOK.maxMultiplier, length - 2));
 }
 
-export function runPoints(length, cleanRuns) {
-  return RUNBOOK.pointsPerStep * length * runMultiplier(cleanRuns);
+export const isLastChange = (change) => change === RUNBOOK.changes;
+
+export function runPoints(length, change) {
+  return RUNBOOK.pointsPerStep * length * runMultiplier(length) * (isLastChange(change) ? RUNBOOK.lastChangeFactor : 1);
+}
+
+/** The first length of change 1 to 6. */
+export function startLength(change) {
+  return RUNBOOK.firstLength + Math.floor((change - 1) / RUNBOOK.changesPerStep);
 }
 
 // ---- Live Queue ----
@@ -129,6 +152,22 @@ export function nextTicketMs(pace, hour) {
 export function boardLimit(hour) {
   const { base, hoursPerExtra, max } = LIVE.boardLimit;
   return Math.min(max, base + Math.ceil(hour / hoursPerExtra));
+}
+
+/**
+ * The step of the multiplier for the NEXT ticket after this streak, which is what the meter shows. `from` and `next` are the
+ * streaks at which the meter changes. `next` is null at the top.
+ */
+export function streakStep(streak) {
+  const rows = LIVE.multipliers;
+  const at = rows.findIndex((row) => streak + 1 >= row.streak);
+  return { from: Math.max(0, rows[at].streak - 1), next: at === 0 ? null : rows[at - 1].streak - 1 };
+}
+
+/** The streak after a miss: the start of the step below, so one slip costs one step of the meter and not the whole streak. */
+export function streakAfterLoss(streak) {
+  const at = LIVE.multipliers.findIndex((row) => streak + 1 >= row.streak);
+  return (LIVE.multipliers[at + 1] || { streak: 0 }).streak;
 }
 
 export function streakMultiplier(streak) {

@@ -132,6 +132,12 @@ function include({ imports }) {
             head: keep(g.view.head, head(seen)),
             progress: keep(g.view.progress, progress(g, seen)),
             time: blocksText(blocks),
+            // Season 2, not drawn yet.
+            frame: keep(g.view.frame, { text: '', css: 'p { display: none; }' }),
+            combo: keep(g.view.combo, { text: '', css: 'p { display: none; }' }),
+            chase: keep(g.view.chase, { text: '', value: 0, max: 1, name: '' }),
+            caller: keep(g.view.caller, [{ label: '' }]),
+            alarm: g.view.alarm || [],
             line: g.line,
             step: g.step,
             choice: keep(g.view.choice, {

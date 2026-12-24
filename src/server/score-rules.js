@@ -6,7 +6,7 @@
 export const MODES = ['runbook', 'live_queue']
 export const PACES = ['standard', 'relaxed']
 export const END_REASONS = ['all_changes_used', 'three_failed', 'shift_complete', 'budget_spent']
-export const ENGINE_VERSION = 1
+export const ENGINE_VERSION = 2
 
 /** A run can be saved up to this long after it began. */
 export const MAX_RUN_AGE_MS = 2 * 60 * 60 * 1000
@@ -19,29 +19,29 @@ const MAX_BUDGET = 5
 
 const RUNBOOK_LIMITS = {
     0: { score: 0, seconds: 0 },
-    3: { score: 30, seconds: 3 },
-    4: { score: 150, seconds: 7 },
-    5: { score: 450, seconds: 12 },
-    6: { score: 1050, seconds: 17 },
-    7: { score: 2100, seconds: 23 },
-    8: { score: 3700, seconds: 30 },
-    9: { score: 5860, seconds: 36 },
-    10: { score: 8560, seconds: 43 },
-    11: { score: 11750, seconds: 50 },
-    12: { score: 15350, seconds: 58 },
-    13: { score: 19250, seconds: 66 },
-    14: { score: 23450, seconds: 73 },
-    15: { score: 27950, seconds: 81 },
-    16: { score: 32750, seconds: 89 },
+    3: { score: 60, seconds: 2 },
+    4: { score: 380, seconds: 5 },
+    5: { score: 1430, seconds: 8 },
+    6: { score: 3110, seconds: 11 },
+    7: { score: 5560, seconds: 14 },
+    8: { score: 8360, seconds: 18 },
+    9: { score: 11510, seconds: 22 },
+    10: { score: 15010, seconds: 26 },
+    11: { score: 18860, seconds: 31 },
+    12: { score: 23060, seconds: 36 },
+    13: { score: 27610, seconds: 41 },
+    14: { score: 32510, seconds: 47 },
+    15: { score: 37760, seconds: 53 },
+    16: { score: 43360, seconds: 59 },
 }
 
-/** Just under the fastest perfect run in the engine: 38.4 s for six changes, 17.9 s for three failed ones. */
-const RUNBOOK_MIN_SECONDS = { all_changes_used: 36, three_failed: 16.5 }
+/** Just under the fastest runs of the engine. */
+const RUNBOOK_MIN_SECONDS = { all_changes_used: 26, three_failed: 13.5 }
 
-/** Just under the fastest way to lose all five marks in hour 1, which is 7.6 s. */
-const LIVE_QUEUE_MIN_SECONDS = 7
+/** Just under the fastest way to lose all five marks in hour 1. */
+const LIVE_QUEUE_MIN_SECONDS = 9
 
-const LIVE_QUEUE_MAX_SCORE = [2500, 7000, 17000, 26000, 35000, 46000, 55000, 72000, 72000]
+const LIVE_QUEUE_MAX_SCORE = [3500, 10500, 26000, 53000, 75000, 92000, 120000, 160000, 175000]
 
 const NUMBER_FIELDS = ['score', 'duration_ms', 'best_length', 'hours_finished', 'budget_left', 'engine_version']
 const SCORE_FIELDS = [...NUMBER_FIELDS, 'end_reason']
