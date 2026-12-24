@@ -1,6 +1,6 @@
 # Ops Floor: UI Builder features left out, and why
 
-The feature map has 1,336 rows. The game uses 714. Six wait for the next round. 616 are left out. Many rows of the 616 are not real features: they are editor buttons, limits and known defects. Every row with its reason is in section "Feature table" of DESIGN-NATIVE.md.
+The feature map has 1,336 rows. The game uses 722. None waits for a next round. 614 are left out. Many rows of the 614 are not real features: they are editor buttons, limits and known defects. Every row with its reason is in section "Feature table" of DESIGN-NATIVE.md.
 
 ## Could still be used
 
