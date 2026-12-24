@@ -5,4 +5,10 @@
 4. ::after can carry "+150 x2" that rises and fades; nothing clips it (overflow is visible up to the page container).
 5. Four squares with colored grounds, white SVG icons at the right, radius 14px and a pop looked very good beside the old white boxes.
 6. Animation (now-animation, 95c91c4fa935c3d03e917ef1b59428f8): src is a string, a same-site path, read ONCE with GET when the component appears in the page (COMPONENT_DOM_READY). The body is Lottie JSON, or { animation: <Lottie JSON> }. A data: URI and an object do not work. A new src after that is not read. isHidden does not help (read in the source of the platform, 2026-12-24): a part that starts hidden comes into the page empty, so it never reads, and a part that is hidden later keeps its element with display: none. Put it in a repeater over a list: an empty list takes the element away, and a new entry makes a new one, which reads and plays. With prefers-reduced-motion the platform plays it at half speed. So a GET route of our own Scripted REST API can serve original Lottie JSON (write the body with a stream writer, or it comes inside "result", which does not work).
-7. Player test with a user who has only the player role: Lobby, both games, saving, High scores, Logbook, Wallboard work. The Shift desk is refused, but its side icon still shows to players.
+7. Player test with a user who has only the player role: Lobby, both games, saving, High scores, Logbook, Wallboard work. The Shift desk is refused.
+8. Container: `gap`, `flex-wrap`, `align-items` and `justify-content` in its styles do nothing. The outer element takes them, and the children stand in the inner one, which reads only the layout. `box()` in kit.mjs moves them now.
+9. Input: the text comes a moment after the last letter. A quick press on a button finds the old word.
+10. A value for one breakpoint (How to play, 390 px) and scripted properties (High scores) work. No page was white.
+11. The dark colors of the platform (record 576e40fb751a472c8078532a233836a7) were painted in the page only, with no change to a user's settings: board, tickets, meters and side text are easy to read.
+12. The daily table refuses a second row with the same `claim` (two inserts by script, one row).
+13. Press to visible: 24 to 25 ms in the middle, 37 ms at most, measured before the life meter came in.
