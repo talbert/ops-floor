@@ -87,6 +87,61 @@ CrossScopePrivilege({
 
 // The two error pages of the Wallboard. The wide rule of the Wallboard lets only players in, and a rule for one route
 // replaces it. So these two say: every signed-in user. They show fixed words and read no data.
+// The daily shift and the celebration pictures. Without these rows the first player gets a line for each on the page.
+CrossScopePrivilege({
+    $id: Now.ID['05746ee683d59b50d6401665eeaad37a'],
+    operation: 'read',
+    status: 'allowed',
+    targetName: 'sys_user',
+    targetScope: 'global',
+    targetType: 'sys_db_object',
+})
+
+CrossScopePrivilege({
+    $id: Now.ID['55e32aa683d59b50d6401665eeaad3b8'],
+    operation: 'execute',
+    status: 'allowed',
+    targetName: 'ScriptableServiceResultBuilder.setHeader',
+    targetScope: 'global',
+    targetType: 'scriptable',
+})
+
+CrossScopePrivilege({
+    $id: Now.ID['59e32aa683d59b50d6401665eeaad38c'],
+    operation: 'execute',
+    status: 'allowed',
+    targetName: 'ScriptableServiceResultBuilder.setContentType',
+    targetScope: 'global',
+    targetType: 'scriptable',
+})
+
+CrossScopePrivilege({
+    $id: Now.ID['e1e32aa683d59b50d6401665eeaad3bc'],
+    operation: 'execute',
+    status: 'allowed',
+    targetName: 'ScriptableServiceResultBuilder.getStreamWriter',
+    targetScope: 'global',
+    targetType: 'scriptable',
+})
+
+CrossScopePrivilege({
+    $id: Now.ID['61e32aa683d59b50d6401665eeaad3c0'],
+    operation: 'execute',
+    status: 'allowed',
+    targetName: 'ScriptableServiceResultStreamWriter.writeString',
+    targetScope: 'global',
+    targetType: 'scriptable',
+})
+
+CrossScopePrivilege({
+    $id: Now.ID['96556a6a83d59b50d6401665eeaad3d4'],
+    operation: 'execute',
+    status: 'allowed',
+    targetName: 'GlideDigest.getMD5Hex',
+    targetScope: 'global',
+    targetType: 'scriptable',
+})
+
 Acl({
     $id: Now.ID['f30ea146db42b104218f0915f70bd6fe'],
     type: 'ux_route',

@@ -303,7 +303,8 @@ for (const mode of MODES) {
 
         const { side } = page.areas;
         assert.equal(side.name, `Ops Floor Handover ${mode === 'runbook' ? 'Runbook' : 'Live Queue'}`);
-        assert.match(side.get('handover_save', 'header'), /^Score saved\./);
+        assert.match(side.get('handover_saved', 'text'), /^Score saved\./);
+        assert.ok(side.shows('handover_saved') && !side.shows('handover_save'), 'the box is only for a run that is not saved');
         assert.deepEqual(side.state.sheet.facts.map((n) => n.label).slice(0, 2), ['Your best', 'Rank']);
         assert.equal(side.state.sheet.facts.length, 5);
         assert.ok(side.state.sheet.lesson && side.state.sheet.heading);
@@ -370,6 +371,7 @@ for (const [why, answer, words] of [
         assert.equal(page.seen.notices.at(-1)[0], 'ADD_NOTIFICATIONS');
         assert.equal(page.seen.dirty.at(-1), true);
         assert.ok(page.shows('save_again_button') && page.areas.side.shows('handover_save_again'));
+        assert.ok(page.areas.side.shows('handover_save') && !page.areas.side.shows('handover_saved'));
         assert.equal(page.seen.focus.at(-1), 'handover_save_again');
         page.areas.side.click('handover_save_again');
         page.wait(15000);
@@ -1168,6 +1170,7 @@ test('Handover: NEW BEST only for a saved best, and with less motion it does not
     assert.doesNotMatch(handoverOf('live_queue', { calm: true, save: { is_best: true } }).get('handover_stamp', 'css'), /animation/);
     assert.equal(handoverOf('live_queue').shows('handover_stamp'), false);
     assert.equal(handoverOf('live_queue', { practice: true, save: { is_best: true } }).shows('handover_stamp'), false);
+    assert.equal(handoverOf('live_queue', { practice: true }).shows('handover_save'), true, 'a practice run says so in the box');
 });
 
 test('Handover: one picture for a run, the rarest reason first', () => {
@@ -1245,7 +1248,7 @@ test('Handover: how far the shift came, with no blame', () => {
 test('Handover: the order of the parts, and one caller with a line of his own', () => {
     const side = handoverOf('live_queue');
     const all = nodesOf(side.node('handover_root').overrides.composition).map((n) => n.elementId);
-    const order = ['handover_heading', 'handover_score', 'handover_stamp', 'handover_stars', 'handover_grade', 'handover_save', 'handover_play_again', 'handover_lesson',
+    const order = ['handover_heading', 'handover_score', 'handover_stamp', 'handover_stars', 'handover_grade', 'handover_saved', 'handover_save', 'handover_play_again', 'handover_lesson',
         'handover_caller', 'handover_facts', 'handover_more'];
     assert.deepEqual(all.filter((id) => order.includes(id)), order);
     assert.equal(side.get('handover_caller', 'text'), 'Printer is on fire.');

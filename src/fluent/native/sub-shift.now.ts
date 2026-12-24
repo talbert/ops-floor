@@ -2871,6 +2871,46 @@ Record({
                 },
                 {
                     "definition": {
+                        "id": "4335ba6dca80378f7ba7a67cd6667bec",
+                        "type": "MACROPONENT"
+                    },
+                    "elementId": "handover_saved",
+                    "elementLabel": "Handover saved",
+                    "eventMappings": [],
+                    "isHidden": {
+                        "type": "STATE_BINDING",
+                        "binding": {
+                            "address": [
+                                "sheet",
+                                "boxed"
+                            ]
+                        }
+                    },
+                    "preset": null,
+                    "propertyValues": {
+                        "tag": {
+                            "type": "JSON_LITERAL",
+                            "value": "p"
+                        },
+                        "text": {
+                            "type": "STATE_BINDING",
+                            "binding": {
+                                "address": [
+                                    "sheet",
+                                    "save"
+                                ]
+                            }
+                        },
+                        "css": {
+                            "type": "JSON_LITERAL",
+                            "value": "p { margin: 0; font-size: 14px; line-height: 1.4; font-variant-numeric: tabular-nums; min-height: 1.4em; }"
+                        }
+                    },
+                    "slot": null,
+                    "styles": null
+                },
+                {
+                    "definition": {
                         "id": "71f1d86e8da97cc031fc30e03896cbe1",
                         "type": "MACROPONENT"
                     },
@@ -2878,8 +2918,19 @@ Record({
                     "elementLabel": "Handover save",
                     "eventMappings": [],
                     "isHidden": {
-                        "type": "JSON_LITERAL",
-                        "value": null
+                        "type": "UNARY",
+                        "operation": {
+                            "operand": {
+                                "type": "STATE_BINDING",
+                                "binding": {
+                                    "address": [
+                                        "sheet",
+                                        "boxed"
+                                    ]
+                                }
+                            },
+                            "operator": "NOT"
+                        }
                     },
                     "preset": null,
                     "propertyValues": {
@@ -3453,6 +3504,10 @@ Record({
                             "styles": {}
                         },
                         {
+                            "element_id": "handover_saved",
+                            "styles": {}
+                        },
+                        {
                             "element_id": "handover_save",
                             "styles": {}
                         },
@@ -3654,6 +3709,7 @@ Record({
                 "caller": "",
                 "save": "",
                 "failed": false,
+                "boxed": false,
                 "look": {
                     "icon": "circle-info-outline",
                     "status": "info"
@@ -3788,7 +3844,7 @@ Record({
 
     api.setState('sheet', () => ({
         heading: END_HEADING[result.endReason], result: RESULT, is_best: save.is_best && !practice, calm, stars: { rating: grade, about: \`\${grade} of 5 stars: \${title}.\` },
-        grade: \`\${isNewGrade ? 'New grade: ' : ''}\${title}. \${toNext}\`, caller, save: save.message, failed: save.state === 'failed',
+        grade: \`\${isNewGrade ? 'New grade: ' : ''}\${title}. \${toNext}\`, caller, save: save.message, failed: save.state === 'failed', boxed: practice || save.state === 'failed',
         look: LOOK[save.state] || { icon: 'circle-info-outline', status: 'info' }, lesson: lesson(result), facts: items([...ranked, ...endFacts(result)]), rows,
     }));
     // The score rolls from 0 once for each run, and not again when the save changes the facts.
@@ -4741,6 +4797,46 @@ Record({
                 },
                 {
                     "definition": {
+                        "id": "4335ba6dca80378f7ba7a67cd6667bec",
+                        "type": "MACROPONENT"
+                    },
+                    "elementId": "handover_saved",
+                    "elementLabel": "Handover saved",
+                    "eventMappings": [],
+                    "isHidden": {
+                        "type": "STATE_BINDING",
+                        "binding": {
+                            "address": [
+                                "sheet",
+                                "boxed"
+                            ]
+                        }
+                    },
+                    "preset": null,
+                    "propertyValues": {
+                        "tag": {
+                            "type": "JSON_LITERAL",
+                            "value": "p"
+                        },
+                        "text": {
+                            "type": "STATE_BINDING",
+                            "binding": {
+                                "address": [
+                                    "sheet",
+                                    "save"
+                                ]
+                            }
+                        },
+                        "css": {
+                            "type": "JSON_LITERAL",
+                            "value": "p { margin: 0; font-size: 14px; line-height: 1.4; font-variant-numeric: tabular-nums; min-height: 1.4em; }"
+                        }
+                    },
+                    "slot": null,
+                    "styles": null
+                },
+                {
+                    "definition": {
                         "id": "71f1d86e8da97cc031fc30e03896cbe1",
                         "type": "MACROPONENT"
                     },
@@ -4748,8 +4844,19 @@ Record({
                     "elementLabel": "Handover save",
                     "eventMappings": [],
                     "isHidden": {
-                        "type": "JSON_LITERAL",
-                        "value": null
+                        "type": "UNARY",
+                        "operation": {
+                            "operand": {
+                                "type": "STATE_BINDING",
+                                "binding": {
+                                    "address": [
+                                        "sheet",
+                                        "boxed"
+                                    ]
+                                }
+                            },
+                            "operator": "NOT"
+                        }
                     },
                     "preset": null,
                     "propertyValues": {
@@ -5323,6 +5430,10 @@ Record({
                             "styles": {}
                         },
                         {
+                            "element_id": "handover_saved",
+                            "styles": {}
+                        },
+                        {
                             "element_id": "handover_save",
                             "styles": {}
                         },
@@ -5524,6 +5635,7 @@ Record({
                 "caller": "",
                 "save": "",
                 "failed": false,
+                "boxed": false,
                 "look": {
                     "icon": "circle-info-outline",
                     "status": "info"
@@ -5658,7 +5770,7 @@ Record({
 
     api.setState('sheet', () => ({
         heading: END_HEADING[result.endReason], result: RESULT, is_best: save.is_best && !practice, calm, stars: { rating: grade, about: \`\${grade} of 5 stars: \${title}.\` },
-        grade: \`\${isNewGrade ? 'New grade: ' : ''}\${title}. \${toNext}\`, caller, save: save.message, failed: save.state === 'failed',
+        grade: \`\${isNewGrade ? 'New grade: ' : ''}\${title}. \${toNext}\`, caller, save: save.message, failed: save.state === 'failed', boxed: practice || save.state === 'failed',
         look: LOOK[save.state] || { icon: 'circle-info-outline', status: 'info' }, lesson: lesson(result), facts: items([...ranked, ...endFacts(result)]), rows,
     }));
     // The score rolls from 0 once for each run, and not again when the save changes the facts.

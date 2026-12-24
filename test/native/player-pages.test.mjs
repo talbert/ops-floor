@@ -611,8 +611,14 @@ test('High scores: the search field opens the search page of the game', () => {
     const shell = readFileSync(new URL('../../src/native/pages/shell.mjs', import.meta.url), 'utf8');
     const target = (word) => ({ route: 'search', fields: { globalSearchViewConfigId: SEARCH_VIEW }, params: { searchTerm: word } });
     page.fire('find_button');
+    page.tick();
     assert.equal(page.seen.shell.length, 0, 'an empty field opens nothing');
     assert.equal(page.seen.focus.at(-1), 'find_field');
+    page.fire('find_button');
+    page.fire('find_field', { fieldValue: 'OFS0001002' }, { end: '#INPUT' });
+    page.tick();
+    assert.deepEqual(page.seen.shell, [target('OFS0001002')], 'the word came a moment after the press');
+    page.fire('find_field', { fieldValue: '' }, { end: '#INPUT' });
     page.fire('find_field', { fieldValue: ' OFS0001001 ' }, { end: '#INPUT' });
     page.fire('find_button');
     assert.deepEqual(page.seen.shell.at(-1), target('OFS0001001'));

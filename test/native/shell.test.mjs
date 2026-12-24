@@ -112,16 +112,22 @@ test('each file of the theme comes out of its rows byte for byte', () => {
     assert.match(read('src/native/assets/fonts/LICENSE.md'), /SIL OPEN FONT LICENSE Version 1\.1/);
 });
 
-test('the error pages are open to every signed-in user, and the privileges are the known nine', () => {
+test('the error pages are open to every signed-in user, and the privileges are the known ones', () => {
     const code = read('src/fluent/privileges.now.ts');
     const made = { acl: [], privilege: [] };
     new Function('Acl', 'CrossScopePrivilege', 'Now', code.replace(/^import .*$/gm, ''))((a) => made.acl.push(a), (p) => made.privilege.push(p),
         { ID: new Proxy({}, { get: (_, key) => key }) });
     assert.deepEqual(made.acl.map((a) => a.name).sort(), ['x.906694.ops-floor-wallboard.no-access', 'x.906694.ops-floor-wallboard.not-found']);
     for (const a of made.acl) assert.equal(a.securityAttribute, 'user_is_authenticated');
-    assert.equal(made.privilege.length, 9);
-    assert.equal(new Set(made.privilege.map((p) => p.$id)).size, 9);
-    for (const p of made.privilege) assert.deepEqual([p.operation, p.status, p.targetScope, p.targetType], ['execute', 'allowed', 'global', 'scriptable']);
+    assert.equal(made.privilege.length, 15);
+    assert.equal(new Set(made.privilege.map((p) => p.$id)).size, 15);
+    // One table, and only to read the names of players. All others are calls of the platform.
+    const tables = made.privilege.filter((p) => p.targetType !== 'scriptable');
+    assert.deepEqual(tables.map((p) => [p.targetName, p.operation, p.targetType]), [['sys_user', 'read', 'sys_db_object']]);
+    for (const p of made.privilege) {
+        assert.deepEqual([p.status, p.targetScope], ['allowed', 'global']);
+        if (p.targetType === 'scriptable') assert.equal(p.operation, 'execute');
+    }
 });
 
 test('all words are plain: no long dash, no emoji', () => {
