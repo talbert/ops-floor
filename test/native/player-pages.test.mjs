@@ -1058,3 +1058,15 @@ test('High scores: the tab of the shift of the day has the board of today and th
     page.fire('days_open', {}, { item: first });
     assert.deepEqual(page.seen.shell.at(-1).fields, { table: 'x_906694_opsfloor_score', sysId: 'f'.repeat(32) });
 });
+
+test('Lobby: a second answer from before the save does not take an early setting back', () => {
+    const OLD = { muted: false, say_steps: false, skip_notice: true, lit: 'blue', knows_runbook: true, knows_live_queue: true };
+    const answer = { result: { preferences: [{ name: 'x_906694_opsfloor.settings', value: JSON.stringify(OLD) }] } };
+    const page = open('Ops Floor Lobby', { props: { screen: { isActive: true } } });
+    page.fire('sound_toggle', { value: false });
+    for (const isActive of [false, true]) page.change({ screen: { isActive } });
+    for (let i = 0; i < 2; i += 1) {
+        page.answer('preferences', answer);
+        assert.deepEqual(page.state.settings, { ...OLD, muted: true }, `answer ${i + 1}`);
+    }
+});

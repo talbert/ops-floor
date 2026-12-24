@@ -180,7 +180,7 @@ function open(route, fields = {}, params = {}, server = {}) {
 
         // The two reads of user preferences: the settings of the game, and the switch against motion. No row is an empty list.
         const got = {};
-        const read = (d) => after(d.elementId === 'motion' ? 60 : 50, () => {
+        const read = (d) => after(server.readMs?.[d.elementId] ?? (d.elementId === 'motion' ? 60 : 50), () => {
             got[d.elementId] = server[d.elementId] ?? { preferences: [] };
             const heard = d.eventMappings.find((m) => m.sourceEventApiName === 'sn_uxf.DATA_FETCH_SUCCEEDED');
             handle(heard.targets, { name: 'sn_uxf.DATA_FETCH_SUCCEEDED', payload: {} });
@@ -240,7 +240,7 @@ function open(route, fields = {}, params = {}, server = {}) {
         now = until;
     };
     const page = mount(screenFor(route, null, fields), { ...fields, ...params });
-    wait(300);
+    wait(server.openMs ?? 300);
     return Object.assign(page, { seen, wait, now: () => now });
 }
 
@@ -1132,7 +1132,7 @@ test('an old, a future, a broken or a missing `go` starts nothing', () => {
         assert.equal(page.state.game.screen, 'ready', `go ${go}`);
         assert.equal(calls(page, 'start_run').length, 0);
         assert.equal(page.seen.focus.at(-1), 'start_button');
-        assert.equal(page.state.go_used, '');
+        assert.equal(page.state.go_used, go || '', 'it is dealt with, so it cannot start a run later');
     }
 });
 
@@ -1643,4 +1643,71 @@ test('daily: a press in the Lobby starts the ranked try at once', () => {
     const page = daily({}, { go: String(T0 - 1000) });
     until(page, 'playing');
     assert.deepEqual([calls(page, 'start_run')[0].plan, calls(page, 'daily_note').length], [DAY, 1]);
+});
+
+test('an early setting holds when the switch against motion answers after the settings', () => {
+    const OLD = { muted: false, say_steps: false, skip_notice: true, lit: 'green', knows_runbook: true, knows_live_queue: true };
+    const preferences = { preferences: [{ name: 'x_906694_opsfloor.settings', value: JSON.stringify(OLD) }] };
+    for (const motion of [1900, 2000, 2100]) {
+        for (const lag of [0, 3]) {
+            const page = open('shift', { mode: 'runbook' }, {}, { ...GOOD, lag, openMs: 500, readMs: { preferences: 2000, motion }, preferences, save_settings: () => [20, OK, {}] });
+            page.click('sound_button');
+            page.wait(3000);
+            assert.equal(page.state.settings.muted, true, `motion ${motion}, lag ${lag}`);
+            page.click('steps_button');
+            page.wait(100);
+            assert.deepEqual(JSON.parse(calls(page, 'save_settings').at(-1).value), { ...OLD, muted: true, say_steps: true });
+        }
+    }
+});
+
+test('one press on Play in the Lobby starts one run, in whatever order the address and the page come', () => {
+    const orders = [['screen', 'pace', 'plan', 'go'], ['go', 'plan', 'pace', 'screen'], ['plan', 'go', 'screen', 'pace'], ['pace', 'plan', 'screen', 'go']];
+    for (const plan of ['', DAY]) for (const lag of [0, 3]) for (const together of [true, false]) for (const order of orders) {
+        const page = open('shift', { mode: 'runbook' }, { screen: { isActive: true }, pace: 'standard', plan: '' }, { ...GOOD, lag });
+        page.change('screen', { isActive: false });
+        page.wait(3000);
+        const next = { go: String(page.now()), pace: 'relaxed', plan, screen: { isActive: true } };
+        if (together) Object.assign(page.props, next);
+        for (const name of order) page.change(name, next[name]);
+        page.wait(5000);
+        assert.deepEqual([calls(page, 'start_run').length, page.state.game.screen, page.state.game.pace], [1, 'playing', 'relaxed'], `${plan} lag ${lag} ${order}`);
+    }
+});
+
+test('Save again pressed twice, or a key that stays down, starts no new run', () => {
+    for (const gaps of [[150], [500], [150, 90, 90, 90, 90, 90, 90, 90, 90, 90, 90]]) {
+        const page = open('shift', { mode: 'runbook' }, {}, { ...GOOD, save_score: (input, n) => (n === 1 ? [50, BAD] : [1500, ...saved(input).slice(1)]) });
+        page.click('start_button');
+        until(page, 'over');
+        page.wait(3000);
+        page.click('save_again_button');
+        for (const gap of gaps) {
+            page.wait(gap);
+            page.click(page.seen.focus.at(-1));
+        }
+        page.wait(4000);
+        assert.deepEqual([calls(page, 'start_run').length, page.state.game.screen, page.state.save.state], [1, 'over', 'saved'], String(gaps));
+        page.click('again_button');
+        until(page, 'playing');
+    }
+});
+
+test('daily: a press that got too old on a hidden page says what Start will use, and says it once', () => {
+    const said = (page) => page.seen.notices.filter(([, sent]) => /one ranked try/.test(sent.items?.[0]?.content)).length;
+    const page = open('shift', { mode: 'runbook' }, { plan: DAY, pace: 'standard', go: String(T0), screen: { isActive: false } }, GOOD);
+    page.wait(20000);
+    assert.equal(said(page), 0);
+    for (const isActive of [true, false, true]) {
+        page.change('screen', { isActive });
+        page.wait(1000);
+    }
+    assert.deepEqual([said(page), page.state.game.screen, calls(page, 'start_run').length], [1, 'ready', 0]);
+    // A reload with an old press in the address says it when the page opens, and not again after a visit to another page.
+    const late = open('shift', { mode: 'runbook' }, { plan: DAY, pace: 'standard', go: String(T0 - 60000), screen: { isActive: true } }, GOOD);
+    for (const isActive of [false, true]) {
+        late.change('screen', { isActive });
+        late.wait(1000);
+    }
+    assert.equal(said(late), 1);
 });

@@ -240,7 +240,7 @@ function resume() {
     countdownTimer = null;
     screen = 'playing';
     run.clock.resume();
-    run.status.restart(nowStatus(viewOf(run.state, run.clock.time())), now());
+    run.status.restart(nowStatus(viewOf(run.state, run.clock.time())), now(), Boolean(run.state.live));
     view.showPlay(viewOf(run.state, run.clock.time()));
     view.focusBoard();
     requestAnimationFrame(frame);

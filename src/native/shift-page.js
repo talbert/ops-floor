@@ -329,11 +329,11 @@ export function shiftPage({ mode, name, order, spares }) {
             game,
             ticket: { round: 0, run_id: '', best: null, before: null, practice: false, ranked: false },
             telling: { id: '', note: '', round: 0, run_id: '' }, // the note on the ranked try that the server does not have yet
-            save: { round: 0, state: 'none', attempt: 0, again: false, final: false, number: '', sys_id: '', rank: null, is_best: false, message: '' },
+            save: { round: 0, state: 'none', attempt: 0, pressedAt: 0, again: false, final: false, number: '', sys_id: '', rank: null, is_best: false, message: '' },
             settings: { muted: false, say_steps: false, skip_notice: false, lit: 'column', knows_runbook: false, knows_live_queue: false },
             settings_known: false, asking: false,
             settings_early: {}, // what the player changed since the last read of the settings began
-            go_used: '', // the last `go` of the address that started a run: a press on Play in the Lobby
+            go_used: '', // the last `go` of the address that is dealt with, by a start or by words: a press on Play in the Lobby
         },
         resources: [
             preferences({ 'sn_uxf.DATA_FETCH_SUCCEEDED': [script('shift_loaded')] }),

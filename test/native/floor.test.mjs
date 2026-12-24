@@ -1512,3 +1512,25 @@ test('the empty board: tiles with a tone and one strong edge, a calm sweep befor
     const lit = queue.view.squares.find((s) => barOf(s.css));
     assert.doesNotMatch(lit.css, /outline-color: transparent/);
 });
+
+test('news that waits in Live Queue comes after a pause, a second after the rule of the hour', () => {
+    let kept = 0;
+    for (let seed = 1; seed <= 40; seed += 1) {
+        const page = openPage({ mode: 'live_queue' });
+        page.begin(seed);
+        const waits = () => page.game.waiting && page.game.waiting.rank < RANK.rule && page.game.run.t - page.game.saidAt < 900 && [2, 3, 5].includes(page.game.run.live.hour);
+        shift(page, { wait: 60, until: waits });
+        if (page.view.screen !== 'playing' || !waits()) continue;
+        const { text: news, rank } = page.game.waiting;
+        page.call('pause');
+        page.call('resume');
+        for (let i = 0; i < 60 && page.view.screen !== 'playing'; i += 1) page.wait(100);
+        assert.match(page.view.line, /\.$/);
+        assert.equal(page.game.waiting?.text, news, 'it waits behind the rule');
+        page.wait(1100);
+        // Only something as important or more can take its place.
+        assert.ok(page.view.line === news || page.game.rank >= rank, page.view.line);
+        kept += 1;
+    }
+    assert.ok(kept >= 5, `${kept} seeds`);
+});

@@ -1,6 +1,7 @@
 function handler({ api, event, helpers, imports }) {
     // The saved settings of the player are here. Only values that the game knows are taken over. What the player changed while
-    // they were on their way wins, and is saved together with them.
+    // they were on their way wins, and is saved together with them. It stays in `settings_early` until the player comes back to
+    // the Lobby, because a second answer can hold values from before that save.
     const NAME = 'x_906694_opsfloor.settings';
     const { settings: old, settings_early: early, settings_read: before } = api.state;
     const isChanged = Object.keys(early).length > 0;
@@ -28,6 +29,5 @@ function handler({ api, event, helpers, imports }) {
     api.setState('settings', () => next);
     api.setState('lit_now', () => ({ type: 'id', value: next.lit }));
     api.setState('settings_read', () => 'here');
-    api.setState('settings_early', () => ({}));
-    if (isChanged) api.data.save_settings.execute({ name: NAME, value: JSON.stringify(next) });
+    if (Object.keys(early).some((name) => base === old || early[name] !== base[name])) api.data.save_settings.execute({ name: NAME, value: JSON.stringify(next) });
 }

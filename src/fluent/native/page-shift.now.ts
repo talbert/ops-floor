@@ -343,7 +343,7 @@ Record({
     const LOOKS = ['column', 'plain', 'blue', 'green'];
     const MAX_SEED = 2147483646;
     const TABS = { runbook: { title: 'Runbook', icon: 'change-outline' }, live_queue: { title: 'Live Queue', icon: 'headset-outline' } };
-    const NO_SAVE = { round: 0, state: 'none', attempt: 0, again: false, final: false, number: '', sys_id: '', rank: null, is_best: false, message: '' };
+    const NO_SAVE = { round: 0, state: 'none', attempt: 0, pressedAt: 0, again: false, final: false, number: '', sys_id: '', rank: null, is_best: false, message: '' };
     const NO_NOTE = { id: '', note: '', round: 0, run_id: '' };
 
     const say = (text, urgent = false) => api.emit('OPSFLOOR_SHIFT#SAY', { text, urgent });
@@ -382,7 +382,8 @@ Record({
 
     /**
      * The saved settings are here. Only values that the game knows are taken over. What the player changed while they were
-     * on their way wins, and is saved together with them.
+     * on their way wins, and is saved together with them. It stays in \`settings_early\` until the player comes back to the page,
+     * because this can run again with the same old answer: the switch against motion also ends here.
      */
     function loadedSettings() {
         const { settings: old, settings_known: known, settings_early: early, game } = api.state;
@@ -399,8 +400,7 @@ Record({
         const settings = { ...base, ...early };
         api.setState('settings', () => settings);
         api.setState('settings_known', () => true);
-        api.setState('settings_early', () => ({}));
-        if (Object.keys(early).length) saveSettings(settings);
+        if (Object.keys(early).some((name) => base === old || early[name] !== base[name])) saveSettings(settings);
         control.look(settings.lit);
         if (known) return;
         tellPractice(game.seed, settings);
@@ -466,6 +466,19 @@ Record({
         api.setState('go_used', () => go);
         return true;
     }
+    /** Two events can bring the same press, and each sees the old state. The update runs in order, so only the first one acts. */
+    function once(act) {
+        const { go } = api.context.props;
+        api.setState('go_used', ({ currentValue: used }) => {
+            if (used !== go) helpers.timing.setTimeout(act, 50);
+            return go;
+        });
+    }
+    /** No press starts this board, so the page says what Start will use. It says so once for each address. */
+    function tooOld(plan) {
+        api.setState('go_used', () => api.context.props.go || '');
+        tellDaily(plan);
+    }
 
     function open() {
         const next = address();
@@ -479,7 +492,7 @@ Record({
         } else {
             // The board belongs to one mode, so the mode comes from the first value of the state and not from the address.
             control.ready({ mode: api.state.game.mode, ...next, lit: api.state.settings.lit, calm: isCalm() });
-            if (!isFresh()) tellDaily(next.plan);
+            if (!isFresh()) tooOld(next.plan);
             focusSoon('start_button', 200);
         }
         // The shell gives the tab the name of the collection. It can do so a moment after this script, so the name goes out twice.
@@ -497,25 +510,32 @@ Record({
         const { game } = api.state;
         const next = address();
         if (isFresh() && (name !== 'go' || !isHere())) return;
-        const pressed = freshGo();
+        const pressed = isFresh();
         if (!pressed && next.pace === game.pace && next.plan === game.plan) return;
         if (!isOn() && !isUnsaved()) {
-            if (pressed) helpers.timing.setTimeout(() => api.emit('OPSFLOOR_BRIEFING#START_REQUESTED', {}), 50);
+            if (pressed) once(() => api.emit('OPSFLOOR_BRIEFING#START_REQUESTED', {}));
             else leave();
             return;
         }
         const words = isOn() ? 'A shift is still open here. Finish it or leave it. Then the new one can start.'
             : isRankedUnsaved() ? 'The score of your ranked try is not saved yet. Press Save again first. Then Play again starts the new shift.'
             : 'The last score is not saved yet. Play again starts the new shift.';
-        notify('opsfloor_address', 'info', 'circle-info-outline', words);
-        say(words);
+        const tell = () => {
+            notify('opsfloor_address', 'info', 'circle-info-outline', words);
+            say(words);
+        };
+        if (pressed) once(tell);
+        else tell();
     }
 
     /** The player is back on this page. The Lobby can have changed the settings, and a press on Play can wait here. */
     function back() {
         if (api.state.settings_known) api.setState('settings_early', () => ({})); // they are saved
         api.data.preferences.refresh();
+        const { go } = api.context.props;
+        const isLate = Boolean(go) && go !== api.state.go_used && !isFresh();
         if (isFresh() || (!isOn() && !isUnsaved())) moved('go');
+        if (isLate && !isOn() && !isUnsaved()) tooOld(address().plan);
         paused();
     }
 
@@ -644,6 +664,11 @@ Record({
             return;
         }
         if (again && game.screen === 'over' && Date.now() - game.base - game.run.t < LAST_PRESS_MS) return;
+        // Play again has the focus after a press on Save again, so the second press of a double click, or a key that stays down, comes here.
+        if (last.state === 'saving' && Date.now() - last.pressedAt < LAST_PRESS_MS) {
+            api.setState('save', ({ currentValue: old }) => ({ ...old, pressedAt: Date.now() }));
+            return;
+        }
         // The server drops the last run at a new start, so the start waits for the save. The limit of the save ends the wait.
         if (last.state === 'saving') {
             const message = \`\${TEXT.saving} Then the next shift starts.\`;
@@ -761,7 +786,7 @@ Record({
         }
         const attempt = api.state.save.attempt + 1;
         api.emit('NOW_UXF_PAGE#CLEAR_NOTIFICATIONS', {});
-        change(round, (old) => ({ ...old, state: 'saving', attempt, message: TEXT.saving }));
+        change(round, (old) => ({ ...old, state: 'saving', attempt, pressedAt: attempt > 1 ? Date.now() : 0, message: TEXT.saving }));
         api.data.save_score.execute({ run_id: ticket.run_id, score: scoreBody(result), facts: factsBody(result), round });
         // The pressed Save again is hidden now. Play again stays, and a press on it waits for the save.
         if (attempt > 1) focusSoon('again_button');
@@ -7383,6 +7408,7 @@ Record({
                 "round": 0,
                 "state": "none",
                 "attempt": 0,
+                "pressedAt": 0,
                 "again": false,
                 "final": false,
                 "number": "",
@@ -13844,6 +13870,7 @@ Record({
                 "round": 0,
                 "state": "none",
                 "attempt": 0,
+                "pressedAt": 0,
                 "again": false,
                 "final": false,
                 "number": "",

@@ -413,7 +413,7 @@ After a miss, `press_wrong` comes at once. `backout_started` or `change_failed` 
     blocks                       // time blocks left: 1 to 4, or null. ceil(4 * left / limit). null for hold.
   } ],
   runbook: null | { change, changes: 6, failed, maxFailed: 3, length, done, kept, atRisk,
-                    multiplier,  // what the next clean run pays, in times: by its length and by the rule of its change, so 0.5 to 10
+                    multiplier,  // what the next clean run pays, in times: by its length and by the rule of its change, so 1 to 10
                     nextPoints,  // points for that run if a step is added; null outside 'choice'
                     saves,       // what a good back out keeps now; 0 in an emergency change
                     special,     // the rule of this change, or null; null between two changes

@@ -21,10 +21,15 @@ export function createStatusLine(say) {
   return {
     /** How important the text on the page is, and for how long it is there. @param {number} now */
     line: (now) => ({ rank, forMs: now - last }),
-    /** The text after a pause. What waited before the pause is out of date. @param {string} text @param {number} now */
-    restart(text, now) {
+    /**
+     * The text after a pause. In Runbook, what waited before the pause is out of date. In Live Queue, news below a rule still comes.
+     * @param {string} text @param {number} now @param {boolean} [isLive]
+     */
+    restart(text, now, isLive = false) {
       say(text);
-      if (text) [waiting, rank, last] = [null, RANK.rule, now];
+      if (!text) return;
+      if (!isLive || (waiting && waiting.rank >= RANK.rule)) waiting = null;
+      [rank, last] = [RANK.rule, now];
     },
     /** @param {{ text: string, rank: number } | null} message @param {number} now */
     offer(message, now) {

@@ -2895,10 +2895,12 @@ Record({
 
     /** The clock runs from where it stopped. The board comes back without old answers and banners, or they would play again. */
     function running(g, now, line) {
+        const { waiting, run } = g;
+        // The line after a pause is the rule of this hour. News of Live Queue that waited, such as a new grade, comes a second later.
+        const kept = !line || (run.live && waiting && waiting.rank < text.RANK.rule) ? waiting : null;
         const next = drawn(schedule({ ...g, screen: 'playing', count: '', line, base: g.base + now - g.pausedAt, pausedAt: null,
             shownFrom: g.pausedAt - g.base, frame: NO_FRAME, marks: g.marks.filter((mark) => !mark.quiet),
-            // A message from before the pause waits for the next second, or is out of date.
-            waiting: line ? null : g.waiting, saidAt: line ? g.run.t : g.saidAt, rank: line ? text.RANK.rule : g.rank }));
+            waiting: kept, saidAt: line ? g.run.t : g.saidAt, rank: line ? text.RANK.rule : g.rank }));
         if (line) say(next, line, false);
         focusPad(next);
         return next;

@@ -189,6 +189,17 @@ test('a joke makes no other message wait, and it does not cover the rule after a
   assert.deepEqual(said, ['joke', 'major']);
   line.restart('rule', 6000);
   assert.deepEqual(line.line(6500), { rank: RANK.rule, forMs: 500 });
+  // News of Live Queue that waited before the pause comes a second after the rule. A rule that waited is in the new line already.
+  line.offer({ text: 'promoted', rank: RANK.hour }, 6600);
+  line.restart('rule', 6700, true);
+  line.tick(7600);
+  assert.equal(said.at(-1), 'rule');
+  line.tick(7700);
+  assert.equal(said.at(-1), 'promoted');
+  line.offer({ text: 'old rule', rank: RANK.rule }, 7800);
+  line.restart('rule', 7900, true);
+  line.tick(9000);
+  assert.equal(said.at(-1), 'rule');
 });
 
 test('a miss says the new level only when the level fell', () => {
