@@ -33,8 +33,8 @@ export const TEXT = {
     relaxed: { name: 'Relaxed', note: 'All times are half as long again.' },
   },
   rules: {
-    runbook: 'Watch the steps. Repeat them in order. Then close the change to keep your points, or add a step to earn more. A wrong press fails the change. Then back out to save half: leave out the newest step and press the others, last one first.',
-    live_queue: 'Press each ticket once for each dot, before its time runs out. Leave HOLD squares alone. You have 5 marks of error budget. At zero, the shift ends.',
+    runbook: 'Watch the steps. Repeat them in order. Then close the change to keep your points, or add a step to earn more. A wrong press fails the change. Then back out to save half: leave out the newest step and press the others, last one first. Two changes have a rule of their own.',
+    live_queue: 'Press each ticket once for each dot, before its time runs out. Leave HOLD squares alone. You have 5 marks of error budget. At zero, the shift ends. Some hours have a rule of their own.',
   },
   start: 'Start',
   board: 'Services',
@@ -140,13 +140,13 @@ export function choiceText(r) {
     keep: { title: `1  KEEP ${keep}`, note: 'Close. The points are yours.', name: `Close the change and keep ${keep} points. Key 1.` },
     next: {
       title: `2  TRY FOR ${more}`,
-      note: `Miss? Backwards saves ${saves}.`,
-      name: `Add a step and try for ${more} points. After a miss, press the older steps backwards to save ${saves}. Key 2.`,
+      note: r.saves > 0 ? `Miss? Backwards saves ${saves}.` : 'Miss? You lose it all.',
+      name: `Add a step and try for ${more} points. ${r.saves > 0 ? `After a miss, press the older steps backwards to save ${saves}.` : 'A miss loses them all.'} Key 2.`,
     },
   };
 }
 
-/** The special hours of Live Queue: the name, the banner over the board and the status line. */
+/** The special and busy hours of Live Queue, then the special changes of Runbook: the name, the banner over the board and the status line. */
 export const SPECIAL = {
   dns: { title: 'It is DNS', banner: 'IT IS DNS', text: 'It is DNS. Tickets on DNS pay triple this hour.' },
   patch_night: {
@@ -156,9 +156,17 @@ export const SPECIAL = {
   },
   monday: { title: 'Monday, 9:00', banner: 'MONDAY 9:00', text: 'Monday, 9:00. No HOLD today. Press everything.' },
   vip: { title: 'VIP visit', banner: 'VIP VISIT', text: 'VIP visit. Many MAJOR tickets, 3 presses each.' },
+  // `text` stands after the words about the new kind of ticket, so it is short.
+  mail_storm: { title: 'Mail storm', banner: 'MAIL STORM', text: 'Mail storm: Email pays double.' },
+  payday: { title: 'Payday', banner: 'PAYDAY', text: 'Payday: Payroll pays double.' },
+  reset_day: { title: 'Password day', banner: 'PASSWORD DAY', text: 'Password day: Sign-in pays double.' },
+  rollback: { title: 'Rollback drill', banner: 'ROLLBACK DRILL', text: 'Rollback drill. Press the steps in reverse.' },
+  copy_paste: { title: 'Copy and paste', banner: 'COPY AND PASTE', text: 'Copy and paste. Every second step is the same. Half points.' },
+  undocumented: { title: 'Not documented', banner: 'NOT DOCUMENTED', text: 'Not documented. Each step is shown only once.' },
+  emergency: { title: 'Emergency change', banner: 'EMERGENCY CHANGE', text: 'Emergency change. Double points, but a miss loses them all.' },
 };
-/** What DNS shows and says during its hour. */
-export const HOT = { mark: 'x3', label: 'pays triple' };
+/** What a service shows and says during the hour in which it pays more, by how many times it pays. */
+export const HOT = { 2: { mark: 'x2', label: 'pays double' }, 3: { mark: 'x3', label: 'pays triple' } };
 /** The double finish of each mode. */
 export const LAST = {
   live_queue: { title: 'Double points', banner: 'LAST HOUR x2', text: 'Last hour. Double points.' },
@@ -173,6 +181,22 @@ export const CALLERS = [
   'Who owns this server? Nobody? Great.', 'It works on my machine.', 'The meeting room hums. Is that you?',
   'I closed the email. Now it is closed.', 'Storage is full of backups of backups.', 'Dashboard is green. Nothing works.',
   'Same as last time, but different.',
+];
+
+/** What people say when their ticket is closed. In the order of the board, two for each service. */
+export const QUIPS = [
+  ['Website is back. Nobody had noticed.', 'Website closed. It was the cookie banner.'],
+  ['Email closed. Thanks came by reply-all.', 'Email is back. So are 4,000 newsletters.'],
+  ['Payroll closed. The total is a number again.', 'Payroll is back. Everybody is friendly again.'],
+  ['Service Desk closed a ticket about tickets.', 'Service Desk is back. Your call is number 74.'],
+  ['Web Server is back. Do not touch the tape.', 'Web Server closed. The cleaner needed the plug.'],
+  ['DNS closed. It was DNS.', 'DNS is back. Nobody believes it.'],
+  ['Database closed. One table had a short leg.', 'Database is back. It remembers everything.'],
+  ['Sign-in closed. Caps Lock was on.', 'Sign-in is back. It was on a sticky note.'],
+  ['Power is back. It was the kettle.', 'Power closed. Who needs two kettles?'],
+  ['Network closed. The cat has left the rack.', 'Network is back. The cable was only resting.'],
+  ['Storage closed. 900 copies of one cake photo.', 'Storage is back. Nobody deleted anything.'],
+  ['Directory closed. That user left in 2009.', 'Directory is back. Half of it is called Test.'],
 ];
 
 /** @param {{ kind: string, name: string }} goal */
@@ -197,34 +221,52 @@ const cleanRun = (atRisk, nextPoints) => `Clean run. Keep ${num(atRisk)}, or try
 /** What to do now, worked out from the view. For the moment after a pause. @param {any} view */
 export function nowStatus(view) {
   const r = view.runbook;
-  if (!r) return '';
+  // In Live Queue only the rule of this hour, because the board says the rest.
+  if (!r) return view.live.special ? SPECIAL[view.live.special].text : view.live.last ? LAST.live_queue.text : '';
   switch (view.phase) {
     case 'input':
-      return `Your turn. ${r.done} of ${count(r.length, 'step')} done.`;
+      return `${r.special === 'rollback' ? 'Your turn, in reverse.' : 'Your turn.'} ${r.done} of ${count(r.length, 'step')} done.`;
     case 'backout_lead':
     case 'backout_input':
       return `Back out. ${backoutHow(r.length)} ${r.done} done.`;
     case 'choice':
       return cleanRun(r.atRisk, r.nextPoints);
     default:
-      return 'Watch the steps.';
+      return r.special ? SPECIAL[r.special].text : 'Watch the steps.';
   }
 }
 
 /** Importance in the status line. A higher number wins. The rule of a special hour must not get lost behind a new grade. */
-export const RANK = { rest: 1, hour: 2, ticket: 3, loss: 4, notice: 5, rule: 6 };
+export const RANK = { quip: 0, rest: 1, hour: 2, ticket: 3, loss: 4, notice: 5, rule: 6 };
+
+/** What a special change says each time its steps play. @param {any} e */
+function watchHow(e) {
+  const steps = `Watch ${count(e.length, 'step')}.`;
+  switch (e.special) {
+    case 'rollback':
+      return `${steps} Then press them in reverse.`;
+    case 'copy_paste':
+      return `${steps} Every second one is the same.`;
+    case 'undocumented':
+      return e.shown < e.length ? 'Watch the new step. The old ones are not shown.' : `${steps} They are shown only once.`;
+    default:
+      return `Watch. ${count(e.length, 'step')}.`;
+  }
+}
 
 /** @param {any} e @param {any[]} all @param {string} fall @returns {{ text: string, rank: number } | null} */
 function statusForOne(e, all, fall) {
   const say = (/** @type {number} */ rank, /** @type {string} */ text) => ({ rank, text });
   switch (e.type) {
     case 'change_started':
+      if (e.special) return say(RANK.rule, SPECIAL[e.special].text);
       return e.last ? say(RANK.rule, LAST.runbook.text) : say(RANK.rest, `Change ${e.change} of 6.`);
     case 'playback_started':
-      return say(RANK.rest, `Watch. ${count(e.length, 'step')}.`);
+      return say(RANK.rest, watchHow(e));
     case 'your_turn':
-      return say(RANK.rest, e.kind === 'backout'
-        ? `Back out now. ${backoutHow(e.length)}`
+      if (e.kind === 'backout') return say(RANK.rest, `Back out now. ${backoutHow(e.length)}`);
+      return say(RANK.rest, e.special === 'rollback'
+        ? `Your turn. Press ${count(e.length, 'step')} in reverse, last one first.`
         : `Your turn. Repeat ${count(e.length, 'step')}.`);
     case 'choice_open':
       return say(RANK.rest, cleanRun(e.atRisk, e.nextPoints));
@@ -238,9 +280,9 @@ function statusForOne(e, all, fall) {
       if (e.saved > 0) return say(RANK.loss, `Back out done. ${count(e.saved, 'point')} saved. The change failed.`);
       return say(RANK.loss, e.lost > 0 ? `Change failed. ${count(e.lost, 'point')} lost.` : 'Change failed.');
     case 'hour_started': {
-      if (e.special) return say(RANK.rule, SPECIAL[e.special].text);
-      if (e.last) return say(RANK.rule, LAST.live_queue.text);
-      if (NEW_KIND[e.newKind]) return say(RANK.rule, NEW_KIND[e.newKind]);
+      // A new kind of ticket is always announced, and a busy hour can come with it.
+      const rules = [NEW_KIND[e.newKind], e.special ? SPECIAL[e.special].text : e.last && LAST.live_queue.text].filter(Boolean);
+      if (rules.length > 0) return say(RANK.rule, rules.join(' '));
       const clean = all.find((x) => x.type === 'hour_clean' && x.hour === e.hour - 1);
       return say(RANK.hour, clean
         ? `Hour ${e.hour}. The last hour had no loss: ${num(clean.points)} points.`
@@ -284,6 +326,20 @@ export function statusFor(events, fellTo = null) {
     if (!best || next.rank >= best.rank) best = next;
   }
   return best;
+}
+
+const QUIP_AFTER_MS = 5000;
+
+/**
+ * A joke for the status line of Live Queue, or null. It never covers a rule, a big ticket or fresh news.
+ * @param {any[]} events
+ * @param {any[]} tickets on the board now
+ * @param {{ rank: number, forMs: number }} line what the line says now, and for how long it has said it
+ */
+export function quipFor(events, tickets, { rank, forMs }) {
+  const closed = events.find((e) => e.type === 'ticket_closed');
+  if (!closed || rank === RANK.rule || forMs < QUIP_AFTER_MS || tickets.some((one) => one.kind === 'major' || one.kind === 'problem')) return null;
+  return { text: QUIPS[closed.square][closed.id % 2], rank: RANK.quip };
 }
 
 /** What the assertive region says for a lit step. @param {any} e */

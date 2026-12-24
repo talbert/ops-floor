@@ -48,6 +48,7 @@ function include({ imports }, api, helpers) {
             turnAt: 0, // play time when the time for the next Runbook press began
             line: view.READY,
             urgent: false, // the last status message was a loss
+            rank: 0, // how important the line on the page is: a joke must not cover a rule
             waiting: null, // a status message that came too soon after the last one
             saidAt: -LINE_MS, // play time of the last status message
             step: '',
@@ -191,8 +192,10 @@ function include({ imports }, api, helpers) {
             next = { ...next, screen: 'over', step: '', waiting: null, marks, line: text.endLine(endReason, events) };
             spoken.push([next.line, false]);
         } else {
-            next = messages(events, levels, passed).reduce(offered, next);
-            if (next.line !== g.line || next.saidAt !== g.saidAt) spoken.push([next.line, next.urgent]);
+            const quip = run.live && !g.waiting ? text.quipFor(events, run.live.tickets, { rank: g.rank, forMs: run.t - g.saidAt }) : null;
+            next = messages(events, levels, passed, quip).reduce(offered, next);
+            // A joke is not read out: the voice is for what the player needs.
+            if (next.rank !== text.RANK.quip && (next.line !== g.line || next.saidAt !== g.saidAt)) spoken.push([next.line, next.urgent]);
         }
         next = drawn(schedule(next));
         for (const words of spoken) say(next, ...words);
@@ -201,8 +204,8 @@ function include({ imports }, api, helpers) {
     }
 
     /** What a step has to say. A new grade wins over all but the rule of a special hour, and that one goes first. */
-    function messages(events, [before, after], passed) {
-        const status = text.statusFor(events, after < before ? after : null);
+    function messages(events, [before, after], passed, quip) {
+        const status = text.statusFor(events, after < before ? after : null) || quip;
         if (!passed) return [status];
         const promoted = { text: text.passedText(passed), rank: text.RANK.notice };
         return status && status.rank > promoted.rank ? [status, promoted] : [promoted];
@@ -211,8 +214,9 @@ function include({ imports }, api, helpers) {
     /** The status line: at most one message a second. The most important one that waits wins, then the newest. */
     function offered(g, message) {
         const waiting = message && (!g.waiting || message.rank >= g.waiting.rank) ? message : g.waiting;
-        if (!waiting || g.run.t - g.saidAt < LINE_MS) return { ...g, waiting };
-        return { ...g, waiting: null, line: waiting.text, urgent: waiting.rank === text.RANK.loss, saidAt: g.run.t };
+        // Nothing has to wait for a joke.
+        if (!waiting || (g.rank !== text.RANK.quip && g.run.t - g.saidAt < LINE_MS)) return { ...g, waiting };
+        return { ...g, waiting: null, line: waiting.text, urgent: waiting.rank === text.RANK.loss, rank: waiting.rank, saidAt: g.run.t };
     }
 
     /** What rises from a square: the points, the step, or why nothing happened. */
@@ -245,7 +249,7 @@ function include({ imports }, api, helpers) {
 
     /** The banner for a step, or null. The name of an hour wins, then a grade, then a level of the meter. */
     function bannerFor(events, [before, after], passed) {
-        const special = events.find((event) => event.type === 'hour_started' && event.special);
+        const special = events.find((event) => ['hour_started', 'change_started'].includes(event.type) && event.special);
         if (special) return { words: text.SPECIAL[special.special].banner, rank: 3 };
         const last = events.find((event) => event.last);
         if (last) return { words: text.LAST[last.type === 'hour_started' ? 'live_queue' : 'runbook'].banner, rank: 3 };
@@ -382,7 +386,7 @@ function include({ imports }, api, helpers) {
         const next = drawn(schedule({ ...g, screen: 'playing', count: '', line, base: g.base + now - g.pausedAt, pausedAt: null,
             shownFrom: g.pausedAt - g.base, frame: NO_FRAME, marks: g.marks.filter((mark) => !mark.quiet),
             // A message from before the pause waits for the next second, or is out of date.
-            waiting: line ? null : g.waiting, saidAt: line ? g.run.t : g.saidAt }));
+            waiting: line ? null : g.waiting, saidAt: line ? g.run.t : g.saidAt, rank: line ? text.RANK.rule : g.rank }));
         if (line) say(next, line, false);
         focusPad(next);
         return next;

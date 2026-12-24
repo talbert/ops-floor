@@ -29,3 +29,88 @@ best stop of span 7: 7, means at 5..: 1289 2532 3516 3261 2022 1184
 best stop of span 8: 8, means at 6..: 2732 4472 5654 5582 3924 2251
 best stop of span 9: 9, means at 7..: 4528 6142 7390 7215 5283 3200
 {"book":{"3":{"score":60,"seconds":2},"4":{"score":380,"seconds":5},"5":{"score":1430,"seconds":8},"6":{"score":3110,"seconds":11},"7":{"score":5560,"seconds":14},"8":{"score":8360,"seconds":18},"9":{"score":11510,"seconds":22},"10":{"score":15010,"seconds":26},"11":{"score":18860,"seconds":31},"12":{"score":23060,"seconds":36},"13":{"score":27610,"seconds":41},"14":{"score":32510,"seconds":47},"15":{"score":37760,"seconds":53},"16":{"score":43360,"seconds":59}},"allChanges":27.34,"threeFailed":13.9,"liveTop":[2700,8300,20300,44400,59850,73400,94850,126950,137150],"liveMean":113491,"tickets":[0,18,38,60,82,107,132,157,187],"mostTickets":[0,19,39,61,85,112,141,174,211],"quickestLoss":9.9}
+
+==== Special changes in Runbook, a busy hour 2 or 3 in Live Queue (2026-12-24, node test/engine/bots.mjs) ====
+Bots are not people. The bot for a special change is a guess: backwards costs half a step, a square that comes back is one
+thing to remember, and an old step that is not shown again gets no help. After the change it stops by the weight of the runbook.
+
+-- before (600 seeds, 17472 runs offered to the server, 0 refused) --
+Live Queue, 600 runs for each row. Limits of the grades: {"standard":[3000,10000,30000,70000],"relaxed":[12000,30000,60000,90000]}
+standard 450 {"finish":100,"score":[75509,87395,96829],"seconds":120,"reachHour4":100,"lastMark":2,"idleInHour1":23,"grades":[0,0,0,4,96],"reachX5":97}
+standard 600 {"finish":49,"score":[38914,57117,73584],"seconds":119.851,"reachHour4":100,"lastMark":50,"idleInHour1":8,"grades":[0,0,2,81,17],"reachX5":78}
+standard 800 {"finish":0,"score":[15306,23902,33361],"seconds":95.17,"reachHour4":100,"lastMark":82,"idleInHour1":5,"grades":[0,2,80,19,0],"reachX5":20}
+standard 1100 {"finish":0,"score":[3939,6753,10193],"seconds":59.464,"reachHour4":96,"lastMark":87,"idleInHour1":5,"grades":[3,86,11,0,0],"reachX5":0}
+relaxed 450 {"finish":100,"score":[85173,97865,107756],"seconds":180,"reachHour4":100,"lastMark":0,"idleInHour1":48,"grades":[0,0,0,19,82],"reachX5":98}
+relaxed 600 {"finish":100,"score":[74633,89612,101279],"seconds":180,"reachHour4":100,"lastMark":1,"idleInHour1":31,"grades":[0,0,2,50,49],"reachX5":95}
+relaxed 800 {"finish":88,"score":[52452,72067,85765],"seconds":180,"reachHour4":100,"lastMark":18,"idleInHour1":13,"grades":[0,2,19,76,4],"reachX5":75}
+relaxed 1100 {"finish":4,"score":[19074,30524,45106],"seconds":154.035,"reachHour4":100,"lastMark":81,"idleInHour1":5,"grades":[2,47,51,1,0],"reachX5":32}
+standard, no problem fixed 450 [55839,67763,76698]
+standard, no problem fixed 600 [33141,45889,57477]
+standard, no problem fixed 800 [14871,22375,29290]
+standard, no problem fixed 1100 [3939,6753,10035]
+Runbook: the mean score for each length to stop at
+memory of 4 {"3":166,"4":223,"5":170,"6":75,"7":49}
+memory of 5 {"3":407,"4":523,"5":735,"6":620,"7":362,"8":223}
+memory of 6 {"4":735,"5":1205,"6":1823,"7":1606,"8":951,"9":535}
+memory of 7 {"5":1293,"6":2540,"7":3597,"8":3292,"9":2080,"10":1247}
+memory of 8 {"6":2728,"7":4435,"8":5557,"9":5379,"10":3808,"11":2197}
+memory of 9 {"7":4510,"8":6128,"9":7276,"10":7153,"11":5335,"12":3237}
+Runbook, percent that use all changes, and mean score (1500 seeds, stops at the limit of the memory):
+memory of 4 [13,223]
+memory of 5 [41,732]
+memory of 6 [53,1801]
+memory of 7 [63,3513]
+memory of 8 [61,5277]
+memory of 9 [53,6628]
+
+-- after (3000 seeds, 84384 runs offered to the server, 0 refused, both paces) --
+Live Queue, 600 runs for each row. Limits of the grades: {"standard":[3000,10000,30000,70000],"relaxed":[12000,30000,60000,90000]}
+standard 450 {"finish":100,"score":[78434,88665,97152],"seconds":120,"reachHour4":100,"lastMark":1,"idleInHour1":23,"grades":[0,0,0,2,98],"reachX5":99}
+standard 600 {"finish":55,"score":[40855,57415,74423],"seconds":120,"reachHour4":100,"lastMark":49,"idleInHour1":8,"grades":[0,0,2,78,20],"reachX5":75}
+standard 800 {"finish":0,"score":[15336,24534,33671],"seconds":95.745,"reachHour4":100,"lastMark":84,"idleInHour1":5,"grades":[0,1,77,22,0],"reachX5":19}
+standard 1100 {"finish":0,"score":[4272,7015,10450],"seconds":60.01,"reachHour4":97,"lastMark":90,"idleInHour1":5,"grades":[3,84,13,0,0],"reachX5":0}
+relaxed 450 {"finish":100,"score":[87056,98988,109411],"seconds":180,"reachHour4":100,"lastMark":0,"idleInHour1":48,"grades":[0,0,0,15,85],"reachX5":99}
+relaxed 600 {"finish":100,"score":[74985,90236,101870],"seconds":180,"reachHour4":100,"lastMark":2,"idleInHour1":31,"grades":[0,0,2,47,51],"reachX5":94}
+relaxed 800 {"finish":89,"score":[53490,71722,86118],"seconds":180,"reachHour4":100,"lastMark":18,"idleInHour1":13,"grades":[0,1,18,77,4],"reachX5":76}
+relaxed 1100 {"finish":3,"score":[18979,30723,44241],"seconds":154.484,"reachHour4":100,"lastMark":86,"idleInHour1":5,"grades":[1,46,52,1,0],"reachX5":28}
+standard, no problem fixed 450 [58342,69081,77400]
+standard, no problem fixed 600 [32794,46469,59307]
+standard, no problem fixed 800 [15368,22421,29062]
+standard, no problem fixed 1100 [4272,7015,10465]
+Runbook: the mean score for each length to stop at
+memory of 4 {"3":173,"4":222,"5":168,"6":65,"7":42}
+memory of 5 {"3":418,"4":530,"5":747,"6":634,"7":359,"8":210}
+memory of 6 {"4":746,"5":1183,"6":1865,"7":1659,"8":967,"9":545}
+memory of 7 {"5":1283,"6":2569,"7":3667,"8":3288,"9":2053,"10":1184}
+memory of 8 {"6":2767,"7":4520,"8":5494,"9":4897,"10":3468,"11":2049}
+memory of 9 {"7":4589,"8":6158,"9":7032,"10":6454,"11":4750,"12":3003}
+
+Runbook: [percent that finish, mean score]
+memory of 4 [13,219]
+memory of 5 [48,738]
+memory of 6 [60,1909]
+memory of 7 [65,3653]
+memory of 8 [63,5574]
+memory of 9 [56,7033]
+
+Runbook, one change of 2 to 5: [mean points, percent closed] for each length to stop at
+5 null {"3":[59,78],"4":[77,76],"5":[132,56],"6":[121,19],"7":[67,3],"8":[52,0],"9":[48,0],"10":[48,0],"11":[48,0],"12":[48,0],"13":[48,0],"14":[48,0]}
+5 rollback {"3":[46,66],"4":[61,63],"5":[79,31],"6":[53,7],"7":[26,1],"8":[20,0],"9":[20,0],"10":[20,0],"11":[20,0],"12":[20,0],"13":[20,0],"14":[20,0]}
+5 copy_paste {"3":[53,72],"4":[53,72],"5":[67,69],"6":[112,58],"7":[136,31],"8":[148,21],"9":[132,10],"10":[128,7],"11":[104,2],"12":[103,2],"13":[84,0],"14":[85,0]}
+5 undocumented {"3":[57,76],"4":[71,71],"5":[81,32],"6":[47,3],"7":[35,0],"8":[35,0],"9":[35,0],"10":[35,0],"11":[35,0],"12":[35,0],"13":[35,0],"14":[35,0]}
+5 emergency {"3":[111,78],"4":[144,72],"5":[240,54],"6":[194,21],"7":[73,4],"8":[8,0],"9":[0,0],"10":[0,0],"11":[0,0],"12":[0,0],"13":[0,0],"14":[0,0]}
+6 null {"3":[76,92],"4":[96,93],"5":[183,83],"6":[297,59],"7":[322,31],"8":[200,7],"9":[140,1],"10":[125,0],"11":[125,0],"12":[125,0],"13":[125,0],"14":[125,0]}
+6 rollback {"3":[70,88],"4":[88,87],"5":[178,79],"6":[246,46],"7":[177,13],"8":[120,3],"9":[99,1],"10":[87,0],"11":[87,0],"12":[87,0],"13":[87,0],"14":[87,0]}
+6 copy_paste {"3":[70,92],"4":[70,92],"5":[86,90],"6":[160,85],"7":[262,68],"8":[351,57],"9":[376,38],"10":[415,31],"11":[411,21],"12":[395,15],"13":[341,7],"14":[304,4]}
+6 undocumented {"3":[77,93],"4":[93,91],"5":[163,72],"6":[142,19],"7":[95,1],"8":[85,0],"9":[85,0],"10":[85,0],"11":[85,0],"12":[85,0],"13":[85,0],"14":[85,0]}
+6 emergency {"3":[146,91],"4":[188,89],"5":[360,82],"6":[581,63],"7":[514,31],"8":[149,6],"9":[34,1],"10":[0,0],"11":[0,0],"12":[0,0],"13":[0,0],"14":[0,0]}
+7 null {"3":[80,95],"4":[99,95],"5":[196,90],"6":[377,80],"7":[573,65],"8":[609,40],"9":[469,15],"10":[321,3],"11":[259,0],"12":[259,0],"13":[259,0],"14":[259,0]}
+7 rollback {"3":[78,95],"4":[96,94],"5":[195,88],"6":[349,72],"7":[433,44],"8":[368,18],"9":[267,5],"10":[205,1],"11":[203,0],"12":[194,0],"13":[194,0],"14":[194,0]}
+7 copy_paste {"3":[73,95],"4":[73,95],"5":[90,95],"6":[171,91],"7":[307,83],"8":[445,76],"9":[551,63],"10":[629,52],"11":[680,41],"12":[688,31],"13":[674,23],"14":[679,18]}
+7 undocumented {"3":[80,95],"4":[97,94],"5":[187,85],"6":[320,65],"7":[295,23],"8":[197,2],"9":[185,0],"10":[185,0],"11":[185,0],"12":[185,0],"13":[185,0],"14":[185,0]}
+7 emergency {"3":[162,97],"4":[206,96],"5":[393,91],"6":[732,79],"7":[1053,65],"8":[930,38],"9":[486,14],"10":[133,3],"11":[37,1],"12":[0,0],"13":[0,0],"14":[0,0]}
+Limits, Runbook [length, highest score, shortest seconds]: [[3, 90, 2], [4, 490, 5], [5, 1690, 8], [6, 3610, 11], [7, 6410, 13], [8, 9610, 14], [9, 13210, 15], [10, 17210, 17], [11, 21610, 18], [12, 26410, 19], [13, 31610, 21], [14, 37210, 22], [15, 43210, 23], [16, 49610, 24]]
+Limits, Live Queue, highest of 3000 perfect shifts by hours finished: standard [2700, 11700, 25300, 46600, 61750, 77900, 96100, 130050, 140250]
+  relaxed [2700, 11700, 25300, 46600, 61750, 80700, 101100, 132750, 142950]
+Most tickets by begun hours: [0, 19, 39, 61, 85, 112, 141, 174, 211]. Quickest loss 9900 ms.
+Jokes in a shift (200 shifts for each bot, 10/50/90 percent): 450 ms 3/4/6, 600 ms 2/4/6, 800 ms 2/3/5, 1100 ms 2/3/4.

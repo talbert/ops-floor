@@ -35,6 +35,16 @@ const RUNBOOK = {
   firstLength: 3,
   changesPerStep: 2, // starts of 3, 3, 4, 4, 5, 5 steps
   lastChangeFactor: 2, // the points of the last change count double
+  // Two of these changes are special. Each of them draws another rule from the seed.
+  specialFrom: [2, 3, 4, 5],
+  specialCount: 2,
+  special: {
+    rollback: { reverse: true }, // the steps must be pressed in reverse
+    copy_paste: { sameEvery: 2, moreSteps: 1, factor: 0.5 }, // steps 2, 4, 6 and so on are the same square, and the change starts longer
+    undocumented: { newestOnly: true }, // each step is shown only once: after a clean run only the new step plays
+    emergency: { noBackOut: true, factor: 2 }, // double points, and a miss loses all of them
+  },
+  breathMs: 1200, // more time before a special change plays, so the player can read its rule
   maxLength: 16, // a clean run of this length closes the change
   leadMs: 600,
   lit: { base: 500, perStep: 20, min: 280 },
@@ -86,7 +96,15 @@ const LIVE = {
     monday: { mix: { incident: 100, major: 0 }, nextFactor: 1.1, clearHolds: true }, // no HOLD at all, so the player can press everything
     vip: { mix: { incident: 50, major: 35 }, nextFactor: 1.35 }, // many MAJOR tickets, and they come slower
   },
-  breathMs: 1200, // no new ticket at the start of a special hour and of the last hour
+  // Hour 2, hour 3 or none has a busy service: more tickets try to land on it, and it pays double. It asks nothing new of
+  // the player, because a new kind of ticket comes in the same hour. So a HOLD never lands on the busy service either.
+  busyHours: [2, 3, null],
+  busy: {
+    mail_storm: { hotSquare: 1, hotPercent: 40, hotFactor: 2, noHotHold: true },
+    payday: { hotSquare: 2, hotPercent: 40, hotFactor: 2, noHotHold: true },
+    reset_day: { hotSquare: 7, hotPercent: 40, hotFactor: 2, noHotHold: true },
+  },
+  breathMs: 1200, // no new ticket at the start of a special or busy hour and of the last hour
   lastHourFactor: 2, // tickets of the last hour pay double
   problemFromHour: 5,
   problemAtMs: 6000,
@@ -147,13 +165,17 @@ function runMultiplier(length) {
 
 const isLastChange = (change) => change === RUNBOOK.changes;
 
-function runPoints(length, change) {
-  return RUNBOOK.pointsPerStep * length * runMultiplier(length) * (isLastChange(change) ? RUNBOOK.lastChangeFactor : 1);
+/** The rule of a special change, or an empty one. */
+const changeRule = (special) => RUNBOOK.special[special] || {};
+
+function runPoints(length, change, special = null) {
+  const factor = isLastChange(change) ? RUNBOOK.lastChangeFactor : changeRule(special).factor || 1;
+  return RUNBOOK.pointsPerStep * length * runMultiplier(length) * factor;
 }
 
 /** The first length of change 1 to 6. */
-function startLength(change) {
-  return RUNBOOK.firstLength + Math.floor((change - 1) / RUNBOOK.changesPerStep);
+function startLength(change, special = null) {
+  return RUNBOOK.firstLength + Math.floor((change - 1) / RUNBOOK.changesPerStep) + (changeRule(special).moreSteps || 0);
 }
 
 // ---- Live Queue ----
@@ -200,7 +222,7 @@ function ticketPoints(kind, leftMs, limitMs) {
   return base + Math.floor((speed * leftMs) / limitMs);
 }
 
-return { ENGINE_VERSION, SQUARES, MODES, PACE_FACTOR, RUNBOOK, LIVE, paced, litMs, gapMs, pressMs, backoutPressMs, runMultiplier, isLastChange, runPoints, startLength, ticketLimitMs, nextTicketMs, boardLimit, streakStep, streakAfterLoss, streakMultiplier, ticketPoints };
+return { ENGINE_VERSION, SQUARES, MODES, PACE_FACTOR, RUNBOOK, LIVE, paced, litMs, gapMs, pressMs, backoutPressMs, runMultiplier, isLastChange, changeRule, runPoints, startLength, ticketLimitMs, nextTicketMs, boardLimit, streakStep, streakAfterLoss, streakMultiplier, ticketPoints };
 })();
 const module3 = (() => {
 /**
@@ -216,6 +238,15 @@ function nextRandom(state) {
   return { value: ((x ^ (x >>> 14)) >>> 0) / 4294967296, state: next };
 }
 
+/**
+ * A stream of its own for one part of a run, made from the seed alone. What it gives does not depend on how the player
+ * has played before, so all players of one seed get the same.
+ * @param {number} part a small whole number
+ */
+function streamOf(seed, part) {
+  return { rng: Math.imul(seed + Math.imul(part + 1, 0x9e3779b1), 0x85ebca6b) >>> 0 };
+}
+
 /** Draws a whole number from 0 to length - 1 and moves \`s.rng\` on. \`s\` is the engine's own copy. */
 function drawIndex(s, length) {
   const { value, state } = nextRandom(s.rng);
@@ -223,7 +254,7 @@ function drawIndex(s, length) {
   return Math.floor(value * length);
 }
 
-return { nextRandom, drawIndex };
+return { nextRandom, streamOf, drawIndex };
 })();
 const module1 = (() => {
 /**
@@ -232,14 +263,27 @@ const module1 = (() => {
  */
 const {
   RUNBOOK, SQUARES, paced, litMs, gapMs, pressMs, backoutPressMs, runMultiplier, runPoints, startLength, isLastChange,
+  changeRule,
 } = module2;
-const { drawIndex } = module3;
+const { drawIndex, streamOf } = module3;
 
-function create() {
+/** Which changes are special, from the seed alone: { change: name }. */
+function drawSpecials(seed) {
+  const dice = streamOf(seed, 0);
+  const take = (list) => list.splice(drawIndex(dice, list.length), 1)[0];
+  const [changes, names] = [RUNBOOK.specialFrom.slice(), Object.keys(RUNBOOK.special)];
+  const specials = {};
+  for (let i = 0; i < RUNBOOK.specialCount; i += 1) specials[take(changes)] = take(names);
+  return specials;
+}
+
+function create(pace, seed) {
   return {
     phase: 'lead',
     dueAt: 0, // when the phase ends by itself; null while waiting for a choice
     change: 0, // 0 until the first change starts, at time 0
+    specials: drawSpecials(seed),
+    special: null, // the rule of this change
     failed: 0,
     closed: 0,
     kept: 0,
@@ -264,9 +308,18 @@ function nextDueAt(s) {
   return s.runbook.dueAt;
 }
 
-/** One random step, never the same square as the step before it. Always one draw. */
+/** The rule of the special change that is on. */
+const ruleOf = (r) => changeRule(r.special);
+const specialOf = (r, change) => r.specials[change] || null;
+
+/** One step, never the same square as the step before it. */
 function addStep(s) {
   const { steps } = s.runbook;
+  const { sameEvery } = ruleOf(s.runbook);
+  if (sameEvery && steps.length > sameEvery && (steps.length + 1) % sameEvery === 0) {
+    steps.push(steps[steps.length - sameEvery]);
+    return;
+  }
   if (steps.length === 0) {
     steps.push(drawIndex(s, SQUARES));
     return;
@@ -282,21 +335,26 @@ function enter(r, phase, dueAt) {
 
 function startLead(s, at) {
   const r = s.runbook;
-  r.target = r.steps.slice();
+  const { reverse, newestOnly } = ruleOf(r);
+  const isFirst = r.cleanRuns === 0;
+  r.target = reverse ? r.steps.slice().reverse() : r.steps.slice();
   r.done = 0;
-  r.playIndex = 0;
+  r.playIndex = newestOnly && !isFirst ? r.steps.length - 1 : 0;
   r.lit = false;
   r.backout = false;
-  enter(r, 'lead', at + paced(s.pace, RUNBOOK.leadMs));
+  enter(r, 'lead', at + paced(s.pace, RUNBOOK.leadMs + (r.special && isFirst ? RUNBOOK.breathMs : 0)));
 }
 
 function startChange(s, at, emit) {
   const r = s.runbook;
   r.change += 1;
   r.steps = [];
-  const length = startLength(r.change);
+  r.special = specialOf(r, r.change);
+  // Each change has its own draws, so all players of a seed see the same steps, however far they went before.
+  s.rng = streamOf(s.seed, r.change).rng;
+  const length = startLength(r.change, r.special);
   while (r.steps.length < length) addStep(s);
-  emit('change_started', at, { change: r.change, length, last: isLastChange(r.change) });
+  emit('change_started', at, { change: r.change, length, last: isLastChange(r.change), special: r.special });
   startLead(s, at);
 }
 
@@ -321,7 +379,7 @@ function pressLimit(s) {
 function openInput(s, at, emit) {
   const r = s.runbook;
   enter(r, r.backout ? 'backout_input' : 'input', at + pressLimit(s));
-  emit('your_turn', at, { length: r.target.length, kind: r.backout ? 'backout' : 'forward' });
+  emit('your_turn', at, { length: r.target.length, kind: r.backout ? 'backout' : 'forward', special: r.special });
 }
 
 function endRun(s, at, endReason, emit) {
@@ -335,6 +393,7 @@ function afterChange(s, at, emit) {
   const r = s.runbook;
   r.atRisk = 0;
   r.cleanRuns = 0;
+  r.special = null;
   r.wrong = null;
   r.right = null;
   if (r.failed >= RUNBOOK.maxFailed) endRun(s, at, 'three_failed', emit);
@@ -375,7 +434,7 @@ function miss(s, at, square, emit) {
 function endReveal(s, at, emit) {
   const r = s.runbook;
   // Points are only at risk after a clean run, so a shorter clean runbook exists.
-  if (r.backout || r.atRisk === 0) {
+  if (r.backout || r.atRisk === 0 || ruleOf(r).noBackOut) {
     failChange(s, at, 0, emit);
     return;
   }
@@ -397,7 +456,7 @@ function runDue(s, emit) {
       if (r.change === 0) {
         startChange(s, at, emit);
       } else {
-        emit('playback_started', at, { length: r.steps.length });
+        emit('playback_started', at, { length: r.steps.length, shown: r.steps.length - r.playIndex, special: r.special });
         lightStep(s, at, emit);
       }
       break;
@@ -454,7 +513,7 @@ function press(s, square, at, emit) {
     failChange(s, at, Math.floor(r.atRisk * RUNBOOK.backoutShare), emit);
     return;
   }
-  const points = runPoints(length, r.change);
+  const points = runPoints(length, r.change, r.special);
   const multiplier = runMultiplier(length);
   r.atRisk += points;
   r.cleanRuns += 1;
@@ -467,7 +526,7 @@ function press(s, square, at, emit) {
   enter(r, 'choice', null);
   r.choiceFrom = at + RUNBOOK.fixedChoiceGuardMs;
   emit('choice_open', at, {
-    atRisk: r.atRisk, nextLength: length + 1, nextPoints: runPoints(length + 1, r.change),
+    atRisk: r.atRisk, nextLength: length + 1, nextPoints: runPoints(length + 1, r.change, r.special),
   });
 }
 
@@ -491,7 +550,7 @@ const LOST_PHASES = ['reveal', 'backout_lead', 'backout_input', 'gap'];
 
 /** The length of the next run that can be clean. After the last change there is none, so the length stays. */
 function nextRunLength(r) {
-  if (LOST_PHASES.includes(r.phase) && !isLastChange(r.change)) return startLength(r.change + 1);
+  if (LOST_PHASES.includes(r.phase) && !isLastChange(r.change)) return startLength(r.change + 1, specialOf(r, r.change + 1));
   return r.steps.length + (r.phase === 'choice' ? 1 : 0);
 }
 
@@ -518,8 +577,9 @@ function view(s, idleSquare, blocksLeft) {
       kept: r.kept,
       atRisk: r.atRisk,
       multiplier: runMultiplier(nextRunLength(r)),
-      nextPoints: r.phase === 'choice' ? runPoints(r.steps.length + 1, r.change) : null,
-      saves: Math.floor(r.atRisk * RUNBOOK.backoutShare), // what a good back out keeps
+      nextPoints: r.phase === 'choice' ? runPoints(r.steps.length + 1, r.change, r.special) : null,
+      saves: ruleOf(r).noBackOut ? 0 : Math.floor(r.atRisk * RUNBOOK.backoutShare), // what a good back out keeps
+      special: r.special,
       last: isLastChange(r.change),
       blocks: open ? blocksLeft(r.dueAt - s.t, pressLimit(s)) : null,
     },
@@ -553,12 +613,25 @@ const module4 = (() => {
 const {
   LIVE, SQUARES, paced, ticketLimitMs, nextTicketMs, boardLimit, streakAfterLoss, streakMultiplier, streakStep, ticketPoints,
 } = module2;
-const { drawIndex } = module3;
+const { drawIndex, streamOf } = module3;
 
 // Not Array.from: ServiceNow loads Prototype on UI Pages, and its Array.from ignores the function.
 const perSquare = (value) => [...Array(SQUARES)].map(() => value);
 
-function create(pace) {
+/** Which hours are special or busy, from the seed alone: { hour: name }. */
+function drawSpecials(seed) {
+  const dice = streamOf(seed, 0);
+  const take = (list) => list.splice(drawIndex(dice, list.length), 1)[0];
+  const names = Object.keys(LIVE.special);
+  const specials = {};
+  for (const hour of LIVE.specialHours) specials[hour] = take(names);
+  const busyHour = take(LIVE.busyHours.slice());
+  const busy = take(Object.keys(LIVE.busy));
+  if (busyHour !== null) specials[busyHour] = busy;
+  return specials;
+}
+
+function create(pace, seed) {
   return {
     phase: 'running',
     hour: 0, // 0 until hour 1 starts, at time 0
@@ -573,8 +646,8 @@ function create(pace) {
     nextTicketAt: paced(pace, LIVE.firstTicketMs),
     problemAt: null,
     quietUntil: null,
-    special: null, // the special hour that is on
-    specialsLeft: Object.keys(LIVE.special),
+    specials: drawSpecials(seed),
+    special: null, // the special or busy hour that is on
     lockUntil: 0,
     leftAt: perSquare(null), // when the last ticket left each square
     incidentCount: perSquare(0), // since the start or the last fix on that square
@@ -588,8 +661,8 @@ function create(pace) {
   };
 }
 
-/** The rules of the special hour that is on. */
-const ruleOf = (q) => LIVE.special[q.special] || {};
+/** The rules of the special or busy hour that is on. */
+const ruleOf = (q) => LIVE.special[q.special] || LIVE.busy[q.special] || {};
 
 /** The first due thing. Things due at the same time keep the order of this list. */
 function nextDue(q) {
@@ -635,8 +708,7 @@ function startHour(s, at, emit) {
   q.hourEndsAt = at + paced(s.pace, LIVE.hourMs);
   q.hourHadLoss = false;
   q.problemAt = q.hour >= LIVE.problemFromHour ? at + paced(s.pace, LIVE.problemAtMs) : null;
-  q.special = null;
-  if (LIVE.specialHours.includes(q.hour)) q.special = q.specialsLeft.splice(drawIndex(s, q.specialsLeft.length), 1)[0];
+  q.special = q.specials[q.hour] || null;
   const last = q.hour === LIVE.hours;
   // Time to read the name of the hour.
   if (q.special || last) q.nextTicketAt = Math.max(q.nextTicketAt, at + paced(s.pace, LIVE.breathMs));
@@ -694,12 +766,15 @@ function landTicket(s, at, emit) {
   const free = freeSquares(q, at);
   if (free.length === 0) return;
   let square = free[drawIndex(s, free.length)];
-  if (drawIndex(s, 100) < (rule.hotPercent || 0) && free.includes(rule.hotSquare)) square = rule.hotSquare;
+  const isHot = drawIndex(s, 100) < (rule.hotPercent || 0) && free.includes(rule.hotSquare);
   const percent = drawIndex(s, 100);
   const mix = rule.mix || LIVE.mix[q.hour - 1];
   let kind = 'hold';
   if (percent < mix.incident) kind = 'incident';
   else if (percent < mix.incident + mix.major) kind = 'major';
+  if (kind === 'hold' && rule.noHotHold) {
+    if (square === rule.hotSquare) square = free[(free.indexOf(square) + 1) % free.length];
+  } else if (isHot) square = rule.hotSquare;
   openTicket(s, square, kind, at, emit);
 }
 
@@ -849,6 +924,7 @@ function view(s, idleSquare, blocksLeft) {
       step: streakStep(q.streak),
       special: q.special,
       hotSquare: ruleOf(q).hotSquare === undefined ? null : ruleOf(q).hotSquare,
+      hotFactor: ruleOf(q).hotFactor || 1,
       last: q.hour === LIVE.hours,
       quiet: q.phase === 'running' && q.quietUntil !== null,
     },
@@ -906,8 +982,8 @@ function createRun({ mode, pace, seed } = {}) {
     rng: seed,
     t: 0,
     endReason: null,
-    runbook: mode === 'runbook' ? runbookMode.create() : null,
-    live: mode === 'live_queue' ? liveQueueMode.create(pace) : null,
+    runbook: mode === 'runbook' ? runbookMode.create(pace, seed) : null,
+    live: mode === 'live_queue' ? liveQueueMode.create(pace, seed) : null,
   };
 }
 
@@ -1208,8 +1284,8 @@ const TEXT = {
     relaxed: { name: 'Relaxed', note: 'All times are half as long again.' },
   },
   rules: {
-    runbook: 'Watch the steps. Repeat them in order. Then close the change to keep your points, or add a step to earn more. A wrong press fails the change. Then back out to save half: leave out the newest step and press the others, last one first.',
-    live_queue: 'Press each ticket once for each dot, before its time runs out. Leave HOLD squares alone. You have 5 marks of error budget. At zero, the shift ends.',
+    runbook: 'Watch the steps. Repeat them in order. Then close the change to keep your points, or add a step to earn more. A wrong press fails the change. Then back out to save half: leave out the newest step and press the others, last one first. Two changes have a rule of their own.',
+    live_queue: 'Press each ticket once for each dot, before its time runs out. Leave HOLD squares alone. You have 5 marks of error budget. At zero, the shift ends. Some hours have a rule of their own.',
   },
   start: 'Start',
   board: 'Services',
@@ -1315,13 +1391,13 @@ function choiceText(r) {
     keep: { title: \`1  KEEP \${keep}\`, note: 'Close. The points are yours.', name: \`Close the change and keep \${keep} points. Key 1.\` },
     next: {
       title: \`2  TRY FOR \${more}\`,
-      note: \`Miss? Backwards saves \${saves}.\`,
-      name: \`Add a step and try for \${more} points. After a miss, press the older steps backwards to save \${saves}. Key 2.\`,
+      note: r.saves > 0 ? \`Miss? Backwards saves \${saves}.\` : 'Miss? You lose it all.',
+      name: \`Add a step and try for \${more} points. \${r.saves > 0 ? \`After a miss, press the older steps backwards to save \${saves}.\` : 'A miss loses them all.'} Key 2.\`,
     },
   };
 }
 
-/** The special hours of Live Queue: the name, the banner over the board and the status line. */
+/** The special and busy hours of Live Queue, then the special changes of Runbook: the name, the banner over the board and the status line. */
 const SPECIAL = {
   dns: { title: 'It is DNS', banner: 'IT IS DNS', text: 'It is DNS. Tickets on DNS pay triple this hour.' },
   patch_night: {
@@ -1331,9 +1407,17 @@ const SPECIAL = {
   },
   monday: { title: 'Monday, 9:00', banner: 'MONDAY 9:00', text: 'Monday, 9:00. No HOLD today. Press everything.' },
   vip: { title: 'VIP visit', banner: 'VIP VISIT', text: 'VIP visit. Many MAJOR tickets, 3 presses each.' },
+  // \`text\` stands after the words about the new kind of ticket, so it is short.
+  mail_storm: { title: 'Mail storm', banner: 'MAIL STORM', text: 'Mail storm: Email pays double.' },
+  payday: { title: 'Payday', banner: 'PAYDAY', text: 'Payday: Payroll pays double.' },
+  reset_day: { title: 'Password day', banner: 'PASSWORD DAY', text: 'Password day: Sign-in pays double.' },
+  rollback: { title: 'Rollback drill', banner: 'ROLLBACK DRILL', text: 'Rollback drill. Press the steps in reverse.' },
+  copy_paste: { title: 'Copy and paste', banner: 'COPY AND PASTE', text: 'Copy and paste. Every second step is the same. Half points.' },
+  undocumented: { title: 'Not documented', banner: 'NOT DOCUMENTED', text: 'Not documented. Each step is shown only once.' },
+  emergency: { title: 'Emergency change', banner: 'EMERGENCY CHANGE', text: 'Emergency change. Double points, but a miss loses them all.' },
 };
-/** What DNS shows and says during its hour. */
-const HOT = { mark: 'x3', label: 'pays triple' };
+/** What a service shows and says during the hour in which it pays more, by how many times it pays. */
+const HOT = { 2: { mark: 'x2', label: 'pays double' }, 3: { mark: 'x3', label: 'pays triple' } };
 /** The double finish of each mode. */
 const LAST = {
   live_queue: { title: 'Double points', banner: 'LAST HOUR x2', text: 'Last hour. Double points.' },
@@ -1348,6 +1432,22 @@ const CALLERS = [
   'Who owns this server? Nobody? Great.', 'It works on my machine.', 'The meeting room hums. Is that you?',
   'I closed the email. Now it is closed.', 'Storage is full of backups of backups.', 'Dashboard is green. Nothing works.',
   'Same as last time, but different.',
+];
+
+/** What people say when their ticket is closed. In the order of the board, two for each service. */
+const QUIPS = [
+  ['Website is back. Nobody had noticed.', 'Website closed. It was the cookie banner.'],
+  ['Email closed. Thanks came by reply-all.', 'Email is back. So are 4,000 newsletters.'],
+  ['Payroll closed. The total is a number again.', 'Payroll is back. Everybody is friendly again.'],
+  ['Service Desk closed a ticket about tickets.', 'Service Desk is back. Your call is number 74.'],
+  ['Web Server is back. Do not touch the tape.', 'Web Server closed. The cleaner needed the plug.'],
+  ['DNS closed. It was DNS.', 'DNS is back. Nobody believes it.'],
+  ['Database closed. One table had a short leg.', 'Database is back. It remembers everything.'],
+  ['Sign-in closed. Caps Lock was on.', 'Sign-in is back. It was on a sticky note.'],
+  ['Power is back. It was the kettle.', 'Power closed. Who needs two kettles?'],
+  ['Network closed. The cat has left the rack.', 'Network is back. The cable was only resting.'],
+  ['Storage closed. 900 copies of one cake photo.', 'Storage is back. Nobody deleted anything.'],
+  ['Directory closed. That user left in 2009.', 'Directory is back. Half of it is called Test.'],
 ];
 
 /** @param {{ kind: string, name: string }} goal */
@@ -1372,34 +1472,52 @@ const cleanRun = (atRisk, nextPoints) => \`Clean run. Keep \${num(atRisk)}, or t
 /** What to do now, worked out from the view. For the moment after a pause. @param {any} view */
 function nowStatus(view) {
   const r = view.runbook;
-  if (!r) return '';
+  // In Live Queue only the rule of this hour, because the board says the rest.
+  if (!r) return view.live.special ? SPECIAL[view.live.special].text : view.live.last ? LAST.live_queue.text : '';
   switch (view.phase) {
     case 'input':
-      return \`Your turn. \${r.done} of \${count(r.length, 'step')} done.\`;
+      return \`\${r.special === 'rollback' ? 'Your turn, in reverse.' : 'Your turn.'} \${r.done} of \${count(r.length, 'step')} done.\`;
     case 'backout_lead':
     case 'backout_input':
       return \`Back out. \${backoutHow(r.length)} \${r.done} done.\`;
     case 'choice':
       return cleanRun(r.atRisk, r.nextPoints);
     default:
-      return 'Watch the steps.';
+      return r.special ? SPECIAL[r.special].text : 'Watch the steps.';
   }
 }
 
 /** Importance in the status line. A higher number wins. The rule of a special hour must not get lost behind a new grade. */
-const RANK = { rest: 1, hour: 2, ticket: 3, loss: 4, notice: 5, rule: 6 };
+const RANK = { quip: 0, rest: 1, hour: 2, ticket: 3, loss: 4, notice: 5, rule: 6 };
+
+/** What a special change says each time its steps play. @param {any} e */
+function watchHow(e) {
+  const steps = \`Watch \${count(e.length, 'step')}.\`;
+  switch (e.special) {
+    case 'rollback':
+      return \`\${steps} Then press them in reverse.\`;
+    case 'copy_paste':
+      return \`\${steps} Every second one is the same.\`;
+    case 'undocumented':
+      return e.shown < e.length ? 'Watch the new step. The old ones are not shown.' : \`\${steps} They are shown only once.\`;
+    default:
+      return \`Watch. \${count(e.length, 'step')}.\`;
+  }
+}
 
 /** @param {any} e @param {any[]} all @param {string} fall @returns {{ text: string, rank: number } | null} */
 function statusForOne(e, all, fall) {
   const say = (/** @type {number} */ rank, /** @type {string} */ text) => ({ rank, text });
   switch (e.type) {
     case 'change_started':
+      if (e.special) return say(RANK.rule, SPECIAL[e.special].text);
       return e.last ? say(RANK.rule, LAST.runbook.text) : say(RANK.rest, \`Change \${e.change} of 6.\`);
     case 'playback_started':
-      return say(RANK.rest, \`Watch. \${count(e.length, 'step')}.\`);
+      return say(RANK.rest, watchHow(e));
     case 'your_turn':
-      return say(RANK.rest, e.kind === 'backout'
-        ? \`Back out now. \${backoutHow(e.length)}\`
+      if (e.kind === 'backout') return say(RANK.rest, \`Back out now. \${backoutHow(e.length)}\`);
+      return say(RANK.rest, e.special === 'rollback'
+        ? \`Your turn. Press \${count(e.length, 'step')} in reverse, last one first.\`
         : \`Your turn. Repeat \${count(e.length, 'step')}.\`);
     case 'choice_open':
       return say(RANK.rest, cleanRun(e.atRisk, e.nextPoints));
@@ -1413,9 +1531,9 @@ function statusForOne(e, all, fall) {
       if (e.saved > 0) return say(RANK.loss, \`Back out done. \${count(e.saved, 'point')} saved. The change failed.\`);
       return say(RANK.loss, e.lost > 0 ? \`Change failed. \${count(e.lost, 'point')} lost.\` : 'Change failed.');
     case 'hour_started': {
-      if (e.special) return say(RANK.rule, SPECIAL[e.special].text);
-      if (e.last) return say(RANK.rule, LAST.live_queue.text);
-      if (NEW_KIND[e.newKind]) return say(RANK.rule, NEW_KIND[e.newKind]);
+      // A new kind of ticket is always announced, and a busy hour can come with it.
+      const rules = [NEW_KIND[e.newKind], e.special ? SPECIAL[e.special].text : e.last && LAST.live_queue.text].filter(Boolean);
+      if (rules.length > 0) return say(RANK.rule, rules.join(' '));
       const clean = all.find((x) => x.type === 'hour_clean' && x.hour === e.hour - 1);
       return say(RANK.hour, clean
         ? \`Hour \${e.hour}. The last hour had no loss: \${num(clean.points)} points.\`
@@ -1459,6 +1577,20 @@ function statusFor(events, fellTo = null) {
     if (!best || next.rank >= best.rank) best = next;
   }
   return best;
+}
+
+const QUIP_AFTER_MS = 5000;
+
+/**
+ * A joke for the status line of Live Queue, or null. It never covers a rule, a big ticket or fresh news.
+ * @param {any[]} events
+ * @param {any[]} tickets on the board now
+ * @param {{ rank: number, forMs: number }} line what the line says now, and for how long it has said it
+ */
+function quipFor(events, tickets, { rank, forMs }) {
+  const closed = events.find((e) => e.type === 'ticket_closed');
+  if (!closed || rank === RANK.rule || forMs < QUIP_AFTER_MS || tickets.some((one) => one.kind === 'major' || one.kind === 'problem')) return null;
+  return { text: QUIPS[closed.square][closed.id % 2], rank: RANK.quip };
 }
 
 /** What the assertive region says for a lit step. @param {any} e */
@@ -1534,7 +1666,7 @@ function apiReason(code) {
   return status ? \`The server answered with status \${status[1]}.\` : 'Something went wrong.';
 }
 
-return { num, count, squareName, TEXT, STATE_WORD, squareLabel, runLabel, runbookStats, liveStats, choiceText, SPECIAL, HOT, LAST, CALLERS, goalName, goalText, passedText, nowStatus, RANK, statusFor, stepText, END_HEADING, endLine, endFacts, lesson, apiReason };
+return { num, count, squareName, TEXT, STATE_WORD, squareLabel, runLabel, runbookStats, liveStats, choiceText, SPECIAL, HOT, LAST, CALLERS, QUIPS, goalName, goalText, passedText, nowStatus, RANK, statusFor, quipFor, stepText, END_HEADING, endLine, endFacts, lesson, apiReason };
 })();
 const module0 = (() => {
 // The source of the include floor_text: all words of the game, the goals of a run, and the twelve squares.
@@ -1542,7 +1674,7 @@ const { SQUARES } = module1;
 const { GRADES, GRADE_AT, goalAt, goalsOf, gradeOf } = module2;
 const {
     CALLERS, END_HEADING, HOT, LAST, RANK, SPECIAL, STATE_WORD, TEXT, apiReason, choiceText, count, endFacts, endLine, goalName, goalText, lesson,
-    liveStats, nowStatus, num, passedText, runLabel, runbookStats, squareLabel, squareName, statusFor, stepText,
+    liveStats, nowStatus, num, passedText, quipFor, runLabel, runbookStats, squareLabel, squareName, statusFor, stepText,
 } = module3;
 
 /** The drawing of a service as a picture for css. The css cuts it out of a flat color, so it follows the theme. */
@@ -1560,7 +1692,7 @@ const PICTURES = SQUARES.map((square) => pictureOf(square.shapes));
 
 
 
-return { CALLERS, CODES, END_HEADING, GRADES, GRADE_AT, HOT, LAST, LETTERS, NAMES, PICTURES, RANK, SPECIAL, STATE_WORD, TEXT, apiReason, choiceText, count, endFacts, endLine, goalAt, goalName, goalText, goalsOf, gradeOf, lesson, liveStats, nowStatus, num, passedText, runLabel, runbookStats, squareLabel, squareName, statusFor, stepText };
+return { CALLERS, CODES, END_HEADING, GRADES, GRADE_AT, HOT, LAST, LETTERS, NAMES, PICTURES, RANK, SPECIAL, STATE_WORD, TEXT, apiReason, choiceText, count, endFacts, endLine, goalAt, goalName, goalText, goalsOf, gradeOf, lesson, liveStats, nowStatus, num, passedText, quipFor, runLabel, runbookStats, squareLabel, squareName, statusFor, stepText };
 })();
 return module0;
 })();
@@ -2020,7 +2152,7 @@ Record({
         const hot = Boolean(seen.live) && g.screen === 'playing' && seen.live.hotSquare === i;
         const runs = ticket && ticket.kind !== 'hold';
         const word = text.STATE_WORD[state];
-        const name = hot ? \`\${text.NAMES[i]} \${text.HOT.mark}\` : text.NAMES[i];
+        const name = hot ? \`\${text.NAMES[i]} \${text.HOT[seen.live.hotFactor].mark}\` : text.NAMES[i];
         return {
             square: i,
             css: squareCss({
@@ -2031,7 +2163,7 @@ Record({
                 mark: quiet ? { kind: mark.kind, words: mark.words, id: mark.until } : null,
             }),
             text: word ? \`\${name}\\n\${word}\` : name,
-            name: \`\${text.squareLabel(i, state, model.pressesLeft)}\${hot ? \`, \${text.HOT.label}\` : ''}\`,
+            name: \`\${text.squareLabel(i, state, model.pressesLeft)}\${hot ? \`, \${text.HOT[seen.live.hotFactor].label}\` : ''}\`,
         };
     }
 
@@ -2296,6 +2428,7 @@ Record({
             turnAt: 0, // play time when the time for the next Runbook press began
             line: view.READY,
             urgent: false, // the last status message was a loss
+            rank: 0, // how important the line on the page is: a joke must not cover a rule
             waiting: null, // a status message that came too soon after the last one
             saidAt: -LINE_MS, // play time of the last status message
             step: '',
@@ -2439,8 +2572,10 @@ Record({
             next = { ...next, screen: 'over', step: '', waiting: null, marks, line: text.endLine(endReason, events) };
             spoken.push([next.line, false]);
         } else {
-            next = messages(events, levels, passed).reduce(offered, next);
-            if (next.line !== g.line || next.saidAt !== g.saidAt) spoken.push([next.line, next.urgent]);
+            const quip = run.live && !g.waiting ? text.quipFor(events, run.live.tickets, { rank: g.rank, forMs: run.t - g.saidAt }) : null;
+            next = messages(events, levels, passed, quip).reduce(offered, next);
+            // A joke is not read out: the voice is for what the player needs.
+            if (next.rank !== text.RANK.quip && (next.line !== g.line || next.saidAt !== g.saidAt)) spoken.push([next.line, next.urgent]);
         }
         next = drawn(schedule(next));
         for (const words of spoken) say(next, ...words);
@@ -2449,8 +2584,8 @@ Record({
     }
 
     /** What a step has to say. A new grade wins over all but the rule of a special hour, and that one goes first. */
-    function messages(events, [before, after], passed) {
-        const status = text.statusFor(events, after < before ? after : null);
+    function messages(events, [before, after], passed, quip) {
+        const status = text.statusFor(events, after < before ? after : null) || quip;
         if (!passed) return [status];
         const promoted = { text: text.passedText(passed), rank: text.RANK.notice };
         return status && status.rank > promoted.rank ? [status, promoted] : [promoted];
@@ -2459,8 +2594,9 @@ Record({
     /** The status line: at most one message a second. The most important one that waits wins, then the newest. */
     function offered(g, message) {
         const waiting = message && (!g.waiting || message.rank >= g.waiting.rank) ? message : g.waiting;
-        if (!waiting || g.run.t - g.saidAt < LINE_MS) return { ...g, waiting };
-        return { ...g, waiting: null, line: waiting.text, urgent: waiting.rank === text.RANK.loss, saidAt: g.run.t };
+        // Nothing has to wait for a joke.
+        if (!waiting || (g.rank !== text.RANK.quip && g.run.t - g.saidAt < LINE_MS)) return { ...g, waiting };
+        return { ...g, waiting: null, line: waiting.text, urgent: waiting.rank === text.RANK.loss, rank: waiting.rank, saidAt: g.run.t };
     }
 
     /** What rises from a square: the points, the step, or why nothing happened. */
@@ -2493,7 +2629,7 @@ Record({
 
     /** The banner for a step, or null. The name of an hour wins, then a grade, then a level of the meter. */
     function bannerFor(events, [before, after], passed) {
-        const special = events.find((event) => event.type === 'hour_started' && event.special);
+        const special = events.find((event) => ['hour_started', 'change_started'].includes(event.type) && event.special);
         if (special) return { words: text.SPECIAL[special.special].banner, rank: 3 };
         const last = events.find((event) => event.last);
         if (last) return { words: text.LAST[last.type === 'hour_started' ? 'live_queue' : 'runbook'].banner, rank: 3 };
@@ -2630,7 +2766,7 @@ Record({
         const next = drawn(schedule({ ...g, screen: 'playing', count: '', line, base: g.base + now - g.pausedAt, pausedAt: null,
             shownFrom: g.pausedAt - g.base, frame: NO_FRAME, marks: g.marks.filter((mark) => !mark.quiet),
             // A message from before the pause waits for the next second, or is out of date.
-            waiting: line ? null : g.waiting, saidAt: line ? g.run.t : g.saidAt }));
+            waiting: line ? null : g.waiting, saidAt: line ? g.run.t : g.saidAt, rank: line ? text.RANK.rule : g.rank }));
         if (line) say(next, line, false);
         focusPad(next);
         return next;

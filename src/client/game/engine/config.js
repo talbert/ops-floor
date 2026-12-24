@@ -15,6 +15,16 @@ export const RUNBOOK = {
   firstLength: 3,
   changesPerStep: 2, // starts of 3, 3, 4, 4, 5, 5 steps
   lastChangeFactor: 2, // the points of the last change count double
+  // Two of these changes are special. Each of them draws another rule from the seed.
+  specialFrom: [2, 3, 4, 5],
+  specialCount: 2,
+  special: {
+    rollback: { reverse: true }, // the steps must be pressed in reverse
+    copy_paste: { sameEvery: 2, moreSteps: 1, factor: 0.5 }, // steps 2, 4, 6 and so on are the same square, and the change starts longer
+    undocumented: { newestOnly: true }, // each step is shown only once: after a clean run only the new step plays
+    emergency: { noBackOut: true, factor: 2 }, // double points, and a miss loses all of them
+  },
+  breathMs: 1200, // more time before a special change plays, so the player can read its rule
   maxLength: 16, // a clean run of this length closes the change
   leadMs: 600,
   lit: { base: 500, perStep: 20, min: 280 },
@@ -66,7 +76,15 @@ export const LIVE = {
     monday: { mix: { incident: 100, major: 0 }, nextFactor: 1.1, clearHolds: true }, // no HOLD at all, so the player can press everything
     vip: { mix: { incident: 50, major: 35 }, nextFactor: 1.35 }, // many MAJOR tickets, and they come slower
   },
-  breathMs: 1200, // no new ticket at the start of a special hour and of the last hour
+  // Hour 2, hour 3 or none has a busy service: more tickets try to land on it, and it pays double. It asks nothing new of
+  // the player, because a new kind of ticket comes in the same hour. So a HOLD never lands on the busy service either.
+  busyHours: [2, 3, null],
+  busy: {
+    mail_storm: { hotSquare: 1, hotPercent: 40, hotFactor: 2, noHotHold: true },
+    payday: { hotSquare: 2, hotPercent: 40, hotFactor: 2, noHotHold: true },
+    reset_day: { hotSquare: 7, hotPercent: 40, hotFactor: 2, noHotHold: true },
+  },
+  breathMs: 1200, // no new ticket at the start of a special or busy hour and of the last hour
   lastHourFactor: 2, // tickets of the last hour pay double
   problemFromHour: 5,
   problemAtMs: 6000,
@@ -127,13 +145,17 @@ export function runMultiplier(length) {
 
 export const isLastChange = (change) => change === RUNBOOK.changes;
 
-export function runPoints(length, change) {
-  return RUNBOOK.pointsPerStep * length * runMultiplier(length) * (isLastChange(change) ? RUNBOOK.lastChangeFactor : 1);
+/** The rule of a special change, or an empty one. */
+export const changeRule = (special) => RUNBOOK.special[special] || {};
+
+export function runPoints(length, change, special = null) {
+  const factor = isLastChange(change) ? RUNBOOK.lastChangeFactor : changeRule(special).factor || 1;
+  return RUNBOOK.pointsPerStep * length * runMultiplier(length) * factor;
 }
 
 /** The first length of change 1 to 6. */
-export function startLength(change) {
-  return RUNBOOK.firstLength + Math.floor((change - 1) / RUNBOOK.changesPerStep);
+export function startLength(change, special = null) {
+  return RUNBOOK.firstLength + Math.floor((change - 1) / RUNBOOK.changesPerStep) + (changeRule(special).moreSteps || 0);
 }
 
 // ---- Live Queue ----

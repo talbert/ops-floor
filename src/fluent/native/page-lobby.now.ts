@@ -6261,6 +6261,176 @@ Record({
                                                         },
                                                         "slot": null,
                                                         "styles": null
+                                                    },
+                                                    {
+                                                        "definition": {
+                                                            "id": "4335ba6dca80378f7ba7a67cd6667bec",
+                                                            "type": "MACROPONENT"
+                                                        },
+                                                        "elementId": "rules_runbook_6",
+                                                        "elementLabel": "Rules runbook 6",
+                                                        "eventMappings": [],
+                                                        "isHidden": {
+                                                            "type": "JSON_LITERAL",
+                                                            "value": null
+                                                        },
+                                                        "preset": null,
+                                                        "propertyValues": {
+                                                            "tag": {
+                                                                "type": "JSON_LITERAL",
+                                                                "value": "p"
+                                                            },
+                                                            "text": {
+                                                                "type": "TRANSLATION_LITERAL",
+                                                                "value": {
+                                                                    "code": null,
+                                                                    "comment": "",
+                                                                    "message": "Two of the changes 2 to 5 are special. Each run draws two of the next four. The board says which."
+                                                                }
+                                                            },
+                                                            "css": {
+                                                                "type": "JSON_LITERAL",
+                                                                "value": "p { margin: 0; font-size: 16px; line-height: 1.4; font-variant-numeric: tabular-nums;  }"
+                                                            }
+                                                        },
+                                                        "slot": null,
+                                                        "styles": null
+                                                    },
+                                                    {
+                                                        "definition": {
+                                                            "id": "4335ba6dca80378f7ba7a67cd6667bec",
+                                                            "type": "MACROPONENT"
+                                                        },
+                                                        "elementId": "rules_runbook_7",
+                                                        "elementLabel": "Rules runbook 7",
+                                                        "eventMappings": [],
+                                                        "isHidden": {
+                                                            "type": "JSON_LITERAL",
+                                                            "value": null
+                                                        },
+                                                        "preset": null,
+                                                        "propertyValues": {
+                                                            "tag": {
+                                                                "type": "JSON_LITERAL",
+                                                                "value": "p"
+                                                            },
+                                                            "text": {
+                                                                "type": "TRANSLATION_LITERAL",
+                                                                "value": {
+                                                                    "code": null,
+                                                                    "comment": "",
+                                                                    "message": "Rollback drill: press the steps in reverse, last one first."
+                                                                }
+                                                            },
+                                                            "css": {
+                                                                "type": "JSON_LITERAL",
+                                                                "value": "p { margin: 0; font-size: 16px; line-height: 1.4; font-variant-numeric: tabular-nums;  }"
+                                                            }
+                                                        },
+                                                        "slot": null,
+                                                        "styles": null
+                                                    },
+                                                    {
+                                                        "definition": {
+                                                            "id": "4335ba6dca80378f7ba7a67cd6667bec",
+                                                            "type": "MACROPONENT"
+                                                        },
+                                                        "elementId": "rules_runbook_8",
+                                                        "elementLabel": "Rules runbook 8",
+                                                        "eventMappings": [],
+                                                        "isHidden": {
+                                                            "type": "JSON_LITERAL",
+                                                            "value": null
+                                                        },
+                                                        "preset": null,
+                                                        "propertyValues": {
+                                                            "tag": {
+                                                                "type": "JSON_LITERAL",
+                                                                "value": "p"
+                                                            },
+                                                            "text": {
+                                                                "type": "TRANSLATION_LITERAL",
+                                                                "value": {
+                                                                    "code": null,
+                                                                    "comment": "",
+                                                                    "message": "Copy and paste: every second step is the same square. The change starts with one step more, and it pays half."
+                                                                }
+                                                            },
+                                                            "css": {
+                                                                "type": "JSON_LITERAL",
+                                                                "value": "p { margin: 0; font-size: 16px; line-height: 1.4; font-variant-numeric: tabular-nums;  }"
+                                                            }
+                                                        },
+                                                        "slot": null,
+                                                        "styles": null
+                                                    },
+                                                    {
+                                                        "definition": {
+                                                            "id": "4335ba6dca80378f7ba7a67cd6667bec",
+                                                            "type": "MACROPONENT"
+                                                        },
+                                                        "elementId": "rules_runbook_9",
+                                                        "elementLabel": "Rules runbook 9",
+                                                        "eventMappings": [],
+                                                        "isHidden": {
+                                                            "type": "JSON_LITERAL",
+                                                            "value": null
+                                                        },
+                                                        "preset": null,
+                                                        "propertyValues": {
+                                                            "tag": {
+                                                                "type": "JSON_LITERAL",
+                                                                "value": "p"
+                                                            },
+                                                            "text": {
+                                                                "type": "TRANSLATION_LITERAL",
+                                                                "value": {
+                                                                    "code": null,
+                                                                    "comment": "",
+                                                                    "message": "Not documented: each step is shown only once. After a clean run you see only the new step, but you press them all."
+                                                                }
+                                                            },
+                                                            "css": {
+                                                                "type": "JSON_LITERAL",
+                                                                "value": "p { margin: 0; font-size: 16px; line-height: 1.4; font-variant-numeric: tabular-nums;  }"
+                                                            }
+                                                        },
+                                                        "slot": null,
+                                                        "styles": null
+                                                    },
+                                                    {
+                                                        "definition": {
+                                                            "id": "4335ba6dca80378f7ba7a67cd6667bec",
+                                                            "type": "MACROPONENT"
+                                                        },
+                                                        "elementId": "rules_runbook_10",
+                                                        "elementLabel": "Rules runbook 10",
+                                                        "eventMappings": [],
+                                                        "isHidden": {
+                                                            "type": "JSON_LITERAL",
+                                                            "value": null
+                                                        },
+                                                        "preset": null,
+                                                        "propertyValues": {
+                                                            "tag": {
+                                                                "type": "JSON_LITERAL",
+                                                                "value": "p"
+                                                            },
+                                                            "text": {
+                                                                "type": "TRANSLATION_LITERAL",
+                                                                "value": {
+                                                                    "code": null,
+                                                                    "comment": "",
+                                                                    "message": "Emergency change: it pays double, but a miss loses it all. You cannot back out."
+                                                                }
+                                                            },
+                                                            "css": {
+                                                                "type": "JSON_LITERAL",
+                                                                "value": "p { margin: 0; font-size: 16px; line-height: 1.4; font-variant-numeric: tabular-nums;  }"
+                                                            }
+                                                        },
+                                                        "slot": null,
+                                                        "styles": null
                                                     }
                                                 ],
                                                 "layout": {
@@ -6289,6 +6459,26 @@ Record({
                                                             },
                                                             {
                                                                 "element_id": "rules_runbook_5",
+                                                                "styles": {}
+                                                            },
+                                                            {
+                                                                "element_id": "rules_runbook_6",
+                                                                "styles": {}
+                                                            },
+                                                            {
+                                                                "element_id": "rules_runbook_7",
+                                                                "styles": {}
+                                                            },
+                                                            {
+                                                                "element_id": "rules_runbook_8",
+                                                                "styles": {}
+                                                            },
+                                                            {
+                                                                "element_id": "rules_runbook_9",
+                                                                "styles": {}
+                                                            },
+                                                            {
+                                                                "element_id": "rules_runbook_10",
                                                                 "styles": {}
                                                             }
                                                         ],
@@ -6592,7 +6782,7 @@ Record({
                                                                 "value": {
                                                                     "code": null,
                                                                     "comment": "",
-                                                                    "message": "Hours 4, 6 and 7 are special. Each run draws three of the next four."
+                                                                    "message": "In many shifts, hour 2 or 3 is busy: more tickets land on Email, Payroll or Sign-in, and that service pays double. HOLD never lands there."
                                                                 }
                                                             },
                                                             "css": {
@@ -6626,7 +6816,7 @@ Record({
                                                                 "value": {
                                                                     "code": null,
                                                                     "comment": "",
-                                                                    "message": "It is DNS: many tickets land on DNS, and DNS pays 3 times."
+                                                                    "message": "Hours 4, 6 and 7 are special. Each run draws three of the next four."
                                                                 }
                                                             },
                                                             "css": {
@@ -6660,7 +6850,7 @@ Record({
                                                                 "value": {
                                                                     "code": null,
                                                                     "comment": "",
-                                                                    "message": "Patch night: many HOLD squares. Each one that you leave alone pays 100 points, times your level."
+                                                                    "message": "It is DNS: many tickets land on DNS, and DNS pays 3 times."
                                                                 }
                                                             },
                                                             "css": {
@@ -6694,7 +6884,7 @@ Record({
                                                                 "value": {
                                                                     "code": null,
                                                                     "comment": "",
-                                                                    "message": "Monday: no HOLD at all. Press everything."
+                                                                    "message": "Patch night: many HOLD squares. Each one that you leave alone pays 100 points, times your level."
                                                                 }
                                                             },
                                                             "css": {
@@ -6728,7 +6918,7 @@ Record({
                                                                 "value": {
                                                                     "code": null,
                                                                     "comment": "",
-                                                                    "message": "VIP: many MAJOR tickets, and they come slower."
+                                                                    "message": "Monday: no HOLD at all. Press everything."
                                                                 }
                                                             },
                                                             "css": {
@@ -6746,6 +6936,40 @@ Record({
                                                         },
                                                         "elementId": "rules_live_queue_12",
                                                         "elementLabel": "Rules live queue 12",
+                                                        "eventMappings": [],
+                                                        "isHidden": {
+                                                            "type": "JSON_LITERAL",
+                                                            "value": null
+                                                        },
+                                                        "preset": null,
+                                                        "propertyValues": {
+                                                            "tag": {
+                                                                "type": "JSON_LITERAL",
+                                                                "value": "p"
+                                                            },
+                                                            "text": {
+                                                                "type": "TRANSLATION_LITERAL",
+                                                                "value": {
+                                                                    "code": null,
+                                                                    "comment": "",
+                                                                    "message": "VIP: many MAJOR tickets, and they come slower."
+                                                                }
+                                                            },
+                                                            "css": {
+                                                                "type": "JSON_LITERAL",
+                                                                "value": "p { margin: 0; font-size: 16px; line-height: 1.4; font-variant-numeric: tabular-nums;  }"
+                                                            }
+                                                        },
+                                                        "slot": null,
+                                                        "styles": null
+                                                    },
+                                                    {
+                                                        "definition": {
+                                                            "id": "4335ba6dca80378f7ba7a67cd6667bec",
+                                                            "type": "MACROPONENT"
+                                                        },
+                                                        "elementId": "rules_live_queue_13",
+                                                        "elementLabel": "Rules live queue 13",
                                                         "eventMappings": [],
                                                         "isHidden": {
                                                             "type": "JSON_LITERAL",
@@ -6828,6 +7052,10 @@ Record({
                                                             },
                                                             {
                                                                 "element_id": "rules_live_queue_12",
+                                                                "styles": {}
+                                                            },
+                                                            {
+                                                                "element_id": "rules_live_queue_13",
                                                                 "styles": {}
                                                             }
                                                         ],
@@ -8219,6 +8447,10 @@ Record({
         "comment": ""
     },
     {
+        "message": "Copy and paste: every second step is the same square. The change starts with one step more, and it pays half.",
+        "comment": ""
+    },
+    {
         "message": "Delete",
         "comment": ""
     },
@@ -8228,6 +8460,10 @@ Record({
     },
     {
         "message": "Delete this plan?",
+        "comment": ""
+    },
+    {
+        "message": "Emergency change: it pays double, but a miss loses it all. You cannot back out.",
         "comment": ""
     },
     {
@@ -8260,6 +8496,10 @@ Record({
     },
     {
         "message": "How this works",
+        "comment": ""
+    },
+    {
+        "message": "In many shifts, hour 2 or 3 is busy: more tickets land on Email, Payroll or Sign-in, and that service pays double. HOLD never lands there.",
         "comment": ""
     },
     {
@@ -8311,6 +8551,10 @@ Record({
         "comment": ""
     },
     {
+        "message": "Not documented: each step is shown only once. After a clean run you see only the new step, but you press them all.",
+        "comment": ""
+    },
+    {
         "message": "Note for the next team",
         "comment": ""
     },
@@ -8352,6 +8596,10 @@ Record({
     },
     {
         "message": "Relaxed",
+        "comment": ""
+    },
+    {
+        "message": "Rollback drill: press the steps in reverse, last one first.",
         "comment": ""
     },
     {
@@ -8424,6 +8672,10 @@ Record({
     },
     {
         "message": "This plan has a fixed seed, so each run is the same. It is for practice, and its score is not saved.",
+        "comment": ""
+    },
+    {
+        "message": "Two of the changes 2 to 5 are special. Each run draws two of the next four. The board says which.",
         "comment": ""
     },
     {
@@ -16159,6 +16411,176 @@ Record({
                                                         },
                                                         "slot": null,
                                                         "styles": null
+                                                    },
+                                                    {
+                                                        "definition": {
+                                                            "id": "4335ba6dca80378f7ba7a67cd6667bec",
+                                                            "type": "MACROPONENT"
+                                                        },
+                                                        "elementId": "rules_runbook_6",
+                                                        "elementLabel": "Rules runbook 6",
+                                                        "eventMappings": [],
+                                                        "isHidden": {
+                                                            "type": "JSON_LITERAL",
+                                                            "value": null
+                                                        },
+                                                        "preset": null,
+                                                        "propertyValues": {
+                                                            "tag": {
+                                                                "type": "JSON_LITERAL",
+                                                                "value": "p"
+                                                            },
+                                                            "text": {
+                                                                "type": "TRANSLATION_LITERAL",
+                                                                "value": {
+                                                                    "code": null,
+                                                                    "comment": "",
+                                                                    "message": "Two of the changes 2 to 5 are special. Each run draws two of the next four. The board says which."
+                                                                }
+                                                            },
+                                                            "css": {
+                                                                "type": "JSON_LITERAL",
+                                                                "value": "p { margin: 0; font-size: 16px; line-height: 1.4; font-variant-numeric: tabular-nums;  }"
+                                                            }
+                                                        },
+                                                        "slot": null,
+                                                        "styles": null
+                                                    },
+                                                    {
+                                                        "definition": {
+                                                            "id": "4335ba6dca80378f7ba7a67cd6667bec",
+                                                            "type": "MACROPONENT"
+                                                        },
+                                                        "elementId": "rules_runbook_7",
+                                                        "elementLabel": "Rules runbook 7",
+                                                        "eventMappings": [],
+                                                        "isHidden": {
+                                                            "type": "JSON_LITERAL",
+                                                            "value": null
+                                                        },
+                                                        "preset": null,
+                                                        "propertyValues": {
+                                                            "tag": {
+                                                                "type": "JSON_LITERAL",
+                                                                "value": "p"
+                                                            },
+                                                            "text": {
+                                                                "type": "TRANSLATION_LITERAL",
+                                                                "value": {
+                                                                    "code": null,
+                                                                    "comment": "",
+                                                                    "message": "Rollback drill: press the steps in reverse, last one first."
+                                                                }
+                                                            },
+                                                            "css": {
+                                                                "type": "JSON_LITERAL",
+                                                                "value": "p { margin: 0; font-size: 16px; line-height: 1.4; font-variant-numeric: tabular-nums;  }"
+                                                            }
+                                                        },
+                                                        "slot": null,
+                                                        "styles": null
+                                                    },
+                                                    {
+                                                        "definition": {
+                                                            "id": "4335ba6dca80378f7ba7a67cd6667bec",
+                                                            "type": "MACROPONENT"
+                                                        },
+                                                        "elementId": "rules_runbook_8",
+                                                        "elementLabel": "Rules runbook 8",
+                                                        "eventMappings": [],
+                                                        "isHidden": {
+                                                            "type": "JSON_LITERAL",
+                                                            "value": null
+                                                        },
+                                                        "preset": null,
+                                                        "propertyValues": {
+                                                            "tag": {
+                                                                "type": "JSON_LITERAL",
+                                                                "value": "p"
+                                                            },
+                                                            "text": {
+                                                                "type": "TRANSLATION_LITERAL",
+                                                                "value": {
+                                                                    "code": null,
+                                                                    "comment": "",
+                                                                    "message": "Copy and paste: every second step is the same square. The change starts with one step more, and it pays half."
+                                                                }
+                                                            },
+                                                            "css": {
+                                                                "type": "JSON_LITERAL",
+                                                                "value": "p { margin: 0; font-size: 16px; line-height: 1.4; font-variant-numeric: tabular-nums;  }"
+                                                            }
+                                                        },
+                                                        "slot": null,
+                                                        "styles": null
+                                                    },
+                                                    {
+                                                        "definition": {
+                                                            "id": "4335ba6dca80378f7ba7a67cd6667bec",
+                                                            "type": "MACROPONENT"
+                                                        },
+                                                        "elementId": "rules_runbook_9",
+                                                        "elementLabel": "Rules runbook 9",
+                                                        "eventMappings": [],
+                                                        "isHidden": {
+                                                            "type": "JSON_LITERAL",
+                                                            "value": null
+                                                        },
+                                                        "preset": null,
+                                                        "propertyValues": {
+                                                            "tag": {
+                                                                "type": "JSON_LITERAL",
+                                                                "value": "p"
+                                                            },
+                                                            "text": {
+                                                                "type": "TRANSLATION_LITERAL",
+                                                                "value": {
+                                                                    "code": null,
+                                                                    "comment": "",
+                                                                    "message": "Not documented: each step is shown only once. After a clean run you see only the new step, but you press them all."
+                                                                }
+                                                            },
+                                                            "css": {
+                                                                "type": "JSON_LITERAL",
+                                                                "value": "p { margin: 0; font-size: 16px; line-height: 1.4; font-variant-numeric: tabular-nums;  }"
+                                                            }
+                                                        },
+                                                        "slot": null,
+                                                        "styles": null
+                                                    },
+                                                    {
+                                                        "definition": {
+                                                            "id": "4335ba6dca80378f7ba7a67cd6667bec",
+                                                            "type": "MACROPONENT"
+                                                        },
+                                                        "elementId": "rules_runbook_10",
+                                                        "elementLabel": "Rules runbook 10",
+                                                        "eventMappings": [],
+                                                        "isHidden": {
+                                                            "type": "JSON_LITERAL",
+                                                            "value": null
+                                                        },
+                                                        "preset": null,
+                                                        "propertyValues": {
+                                                            "tag": {
+                                                                "type": "JSON_LITERAL",
+                                                                "value": "p"
+                                                            },
+                                                            "text": {
+                                                                "type": "TRANSLATION_LITERAL",
+                                                                "value": {
+                                                                    "code": null,
+                                                                    "comment": "",
+                                                                    "message": "Emergency change: it pays double, but a miss loses it all. You cannot back out."
+                                                                }
+                                                            },
+                                                            "css": {
+                                                                "type": "JSON_LITERAL",
+                                                                "value": "p { margin: 0; font-size: 16px; line-height: 1.4; font-variant-numeric: tabular-nums;  }"
+                                                            }
+                                                        },
+                                                        "slot": null,
+                                                        "styles": null
                                                     }
                                                 ],
                                                 "layout": {
@@ -16187,6 +16609,26 @@ Record({
                                                             },
                                                             {
                                                                 "element_id": "rules_runbook_5",
+                                                                "styles": {}
+                                                            },
+                                                            {
+                                                                "element_id": "rules_runbook_6",
+                                                                "styles": {}
+                                                            },
+                                                            {
+                                                                "element_id": "rules_runbook_7",
+                                                                "styles": {}
+                                                            },
+                                                            {
+                                                                "element_id": "rules_runbook_8",
+                                                                "styles": {}
+                                                            },
+                                                            {
+                                                                "element_id": "rules_runbook_9",
+                                                                "styles": {}
+                                                            },
+                                                            {
+                                                                "element_id": "rules_runbook_10",
                                                                 "styles": {}
                                                             }
                                                         ],
@@ -16490,7 +16932,7 @@ Record({
                                                                 "value": {
                                                                     "code": null,
                                                                     "comment": "",
-                                                                    "message": "Hours 4, 6 and 7 are special. Each run draws three of the next four."
+                                                                    "message": "In many shifts, hour 2 or 3 is busy: more tickets land on Email, Payroll or Sign-in, and that service pays double. HOLD never lands there."
                                                                 }
                                                             },
                                                             "css": {
@@ -16524,7 +16966,7 @@ Record({
                                                                 "value": {
                                                                     "code": null,
                                                                     "comment": "",
-                                                                    "message": "It is DNS: many tickets land on DNS, and DNS pays 3 times."
+                                                                    "message": "Hours 4, 6 and 7 are special. Each run draws three of the next four."
                                                                 }
                                                             },
                                                             "css": {
@@ -16558,7 +17000,7 @@ Record({
                                                                 "value": {
                                                                     "code": null,
                                                                     "comment": "",
-                                                                    "message": "Patch night: many HOLD squares. Each one that you leave alone pays 100 points, times your level."
+                                                                    "message": "It is DNS: many tickets land on DNS, and DNS pays 3 times."
                                                                 }
                                                             },
                                                             "css": {
@@ -16592,7 +17034,7 @@ Record({
                                                                 "value": {
                                                                     "code": null,
                                                                     "comment": "",
-                                                                    "message": "Monday: no HOLD at all. Press everything."
+                                                                    "message": "Patch night: many HOLD squares. Each one that you leave alone pays 100 points, times your level."
                                                                 }
                                                             },
                                                             "css": {
@@ -16626,7 +17068,7 @@ Record({
                                                                 "value": {
                                                                     "code": null,
                                                                     "comment": "",
-                                                                    "message": "VIP: many MAJOR tickets, and they come slower."
+                                                                    "message": "Monday: no HOLD at all. Press everything."
                                                                 }
                                                             },
                                                             "css": {
@@ -16644,6 +17086,40 @@ Record({
                                                         },
                                                         "elementId": "rules_live_queue_12",
                                                         "elementLabel": "Rules live queue 12",
+                                                        "eventMappings": [],
+                                                        "isHidden": {
+                                                            "type": "JSON_LITERAL",
+                                                            "value": null
+                                                        },
+                                                        "preset": null,
+                                                        "propertyValues": {
+                                                            "tag": {
+                                                                "type": "JSON_LITERAL",
+                                                                "value": "p"
+                                                            },
+                                                            "text": {
+                                                                "type": "TRANSLATION_LITERAL",
+                                                                "value": {
+                                                                    "code": null,
+                                                                    "comment": "",
+                                                                    "message": "VIP: many MAJOR tickets, and they come slower."
+                                                                }
+                                                            },
+                                                            "css": {
+                                                                "type": "JSON_LITERAL",
+                                                                "value": "p { margin: 0; font-size: 16px; line-height: 1.4; font-variant-numeric: tabular-nums;  }"
+                                                            }
+                                                        },
+                                                        "slot": null,
+                                                        "styles": null
+                                                    },
+                                                    {
+                                                        "definition": {
+                                                            "id": "4335ba6dca80378f7ba7a67cd6667bec",
+                                                            "type": "MACROPONENT"
+                                                        },
+                                                        "elementId": "rules_live_queue_13",
+                                                        "elementLabel": "Rules live queue 13",
                                                         "eventMappings": [],
                                                         "isHidden": {
                                                             "type": "JSON_LITERAL",
@@ -16726,6 +17202,10 @@ Record({
                                                             },
                                                             {
                                                                 "element_id": "rules_live_queue_12",
+                                                                "styles": {}
+                                                            },
+                                                            {
+                                                                "element_id": "rules_live_queue_13",
                                                                 "styles": {}
                                                             }
                                                         ],
@@ -18173,6 +18653,10 @@ Record({
         "comment": ""
     },
     {
+        "message": "Copy and paste: every second step is the same square. The change starts with one step more, and it pays half.",
+        "comment": ""
+    },
+    {
         "message": "Delete",
         "comment": ""
     },
@@ -18182,6 +18666,10 @@ Record({
     },
     {
         "message": "Delete this plan?",
+        "comment": ""
+    },
+    {
+        "message": "Emergency change: it pays double, but a miss loses it all. You cannot back out.",
         "comment": ""
     },
     {
@@ -18214,6 +18702,10 @@ Record({
     },
     {
         "message": "How this works",
+        "comment": ""
+    },
+    {
+        "message": "In many shifts, hour 2 or 3 is busy: more tickets land on Email, Payroll or Sign-in, and that service pays double. HOLD never lands there.",
         "comment": ""
     },
     {
@@ -18262,6 +18754,10 @@ Record({
     },
     {
         "message": "No plan is ready. You can save one below.",
+        "comment": ""
+    },
+    {
+        "message": "Not documented: each step is shown only once. After a clean run you see only the new step, but you press them all.",
         "comment": ""
     },
     {
@@ -18314,6 +18810,10 @@ Record({
     },
     {
         "message": "Relaxed",
+        "comment": ""
+    },
+    {
+        "message": "Rollback drill: press the steps in reverse, last one first.",
         "comment": ""
     },
     {
@@ -18394,6 +18894,10 @@ Record({
     },
     {
         "message": "Today on the floor",
+        "comment": ""
+    },
+    {
+        "message": "Two of the changes 2 to 5 are special. Each run draws two of the next four. The board says which.",
         "comment": ""
     },
     {

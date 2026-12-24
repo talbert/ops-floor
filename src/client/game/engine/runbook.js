@@ -4,14 +4,27 @@
  */
 import {
   RUNBOOK, SQUARES, paced, litMs, gapMs, pressMs, backoutPressMs, runMultiplier, runPoints, startLength, isLastChange,
+  changeRule,
 } from './config.js';
-import { drawIndex } from './rng.js';
+import { drawIndex, streamOf } from './rng.js';
 
-export function create() {
+/** Which changes are special, from the seed alone: { change: name }. */
+function drawSpecials(seed) {
+  const dice = streamOf(seed, 0);
+  const take = (list) => list.splice(drawIndex(dice, list.length), 1)[0];
+  const [changes, names] = [RUNBOOK.specialFrom.slice(), Object.keys(RUNBOOK.special)];
+  const specials = {};
+  for (let i = 0; i < RUNBOOK.specialCount; i += 1) specials[take(changes)] = take(names);
+  return specials;
+}
+
+export function create(pace, seed) {
   return {
     phase: 'lead',
     dueAt: 0, // when the phase ends by itself; null while waiting for a choice
     change: 0, // 0 until the first change starts, at time 0
+    specials: drawSpecials(seed),
+    special: null, // the rule of this change
     failed: 0,
     closed: 0,
     kept: 0,
@@ -36,9 +49,18 @@ export function nextDueAt(s) {
   return s.runbook.dueAt;
 }
 
-/** One random step, never the same square as the step before it. Always one draw. */
+/** The rule of the special change that is on. */
+const ruleOf = (r) => changeRule(r.special);
+const specialOf = (r, change) => r.specials[change] || null;
+
+/** One step, never the same square as the step before it. */
 function addStep(s) {
   const { steps } = s.runbook;
+  const { sameEvery } = ruleOf(s.runbook);
+  if (sameEvery && steps.length > sameEvery && (steps.length + 1) % sameEvery === 0) {
+    steps.push(steps[steps.length - sameEvery]);
+    return;
+  }
   if (steps.length === 0) {
     steps.push(drawIndex(s, SQUARES));
     return;
@@ -54,21 +76,26 @@ function enter(r, phase, dueAt) {
 
 function startLead(s, at) {
   const r = s.runbook;
-  r.target = r.steps.slice();
+  const { reverse, newestOnly } = ruleOf(r);
+  const isFirst = r.cleanRuns === 0;
+  r.target = reverse ? r.steps.slice().reverse() : r.steps.slice();
   r.done = 0;
-  r.playIndex = 0;
+  r.playIndex = newestOnly && !isFirst ? r.steps.length - 1 : 0;
   r.lit = false;
   r.backout = false;
-  enter(r, 'lead', at + paced(s.pace, RUNBOOK.leadMs));
+  enter(r, 'lead', at + paced(s.pace, RUNBOOK.leadMs + (r.special && isFirst ? RUNBOOK.breathMs : 0)));
 }
 
 function startChange(s, at, emit) {
   const r = s.runbook;
   r.change += 1;
   r.steps = [];
-  const length = startLength(r.change);
+  r.special = specialOf(r, r.change);
+  // Each change has its own draws, so all players of a seed see the same steps, however far they went before.
+  s.rng = streamOf(s.seed, r.change).rng;
+  const length = startLength(r.change, r.special);
   while (r.steps.length < length) addStep(s);
-  emit('change_started', at, { change: r.change, length, last: isLastChange(r.change) });
+  emit('change_started', at, { change: r.change, length, last: isLastChange(r.change), special: r.special });
   startLead(s, at);
 }
 
@@ -93,7 +120,7 @@ function pressLimit(s) {
 function openInput(s, at, emit) {
   const r = s.runbook;
   enter(r, r.backout ? 'backout_input' : 'input', at + pressLimit(s));
-  emit('your_turn', at, { length: r.target.length, kind: r.backout ? 'backout' : 'forward' });
+  emit('your_turn', at, { length: r.target.length, kind: r.backout ? 'backout' : 'forward', special: r.special });
 }
 
 function endRun(s, at, endReason, emit) {
@@ -107,6 +134,7 @@ function afterChange(s, at, emit) {
   const r = s.runbook;
   r.atRisk = 0;
   r.cleanRuns = 0;
+  r.special = null;
   r.wrong = null;
   r.right = null;
   if (r.failed >= RUNBOOK.maxFailed) endRun(s, at, 'three_failed', emit);
@@ -147,7 +175,7 @@ function miss(s, at, square, emit) {
 function endReveal(s, at, emit) {
   const r = s.runbook;
   // Points are only at risk after a clean run, so a shorter clean runbook exists.
-  if (r.backout || r.atRisk === 0) {
+  if (r.backout || r.atRisk === 0 || ruleOf(r).noBackOut) {
     failChange(s, at, 0, emit);
     return;
   }
@@ -169,7 +197,7 @@ export function runDue(s, emit) {
       if (r.change === 0) {
         startChange(s, at, emit);
       } else {
-        emit('playback_started', at, { length: r.steps.length });
+        emit('playback_started', at, { length: r.steps.length, shown: r.steps.length - r.playIndex, special: r.special });
         lightStep(s, at, emit);
       }
       break;
@@ -226,7 +254,7 @@ export function press(s, square, at, emit) {
     failChange(s, at, Math.floor(r.atRisk * RUNBOOK.backoutShare), emit);
     return;
   }
-  const points = runPoints(length, r.change);
+  const points = runPoints(length, r.change, r.special);
   const multiplier = runMultiplier(length);
   r.atRisk += points;
   r.cleanRuns += 1;
@@ -239,7 +267,7 @@ export function press(s, square, at, emit) {
   enter(r, 'choice', null);
   r.choiceFrom = at + RUNBOOK.fixedChoiceGuardMs;
   emit('choice_open', at, {
-    atRisk: r.atRisk, nextLength: length + 1, nextPoints: runPoints(length + 1, r.change),
+    atRisk: r.atRisk, nextLength: length + 1, nextPoints: runPoints(length + 1, r.change, r.special),
   });
 }
 
@@ -263,7 +291,7 @@ const LOST_PHASES = ['reveal', 'backout_lead', 'backout_input', 'gap'];
 
 /** The length of the next run that can be clean. After the last change there is none, so the length stays. */
 function nextRunLength(r) {
-  if (LOST_PHASES.includes(r.phase) && !isLastChange(r.change)) return startLength(r.change + 1);
+  if (LOST_PHASES.includes(r.phase) && !isLastChange(r.change)) return startLength(r.change + 1, specialOf(r, r.change + 1));
   return r.steps.length + (r.phase === 'choice' ? 1 : 0);
 }
 
@@ -290,8 +318,9 @@ export function view(s, idleSquare, blocksLeft) {
       kept: r.kept,
       atRisk: r.atRisk,
       multiplier: runMultiplier(nextRunLength(r)),
-      nextPoints: r.phase === 'choice' ? runPoints(r.steps.length + 1, r.change) : null,
-      saves: Math.floor(r.atRisk * RUNBOOK.backoutShare), // what a good back out keeps
+      nextPoints: r.phase === 'choice' ? runPoints(r.steps.length + 1, r.change, r.special) : null,
+      saves: ruleOf(r).noBackOut ? 0 : Math.floor(r.atRisk * RUNBOOK.backoutShare), // what a good back out keeps
+      special: r.special,
       last: isLastChange(r.change),
       blocks: open ? blocksLeft(r.dueAt - s.t, pressLimit(s)) : null,
     },

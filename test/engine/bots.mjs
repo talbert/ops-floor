@@ -4,7 +4,7 @@
 // Bots are not people. Use them to compare two sets of numbers, not to say how hard the game is.
 import { fileURLToPath } from 'node:url';
 import * as engine from '../../src/client/game/engine/index.js';
-import { LIVE, RUNBOOK, gapMs, litMs, nextTicketMs, runPoints, startLength } from '../../src/client/game/engine/config.js';
+import { LIVE, RUNBOOK, changeRule, gapMs, litMs, nextTicketMs, runPoints, startLength } from '../../src/client/game/engine/config.js';
 import { GRADE_AT, gradeOf } from '../../src/client/game/goals.js';
 import { toScoreBody } from '../../src/client/game/api.js';
 import { checkResult } from '../../src/server/score-rules.js';
@@ -124,17 +124,32 @@ export function playLive({ seed, pace, hand, skip = null }) {
 
 // ---- Runbook: a memory of `span` steps, with slips ----
 
-/** The chance to repeat this many steps. Steps that were repeated before in this change are a little easier. */
-const holds = (span, length, { cleanRuns, backout }) => (
-  1 / (1 + Math.exp((length - span - Math.min(3, 0.35 * cleanRuns) + (backout ? 0.5 : 0)) / 0.55)));
+/**
+ * How many normal steps this many steps weigh, by the special change. This is a guess about people: going backwards costs
+ * half a step, and a square that comes back again and again is one thing to remember, and the rhythm half a thing.
+ */
+const weightOf = (special, length) => {
+  if (special === 'rollback') return length + 0.5;
+  return special === 'copy_paste' ? Math.min(length, Math.ceil(length / 2) + 1.5) : length;
+};
+/** Steps that were repeated before in this change are a little easier, but not when they are not shown again. */
+const helpOf = ({ special, cleanRuns, backout }) => (
+  special === 'undocumented' && !backout ? -0.4 * Math.min(1, cleanRuns) : Math.min(3, 0.35 * cleanRuns));
+/** The chance to repeat this many steps. */
+const holds = (span, length, r) => (
+  1 / (1 + Math.exp((weightOf(r.special, length) - span - helpOf(r) + (r.backout ? 0.5 : 0)) / 0.55)));
 
-/** Plays one run. `stopAt` is the length at which the bot closes a change. */
-export function playBook({ seed, pace, span, stopAt }) {
+/** The bot adds a step while the next runbook weighs at most `stopAt` normal steps. It knows that an old step that is not shown again is harder. */
+const goesOnTo = (stopAt) => ({ special, steps }) => (
+  weightOf(special, steps.length + 1) + (special === 'undocumented' ? 0.75 : 0) <= stopAt);
+
+/** Plays one run. `stopAt` is the weight, in normal steps, at which the bot closes a change. `goesOn` is another rule for that. */
+export function playBook({ seed, pace, span, stopAt, goesOn = goesOnTo(stopAt) }) {
   const roll = chance(seed + span * 104729);
   const run = start('runbook', pace, seed);
   while (!run.over()) {
     const r = run.state.runbook;
-    if (r.phase === 'choice') run.choose(r.steps.length >= stopAt ? 'close' : 'extend', run.state.t + 1200);
+    if (r.phase === 'choice') run.choose(goesOn(r) ? 'extend' : 'close', run.state.t + 1200);
     else if (r.phase === 'input' || r.phase === 'backout_input') repeatSteps(run, roll, span);
     else run.next();
   }
@@ -188,8 +203,23 @@ function playQuickBook(run, { length, long, andLater, missOthers }) {
   return run;
 }
 
+/** Every way in which two of the changes can be special: { change: name }. */
+const PLANS = RUNBOOK.specialFrom.flatMap((a) => RUNBOOK.specialFrom.filter((b) => b > a).flatMap((b) => (
+  Object.keys(RUNBOOK.special).flatMap((x) => Object.keys(RUNBOOK.special).filter((y) => y !== x).map((y) => ({ [a]: x, [b]: y }))))));
+/** One seed for each of these ways. */
+const planSeeds = () => {
+  const found = new Map();
+  for (let seed = 1; found.size < PLANS.length; seed += 1) {
+    const key = JSON.stringify(engine.createRun({ mode: 'runbook', pace: 'standard', seed }).runbook.specials);
+    if (!found.has(key)) found.set(key, seed);
+  }
+  return [...found.values()];
+};
+
 /** Plays bot, perfect, quickest and lazy runs, and hands each to `onRun(name, run)`. */
 function playAll(seeds, onRun) {
+  const plans = planSeeds();
+  let turn = 0;
   for (const pace of PACES) {
     const queue = (seed) => start('live_queue', pace, seed);
     for (const seed of range(1, seeds)) {
@@ -208,7 +238,10 @@ function playAll(seeds, onRun) {
       for (const long of range(1, RUNBOOK.changes)) {
         for (const andLater of [true, false]) {
           for (const missOthers of [false, true]) {
-            onRun(`runbook ${pace} quickest`, playQuickBook(start('runbook', pace, 1), { length, long, andLater, missOthers }));
+            // The long check tries each way of the special changes, and the short one takes turns.
+            for (const seed of seeds < 1000 ? [plans[(turn += 1) % plans.length]] : plans) {
+              onRun(`runbook ${pace} quickest`, playQuickBook(start('runbook', pace, seed), { length, long, andLater, missOthers }));
+            }
           }
         }
       }
@@ -272,6 +305,30 @@ function idleInHour1(run) {
   return (idle + (open === 0 ? end - from : 0)) / end;
 }
 
+/** What one kind of change gives a memory of `span` steps, for each length to stop at: [mean points, percent closed]. All other changes close at once. */
+export function measureChange({ span, special, seeds, pace = 'standard' }) {
+  return Object.fromEntries(range(3, 14).map((stopAt) => {
+    const points = [];
+    let closed = 0;
+    for (const seed of range(1, seeds)) {
+      let isOn = false;
+      for (const e of playBook({ seed, pace, span, goesOn: (r) => r.special === special && r.steps.length < stopAt }).events) {
+        if (e.type === 'change_started') isOn = e.special === special && RUNBOOK.specialFrom.includes(e.change);
+        if (!isOn || (e.type !== 'change_closed' && e.type !== 'change_failed')) continue;
+        points.push(e.type === 'change_closed' ? e.gained : e.saved);
+        if (e.type === 'change_closed') closed += 1;
+      }
+    }
+    return [stopAt, [Math.round(mean(points)), percent(closed, points.length)]];
+  }));
+}
+
+/** How the runs of one memory end: [percent that use all changes, mean score]. */
+export function measureBook({ span, stopAt = span, seeds, pace = 'standard' }) {
+  const results = range(1, seeds).map((seed) => playBook({ seed, pace, span, stopAt }).result());
+  return [percent(results.filter((one) => one.endReason === 'all_changes_used').length, seeds), Math.round(mean(results.map((one) => one.score)))];
+}
+
 /** The mean score of a memory of `span` steps, for each length at which the bot could always stop. */
 export function measureStops({ span, seeds, pace = 'standard' }) {
   return Object.fromEntries(range(Math.max(3, span - 2), span + 3).map((stopAt) => (
@@ -280,14 +337,16 @@ export function measureStops({ span, seeds, pace = 'standard' }) {
 
 /** What the tables of score-rules.js and run-facts.js stand on: the highest scores, the most tickets, the shortest times. */
 function limits(seeds) {
-  const starts = range(1, RUNBOOK.changes).map(startLength);
-  const runbook = range(RUNBOOK.firstLength, RUNBOOK.maxLength).map((length) => {
-    let score = 0;
-    starts.forEach((first, i) => {
-      for (let n = first; n <= length; n += 1) score += runPoints(n, i + 1);
-    });
-    return { length, score, seconds: Math.floor(quickestMs(length, starts) / 1000) };
-  });
+  const changes = range(1, RUNBOOK.changes);
+  const most = (length, plan) => changes.reduce((sum, change) => {
+    const first = startLength(change, plan[change]);
+    return first > length ? sum : sum + range(first, length).reduce((more, n) => more + runPoints(n, change, plan[change]), 0);
+  }, 0);
+  const runbook = range(RUNBOOK.firstLength, RUNBOOK.maxLength).map((length) => ({
+    length,
+    score: Math.max(...PLANS.map((plan) => most(length, plan))),
+    seconds: Math.floor(Math.min(...PLANS.map((plan) => quickestMs(length, plan))) / 1000),
+  }));
   const highest = Array(LIVE.hours + 1).fill(0); // by hours finished
   let quickestLoss = Infinity;
   for (const seed of range(1, seeds)) {
@@ -308,19 +367,21 @@ function limits(seeds) {
 }
 
 /** The shortest play time to a clean run of `length` steps. The guard of the choice is left out: it is not longer in Relaxed. */
-function quickestMs(length, starts) {
-  const playMs = (n, isFirst) => {
+function quickestMs(length, plan) {
+  const playMs = (n, isFirst, special) => {
     const slow = litMs('standard', n) + gapMs('standard', n);
-    const known = Math.min(litMs('standard', n), RUNBOOK.known.litMs) + RUNBOOK.known.gapMs;
-    return RUNBOOK.leadMs + (n - 1) * (isFirst ? slow : known) + slow + RUNBOOK.readyMs;
+    const known = changeRule(special).newestOnly ? 0 : Math.min(litMs('standard', n), RUNBOOK.known.litMs) + RUNBOOK.known.gapMs;
+    return RUNBOOK.leadMs + (special && isFirst ? RUNBOOK.breathMs : 0) + (n - 1) * (isFirst ? slow : known) + slow + RUNBOOK.readyMs;
   };
   let before = 0; // the changes that were closed at once
   let quickest = Infinity;
-  for (const first of starts) {
+  for (const change of range(1, RUNBOOK.changes)) {
+    const special = plan[change] || null;
+    const first = startLength(change, special);
     if (first <= length) {
-      quickest = Math.min(quickest, before + range(first, length).reduce((sum, n) => sum + playMs(n, n === first), 0));
+      quickest = Math.min(quickest, before + range(first, length).reduce((sum, n) => sum + playMs(n, n === first, special), 0));
     }
-    before += playMs(first, true) + RUNBOOK.betweenChangesMs;
+    before += playMs(first, true, special) + RUNBOOK.betweenChangesMs;
   }
   return quickest;
 }
@@ -357,6 +418,12 @@ function longCheck(seeds) {
   }
   console.log('\nRunbook: the mean score for each length to stop at');
   for (const span of range(4, 9)) console.log(`memory of ${span}`, JSON.stringify(measureStops({ span, seeds: some })));
+  console.log('\nRunbook: [percent that finish, mean score]');
+  for (const span of range(4, 9)) console.log(`memory of ${span}`, JSON.stringify(measureBook({ span, seeds: 3 * some })));
+  console.log('\nRunbook, one change of 2 to 5: [mean points, percent closed] for each length to stop at');
+  for (const span of [5, 6, 7]) {
+    for (const special of [null, ...Object.keys(RUNBOOK.special)]) console.log(span, special, JSON.stringify(measureChange({ span, special, seeds: some })));
+  }
   console.log('\nLimits for the server', JSON.stringify(limits(seeds), null, 1));
   if (refused.length > 0) process.exitCode = 1;
 }

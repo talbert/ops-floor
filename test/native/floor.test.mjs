@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import * as engine from '../../src/client/game/engine/index.js';
-import { CALLERS, SPECIAL, TEXT } from '../../src/client/game/text.js';
+import { CALLERS, QUIPS, RANK, SPECIAL, TEXT } from '../../src/client/game/text.js';
 import { GRADE_AT, goalsOf } from '../../src/client/game/goals.js';
 import { MODES, PACES, dice, factor } from '../engine/helpers.mjs';
 import { include, openPage } from './page.mjs';
@@ -74,7 +74,8 @@ function play(page, { luck, after = () => {} }) {
             } else {
                 if (!barOf(time) && luck(10)) continue;
                 const { done } = page.game.run.runbook;
-                const target = /ack out/.test(line) || page.game.run.runbook.backout ? steps.slice(0, -1).reverse() : steps;
+                const { backout, special } = page.game.run.runbook;
+                const target = /ack out/.test(line) || backout ? steps.slice(0, -1).reverse() : special === 'rollback' ? [...steps].reverse() : steps;
                 if (luck(25)) square = target[done] ?? square;
             }
             if (luck(2)) page.press(square); else page.type(LETTERS[square]);
@@ -108,9 +109,11 @@ function rules(page) {
         if (square.pressesLeft > 0) assert.match(name, new RegExp(`, ${square.pressesLeft} press(es)? left`));
         assert.match(css, /^p \{[^{}]* min-height: clamp\(112px, 15vh, 124px\);[^{}]*\}/, 'shift-page.js reads the height from the first rule');
         const [first, second] = text.split('\n');
-        assert.ok(name.startsWith(first.replace(' x3', '')), 'the name keeps its line');
+        assert.ok(name.startsWith(first.replace(/ x[23]$/, '')), 'the name keeps its line');
         if (/incident|major|problem|hold/.test(square.state)) assert.equal(second, square.state.toUpperCase());
-        assert.equal(first.endsWith(' x3'), i === 5 && seen.live?.hotSquare === 5);
+        const pays = seen.live?.hotSquare === i ? seen.live.hotFactor : 1;
+        assert.equal(/ x\d$/.exec(first)?.[0] ?? ' x1', ` x${pays}`);
+        assert.equal(/, pays (double|triple)$/.exec(name)?.[1], { 2: 'double', 3: 'triple' }[pays]);
         // One dot for each press that is left. The bar ends with the ticket.
         assert.equal((css.match(/●/g) ?? []).length, square.pressesLeft);
         const ticket = seen.live && game.run.live.tickets.find((one) => one.square === i && one.kind !== 'hold');
@@ -930,7 +933,7 @@ test('two losses in 300 ms give one red flash, and the last mark gives a steady 
 
 test('banners: the name of an hour stays 900 ms, a level never replaces it, and the words are the words of the design', () => {
     const banners = new Set();
-    for (let seed = 1; seed <= 12; seed += 1) {
+    for (let seed = 1; seed <= 16; seed += 1) {
         const page = openPage({ mode: 'live_queue' });
         page.begin(seed, { best: 8000 });
         shift(page, { wait: 120 });
@@ -945,7 +948,7 @@ test('banners: the name of an hour stays 900 ms, a level never replaces it, and 
             if (next.screen === 'playing') assert.equal(next.view.frame.text, run.t - frame.wordsAt < 900 ? frame.words : '');
         }
     }
-    for (const words of ['IT IS DNS', 'PATCH NIGHT', 'MONDAY 9:00', 'VIP VISIT', 'LAST HOUR x2', 'ANALYST', 'SHIFT LEAD', 'NEW BEST', 'x2', 'x5']) assert.ok(banners.has(words), words);
+    for (const words of ['MAIL STORM', 'PAYDAY', 'PASSWORD DAY', 'IT IS DNS', 'PATCH NIGHT', 'MONDAY 9:00', 'VIP VISIT', 'LAST HOUR x2', 'ANALYST', 'SHIFT LEAD', 'NEW BEST', 'x2', 'x5']) assert.ok(banners.has(words), words);
 });
 
 test('a new grade and a new best: the status line says so, and practice has no best', () => {
@@ -1001,6 +1004,95 @@ test('callers: one line for each change, none in Live Queue', () => {
     const queue = openPage({ mode: 'live_queue' });
     queue.begin(1);
     assert.deepEqual(queue.view.caller, [{ label: '' }]);
+});
+
+/** Plays Runbook without a miss, and adds a step when `more()` says so. `after` runs at each look. */
+function book(page, { more = () => false, after = () => {} } = {}) {
+    while (page.view.screen === 'playing') {
+        after();
+        if (page.view.choice.open) page.choose(more() ? 'extend' : 'close');
+        else if (hasTime(page)) page.press(target(page));
+        page.wait(hasTime(page) ? 120 : 200);
+    }
+}
+
+test('a special change: its banner at once, then its rule, and a reminder when the steps play', () => {
+    const names = ['rollback', 'copy_paste', 'undocumented', 'emergency'];
+    const met = new Set();
+    for (let seed = 1; seed <= 12; seed += 1) {
+        const page = openPage({ mode: 'runbook' });
+        page.begin(seed);
+        const { specials } = page.game.run.runbook;
+        book(page);
+        const played = page.seen.writes.map(({ next }) => next).filter((g) => g.run && g.screen === 'playing');
+        for (const [change, special] of Object.entries(specials)) {
+            assert.ok(names.includes(special));
+            met.add(special);
+            const mine = played.filter((g) => g.run.runbook.change === Number(change) && g.run.runbook.special);
+            assert.equal(mine[0].view.frame.text, SPECIAL[special].banner);
+            const start = page.history().events.find((e) => e.type === 'change_started' && e.change === Number(change)).at;
+            // The last message has its second first. Then the rule has at least one, and the words at the playback say it again.
+            const at = mine.findIndex((g) => g.view.line === SPECIAL[special].text);
+            assert.ok(mine[at].run.t - start <= 1000 + 60, `after ${mine[at].run.t - start} ms`);
+            const next = mine.slice(at).find((g) => g.view.line !== SPECIAL[special].text);
+            assert.ok(next.run.t - mine[at].run.t >= 1000);
+            assert.match(next.view.line, /^Watch/);
+            // The player hears the rule again at the moment that matters.
+            if (special === 'rollback') assert.ok(mine.some((g) => /^Your turn\. Press \d steps in reverse/.test(g.view.line)));
+        }
+        const banners = played.filter((g, i) => g.view.frame.text && g.frame.wordsAt !== played[i - 1]?.frame.wordsAt).map((g) => g.view.frame.text);
+        for (const special of Object.values(specials)) assert.equal(banners.filter((words) => words === SPECIAL[special].banner).length, 1, 'once, and not at each playback');
+        assert.deepEqual(page.seen.errors, []);
+    }
+    assert.equal(met.size, names.length);
+});
+
+test('an emergency change: the card and the page promise no back out', () => {
+    for (let seed = 1; seed <= 12; seed += 1) {
+        const page = openPage({ mode: 'runbook' });
+        page.begin(seed);
+        book(page, { after: () => {
+            if (!page.view.choice.open) return;
+            const { special } = page.game.run.runbook;
+            assert.equal(/Backwards saves/.test(page.view.choice.next.text), special !== 'emergency');
+            assert.equal(/lose it all/.test(page.view.choice.next.text), special === 'emergency');
+        } });
+    }
+});
+
+test('jokes in Live Queue: now and then, never over a rule or a big ticket, never read out, and nothing waits for one', () => {
+    const jokes = new Set(QUIPS.flat());
+    let shown = 0;
+    for (let seed = 1; seed <= 20; seed += 1) {
+        const page = openPage({ mode: 'live_queue', pace: PACES[seed % 2] });
+        page.begin(seed);
+        shift(page, {});
+        const seen = page.seen.writes.map(({ next }) => next).filter((g) => g.run && g.screen === 'playing');
+        seen.forEach((g, i) => {
+            const before = seen[i - 1];
+            if (!before || g.line === before.line) return;
+            if (jokes.has(g.line)) {
+                shown += 1;
+                assert.notEqual(before.rank, RANK.rule, `${g.line} came over ${before.line}`);
+                assert.ok(g.run.t - before.saidAt >= 5000);
+                assert.ok(!g.run.live.tickets.some((one) => one.kind === 'major' || one.kind === 'problem'));
+                assert.equal(g.waiting, null);
+            } else if (jokes.has(before.line)) assert.equal(g.saidAt, g.run.t, 'the next message comes at once');
+        });
+        for (const { payload } of page.events('SAY')) assert.ok(!jokes.has(payload.text), payload.text);
+    }
+    assert.ok(shown >= 20 && shown <= 160, `${shown} jokes in 20 shifts`);
+});
+
+test('after a pause the rule of the hour is there again', () => {
+    const page = openPage({ mode: 'live_queue' });
+    page.begin(3);
+    shift(page, { wait: 120, until: () => page.game.run.live.hour === 4 && page.game.run.live.special !== null });
+    page.call('pause');
+    page.call('resume');
+    page.wait(3000);
+    assert.equal(page.view.screen, 'playing');
+    assert.equal(page.view.line, SPECIAL[page.game.run.live.special].text);
 });
 
 test('what rises from a square: the points, the step, or why nothing happened', () => {
@@ -1152,7 +1244,7 @@ test('nothing is cut: every word fits its square on a page of 980 px and of 390 
         const room = card - padding;
         for (const word of texts) assert.ok(wide(word, size(part, vw)) <= room, `${word} at ${vw} px`);
         // The regular letters of the phone are at least 4 percent narrower than the bold ones.
-        for (const name of [...NAMES, 'DNS x3']) assert.ok(wide(name, size(nameRule(part), vw)) * (key ? 1 : 0.96) <= room - key, `${name} at ${vw} px`);
+        for (const name of [...NAMES, 'DNS x3', 'Email x2', 'Payroll x2', 'Sign-in x2']) assert.ok(wide(name, size(nameRule(part), vw)) * (key ? 1 : 0.96) <= room - key, `${name} at ${vw} px`);
         // Five dots of a PROBLEM and its sign stand in one row.
         assert.ok(wide('● ● ● ● ●', key ? 14 : 10) + 28 * (key ? 1 : 0.7) <= room, `dots at ${vw} px`);
     }

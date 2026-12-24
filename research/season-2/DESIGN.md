@@ -101,6 +101,8 @@ Hours 4, 6 and 7 each draw one special hour from the seed. None comes twice in a
 
 Monday clears the HOLD squares because the line says "Press everything". One old HOLD would make that line a trap.
 
+**Later on the same evening** two rules came to this section: special changes in Runbook, and a busy hour 2 or 3 in Live Queue. They are in sections 4 and 5 of the project DESIGN.md, and their numbers are in `bots.txt`. The numbers in 4.3 are from before.
+
 ### 4.3 What the bots say
 
 From `plan/final/measure.txt`, 600 runs for each row, on the new engine. Bots are not people.

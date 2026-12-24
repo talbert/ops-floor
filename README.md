@@ -193,7 +193,7 @@ Do this first in `play.html`, then on the instance in the Play page. Tests in No
 6. Watch 3 steps and repeat them. The screen offers Close the change and Add a step.
 7. Press 1. At risk moves to Kept.
 8. In the next change, repeat the steps, press 2, then press a wrong square. WRONG and THIS ONE show.
-9. Back out: leave out the newest step and press the others, last one first. Half of At risk moves to Kept, and Failed goes up by 1.
+9. Back out: leave out the newest step and press the others, last one first. Half of At risk moves to Kept, and Failed goes up by 1. An emergency change has no back out: try this in another change.
 10. Wait and press nothing. The time runs out and the change fails.
 11. Fail three changes. The End screen shows a score, three facts and one lesson.
 

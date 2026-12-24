@@ -298,6 +298,176 @@ Record({
                 },
                 {
                     "definition": {
+                        "id": "4335ba6dca80378f7ba7a67cd6667bec",
+                        "type": "MACROPONENT"
+                    },
+                    "elementId": "runbook_rule_6",
+                    "elementLabel": "Runbook rule 6",
+                    "eventMappings": [],
+                    "isHidden": {
+                        "type": "JSON_LITERAL",
+                        "value": null
+                    },
+                    "preset": null,
+                    "propertyValues": {
+                        "tag": {
+                            "type": "JSON_LITERAL",
+                            "value": "p"
+                        },
+                        "text": {
+                            "type": "TRANSLATION_LITERAL",
+                            "value": {
+                                "code": null,
+                                "comment": "",
+                                "message": "6. Two of the changes 2 to 5 are special. Each run draws two of the next four. The board says which."
+                            }
+                        },
+                        "css": {
+                            "type": "JSON_LITERAL",
+                            "value": "p { margin: 0; font-size: 16px; line-height: 1.4; font-variant-numeric: tabular-nums;  }"
+                        }
+                    },
+                    "slot": null,
+                    "styles": null
+                },
+                {
+                    "definition": {
+                        "id": "4335ba6dca80378f7ba7a67cd6667bec",
+                        "type": "MACROPONENT"
+                    },
+                    "elementId": "runbook_rule_7",
+                    "elementLabel": "Runbook rule 7",
+                    "eventMappings": [],
+                    "isHidden": {
+                        "type": "JSON_LITERAL",
+                        "value": null
+                    },
+                    "preset": null,
+                    "propertyValues": {
+                        "tag": {
+                            "type": "JSON_LITERAL",
+                            "value": "p"
+                        },
+                        "text": {
+                            "type": "TRANSLATION_LITERAL",
+                            "value": {
+                                "code": null,
+                                "comment": "",
+                                "message": "7. Rollback drill: press the steps in reverse, last one first."
+                            }
+                        },
+                        "css": {
+                            "type": "JSON_LITERAL",
+                            "value": "p { margin: 0; font-size: 16px; line-height: 1.4; font-variant-numeric: tabular-nums;  }"
+                        }
+                    },
+                    "slot": null,
+                    "styles": null
+                },
+                {
+                    "definition": {
+                        "id": "4335ba6dca80378f7ba7a67cd6667bec",
+                        "type": "MACROPONENT"
+                    },
+                    "elementId": "runbook_rule_8",
+                    "elementLabel": "Runbook rule 8",
+                    "eventMappings": [],
+                    "isHidden": {
+                        "type": "JSON_LITERAL",
+                        "value": null
+                    },
+                    "preset": null,
+                    "propertyValues": {
+                        "tag": {
+                            "type": "JSON_LITERAL",
+                            "value": "p"
+                        },
+                        "text": {
+                            "type": "TRANSLATION_LITERAL",
+                            "value": {
+                                "code": null,
+                                "comment": "",
+                                "message": "8. Copy and paste: every second step is the same square. The change starts with one step more, and it pays half."
+                            }
+                        },
+                        "css": {
+                            "type": "JSON_LITERAL",
+                            "value": "p { margin: 0; font-size: 16px; line-height: 1.4; font-variant-numeric: tabular-nums;  }"
+                        }
+                    },
+                    "slot": null,
+                    "styles": null
+                },
+                {
+                    "definition": {
+                        "id": "4335ba6dca80378f7ba7a67cd6667bec",
+                        "type": "MACROPONENT"
+                    },
+                    "elementId": "runbook_rule_9",
+                    "elementLabel": "Runbook rule 9",
+                    "eventMappings": [],
+                    "isHidden": {
+                        "type": "JSON_LITERAL",
+                        "value": null
+                    },
+                    "preset": null,
+                    "propertyValues": {
+                        "tag": {
+                            "type": "JSON_LITERAL",
+                            "value": "p"
+                        },
+                        "text": {
+                            "type": "TRANSLATION_LITERAL",
+                            "value": {
+                                "code": null,
+                                "comment": "",
+                                "message": "9. Not documented: each step is shown only once. After a clean run you see only the new step, but you press them all."
+                            }
+                        },
+                        "css": {
+                            "type": "JSON_LITERAL",
+                            "value": "p { margin: 0; font-size: 16px; line-height: 1.4; font-variant-numeric: tabular-nums;  }"
+                        }
+                    },
+                    "slot": null,
+                    "styles": null
+                },
+                {
+                    "definition": {
+                        "id": "4335ba6dca80378f7ba7a67cd6667bec",
+                        "type": "MACROPONENT"
+                    },
+                    "elementId": "runbook_rule_10",
+                    "elementLabel": "Runbook rule 10",
+                    "eventMappings": [],
+                    "isHidden": {
+                        "type": "JSON_LITERAL",
+                        "value": null
+                    },
+                    "preset": null,
+                    "propertyValues": {
+                        "tag": {
+                            "type": "JSON_LITERAL",
+                            "value": "p"
+                        },
+                        "text": {
+                            "type": "TRANSLATION_LITERAL",
+                            "value": {
+                                "code": null,
+                                "comment": "",
+                                "message": "10. Emergency change: it pays double, but a miss loses it all. You cannot back out."
+                            }
+                        },
+                        "css": {
+                            "type": "JSON_LITERAL",
+                            "value": "p { margin: 0; font-size: 16px; line-height: 1.4; font-variant-numeric: tabular-nums;  }"
+                        }
+                    },
+                    "slot": null,
+                    "styles": null
+                },
+                {
+                    "definition": {
                         "id": "d356d14b6e293a3020a244b63d278d8f",
                         "type": "MACROPONENT"
                     },
@@ -2286,6 +2456,26 @@ Record({
                             "styles": {}
                         },
                         {
+                            "element_id": "runbook_rule_6",
+                            "styles": {}
+                        },
+                        {
+                            "element_id": "runbook_rule_7",
+                            "styles": {}
+                        },
+                        {
+                            "element_id": "runbook_rule_8",
+                            "styles": {}
+                        },
+                        {
+                            "element_id": "runbook_rule_9",
+                            "styles": {}
+                        },
+                        {
+                            "element_id": "runbook_rule_10",
+                            "styles": {}
+                        },
+                        {
                             "element_id": "runbook_steps",
                             "styles": {}
                         },
@@ -2376,6 +2566,10 @@ Record({
         "comment": ""
     },
     {
+        "message": "10. Emergency change: it pays double, but a miss loses it all. You cannot back out.",
+        "comment": ""
+    },
+    {
         "message": "2. Repeat",
         "comment": ""
     },
@@ -2401,6 +2595,22 @@ Record({
     },
     {
         "message": "5. The last change counts double. Three failed changes end the run.",
+        "comment": ""
+    },
+    {
+        "message": "6. Two of the changes 2 to 5 are special. Each run draws two of the next four. The board says which.",
+        "comment": ""
+    },
+    {
+        "message": "7. Rollback drill: press the steps in reverse, last one first.",
+        "comment": ""
+    },
+    {
+        "message": "8. Copy and paste: every second step is the same square. The change starts with one step more, and it pays half.",
+        "comment": ""
+    },
+    {
+        "message": "9. Not documented: each step is shown only once. After a clean run you see only the new step, but you press them all.",
         "comment": ""
     },
     {
@@ -2867,7 +3077,7 @@ Record({
                             "value": {
                                 "code": null,
                                 "comment": "",
-                                "message": "7. Hours 4, 6 and 7 are special. Each run draws three of the next four."
+                                "message": "7. In many shifts, hour 2 or 3 is busy: more tickets land on Email, Payroll or Sign-in, and that service pays double. HOLD never lands there."
                             }
                         },
                         "css": {
@@ -2901,7 +3111,7 @@ Record({
                             "value": {
                                 "code": null,
                                 "comment": "",
-                                "message": "8. It is DNS: many tickets land on DNS, and DNS pays 3 times."
+                                "message": "8. Hours 4, 6 and 7 are special. Each run draws three of the next four."
                             }
                         },
                         "css": {
@@ -2935,7 +3145,7 @@ Record({
                             "value": {
                                 "code": null,
                                 "comment": "",
-                                "message": "9. Patch night: many HOLD squares. Each one that you leave alone pays 100 points, times your level."
+                                "message": "9. It is DNS: many tickets land on DNS, and DNS pays 3 times."
                             }
                         },
                         "css": {
@@ -2969,7 +3179,7 @@ Record({
                             "value": {
                                 "code": null,
                                 "comment": "",
-                                "message": "10. Monday: no HOLD at all. Press everything."
+                                "message": "10. Patch night: many HOLD squares. Each one that you leave alone pays 100 points, times your level."
                             }
                         },
                         "css": {
@@ -3003,7 +3213,7 @@ Record({
                             "value": {
                                 "code": null,
                                 "comment": "",
-                                "message": "11. VIP: many MAJOR tickets, and they come slower."
+                                "message": "11. Monday: no HOLD at all. Press everything."
                             }
                         },
                         "css": {
@@ -3037,7 +3247,41 @@ Record({
                             "value": {
                                 "code": null,
                                 "comment": "",
-                                "message": "12. The last hour pays double."
+                                "message": "12. VIP: many MAJOR tickets, and they come slower."
+                            }
+                        },
+                        "css": {
+                            "type": "JSON_LITERAL",
+                            "value": "p { margin: 0; font-size: 16px; line-height: 1.4; font-variant-numeric: tabular-nums;  }"
+                        }
+                    },
+                    "slot": null,
+                    "styles": null
+                },
+                {
+                    "definition": {
+                        "id": "4335ba6dca80378f7ba7a67cd6667bec",
+                        "type": "MACROPONENT"
+                    },
+                    "elementId": "queue_rule_13",
+                    "elementLabel": "Queue rule 13",
+                    "eventMappings": [],
+                    "isHidden": {
+                        "type": "JSON_LITERAL",
+                        "value": null
+                    },
+                    "preset": null,
+                    "propertyValues": {
+                        "tag": {
+                            "type": "JSON_LITERAL",
+                            "value": "p"
+                        },
+                        "text": {
+                            "type": "TRANSLATION_LITERAL",
+                            "value": {
+                                "code": null,
+                                "comment": "",
+                                "message": "13. The last hour pays double."
                             }
                         },
                         "css": {
@@ -3941,6 +4185,10 @@ Record({
                             "styles": {}
                         },
                         {
+                            "element_id": "queue_rule_13",
+                            "styles": {}
+                        },
+                        {
                             "element_id": "budget_help",
                             "styles": {}
                         },
@@ -4140,15 +4388,19 @@ Record({
         "comment": ""
     },
     {
-        "message": "10. Monday: no HOLD at all. Press everything.",
+        "message": "10. Patch night: many HOLD squares. Each one that you leave alone pays 100 points, times your level.",
         "comment": ""
     },
     {
-        "message": "11. VIP: many MAJOR tickets, and they come slower.",
+        "message": "11. Monday: no HOLD at all. Press everything.",
         "comment": ""
     },
     {
-        "message": "12. The last hour pays double.",
+        "message": "12. VIP: many MAJOR tickets, and they come slower.",
+        "comment": ""
+    },
+    {
+        "message": "13. The last hour pays double.",
         "comment": ""
     },
     {
@@ -4180,15 +4432,15 @@ Record({
         "comment": ""
     },
     {
-        "message": "7. Hours 4, 6 and 7 are special. Each run draws three of the next four.",
+        "message": "7. In many shifts, hour 2 or 3 is busy: more tickets land on Email, Payroll or Sign-in, and that service pays double. HOLD never lands there.",
         "comment": ""
     },
     {
-        "message": "8. It is DNS: many tickets land on DNS, and DNS pays 3 times.",
+        "message": "8. Hours 4, 6 and 7 are special. Each run draws three of the next four.",
         "comment": ""
     },
     {
-        "message": "9. Patch night: many HOLD squares. Each one that you leave alone pays 100 points, times your level.",
+        "message": "9. It is DNS: many tickets land on DNS, and DNS pays 3 times.",
         "comment": ""
     },
     {
@@ -7955,6 +8207,176 @@ Record({
                                 },
                                 "slot": null,
                                 "styles": null
+                            },
+                            {
+                                "definition": {
+                                    "id": "4335ba6dca80378f7ba7a67cd6667bec",
+                                    "type": "MACROPONENT"
+                                },
+                                "elementId": "help_runbook_6",
+                                "elementLabel": "Help runbook 6",
+                                "eventMappings": [],
+                                "isHidden": {
+                                    "type": "JSON_LITERAL",
+                                    "value": null
+                                },
+                                "preset": null,
+                                "propertyValues": {
+                                    "tag": {
+                                        "type": "JSON_LITERAL",
+                                        "value": "p"
+                                    },
+                                    "text": {
+                                        "type": "TRANSLATION_LITERAL",
+                                        "value": {
+                                            "code": null,
+                                            "comment": "",
+                                            "message": "6. Two of the changes 2 to 5 are special. Each run draws two of the next four. The board says which."
+                                        }
+                                    },
+                                    "css": {
+                                        "type": "JSON_LITERAL",
+                                        "value": "p { margin: 0; font-size: 16px; line-height: 1.4; font-variant-numeric: tabular-nums;  }"
+                                    }
+                                },
+                                "slot": null,
+                                "styles": null
+                            },
+                            {
+                                "definition": {
+                                    "id": "4335ba6dca80378f7ba7a67cd6667bec",
+                                    "type": "MACROPONENT"
+                                },
+                                "elementId": "help_runbook_7",
+                                "elementLabel": "Help runbook 7",
+                                "eventMappings": [],
+                                "isHidden": {
+                                    "type": "JSON_LITERAL",
+                                    "value": null
+                                },
+                                "preset": null,
+                                "propertyValues": {
+                                    "tag": {
+                                        "type": "JSON_LITERAL",
+                                        "value": "p"
+                                    },
+                                    "text": {
+                                        "type": "TRANSLATION_LITERAL",
+                                        "value": {
+                                            "code": null,
+                                            "comment": "",
+                                            "message": "7. Rollback drill: press the steps in reverse, last one first."
+                                        }
+                                    },
+                                    "css": {
+                                        "type": "JSON_LITERAL",
+                                        "value": "p { margin: 0; font-size: 16px; line-height: 1.4; font-variant-numeric: tabular-nums;  }"
+                                    }
+                                },
+                                "slot": null,
+                                "styles": null
+                            },
+                            {
+                                "definition": {
+                                    "id": "4335ba6dca80378f7ba7a67cd6667bec",
+                                    "type": "MACROPONENT"
+                                },
+                                "elementId": "help_runbook_8",
+                                "elementLabel": "Help runbook 8",
+                                "eventMappings": [],
+                                "isHidden": {
+                                    "type": "JSON_LITERAL",
+                                    "value": null
+                                },
+                                "preset": null,
+                                "propertyValues": {
+                                    "tag": {
+                                        "type": "JSON_LITERAL",
+                                        "value": "p"
+                                    },
+                                    "text": {
+                                        "type": "TRANSLATION_LITERAL",
+                                        "value": {
+                                            "code": null,
+                                            "comment": "",
+                                            "message": "8. Copy and paste: every second step is the same square. The change starts with one step more, and it pays half."
+                                        }
+                                    },
+                                    "css": {
+                                        "type": "JSON_LITERAL",
+                                        "value": "p { margin: 0; font-size: 16px; line-height: 1.4; font-variant-numeric: tabular-nums;  }"
+                                    }
+                                },
+                                "slot": null,
+                                "styles": null
+                            },
+                            {
+                                "definition": {
+                                    "id": "4335ba6dca80378f7ba7a67cd6667bec",
+                                    "type": "MACROPONENT"
+                                },
+                                "elementId": "help_runbook_9",
+                                "elementLabel": "Help runbook 9",
+                                "eventMappings": [],
+                                "isHidden": {
+                                    "type": "JSON_LITERAL",
+                                    "value": null
+                                },
+                                "preset": null,
+                                "propertyValues": {
+                                    "tag": {
+                                        "type": "JSON_LITERAL",
+                                        "value": "p"
+                                    },
+                                    "text": {
+                                        "type": "TRANSLATION_LITERAL",
+                                        "value": {
+                                            "code": null,
+                                            "comment": "",
+                                            "message": "9. Not documented: each step is shown only once. After a clean run you see only the new step, but you press them all."
+                                        }
+                                    },
+                                    "css": {
+                                        "type": "JSON_LITERAL",
+                                        "value": "p { margin: 0; font-size: 16px; line-height: 1.4; font-variant-numeric: tabular-nums;  }"
+                                    }
+                                },
+                                "slot": null,
+                                "styles": null
+                            },
+                            {
+                                "definition": {
+                                    "id": "4335ba6dca80378f7ba7a67cd6667bec",
+                                    "type": "MACROPONENT"
+                                },
+                                "elementId": "help_runbook_10",
+                                "elementLabel": "Help runbook 10",
+                                "eventMappings": [],
+                                "isHidden": {
+                                    "type": "JSON_LITERAL",
+                                    "value": null
+                                },
+                                "preset": null,
+                                "propertyValues": {
+                                    "tag": {
+                                        "type": "JSON_LITERAL",
+                                        "value": "p"
+                                    },
+                                    "text": {
+                                        "type": "TRANSLATION_LITERAL",
+                                        "value": {
+                                            "code": null,
+                                            "comment": "",
+                                            "message": "10. Emergency change: it pays double, but a miss loses it all. You cannot back out."
+                                        }
+                                    },
+                                    "css": {
+                                        "type": "JSON_LITERAL",
+                                        "value": "p { margin: 0; font-size: 16px; line-height: 1.4; font-variant-numeric: tabular-nums;  }"
+                                    }
+                                },
+                                "slot": null,
+                                "styles": null
                             }
                         ],
                         "layout": {
@@ -7983,6 +8405,26 @@ Record({
                                     },
                                     {
                                         "element_id": "help_runbook_5",
+                                        "styles": {}
+                                    },
+                                    {
+                                        "element_id": "help_runbook_6",
+                                        "styles": {}
+                                    },
+                                    {
+                                        "element_id": "help_runbook_7",
+                                        "styles": {}
+                                    },
+                                    {
+                                        "element_id": "help_runbook_8",
+                                        "styles": {}
+                                    },
+                                    {
+                                        "element_id": "help_runbook_9",
+                                        "styles": {}
+                                    },
+                                    {
+                                        "element_id": "help_runbook_10",
                                         "styles": {}
                                     }
                                 ],
@@ -8296,7 +8738,7 @@ Record({
                                         "value": {
                                             "code": null,
                                             "comment": "",
-                                            "message": "7. Hours 4, 6 and 7 are special. Each run draws three of the next four."
+                                            "message": "7. In many shifts, hour 2 or 3 is busy: more tickets land on Email, Payroll or Sign-in, and that service pays double. HOLD never lands there."
                                         }
                                     },
                                     "css": {
@@ -8330,7 +8772,7 @@ Record({
                                         "value": {
                                             "code": null,
                                             "comment": "",
-                                            "message": "8. It is DNS: many tickets land on DNS, and DNS pays 3 times."
+                                            "message": "8. Hours 4, 6 and 7 are special. Each run draws three of the next four."
                                         }
                                     },
                                     "css": {
@@ -8364,7 +8806,7 @@ Record({
                                         "value": {
                                             "code": null,
                                             "comment": "",
-                                            "message": "9. Patch night: many HOLD squares. Each one that you leave alone pays 100 points, times your level."
+                                            "message": "9. It is DNS: many tickets land on DNS, and DNS pays 3 times."
                                         }
                                     },
                                     "css": {
@@ -8398,7 +8840,7 @@ Record({
                                         "value": {
                                             "code": null,
                                             "comment": "",
-                                            "message": "10. Monday: no HOLD at all. Press everything."
+                                            "message": "10. Patch night: many HOLD squares. Each one that you leave alone pays 100 points, times your level."
                                         }
                                     },
                                     "css": {
@@ -8432,7 +8874,7 @@ Record({
                                         "value": {
                                             "code": null,
                                             "comment": "",
-                                            "message": "11. VIP: many MAJOR tickets, and they come slower."
+                                            "message": "11. Monday: no HOLD at all. Press everything."
                                         }
                                     },
                                     "css": {
@@ -8466,7 +8908,41 @@ Record({
                                         "value": {
                                             "code": null,
                                             "comment": "",
-                                            "message": "12. The last hour pays double."
+                                            "message": "12. VIP: many MAJOR tickets, and they come slower."
+                                        }
+                                    },
+                                    "css": {
+                                        "type": "JSON_LITERAL",
+                                        "value": "p { margin: 0; font-size: 16px; line-height: 1.4; font-variant-numeric: tabular-nums;  }"
+                                    }
+                                },
+                                "slot": null,
+                                "styles": null
+                            },
+                            {
+                                "definition": {
+                                    "id": "4335ba6dca80378f7ba7a67cd6667bec",
+                                    "type": "MACROPONENT"
+                                },
+                                "elementId": "help_live_queue_13",
+                                "elementLabel": "Help live queue 13",
+                                "eventMappings": [],
+                                "isHidden": {
+                                    "type": "JSON_LITERAL",
+                                    "value": null
+                                },
+                                "preset": null,
+                                "propertyValues": {
+                                    "tag": {
+                                        "type": "JSON_LITERAL",
+                                        "value": "p"
+                                    },
+                                    "text": {
+                                        "type": "TRANSLATION_LITERAL",
+                                        "value": {
+                                            "code": null,
+                                            "comment": "",
+                                            "message": "13. The last hour pays double."
                                         }
                                     },
                                     "css": {
@@ -8532,6 +9008,10 @@ Record({
                                     },
                                     {
                                         "element_id": "help_live_queue_12",
+                                        "styles": {}
+                                    },
+                                    {
+                                        "element_id": "help_live_queue_13",
                                         "styles": {}
                                     }
                                 ],
@@ -8656,15 +9136,23 @@ Record({
         "comment": ""
     },
     {
-        "message": "10. Monday: no HOLD at all. Press everything.",
+        "message": "10. Emergency change: it pays double, but a miss loses it all. You cannot back out.",
         "comment": ""
     },
     {
-        "message": "11. VIP: many MAJOR tickets, and they come slower.",
+        "message": "10. Patch night: many HOLD squares. Each one that you leave alone pays 100 points, times your level.",
         "comment": ""
     },
     {
-        "message": "12. The last hour pays double.",
+        "message": "11. Monday: no HOLD at all. Press everything.",
+        "comment": ""
+    },
+    {
+        "message": "12. VIP: many MAJOR tickets, and they come slower.",
+        "comment": ""
+    },
+    {
+        "message": "13. The last hour pays double.",
         "comment": ""
     },
     {
@@ -8700,19 +9188,35 @@ Record({
         "comment": ""
     },
     {
+        "message": "6. Two of the changes 2 to 5 are special. Each run draws two of the next four. The board says which.",
+        "comment": ""
+    },
+    {
         "message": "6. You have 5 marks of error budget. At zero, the shift ends. An hour with no loss gives one mark back.",
         "comment": ""
     },
     {
-        "message": "7. Hours 4, 6 and 7 are special. Each run draws three of the next four.",
+        "message": "7. In many shifts, hour 2 or 3 is busy: more tickets land on Email, Payroll or Sign-in, and that service pays double. HOLD never lands there.",
         "comment": ""
     },
     {
-        "message": "8. It is DNS: many tickets land on DNS, and DNS pays 3 times.",
+        "message": "7. Rollback drill: press the steps in reverse, last one first.",
         "comment": ""
     },
     {
-        "message": "9. Patch night: many HOLD squares. Each one that you leave alone pays 100 points, times your level.",
+        "message": "8. Copy and paste: every second step is the same square. The change starts with one step more, and it pays half.",
+        "comment": ""
+    },
+    {
+        "message": "8. Hours 4, 6 and 7 are special. Each run draws three of the next four.",
+        "comment": ""
+    },
+    {
+        "message": "9. It is DNS: many tickets land on DNS, and DNS pays 3 times.",
+        "comment": ""
+    },
+    {
+        "message": "9. Not documented: each step is shown only once. After a clean run you see only the new step, but you press them all.",
         "comment": ""
     },
     {

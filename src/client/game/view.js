@@ -1,7 +1,7 @@
 // Draws the screens. It changes the page only where the model changed.
 import { SQUARES } from './squares.js';
 import {
-  END_HEADING, STATE_WORD, TEXT, choiceText, endFacts, lesson, liveStats, num,
+  END_HEADING, RANK, STATE_WORD, TEXT, choiceText, endFacts, lesson, liveStats, num,
   runbookStats, runLabel, squareLabel,
 } from './text.js';
 
@@ -17,7 +17,15 @@ export function createStatusLine(say) {
   let last = -Infinity;
   /** @type {{ text: string, rank: number } | null} */
   let waiting = null;
+  let rank = RANK.quip; // of the text on the page
   return {
+    /** How important the text on the page is, and for how long it is there. @param {number} now */
+    line: (now) => ({ rank, forMs: now - last }),
+    /** The text after a pause. What waited before the pause is out of date. @param {string} text @param {number} now */
+    restart(text, now) {
+      say(text);
+      if (text) [waiting, rank, last] = [null, RANK.rule, now];
+    },
     /** @param {{ text: string, rank: number } | null} message @param {number} now */
     offer(message, now) {
       if (message && (!waiting || message.rank >= waiting.rank)) waiting = message;
@@ -25,8 +33,10 @@ export function createStatusLine(say) {
     },
     /** @param {number} now */
     tick(now) {
-      if (!waiting || now - last < MESSAGE_GAP_MS) return;
+      // Nothing has to wait for a joke.
+      if (!waiting || (rank !== RANK.quip && now - last < MESSAGE_GAP_MS)) return;
       say(waiting.text);
+      rank = waiting.rank;
       waiting = null;
       last = now;
     },

@@ -151,7 +151,7 @@ Record({
                 "value": {
                     "code": null,
                     "comment": "",
-                    "message": "Watch the steps. Repeat them in order. Then close the change to keep your points, or add a step to earn more. A wrong press fails the change. Then back out to save half: leave out the newest step and press the others, last one first. You have 6 changes. Three failed changes end the run."
+                    "message": "Watch the steps. Repeat them in order. Then close the change to keep your points, or add a step to earn more. A wrong press fails the change. Then back out to save half: leave out the newest step and press the others, last one first. You have 6 changes. Two of them have a rule of their own, and the board says how. Three failed changes end the run."
                 }
             }
         },
@@ -635,7 +635,7 @@ Record({
         "comment": ""
     },
     {
-        "message": "Watch the steps. Repeat them in order. Then close the change to keep your points, or add a step to earn more. A wrong press fails the change. Then back out to save half: leave out the newest step and press the others, last one first. You have 6 changes. Three failed changes end the run.",
+        "message": "Watch the steps. Repeat them in order. Then close the change to keep your points, or add a step to earn more. A wrong press fails the change. Then back out to save half: leave out the newest step and press the others, last one first. You have 6 changes. Two of them have a rule of their own, and the board says how. Three failed changes end the run.",
         "comment": ""
     },
     {

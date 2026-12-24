@@ -632,7 +632,8 @@ test('High scores: the search field opens the search page of the game', () => {
 test('the rules of the season stand in the Lobby, the guide and the help', () => {
     const text = JSON.stringify(RULES);
     for (const words of ['3, 3, 4, 4, 5 and 5 steps', 'Longer runbooks pay more', 'The last change counts double', 'for 2 seconds', '10 tickets', '25, 45 and 75', 'A miss costs one level',
-        'It is DNS', 'Patch night', 'Monday', 'VIP', 'The last hour pays double']) assert.ok(text.includes(words), words);
+        'It is DNS', 'Patch night', 'Monday', 'VIP', 'The last hour pays double', 'Rollback drill', 'Copy and paste', 'Not documented', 'Emergency change', 'Two of the changes 2 to 5',
+        'hour 2 or 3 is busy']) assert.ok(text.includes(words), words);
     assert.doesNotMatch(text + JSON.stringify(ACCESS), /block|dot\b|3 seconds/);
 });
 

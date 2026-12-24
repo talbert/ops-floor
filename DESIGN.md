@@ -40,7 +40,7 @@ Four across, three down. `square` is always the number 0 to 11, row by row from 
 
 Rules shown to the player:
 
-> Watch the steps. Repeat them in order. Then close the change to keep your points, or add a step to earn more. A wrong press fails the change. Then back out to save half: leave out the newest step and press the others, last one first.
+> Watch the steps. Repeat them in order. Then close the change to keep your points, or add a step to earn more. A wrong press fails the change. Then back out to save half: leave out the newest step and press the others, last one first. Two changes have a rule of their own.
 
 **A run is 6 changes. It ends when all 6 are used, or at the third failed change.** A failed change uses one of the 6.
 
@@ -54,14 +54,27 @@ Rules shown to the player:
    - If At risk is 0, the change fails.
    - If At risk is more than 0, the player **backs out** the last clean runbook. That is the current runbook without its newest step, pressed in reverse order. It is not played again. If all presses are right, half of At risk (rounded down) moves to Kept. If not, At risk is lost. The change counts as failed in both cases.
 
+**Special changes**
+
+Two of the changes 2 to 5 are special. The seed alone draws which two, and two different rules. So all players of a seed get the same, also on the daily board. Each change also has its own row of random steps from the seed, so it does not matter how far a player went before.
+
+| `special` | Line for the player | Rule |
+|---|---|---|
+| `rollback` | Rollback drill. Press the steps in reverse. | The runbook is pressed from the last step to the first. The back out stays as it is: the older steps, last one first |
+| `copy_paste` | Copy and paste. Every second step is the same. Half points. | Steps 2, 4, 6 and so on are one square. The change starts with one step more. A clean run pays half |
+| `undocumented` | Not documented. Each step is shown only once. | After a clean run only the new step plays, at its normal speed. All steps must be pressed |
+| `emergency` | Emergency change. Double points, but a miss loses them all. | A clean run pays double. There is no back out |
+
+Before the first run of a special change there are 1200 more, so the player can read its line. The rule ends with its change.
+
 **Times (ms), for a runbook of `n` steps**
 
 | What | Value |
 |---|---|
-| Before the first step plays | 600 |
+| Before the first step plays | 600, and 1800 for the first run of a special change |
 | A step is lit | `max(280, 500 - 20 * (n - 3))` |
 | Gap after every step, the last one too | `max(120, 160 - 5 * (n - 3))` |
-| A step that the player has already repeated in this change | 240 lit, 100 gap |
+| A step that the player has already repeated in this change | 240 lit, 100 gap. In `undocumented` it does not play |
 | From the last gap to "Your turn" | 200 |
 | Time for each press | `max(1500, 3000 - 100 * (n - 3))` |
 | The right square is shown after a miss | 1000 |
@@ -72,9 +85,9 @@ Rules shown to the player:
 
 Presses outside the input phases do nothing and cost nothing.
 
-**Points.** A clean run gives `10 * n * multiplier`. The multiplier goes by the length: 3 steps x1, 4 x2, 5 x3, 6 x4, 7 or more x5. So longer runbooks pay more, also when a change starts with more steps. From 3 steps on that is 30, 80, 150, 240, 350: 850 in all. In change 6 all points are double. The final score is Kept only.
+**Points.** A clean run gives `10 * n * multiplier`. The multiplier goes by the length: 3 steps x1, 4 x2, 5 x3, 6 x4, 7 or more x5. So longer runbooks pay more, also when a change starts with more steps. From 3 steps on that is 30, 80, 150, 240, 350: 850 in all. In change 6 and in an emergency change all points are double, and in copy and paste they are half. The final score is Kept only.
 
-**Why the choice is real.** From `test/engine/bots.mjs`, a simulated player with a memory of 6 steps: always closing at once gives at most 670. Adding until 6 and then closing gives about 1800 on average, and one step more or less gives less. Never closing gives about 470. A usual run takes 1 to 3 minutes.
+**Why the choice is real.** From `test/engine/bots.mjs`, a simulated player with a memory of 6 steps: always closing at once gives at most 830. Adding until 6 and then closing gives about 1850 on average, and one step more or less gives less. Never closing gives about 450. In each special change, too, adding pays more than closing at once, and going on for ever pays less (`bots.test.mjs`). The bots use all changes in 48, 60 and 65 percent of the runs with a memory of 5, 6 and 7 steps. Without special changes it was 41, 53 and 63. A usual run takes 1 to 3 minutes.
 
 ## 5. Mode 2: Live Queue (`live_queue`)
 
@@ -102,7 +115,7 @@ A limit is fixed when the ticket opens, from the hour at that moment. Each press
 
 **Special hours**
 
-Hours 4, 6 and 7 each draw one special hour from the seed. None comes twice in a run.
+Hours 4, 6 and 7 each draw one special hour from the seed alone, so all players of a seed get the same. None comes twice in a run.
 
 | `special` | Rule |
 |---|---|
@@ -111,7 +124,9 @@ Hours 4, 6 and 7 each draw one special hour from the seed. None comes twice in a
 | `monday` | Mix 100/0/0. Each HOLD on the board goes away at the start of the hour. The time to the next ticket is x1.1 |
 | `vip` | Mix 50/35/15. The time to the next ticket is x1.35 |
 
-No new ticket lands in the first 1200 of a special hour and of hour 8, so the player can read the name of the hour.
+**Busy hours.** In a third of the seeds hour 2 is busy, in a third hour 3, and in a third neither. A busy hour has a hot service, drawn from the seed: `mail_storm` (Email), `payday` (Payroll) or `reset_day` (Sign-in). 40 of 100 new tickets try to land on it, and a ticket closed on it in this hour pays double. HOLD and MAJOR are new in these hours, so a busy hour asks nothing new: a HOLD never lands on the hot service, and the words about the new kind of ticket come first in the same line.
+
+No new ticket lands in the first 1200 of a special or busy hour and of hour 8, so the player can read the name of the hour.
 
 **Problems**
 
@@ -141,12 +156,12 @@ No new ticket lands in the first 1200 of a special hour and of hour 8, so the pl
 
 | Reaction | Complete the shift | Middle score | Middle length | Reach hour 4 |
 |---|---|---|---|---|
-| 450 ms | 100 % | 87,400 | 120 s | 100 % |
-| 600 ms | 49 % | 57,100 | 120 s | 100 % |
-| 800 ms | 0 % | 23,900 | 95 s | 100 % |
-| 1100 ms | 0 % | 6,750 | 59 s | 96 % |
+| 450 ms | 100 % | 88,700 | 120 s | 100 % |
+| 600 ms | 55 % | 57,400 | 120 s | 100 % |
+| 800 ms | 0 % | 24,500 | 96 s | 100 % |
+| 1100 ms | 0 % | 7,000 | 60 s | 97 % |
 
-In Relaxed the 800 ms bot completes 88 % and the 1100 ms bot 4 %. A perfect player gets about 114,000. All numbers must sit in `config.js`, so they can be tuned after real play.
+In Relaxed the 800 ms bot completes 89 % and the 1100 ms bot 3 %. A perfect player gets about 115,000. All numbers must sit in `config.js`, so they can be tuned after real play.
 
 **Grades, in both modes.** `src/client/game/goals.js` has the points for each grade. They are for the player only and are not stored.
 
@@ -167,7 +182,8 @@ One frame, five screens. Text is exact. All of it lives in `text.js`.
    - Runbook top bar: Change 2 of 6, Failed 1 of 3, Steps 4 of 6, At risk 150, Kept 850, Next x4.
    - Live Queue top bar: Hour 3 of 8, Error budget (5 square marks and the text "4 of 5"), Streak 12, x2, Score 4,310. The word QUIET shows during quiet time.
    - Choice in Runbook: **Close the change (1)** "Keep 150." and **Add a step (2)** "Next clean run: 240."
-   - Live Queue, at the start of an hour with a new kind: hour 2 "New: HOLD is planned maintenance. Do not press." Hour 3 "New: a MAJOR needs 3 presses." Hour 5 "New: fix a PROBLEM to quiet the queue." Hours 4, 6 and 7 name their special hour, and hour 8 says "Last hour. Double points." It shows in the status line. It never stops play.
+   - Live Queue, at the start of an hour with a new kind: hour 2 "New: HOLD is planned maintenance. Do not press." Hour 3 "New: a MAJOR needs 3 presses." Hour 5 "New: fix a PROBLEM to quiet the queue." A busy hour 2 or 3 adds a sentence, such as "Payday: Payroll pays double." Hours 4, 6 and 7 name their special hour, and hour 8 says "Last hour. Double points." It shows in the status line. It never stops play.
+   - Live Queue, now and then: a joke when a ticket closes, such as "DNS closed. It was DNS." It comes only when the line has said the same for 5 seconds, that line is not a rule, and no MAJOR or PROBLEM is open. It is not read out, and no other message waits for it.
 3. **Paused.** The board is hidden. "Paused." Buttons **Resume** and **Leave run** ("The score is not saved."). Resume counts 3, 2, 1 and then the clock runs.
 4. **End.**
    - Heading by `endReason`: `all_changes_used` "All changes used. Shift handed over." `three_failed` "Three failed changes. The change board wants a word." `shift_complete` "Shift complete. Handover signed." `budget_spent` "Error budget spent. The next team takes over."
@@ -354,11 +370,11 @@ export function result(state)                     // -> Result, or null while th
 
 | type | Fields |
 |---|---|
-| `change_started` | `change, length, last` (`last` is true in change 6) |
-| `playback_started` | `length` |
+| `change_started` | `change, length, last, special` (`last` is true in change 6; `special` is a name of section 4 or null) |
+| `playback_started` | `length, shown, special` (`shown` = how many of the steps light up) |
 | `step_lit` | `square, index, length, ms` (`index` from 0, `ms` = how long it is lit) |
 | `step_unlit` | `square, index` |
-| `your_turn` | `length, kind` (`forward`, `backout`) |
+| `your_turn` | `length, kind, special` (`kind` is `forward` or `backout`) |
 | `press_ok` | `square, index, length` |
 | `run_clean` | `length, points, atRisk, multiplier` |
 | `choice_open` | `atRisk, nextLength, nextPoints` |
@@ -370,7 +386,7 @@ export function result(state)                     // -> Result, or null while th
 | `hour_clean` | `hour, points, budget` |
 | `ticket_opened` | `id, square, kind, presses, limitMs` |
 | `ticket_hit` | `id, square, kind, left` (not sent for the closing press) |
-| `ticket_closed` | `id, square, kind, points, streak, multiplier` (`points` already holds the multiplier, the three times of DNS and the double of the last hour) |
+| `ticket_closed` | `id, square, kind, points, streak, multiplier` (`points` already holds the multiplier, the three times of DNS, the double of a busy hour and the double of the last hour) |
 | `ticket_lapsed` | `id, square, kind, cost, budget` |
 | `hold_cleared` | `id, square, points` (0 outside patch night; on Monday it comes before `hour_started`) |
 | `hold_pressed` | `id, square, cost, budget` |
@@ -399,12 +415,14 @@ After a miss, `press_wrong` comes at once. `backout_started` or `change_failed` 
   runbook: null | { change, changes: 6, failed, maxFailed: 3, length, done, kept, atRisk,
                     multiplier,  // for the next clean run
                     nextPoints,  // points for that run if a step is added; null outside 'choice'
-                    saves,       // what a good back out keeps now
+                    saves,       // what a good back out keeps now; 0 in an emergency change
+                    special,     // the rule of this change, or null; null between two changes
                     last,        // true in change 6
                     blocks },    // press clock, or null
   live: null | { hour, hours: 8, budget, maxBudget: 5, streak, multiplier,
                  step: { from, next },  // the streaks at which the meter changes; next is null at x5
-                 special, hotSquare,    // the special hour or null; 5 in the DNS hour, else null
+                 special, hotSquare,    // the special or busy hour or null; the square that pays more, or null
+                 hotFactor,             // how many times it pays: 3 on DNS, 2 in a busy hour, else 1
                  last, quiet }
 }
 ```
@@ -539,8 +557,8 @@ export function checkResult({ mode, pace, elapsedMs, body })   // -> { ok: true 
 
 | best_length | 0 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| highest score | 0 | 60 | 380 | 1430 | 3110 | 5560 | 8360 | 11510 | 15010 | 18860 | 23060 | 27610 | 32510 | 37760 | 43360 |
-| shortest time (s) | 0 | 2 | 5 | 8 | 11 | 14 | 18 | 22 | 26 | 31 | 36 | 41 | 47 | 53 | 59 |
+| highest score | 0 | 90 | 490 | 1690 | 3610 | 6410 | 9610 | 13210 | 17210 | 21610 | 26410 | 31610 | 37210 | 43210 | 49610 |
+| shortest time (s) | 0 | 2 | 5 | 8 | 11 | 13 | 14 | 15 | 17 | 18 | 19 | 21 | 22 | 23 | 24 |
 
 - **Live Queue:** `best_length` is 0. `score` is at most the value for the hours finished.
   - `shift_complete`: `hours_finished` 8, `budget_left` 1 to 5, `duration_ms` exactly `120000 * p`.
@@ -548,11 +566,11 @@ export function checkResult({ mode, pace, elapsedMs, body })   // -> { ok: true 
 
 | hours_finished | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 |
 |---|---|---|---|---|---|---|---|---|---|
-| highest score | 3500 | 10500 | 26000 | 53000 | 75000 | 92000 | 120000 | 160000 | 175000 |
+| highest score | 3500 | 14500 | 30000 | 56000 | 75000 | 96000 | 120000 | 160000 | 175000 |
 
-The Runbook row is exact. Its times leave out the fixed 400 ms of the choice, because Relaxed does not make them longer. The Live Queue row is the best of 3000 perfect simulated shifts, both paces, plus 17 to 30 percent. If a number in sections 4 or 5 changes, work these out again: `node test/engine/bots.mjs 3000` prints them, and offers bot, perfect, quickest and lazy runs to the checks. None may be refused.
+The Runbook row is exact, with the two special changes that are best for it: an emergency in change 2 for the score, and `undocumented` for the time. Its times leave out the fixed 400 ms of the choice, because Relaxed does not make them longer. The Live Queue row is the best of 3000 perfect simulated shifts, both paces, plus 17 to 30 percent. If a number in sections 4 or 5 changes, work these out again: `node test/engine/bots.mjs 3000` prints them, and offers bot, perfect, quickest and lazy runs to the checks. None may be refused.
 
-`duration_ms` also has a floor, times `p`: 26 s for `all_changes_used`, 13.5 s for `three_failed`, and 9 s for `budget_spent`. The fastest simulated runs took 27.3, 13.9 and 9.9 s.
+`duration_ms` also has a floor, times `p`: 28 s for `all_changes_used`, 13.5 s for `three_failed`, and 9 s for `budget_spent`. The fastest simulated runs took 28.9, 13.9 and 9.9 s, with the times of Relaxed divided by 1.5.
 
 **Tests C must write:** each rule at its limit and one past it, for both paces; unknown field; wrong end reason for the mode.
 
@@ -587,7 +605,7 @@ Write path C (Fluent) of the UI Builder prompt, version 1.9. Start from its `flu
 
 > **Ops Floor.** Twelve services, one shift. For fun only: scores are worked out in your browser.
 >
-> **Runbook.** Watch the steps. Repeat them in order. Then close the change to keep your points, or add a step to earn more. A wrong press fails the change. Then back out to save half: leave out the newest step and press the others, last one first. You have 6 changes. Three failed changes end the run.
+> **Runbook.** Watch the steps. Repeat them in order. Then close the change to keep your points, or add a step to earn more. A wrong press fails the change. Then back out to save half: leave out the newest step and press the others, last one first. You have 6 changes. Two of them have a rule of their own, and the board says how. Three failed changes end the run.
 >
 > **Live Queue.** Press each ticket once for each dot, before its time runs out. INCIDENT: 1 press. MAJOR: 3 presses. PROBLEM: 5 presses, and then the queue goes quiet for 2 seconds. A PROBLEM you leave becomes a MAJOR that earns no points. HOLD is planned maintenance: do not press. You have 5 marks of error budget. An hour with no loss gives one back.
 >

@@ -71,12 +71,12 @@ test('runbook facts that do not fit the score are refused', () => {
     assert.equal(rule({ changes_closed: 4 }), 'changes')
     assert.equal(rule({ changes_failed: 3, changes_closed: 3 }, { end_reason: 'all_changes_used' }), 'changes')
     assert.equal(rule({ backouts_saved: 251 }), 'back_outs')
-    // 500 points at risk is the most for a longest runbook of 6 steps, and double in the last change: 4 x 500 for 3 changes.
-    assert.equal(rule({ lost_by_adding: 1750 }), undefined)
-    assert.equal(rule({ lost_by_adding: 1751 }), 'back_outs')
+    // 500 points at risk is the most for a longest runbook of 6 steps, and double in the last change and in an emergency: 5 x 500 for 3 changes.
+    assert.equal(rule({ lost_by_adding: 2250 }), undefined)
+    assert.equal(rule({ lost_by_adding: 2251 }), 'back_outs')
     assert.equal(rule({}, { score: 309 }), 'score')
-    assert.equal(rule({}, { score: 250 + 3 * 500 }), undefined)
-    assert.equal(rule({}, { score: 250 + 3 * 500 + 1 }), 'score')
+    assert.equal(rule({}, { score: 250 + 4 * 500 }), undefined)
+    assert.equal(rule({}, { score: 250 + 4 * 500 + 1 }), 'score')
 })
 
 test('live queue facts that do not fit the score are refused', () => {
@@ -119,11 +119,13 @@ test('live queue: the most points and the marks, at the limit and one past it', 
     const lost = { ...row, best_streak: 10, tickets_lapsed: 1, worst_service: 'dns' }
     assert.equal(rule(lost, { score: 43 * 900 + 26400 }), undefined)
     assert.equal(rule(lost, { score: 43 * 900 + 26401 }), 'score')
-    // Before hour 4 there is no special hour: no triple points and no pay for a HOLD.
+    // Before hour 4 there is no special hour: no triple points and no pay for a HOLD. A busy hour 2 or 3 pays double.
     const short = { tickets_closed: 10, best_streak: 10, tickets_lapsed: 5, worst_service: 'dns' }
     const ended = { budget_left: 0, end_reason: 'budget_spent' }
-    assert.equal(rule(short, { ...ended, hours_finished: 2, score: 11 * 300 + 400 }), undefined)
-    assert.equal(rule(short, { ...ended, hours_finished: 2, score: 11 * 300 + 401 }), 'score')
+    assert.equal(rule(short, { ...ended, hours_finished: 2, score: 11 * 600 + 400 }), undefined)
+    assert.equal(rule(short, { ...ended, hours_finished: 2, score: 11 * 600 + 401 }), 'score')
+    assert.equal(rule(short, { ...ended, hours_finished: 0, score: 11 * 300 }), undefined)
+    assert.equal(rule(short, { ...ended, hours_finished: 0, score: 11 * 300 + 1 }), 'score')
     assert.equal(rule(short, { ...ended, hours_finished: 3, score: 11 * 900 + 15600 }), undefined)
     assert.equal(rule(short, { ...ended, hours_finished: 3, score: 11 * 900 + 15601 }), 'score')
     // One lapse costs 2 marks at most. Twelve losses with 7 clean hours leave no mark.

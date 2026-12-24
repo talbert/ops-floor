@@ -26,8 +26,8 @@ export function createRun({ mode, pace, seed } = {}) {
     rng: seed,
     t: 0,
     endReason: null,
-    runbook: mode === 'runbook' ? runbookMode.create() : null,
-    live: mode === 'live_queue' ? liveQueueMode.create(pace) : null,
+    runbook: mode === 'runbook' ? runbookMode.create(pace, seed) : null,
+    live: mode === 'live_queue' ? liveQueueMode.create(pace, seed) : null,
   };
 }
 

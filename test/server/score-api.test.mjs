@@ -127,7 +127,7 @@ test('save: errors of the contract', () => {
     isError(save(id, { ...good(), player: 'user-b' }), 400, 'invalid_body')
     isError(save('no-such-run', good()), 404, 'run_not_found')
     isError(save('f'.repeat(32), good()), 404, 'run_not_found')
-    isError(save(id, good({ score: 5561 })), 422, 'implausible')
+    isError(save(id, good({ score: 6411 })), 422, 'implausible')
     db.user = 'user-b'
     isError(save(id, good()), 404, 'run_not_found')
     db.user = 'user-a'

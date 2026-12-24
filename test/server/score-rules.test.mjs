@@ -45,22 +45,22 @@ const fails = (rule, ...args) => assert.deepEqual(run(...args), { ok: false, rul
 
 const RUNBOOK_TABLE = [
     [0, 0, 0],
-    [3, 60, 2],
-    [4, 380, 5],
-    [5, 1430, 8],
-    [6, 3110, 11],
-    [7, 5560, 14],
-    [8, 8360, 18],
-    [9, 11510, 22],
-    [10, 15010, 26],
-    [11, 18860, 31],
-    [12, 23060, 36],
-    [13, 27610, 41],
-    [14, 32510, 47],
-    [15, 37760, 53],
-    [16, 43360, 59],
+    [3, 90, 2],
+    [4, 490, 5],
+    [5, 1690, 8],
+    [6, 3610, 11],
+    [7, 6410, 13],
+    [8, 9610, 14],
+    [9, 13210, 15],
+    [10, 17210, 17],
+    [11, 21610, 18],
+    [12, 26410, 19],
+    [13, 31610, 21],
+    [14, 37210, 22],
+    [15, 43210, 23],
+    [16, 49610, 24],
 ]
-const LIVE_QUEUE_TABLE = [3500, 10500, 26000, 53000, 75000, 92000, 120000, 160000]
+const LIVE_QUEUE_TABLE = [3500, 14500, 30000, 56000, 75000, 96000, 120000, 160000]
 
 test('start body: exact fields and known values only', () => {
     assert.equal(isStartBody({ mode: 'runbook', pace: 'standard' }), true)
@@ -137,8 +137,8 @@ for (const [pace, factor] of PACES) {
     })
 
     test(`${pace}: runbook end reasons and fields of the other mode`, () => {
-        passes('runbook', pace, runbook({ end_reason: 'all_changes_used', duration_ms: 26000 * factor }))
-        fails('duration', 'runbook', pace, runbook({ end_reason: 'all_changes_used', duration_ms: 26000 * factor - 1 }))
+        passes('runbook', pace, runbook({ end_reason: 'all_changes_used', duration_ms: 28000 * factor }))
+        fails('duration', 'runbook', pace, runbook({ end_reason: 'all_changes_used', duration_ms: 28000 * factor - 1 }))
         fails('end_reason', 'runbook', pace, runbook({ end_reason: 'shift_complete' }))
         fails('end_reason', 'runbook', pace, runbook({ end_reason: 'budget_spent' }))
         fails('hours_finished', 'runbook', pace, runbook({ hours_finished: 1 }))

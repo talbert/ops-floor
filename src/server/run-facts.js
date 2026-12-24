@@ -31,6 +31,9 @@ const MOST_TICKET_POINTS = 300
 const CLEAN_HOUR_POINTS = 200
 const SHIFT_POINTS = 5000
 const MARK_POINTS = 1000
+/** From this hour on, a busy hour can pay a ticket two times. */
+const FIRST_BUSY_HOUR = 2
+const BUSY_FACTOR = 2
 /** From this hour on, a special hour can pay a ticket three times, and HOLD squares can pay too. */
 const FIRST_SPECIAL_HOUR = 4
 const SPECIAL_FACTOR = 3
@@ -60,7 +63,7 @@ export function checkFacts({ mode, body, facts }) {
 
 /**
  * The points at risk after clean runs of 3, 4, ... up to `length` steps in one change.
- * The last change pays double, so the checks below count one change more than there were.
+ * The last change and an emergency change pay double, so the checks below count two changes more than there were.
  */
 function mostAtRisk(length) {
     let points = 0
@@ -87,10 +90,10 @@ function checkRunbook(body, facts) {
         return fail('changes')
     }
     // A back-out saves half, rounded down. A clean run of 16 steps closes the change, so it is never at risk.
-    if (saved > lost || saved + lost > (failed + 1) * mostAtRisk(Math.min(15, body.best_length))) {
+    if (saved > lost || saved + lost > (failed + 2) * mostAtRisk(Math.min(15, body.best_length))) {
         return fail('back_outs')
     }
-    if (body.score < saved + 30 * closed || body.score > saved + (closed + 1) * mostAtRisk(body.best_length)) {
+    if (body.score < saved + 30 * closed || body.score > saved + (closed + 2) * mostAtRisk(body.best_length)) {
         return fail('score')
     }
     return { ok: true }
@@ -142,7 +145,8 @@ function checkLiveQueue(body, facts) {
     }
     // Only a problem that became a major closes for no points.
     const special = begun >= FIRST_SPECIAL_HOUR
-    const most = MOST_TICKET_POINTS * (special ? SPECIAL_FACTOR : 1) * streakWeight(closed, streak) + (special ? MOST_HOLD_POINTS : 0) + CLEAN_HOUR_POINTS * cleanHours
+    const factor = special ? SPECIAL_FACTOR : begun >= FIRST_BUSY_HOUR ? BUSY_FACTOR : 1
+    const most = MOST_TICKET_POINTS * factor * streakWeight(closed, streak) + (special ? MOST_HOLD_POINTS : 0) + CLEAN_HOUR_POINTS * cleanHours
         + (complete ? SHIFT_POINTS + MARK_POINTS * budget : 0)
     if (body.score < 50 * (closed - escalated) || body.score > most) {
         return fail('score')

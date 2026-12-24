@@ -536,7 +536,7 @@ Record({
                             "value": {
                                 "code": null,
                                 "comment": "",
-                                "message": "You have 6 changes. They start with 3, 3, 4, 4, 5 and 5 steps. The last one counts double. Three failed changes end the shift."
+                                "message": "You have 6 changes. They start with 3, 3, 4, 4, 5 and 5 steps. Two of them have a rule of their own, and the board says how. The last one counts double. Three failed changes end the shift."
                             }
                         },
                         "css": {
@@ -816,7 +816,7 @@ Record({
         "comment": ""
     },
     {
-        "message": "You have 6 changes. They start with 3, 3, 4, 4, 5 and 5 steps. The last one counts double. Three failed changes end the shift.",
+        "message": "You have 6 changes. They start with 3, 3, 4, 4, 5 and 5 steps. Two of them have a rule of their own, and the board says how. The last one counts double. Three failed changes end the shift.",
         "comment": ""
     }
 ]`,
@@ -1412,7 +1412,7 @@ Record({
                             "value": {
                                 "code": null,
                                 "comment": "",
-                                "message": "A shift has 8 hours in 2 minutes, or 3 in a relaxed shift. A row of closed tickets pays up to 5 times. A miss costs one level. Hours 4, 6 and 7 are special, and the board says how. Hour 8 pays double."
+                                "message": "A shift has 8 hours in 2 minutes, or 3 in a relaxed shift. A row of closed tickets pays up to 5 times. A miss costs one level. Hours 4, 6 and 7 are special, and the board says how. In hour 2 or 3 one service can pay double. Hour 8 pays double."
                             }
                         },
                         "css": {
@@ -1680,7 +1680,7 @@ Record({
         "comment": ""
     },
     {
-        "message": "A shift has 8 hours in 2 minutes, or 3 in a relaxed shift. A row of closed tickets pays up to 5 times. A miss costs one level. Hours 4, 6 and 7 are special, and the board says how. Hour 8 pays double.",
+        "message": "A shift has 8 hours in 2 minutes, or 3 in a relaxed shift. A row of closed tickets pays up to 5 times. A miss costs one level. Hours 4, 6 and 7 are special, and the board says how. In hour 2 or 3 one service can pay double. Hour 8 pays double.",
         "comment": ""
     },
     {

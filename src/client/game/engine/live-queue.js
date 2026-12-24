@@ -5,12 +5,25 @@
 import {
   LIVE, SQUARES, paced, ticketLimitMs, nextTicketMs, boardLimit, streakAfterLoss, streakMultiplier, streakStep, ticketPoints,
 } from './config.js';
-import { drawIndex } from './rng.js';
+import { drawIndex, streamOf } from './rng.js';
 
 // Not Array.from: ServiceNow loads Prototype on UI Pages, and its Array.from ignores the function.
 const perSquare = (value) => [...Array(SQUARES)].map(() => value);
 
-export function create(pace) {
+/** Which hours are special or busy, from the seed alone: { hour: name }. */
+function drawSpecials(seed) {
+  const dice = streamOf(seed, 0);
+  const take = (list) => list.splice(drawIndex(dice, list.length), 1)[0];
+  const names = Object.keys(LIVE.special);
+  const specials = {};
+  for (const hour of LIVE.specialHours) specials[hour] = take(names);
+  const busyHour = take(LIVE.busyHours.slice());
+  const busy = take(Object.keys(LIVE.busy));
+  if (busyHour !== null) specials[busyHour] = busy;
+  return specials;
+}
+
+export function create(pace, seed) {
   return {
     phase: 'running',
     hour: 0, // 0 until hour 1 starts, at time 0
@@ -25,8 +38,8 @@ export function create(pace) {
     nextTicketAt: paced(pace, LIVE.firstTicketMs),
     problemAt: null,
     quietUntil: null,
-    special: null, // the special hour that is on
-    specialsLeft: Object.keys(LIVE.special),
+    specials: drawSpecials(seed),
+    special: null, // the special or busy hour that is on
     lockUntil: 0,
     leftAt: perSquare(null), // when the last ticket left each square
     incidentCount: perSquare(0), // since the start or the last fix on that square
@@ -40,8 +53,8 @@ export function create(pace) {
   };
 }
 
-/** The rules of the special hour that is on. */
-const ruleOf = (q) => LIVE.special[q.special] || {};
+/** The rules of the special or busy hour that is on. */
+const ruleOf = (q) => LIVE.special[q.special] || LIVE.busy[q.special] || {};
 
 /** The first due thing. Things due at the same time keep the order of this list. */
 function nextDue(q) {
@@ -87,8 +100,7 @@ function startHour(s, at, emit) {
   q.hourEndsAt = at + paced(s.pace, LIVE.hourMs);
   q.hourHadLoss = false;
   q.problemAt = q.hour >= LIVE.problemFromHour ? at + paced(s.pace, LIVE.problemAtMs) : null;
-  q.special = null;
-  if (LIVE.specialHours.includes(q.hour)) q.special = q.specialsLeft.splice(drawIndex(s, q.specialsLeft.length), 1)[0];
+  q.special = q.specials[q.hour] || null;
   const last = q.hour === LIVE.hours;
   // Time to read the name of the hour.
   if (q.special || last) q.nextTicketAt = Math.max(q.nextTicketAt, at + paced(s.pace, LIVE.breathMs));
@@ -146,12 +158,15 @@ function landTicket(s, at, emit) {
   const free = freeSquares(q, at);
   if (free.length === 0) return;
   let square = free[drawIndex(s, free.length)];
-  if (drawIndex(s, 100) < (rule.hotPercent || 0) && free.includes(rule.hotSquare)) square = rule.hotSquare;
+  const isHot = drawIndex(s, 100) < (rule.hotPercent || 0) && free.includes(rule.hotSquare);
   const percent = drawIndex(s, 100);
   const mix = rule.mix || LIVE.mix[q.hour - 1];
   let kind = 'hold';
   if (percent < mix.incident) kind = 'incident';
   else if (percent < mix.incident + mix.major) kind = 'major';
+  if (kind === 'hold' && rule.noHotHold) {
+    if (square === rule.hotSquare) square = free[(free.indexOf(square) + 1) % free.length];
+  } else if (isHot) square = rule.hotSquare;
   openTicket(s, square, kind, at, emit);
 }
 
@@ -301,6 +316,7 @@ export function view(s, idleSquare, blocksLeft) {
       step: streakStep(q.streak),
       special: q.special,
       hotSquare: ruleOf(q).hotSquare === undefined ? null : ruleOf(q).hotSquare,
+      hotFactor: ruleOf(q).hotFactor || 1,
       last: q.hour === LIVE.hours,
       quiet: q.phase === 'running' && q.quietUntil !== null,
     },

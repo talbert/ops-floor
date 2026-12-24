@@ -15,7 +15,7 @@ const MODES = [
             '3. Close the change to keep your points, or add a step to earn more. Longer runbooks pay more.',
             '4. A wrong press fails the change. Then leave out the newest step and press the others, last one first, to save half.',
         ],
-        scoring: 'You have 6 changes. They start with 3, 3, 4, 4, 5 and 5 steps. The last one counts double. Three failed changes end the shift.',
+        scoring: 'You have 6 changes. They start with 3, 3, 4, 4, 5 and 5 steps. Two of them have a rule of their own, and the board says how. The last one counts double. Three failed changes end the shift.',
     },
     {
         mode: 'live_queue', name: 'Live Queue', order: 200, start: 9, handover: 14, parts: ['Press', 'Kinds', 'HOLD', 'Budget'],
@@ -25,7 +25,7 @@ const MODES = [
             '3. HOLD is planned maintenance. Do not press it.',
             '4. You have 5 marks of error budget. At zero, the shift ends.',
         ],
-        scoring: 'A shift has 8 hours in 2 minutes, or 3 in a relaxed shift. A row of closed tickets pays up to 5 times. A miss costs one level. Hours 4, 6 and 7 are special, and the board says how. Hour 8 pays double.',
+        scoring: 'A shift has 8 hours in 2 minutes, or 3 in a relaxed shift. A row of closed tickets pays up to 5 times. A miss costs one level. Hours 4, 6 and 7 are special, and the board says how. In hour 2 or 3 one service can pay double. Hour 8 pays double.',
     },
 ];
 const SHIFT = (name) => `Ops Floor Shift ${name}`;

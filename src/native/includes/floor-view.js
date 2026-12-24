@@ -168,7 +168,7 @@ function include({ imports }) {
         const hot = Boolean(seen.live) && g.screen === 'playing' && seen.live.hotSquare === i;
         const runs = ticket && ticket.kind !== 'hold';
         const word = text.STATE_WORD[state];
-        const name = hot ? `${text.NAMES[i]} ${text.HOT.mark}` : text.NAMES[i];
+        const name = hot ? `${text.NAMES[i]} ${text.HOT[seen.live.hotFactor].mark}` : text.NAMES[i];
         return {
             square: i,
             css: squareCss({
@@ -179,7 +179,7 @@ function include({ imports }) {
                 mark: quiet ? { kind: mark.kind, words: mark.words, id: mark.until } : null,
             }),
             text: word ? `${name}\n${word}` : name,
-            name: `${text.squareLabel(i, state, model.pressesLeft)}${hot ? `, ${text.HOT.label}` : ''}`,
+            name: `${text.squareLabel(i, state, model.pressesLeft)}${hot ? `, ${text.HOT[seen.live.hotFactor].label}` : ''}`,
         };
     }
 

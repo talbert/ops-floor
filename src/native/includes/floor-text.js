@@ -3,7 +3,7 @@ import { SQUARES } from '../../client/game/squares.js';
 import { GRADES, GRADE_AT, goalAt, goalsOf, gradeOf } from '../../client/game/goals.js';
 import {
     CALLERS, END_HEADING, HOT, LAST, RANK, SPECIAL, STATE_WORD, TEXT, apiReason, choiceText, count, endFacts, endLine, goalName, goalText, lesson,
-    liveStats, nowStatus, num, passedText, runLabel, runbookStats, squareLabel, squareName, statusFor, stepText,
+    liveStats, nowStatus, num, passedText, quipFor, runLabel, runbookStats, squareLabel, squareName, statusFor, stepText,
 } from '../../client/game/text.js';
 
 /** The drawing of a service as a picture for css. The css cuts it out of a flat color, so it follows the theme. */
@@ -21,6 +21,6 @@ const PICTURES = SQUARES.map((square) => pictureOf(square.shapes));
 
 export {
     CALLERS, CODES, END_HEADING, GRADES, GRADE_AT, HOT, LAST, LETTERS, NAMES, PICTURES, RANK, SPECIAL, STATE_WORD, TEXT, apiReason, choiceText, count,
-    endFacts, endLine, goalAt, goalName, goalText, goalsOf, gradeOf, lesson, liveStats, nowStatus, num, passedText, runLabel, runbookStats,
+    endFacts, endLine, goalAt, goalName, goalText, goalsOf, gradeOf, lesson, liveStats, nowStatus, num, passedText, quipFor, runLabel, runbookStats,
     squareLabel, squareName, statusFor, stepText,
 };

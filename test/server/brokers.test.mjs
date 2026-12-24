@@ -197,7 +197,7 @@ test('save: the errors of the contract', () => {
     refused(save(runId, null), 'invalid_body')
     refused(save('', good()), 'run_not_found')
     refused(save('f'.repeat(32), good()), 'run_not_found')
-    refused(save(runId, good({ score: 5561 })), 'implausible')
+    refused(save(runId, good({ score: 6411 })), 'implausible')
     db.user = 'user-b'
     refused(save(runId, good()), 'run_not_found')
     db.user = 'user-a'

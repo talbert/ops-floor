@@ -17,31 +17,32 @@ const HOUR_MS = 15000
 const HOURS = 8
 const MAX_BUDGET = 5
 
+/** For each best length: the highest score and the shortest time, with the two special changes that are best for it. */
 const RUNBOOK_LIMITS = {
     0: { score: 0, seconds: 0 },
-    3: { score: 60, seconds: 2 },
-    4: { score: 380, seconds: 5 },
-    5: { score: 1430, seconds: 8 },
-    6: { score: 3110, seconds: 11 },
-    7: { score: 5560, seconds: 14 },
-    8: { score: 8360, seconds: 18 },
-    9: { score: 11510, seconds: 22 },
-    10: { score: 15010, seconds: 26 },
-    11: { score: 18860, seconds: 31 },
-    12: { score: 23060, seconds: 36 },
-    13: { score: 27610, seconds: 41 },
-    14: { score: 32510, seconds: 47 },
-    15: { score: 37760, seconds: 53 },
-    16: { score: 43360, seconds: 59 },
+    3: { score: 90, seconds: 2 },
+    4: { score: 490, seconds: 5 },
+    5: { score: 1690, seconds: 8 },
+    6: { score: 3610, seconds: 11 },
+    7: { score: 6410, seconds: 13 },
+    8: { score: 9610, seconds: 14 },
+    9: { score: 13210, seconds: 15 },
+    10: { score: 17210, seconds: 17 },
+    11: { score: 21610, seconds: 18 },
+    12: { score: 26410, seconds: 19 },
+    13: { score: 31610, seconds: 21 },
+    14: { score: 37210, seconds: 22 },
+    15: { score: 43210, seconds: 23 },
+    16: { score: 49610, seconds: 24 },
 }
 
 /** Just under the fastest runs of the engine. */
-const RUNBOOK_MIN_SECONDS = { all_changes_used: 26, three_failed: 13.5 }
+const RUNBOOK_MIN_SECONDS = { all_changes_used: 28, three_failed: 13.5 }
 
 /** Just under the fastest way to lose all five marks in hour 1. */
 const LIVE_QUEUE_MIN_SECONDS = 9
 
-const LIVE_QUEUE_MAX_SCORE = [3500, 10500, 26000, 53000, 75000, 92000, 120000, 160000, 175000]
+const LIVE_QUEUE_MAX_SCORE = [3500, 14500, 30000, 56000, 75000, 96000, 120000, 160000, 175000]
 
 const NUMBER_FIELDS = ['score', 'duration_ms', 'best_length', 'hours_finished', 'budget_left', 'engine_version']
 const SCORE_FIELDS = [...NUMBER_FIELDS, 'end_reason']

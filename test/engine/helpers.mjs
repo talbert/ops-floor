@@ -49,6 +49,13 @@ export function start(mode, pace = 'standard', seed = 1) {
   return run;
 }
 
+/** The same run with these special changes or hours in place of those of the seed: { change or hour: name }. */
+export function withSpecials(run, specials) {
+  const mode = run.state.runbook ? 'runbook' : 'live';
+  run.state = { ...run.state, [mode]: { ...run.state[mode], specials } };
+  return run;
+}
+
 export function dice(seed) {
   let state = seed;
   return (length) => {

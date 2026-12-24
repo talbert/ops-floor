@@ -4,7 +4,7 @@ import { createApi } from './api.js';
 import { createClock } from './clock.js';
 import { attachInput } from './input.js';
 import { createSound } from './sound.js';
-import { RANK, TEXT, nowStatus, statusFor, stepText } from './text.js';
+import { RANK, TEXT, nowStatus, quipFor, statusFor, stepText } from './text.js';
 import { createStatusLine, createView } from './view.js';
 
 const SETTINGS_KEY = 'opsfloor.settings';
@@ -174,7 +174,8 @@ function apply({ state, events }) {
     mark(event);
   }
   const level = levelOf(state);
-  run.status.offer(statusFor(events, level < before ? level : null), now());
+  const quip = state.live && quipFor(events, state.live.tickets, run.status.line(now()));
+  run.status.offer(statusFor(events, level < before ? level : null) || quip, now());
   run.result = result(state);
   if (run.result) finish();
 }
@@ -239,7 +240,7 @@ function resume() {
     countdownTimer = null;
     screen = 'playing';
     run.clock.resume();
-    view.say(nowStatus(viewOf(run.state, run.clock.time())));
+    run.status.restart(nowStatus(viewOf(run.state, run.clock.time())), now());
     view.showPlay(viewOf(run.state, run.clock.time()));
     view.focusBoard();
     requestAnimationFrame(frame);

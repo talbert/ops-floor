@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as engine from '../../src/client/game/engine/index.js';
+import { LIVE } from '../../src/client/game/engine/config.js';
 import { PACES, factor, start, playPerfectQueue, playCarefulQueue, playMixed } from './helpers.mjs';
 
 const types = (events) => events.map((event) => event.type);
@@ -472,11 +473,11 @@ test('time blocks: 4 at the start, 1 at the end', () => {
   assert.deepEqual([0, 499, 500, 1000, 1500, 1999].map((t) => run.view(t).squares[0].blocks), [4, 4, 3, 2, 1, 1]);
   assert.equal(run.view(2000).squares[0].state, 'idle'); // the view looks ahead
   assert.deepEqual(run.view().live, { hour: 1, hours: 8, budget: 5, maxBudget: 5, streak: 0, multiplier: 1,
-    step: { from: 0, next: 9 }, special: null, hotSquare: null, last: false, quiet: false });
+    step: { from: 0, next: 9 }, special: null, hotSquare: null, hotFactor: 1, last: false, quiet: false });
 });
 
 test('a perfect player stays inside the limits of the score API over 1000 seeds', (t) => {
-  const LIMIT = [3500, 10500, 26000, 53000, 75000, 92000, 120000, 160000, 175000];
+  const LIMIT = [3500, 14500, 30000, 56000, 75000, 96000, 120000, 160000, 175000];
   for (const pace of PACES) {
     const highest = Array(9).fill(0);
     let sum = 0;
@@ -559,7 +560,7 @@ test('special hours: only hours 4, 6 and 7, none twice, all orders come up, and 
     const hours = () => playPerfectQueue(start('live_queue', 'standard', seed)).events.filter((e) => e.type === 'hour_started');
     const first = hours();
     const special = first.map((e) => e.special);
-    assert.deepEqual([0, 1, 2, 4, 7].map((i) => special[i]), [null, null, null, null, null]);
+    assert.deepEqual([0, 4, 7].map((i) => special[i]), [null, null, null]);
     const drawn = [special[3], special[5], special[6]];
     assert.equal(new Set(drawn).size, 3);
     drawn.forEach((name) => assert.ok(['dns', 'patch_night', 'monday', 'vip'].includes(name), name));
@@ -569,9 +570,62 @@ test('special hours: only hours 4, 6 and 7, none twice, all orders come up, and 
   assert.equal(orders.size, 24);
 });
 
+test('busy hours: hour 2, hour 3 or none, each in a third of the runs, with every service', () => {
+  const seen = {};
+  for (let seed = 1; seed <= 3000; seed += 1) {
+    const { specials } = start('live_queue', 'standard', seed).state.live;
+    assert.ok(!(specials[2] && specials[3]), 'at most one');
+    const key = specials[2] ? `2 ${specials[2]}` : specials[3] ? `3 ${specials[3]}` : 'none';
+    seen[key] = (seen[key] ?? 0) + 1;
+    for (const hour of [2, 3]) if (specials[hour]) assert.ok(Object.keys(LIVE.busy).includes(specials[hour]));
+  }
+  assert.equal(Object.keys(seen).length, 7);
+  assert.ok(Math.abs(seen.none - 1000) < 120, JSON.stringify(seen));
+  for (const [key, count] of Object.entries(seen)) if (key !== 'none') assert.ok(Math.abs(count - 333) < 80, JSON.stringify(seen));
+});
+
+test('a seed gives all players the same special and busy hours, however they play', () => {
+  for (let seed = 1; seed <= 60; seed += 1) {
+    const hours = (run) => Object.fromEntries(run.events.filter((e) => e.type === 'hour_started').map((e) => [e.hour, e.special]));
+    const perfect = hours(playPerfectQueue(start('live_queue', 'standard', seed)));
+    const slow = hours(playCarefulQueue(start('live_queue', 'standard', seed), { beat: 330, seeMs: 400 }));
+    assert.ok(Object.keys(slow).length >= 3);
+    for (const hour of Object.keys(slow)) assert.equal(slow[hour], perfect[hour], `seed ${seed}, hour ${hour}`);
+  }
+});
+
+test('a busy hour: many tickets on one service, it pays double, and no HOLD ever lands on it', () => {
+  for (const hour of [2, 3]) for (const [name, { hotSquare }] of Object.entries(LIVE.busy)) {
+    const run = atHour(hour - 1, 'standard', { specials: { [hour]: name } });
+    run.advance(run.state.live.hourEndsAt);
+    run.state = structuredClone(run.state);
+    const { special, hotSquare: hot, hotFactor } = run.view().live;
+    assert.deepEqual([special, hot, hotFactor], [name, hotSquare, 2]);
+    const at = run.state.t + 10;
+    const on = { hot: 0, all: 0, hold: 0 };
+    for (let rng = 1; rng <= 3000; rng += 1) {
+      const state = { ...run.state, rng: rng * 7919, live: { ...run.state.live, nextTicketAt: at } };
+      const [opened] = engine.advance(state, at).events;
+      if (opened.kind === 'hold') {
+        on.hold += 1;
+        assert.notEqual(opened.square, hotSquare);
+      } else {
+        on.all += 1;
+        if (opened.square === hotSquare) on.hot += 1;
+      }
+    }
+    assert.ok(on.hold > 300);
+    assert.ok(Math.abs(on.hot / on.all - 0.45) < 0.04, `${on.hot} of ${on.all}`); // 40, and one twelfth of the other 60
+    assert.deepEqual([closeAt(run, hotSquare), closeAt(run, 4)], [200, 100]);
+    run.advance(run.state.live.hourEndsAt);
+    assert.equal(run.view().live.hotFactor, 1);
+    assert.equal(closeAt(run, hotSquare), 100);
+  }
+});
+
 /** A run at the start of hour 4, with `special` as its special hour. `setup` changes the board of hour 3. */
 function atSpecial(special, { pace = 'standard', setup = () => {}, ...changes } = {}) {
-  const run = atHour(3, pace, { specialsLeft: [special], ...changes });
+  const run = atHour(3, pace, { specials: { 4: special }, ...changes });
   run.state.t = run.state.live.hourEndsAt - 1;
   setup(run);
   run.advance(run.state.live.hourEndsAt);
@@ -725,7 +779,7 @@ test('a HOLD of patch night that Monday clears still pays', () => {
   const run = atSpecial('patch_night');
   run.advance(60000);
   run.state = structuredClone(run.state);
-  Object.assign(run.state.live, { special: 'patch_night', specialsLeft: ['monday'] });
+  Object.assign(run.state.live, { special: 'patch_night', specials: { 6: 'monday' }, hour: 5 });
   land(run, 'hold');
   Object.assign(run.state.live, { hourEndsAt: run.state.t + 5 });
   run.events = [];
