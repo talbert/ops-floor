@@ -3,11 +3,11 @@ import assert from 'node:assert/strict';
 import { PACES, factor, start, pressAll, wrongSquare, playRunbook } from './helpers.mjs';
 
 const LENGTHS = Array.from({ length: 14 }, (_, i) => i + 3);
-const LIT = [600, 575, 550, 525, 500, 475, 450, 425, 400, 375, 350, 325, 300, 280];
-const GAP = [200, 195, 190, 185, 180, 175, 170, 165, 160, 155, 150, 145, 140, 135];
+const LIT = [500, 480, 460, 440, 420, 400, 380, 360, 340, 320, 300, 280, 280, 280];
+const GAP = [160, 155, 150, 145, 140, 135, 130, 125, 120, 120, 120, 120, 120, 120];
 const PRESS = [3000, 2900, 2800, 2700, 2600, 2500, 2400, 2300, 2200, 2100, 2000, 1900, 1800, 1700];
-const HIGHEST = [30, 150, 450, 1050, 2100, 3700, 5860, 8560, 11750, 15350, 19250, 23450, 27950, 32750];
-const SHORTEST_S = [3, 7, 12, 17, 23, 30, 36, 43, 50, 58, 66, 73, 81, 89];
+const HIGHEST = [60, 380, 1430, 3110, 5560, 8360, 11510, 15010, 18860, 23060, 27610, 32510, 37760, 43360];
+const SHORTEST_S = [2, 5, 8, 11, 14, 18, 22, 26, 31, 36, 41, 47, 53, 59];
 
 const types = (events) => events.map((event) => event.type);
 
@@ -33,15 +33,17 @@ test('playback times, press time and points of every length, both paces', () => 
       const turn = run.until('your_turn');
       const from = run.events.findLastIndex((event) => event.type === 'playback_started');
       const played = run.events.slice(from);
-      let at = startAt + 800 * f;
+      let at = startAt + 600 * f;
       const { steps } = run.state.runbook;
       const expected = [{ type: 'playback_started', at, length: n }];
       steps.forEach((square, index) => {
-        expected.push({ type: 'step_lit', at, square, index, length: n, ms: lit });
-        expected.push({ type: 'step_unlit', at: at + lit, square, index });
-        at += lit + gap;
+        // After the first clean run the older steps are quick. The newest one never is.
+        const [on, off] = n > 3 && index < n - 1 ? [240 * f, 100 * f] : [lit, gap];
+        expected.push({ type: 'step_lit', at, square, index, length: n, ms: on });
+        expected.push({ type: 'step_unlit', at: at + on, square, index });
+        at += on + off;
       });
-      expected.push({ type: 'your_turn', at: at + 300 * f, length: n, kind: 'forward' });
+      expected.push({ type: 'your_turn', at: at + 200 * f, length: n, kind: 'forward' });
       assert.deepEqual(played, expected);
 
       const limit = Math.round(PRESS[i] * f);
@@ -78,19 +80,66 @@ test('change 1 gives 30, 80, 150, 240, 350', () => {
   assert.equal(run.view().runbook.atRisk, 850);
 });
 
-test('changes start with 3 to 8 steps, 1200 apart, and the run ends after 6', () => {
+test('changes start with 3 to 5 steps, 1000 apart, and the run ends after 6', () => {
   for (const pace of PACES) {
     const run = playRunbook(start('runbook', pace, 11), { goal: () => 0 });
     const started = run.events.filter((e) => e.type === 'change_started');
-    assert.deepEqual(started.map((e) => [e.change, e.length]), [[1, 3], [2, 4], [3, 5], [4, 6], [5, 7], [6, 8]]);
+    assert.deepEqual(started.map((e) => [e.change, e.length]), [[1, 3], [2, 3], [3, 4], [4, 4], [5, 5], [6, 5]]);
+    assert.deepEqual(started.map((e) => e.last), [false, false, false, false, false, true]);
     assert.equal(started[0].at, 0);
     const closed = run.events.filter((e) => e.type === 'change_closed');
-    closed.slice(0, 5).forEach((e, i) => assert.equal(started[i + 1].at - e.at, 1200 * factor(pace)));
+    closed.slice(0, 5).forEach((e, i) => assert.equal(started[i + 1].at - e.at, 1000 * factor(pace)));
     assert.deepEqual(run.events.at(-1), {
-      type: 'run_ended', at: closed[5].at, endReason: 'all_changes_used', score: 330 });
+      type: 'run_ended', at: closed[5].at, endReason: 'all_changes_used', score: 670 });
     const result = run.result();
-    assert.equal(result.bestLength, 8);
+    assert.equal(result.bestLength, 5);
     assert.deepEqual(result.runbook, { changesClosed: 6, changesFailed: 0, lostByAdding: 0, backoutsSaved: 0 });
+  }
+});
+
+test('the multiplier goes by the length of the run and not by the count of clean runs', () => {
+  const run = start('runbook');
+  playRunbook(run, { goal: (change) => (change === 5 ? 6 : 0) });
+  const clean = run.events.filter((e) => e.type === 'run_clean');
+  assert.deepEqual(clean.map((e) => [e.length, e.multiplier, e.points]),
+    [[3, 1, 30], [3, 1, 30], [4, 2, 80], [4, 2, 80], [5, 3, 150], [6, 4, 240], [5, 3, 300]]);
+});
+
+test('the last change pays double, and the choice says so', () => {
+  const run = start('runbook');
+  while (run.state.runbook.change < 6 || run.view().phase !== 'choice') {
+    const { phase } = run.state.runbook;
+    if (phase === 'input') pressAll(run);
+    else if (phase === 'choice') run.choose('close', run.state.t + 400);
+    else run.next();
+  }
+  const { atRisk, nextPoints, saves, last, multiplier } = run.view().runbook;
+  assert.deepEqual({ atRisk, nextPoints, saves, last, multiplier },
+    { atRisk: 300, nextPoints: 480, saves: 150, last: true, multiplier: 4 });
+  run.choose('extend', run.state.t + 400);
+  run.until('your_turn');
+  pressAll(run);
+  assert.equal(run.view().runbook.atRisk, 780);
+});
+
+test('the multiplier in the view is that of the next clean run, also between two changes', () => {
+  const run = cleanTo(start('runbook'), 6);
+  assert.equal(run.view().runbook.multiplier, 5); // for 7 steps
+  run.choose('close', run.state.t + 400);
+  assert.deepEqual([run.view().phase, run.view().runbook.multiplier], ['gap', 1]);
+  run.until('your_turn');
+  assert.equal(run.view().runbook.multiplier, 1);
+});
+
+test('a new change plays all its steps at the normal speed', () => {
+  const run = playRunbook(start('runbook'), { goal: () => 5 });
+  let isFirst = false;
+  for (const event of run.events) {
+    if (event.type === 'change_started') isFirst = true;
+    if (event.type === 'run_clean') isFirst = false;
+    if (event.type !== 'step_lit') continue;
+    const isNewest = event.index === event.length - 1;
+    assert.equal(event.ms, isFirst || isNewest ? LIT[event.length - 3] : 240);
   }
 });
 
@@ -133,13 +182,13 @@ test('presses and choices outside their phases do nothing', () => {
   run.advance(0);
   assert.deepEqual(run.press(0, 100), []);
   assert.deepEqual(run.choose('close', 200), []);
-  run.advance(900);
+  run.advance(700);
   assert.equal(run.view().phase, 'playback');
   assert.equal(run.view().acceptsPress, false);
-  assert.deepEqual(run.press(0, 910), []);
-  run.advance(3300);
+  assert.deepEqual(run.press(0, 710), []);
+  run.advance(2600);
   assert.equal(run.view().phase, 'ready');
-  assert.deepEqual(run.press(0, 3310), []);
+  assert.deepEqual(run.press(0, 2610), []);
   run.until('your_turn');
   assert.deepEqual(run.choose('close', run.state.t), []);
   run.press(wrongSquare(run), run.state.t);
@@ -269,7 +318,7 @@ test('View has the agreed shape', () => {
   assert.deepEqual(Object.keys(view).sort(), ['acceptsPress', 'live', 'mode', 'pace', 'phase', 'runbook',
     'score', 'squares', 't']);
   assert.deepEqual(view.runbook, { change: 1, changes: 6, failed: 0, maxFailed: 3, length: 3, done: 0,
-    kept: 0, atRisk: 0, multiplier: 1, nextPoints: null, blocks: null });
+    kept: 0, atRisk: 0, multiplier: 1, nextPoints: null, saves: 0, last: false, blocks: null });
   assert.equal(view.live, null);
   assert.equal(view.squares.length, 12);
   assert.deepEqual(view.squares.map((s) => s.state).filter((s) => s !== 'idle'), ['lit']);

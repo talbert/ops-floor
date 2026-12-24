@@ -29,15 +29,15 @@ function put(run, square, kind, limitMs, left = { incident: 1, major: 3, problem
   const { live, t } = run.state;
   const id = live.nextId;
   live.nextId += 1;
-  live.tickets.push({ id, square, kind, left, limitMs, closesAt: t + limitMs });
+  live.tickets.push({ id, square, kind, left, limitMs, closesAt: t + limitMs, escalated: false, pays: 0 });
   return id;
 }
 
 test('limits, spacing, board limit and mix of every hour, both paces', () => {
-  const INCIDENT = [2200, 2040, 1880, 1720, 1560, 1400, 1240, 1080];
-  const SPACING = [1100, 1010, 920, 830, 740, 650, 560, 470];
-  const BOARD = [3, 3, 4, 4, 5, 5, 6, 6];
-  const MIX = [[100, 0], [85, 0], [75, 10], [75, 10], [75, 10], [65, 12], [65, 12], [65, 12]];
+  const INCIDENT = [2800, 2660, 2520, 2380, 2240, 2100, 1960, 1820];
+  const SPACING = [800, 745, 690, 635, 580, 525, 470, 415];
+  const BOARD = [2, 2, 2, 3, 3, 3, 4, 4];
+  const MIX = [[100, 0], [85, 0], [72, 10], [72, 10], [72, 10], [63, 12], [63, 12], [63, 12]];
   for (const pace of PACES) {
     const f = factor(pace);
     for (let hour = 1; hour <= 8; hour += 1) {
@@ -75,20 +75,21 @@ test('limits, spacing, board limit and mix of every hour, both paces', () => {
   }
 });
 
-test('the first ticket lands at 1000 and the hour of the try sets the next', () => {
+test('the first ticket lands at 700 and the hour of the try sets the next', () => {
   for (const pace of PACES) {
     const f = factor(pace);
     const run = start('live_queue', pace, 2);
-    assert.deepEqual(run.advance(0), [{ type: 'hour_started', at: 0, hour: 1, newKind: 'incident' }]);
-    assert.deepEqual(run.advance(1000 * f - 1), []);
-    const [first] = run.advance(1000 * f);
+    assert.deepEqual(run.advance(0), [
+      { type: 'hour_started', at: 0, hour: 1, special: null, last: false, newKind: 'incident' }]);
+    assert.deepEqual(run.advance(700 * f - 1), []);
+    const [first] = run.advance(700 * f);
     assert.equal(first.type, 'ticket_opened');
     assert.equal(first.id, 1);
   }
   // A try at the very end of hour 1 happens in hour 2.
   const run = atHour(1, 'standard', { nextTicketAt: 15000 });
   assert.deepEqual(types(run.advance(15000)), ['hour_clean', 'hour_started', 'ticket_opened']);
-  assert.equal(run.state.live.nextTicketAt, 16010);
+  assert.equal(run.state.live.nextTicketAt, 15745);
 });
 
 test('hours start on time and name the new kind', () => {
@@ -97,7 +98,8 @@ test('hours start on time and name the new kind', () => {
     const hours = run.events.filter((e) => e.type === 'hour_started');
     assert.deepEqual(hours.map((e) => e.at), [0, 1, 2, 3, 4, 5, 6, 7].map((h) => h * 15000 * factor(pace)));
     assert.deepEqual(hours.map((e) => e.newKind),
-      ['incident', 'hold', 'major', 'problem', null, null, null, null]);
+      ['incident', 'hold', 'major', null, 'problem', null, null, null]);
+    assert.deepEqual(hours.map((e) => e.last), [false, false, false, false, false, false, false, true]);
     assert.equal(run.result().durationMs, 120000 * factor(pace));
   }
 });
@@ -126,6 +128,9 @@ test('points: share of the time left, then the streak multiplier', () => {
   assert.deepEqual(close('incident', 1, 2000, 0, 9), [200, 10, 2]);
   assert.deepEqual(close('incident', 1, 2000, 0, 23), [200, 24, 2]);
   assert.deepEqual(close('incident', 1, 2000, 0, 24), [300, 25, 3]);
+  assert.deepEqual(close('incident', 1, 2000, 0, 44), [400, 45, 4]);
+  assert.deepEqual(close('incident', 1, 2000, 0, 73), [400, 74, 4]);
+  assert.deepEqual(close('incident', 1, 2000, 0, 74), [500, 75, 5]);
   assert.equal(atHour(2, 'standard', { streak: 9 }).view().live.multiplier, 2);
 });
 
@@ -161,7 +166,8 @@ test('holds: pressing costs 1, waiting costs nothing', () => {
   assert.deepEqual(run.press(7, at + 5), [
     { type: 'hold_pressed', at: at + 5, id: first, square: 7, cost: 1, budget: 4 }]);
   assert.equal(run.view().live.streak, 0);
-  assert.deepEqual(run.advance(at + 1800), [{ type: 'hold_cleared', at: at + 1800, id: second, square: 8 }]);
+  assert.deepEqual(run.advance(at + 1800), [
+    { type: 'hold_cleared', at: at + 1800, id: second, square: 8, points: 0 }]);
   assert.equal(run.view().live.budget, 4);
 });
 
@@ -226,12 +232,12 @@ test('a new ticket lands on any free square and never on a taken one', () => {
   count.forEach((n, square) => square === 3 || assert.ok(Math.abs(n - 1000) < 150, String(count)));
 });
 
-test('problem: due 6000 into hours 4 to 8, on the square with the most incidents', () => {
+test('problem: due 6000 into hours 5 to 8, on the square with the most incidents', () => {
   for (const pace of PACES) {
     const run = playPerfectQueue(start('live_queue', pace, 5));
     const problems = run.events.filter((e) => e.type === 'ticket_opened' && e.kind === 'problem');
     const f = factor(pace);
-    assert.deepEqual(problems.map((e) => e.at), [3, 4, 5, 6, 7].map((h) => (h * 15000 + 6000) * f));
+    assert.deepEqual(problems.map((e) => e.at), [4, 5, 6, 7].map((h) => (h * 15000 + 6000) * f));
     problems.forEach((e) => assert.deepEqual([e.presses, e.limitMs], [5, 6000 * f]));
   }
   const place = (counts, setup = () => {}) => {
@@ -284,24 +290,24 @@ test('problem: with no free square it tries every 100 until the hour ends', () =
   }
 });
 
-test('a problem that runs out becomes a major that ends the streak and earns nothing', () => {
+test('a problem that runs out becomes a major that costs a level of the streak and earns nothing', () => {
   for (const pace of PACES) {
     const f = factor(pace);
-    const run = atHour(4, pace, { streak: 7 });
+    const run = atHour(5, pace, { streak: 30 });
     const id = put(run, 9, 'problem', 6000 * f);
     const at = run.state.t + 6000 * f;
     run.press(9, run.state.t + 1);
     run.events = [];
     assert.deepEqual(run.advance(at), [
       { type: 'problem_escalated', at, id, square: 9 },
-      { type: 'ticket_opened', at, id: id + 1, square: 9, kind: 'major', presses: 3, limitMs: 2320 * f },
+      { type: 'ticket_opened', at, id: id + 1, square: 9, kind: 'major', presses: 3, limitMs: 2840 * f },
     ]);
-    assert.deepEqual([run.view().live.budget, run.view().live.streak], [5, 0]);
+    assert.deepEqual([run.view().live.budget, run.view().live.streak], [5, 10]);
     assert.equal(run.state.live.hourHadLoss, false);
     assert.equal(run.press(9, at)[0].left, 2); // it can be pressed at once
     assert.equal(run.next()[0].cost, 2);
 
-    const fixed = atHour(4, pace, {});
+    const fixed = atHour(5, pace);
     put(fixed, 9, 'problem', 6000 * f);
     fixed.advance(fixed.state.t + 6000 * f);
     const before = fixed.state.live.score;
@@ -335,16 +341,16 @@ test('fixing problems beats leaving them, for quick and for slow players', () =>
   }
 });
 
-test('fixing a problem brings 3000 of quiet and clears the count of its square', () => {
+test('fixing a problem brings 2000 of quiet and clears the count of its square', () => {
   for (const pace of PACES) {
     const f = factor(pace);
-    const run = atHour(4, pace);
+    const run = atHour(5, pace);
     const from = run.state.t;
     run.state.live.nextTicketAt = from + 200;
     run.state.live.incidentCount = Array(12).fill(6);
     put(run, 9, 'problem', 6000 * f);
     for (let i = 0; i < 4; i += 1) run.press(9, from + 100);
-    const until = from + 100 + 3000 * f;
+    const until = from + 100 + 2000 * f;
     assert.deepEqual(run.press(9, from + 100).at(-1), { type: 'quiet_started', at: from + 100, untilMs: until });
     assert.deepEqual(run.state.live.incidentCount, [6, 6, 6, 6, 6, 6, 6, 6, 6, 0, 6, 6]);
     assert.equal(run.view(until - 1).live.quiet, true);
@@ -357,14 +363,14 @@ test('fixing a problem brings 3000 of quiet and clears the count of its square',
 test('quiet does not bring a later ticket forward, and a second fix makes it longer', () => {
   const run = atHour(5, 'standard');
   const from = run.state.t;
-  run.state.live.nextTicketAt = from + 4000;
+  run.state.live.nextTicketAt = from + 3000;
   put(run, 1, 'problem', 6000, 1);
   put(run, 2, 'problem', 6000, 1);
   run.press(1, from);
-  assert.equal(run.state.live.nextTicketAt, from + 4000);
-  run.press(2, from + 2000);
-  assert.equal(run.state.live.nextTicketAt, from + 5000);
-  run.advance(from + 5000);
+  assert.equal(run.state.live.nextTicketAt, from + 3000);
+  run.press(2, from + 1500);
+  assert.equal(run.state.live.nextTicketAt, from + 3500);
+  run.advance(from + 3500);
   assert.equal(run.events.filter((e) => e.type === 'quiet_ended').length, 1);
 });
 
@@ -399,14 +405,14 @@ test('a clean hour gives 200 and one mark, never above 5; an hour with a loss gi
   assert.equal(loss.view().live.budget, 5);
 });
 
-test('the end of hour 8: clean hour first, then 1000 and 200 for each mark, board leaves free', () => {
+test('the end of hour 8: clean hour first, then 5000 and 1000 for each mark, board leaves free', () => {
   const run = atHour(8, 'standard', { budget: 3, score: 10 });
   put(run, 0, 'major', 15001);
   put(run, 1, 'problem', 15001);
   run.advance(120000);
   assert.deepEqual(run.events, [
     { type: 'hour_clean', at: 120000, hour: 8, points: 200, budget: 4 },
-    { type: 'run_ended', at: 120000, endReason: 'shift_complete', score: 10 + 200 + 1000 + 800 },
+    { type: 'run_ended', at: 120000, endReason: 'shift_complete', score: 10 + 200 + 5000 + 4000 },
   ]);
   const result = run.result();
   assert.deepEqual([result.hoursFinished, result.budgetLeft, result.durationMs], [8, 4, 120000]);
@@ -465,11 +471,12 @@ test('time blocks: 4 at the start, 1 at the end', () => {
   put(run, 0, 'incident', 2000);
   assert.deepEqual([0, 499, 500, 1000, 1500, 1999].map((t) => run.view(t).squares[0].blocks), [4, 4, 3, 2, 1, 1]);
   assert.equal(run.view(2000).squares[0].state, 'idle'); // the view looks ahead
-  assert.deepEqual(run.view().live, { hour: 1, hours: 8, budget: 5, maxBudget: 5, streak: 0, multiplier: 1, quiet: false });
+  assert.deepEqual(run.view().live, { hour: 1, hours: 8, budget: 5, maxBudget: 5, streak: 0, multiplier: 1,
+    step: { from: 0, next: 9 }, special: null, hotSquare: null, last: false, quiet: false });
 });
 
 test('a perfect player stays inside the limits of the score API over 1000 seeds', (t) => {
-  const LIMIT = [2500, 7000, 17000, 26000, 35000, 46000, 55000, 72000, 72000];
+  const LIMIT = [3500, 10500, 26000, 53000, 75000, 92000, 120000, 160000, 175000];
   for (const pace of PACES) {
     const highest = Array(9).fill(0);
     let sum = 0;
@@ -483,7 +490,7 @@ test('a perfect player stays inside the limits of the score API over 1000 seeds'
       let score = 0;
       let hours = 0;
       for (const e of run.events) {
-        if (e.type === 'ticket_closed') score += e.points;
+        if (e.type === 'ticket_closed' || e.type === 'hold_cleared') score += e.points;
         if (e.type === 'hour_clean') {
           highest[hours] = Math.max(highest[hours], score);
           hours += 1;
@@ -511,4 +518,232 @@ test('skill pays: slower players finish fewer hours', (t) => {
   };
   const [quick, middling, slow] = [mean(250, 300), mean(400, 450), mean(600, 700)];
   assert.ok(quick > middling && middling > slow);
+});
+
+// ---- Season 2: the streak, the special hours and the last hour ----
+
+test('a loss costs one level of the meter, and the streak falls to the start of the level below', () => {
+  const FALLS = [[0, 0], [8, 0], [9, 0], [23, 0], [24, 10], [44, 25], [74, 45], [75, 45], [200, 45]];
+  for (const [streak, after] of FALLS) {
+    for (const lose of [
+      (run) => { put(run, 5, 'incident', 100); run.advance(run.state.t + 100); },
+      (run) => { put(run, 5, 'hold', 1800); run.press(5, run.state.t); },
+      (run) => { put(run, 5, 'problem', 100); run.advance(run.state.t + 100); },
+    ]) {
+      const run = atHour(5, 'standard', { streak });
+      const before = run.view().live.multiplier;
+      lose(run);
+      const { live } = run.view();
+      assert.equal(live.streak, after, `from ${streak}`);
+      assert.equal(live.multiplier, Math.max(1, before - 1), `from ${streak}`);
+    }
+  }
+});
+
+test('the step of the meter has the streaks at which the multiplier changes', () => {
+  const step = (streak) => Object.values(atHour(5, 'standard', { streak }).view().live.step);
+  assert.deepEqual([0, 8, 9, 23, 24, 43, 44, 73].map(step),
+    [[0, 9], [0, 9], [9, 24], [9, 24], [24, 44], [24, 44], [44, 74], [44, 74]]);
+  assert.deepEqual([74, 200].map(step), [[74, null], [74, null]]);
+  for (let streak = 0; streak < 90; streak += 1) {
+    const { step: { from, next }, multiplier } = atHour(5, 'standard', { streak }).view().live;
+    const at = (n) => atHour(5, 'standard', { streak: n }).view().live.multiplier;
+    assert.equal(at(from), multiplier);
+    if (next !== null) assert.deepEqual([at(next - 1), at(next)], [multiplier, multiplier + 1]);
+  }
+});
+
+test('special hours: only hours 4, 6 and 7, none twice, all orders come up, and a seed always gives the same', () => {
+  const orders = new Set();
+  for (let seed = 1; seed <= 400; seed += 1) {
+    const hours = () => playPerfectQueue(start('live_queue', 'standard', seed)).events.filter((e) => e.type === 'hour_started');
+    const first = hours();
+    const special = first.map((e) => e.special);
+    assert.deepEqual([0, 1, 2, 4, 7].map((i) => special[i]), [null, null, null, null, null]);
+    const drawn = [special[3], special[5], special[6]];
+    assert.equal(new Set(drawn).size, 3);
+    drawn.forEach((name) => assert.ok(['dns', 'patch_night', 'monday', 'vip'].includes(name), name));
+    orders.add(drawn.join());
+    if (seed <= 20) assert.deepEqual(hours(), first);
+  }
+  assert.equal(orders.size, 24);
+});
+
+/** A run at the start of hour 4, with `special` as its special hour. `setup` changes the board of hour 3. */
+function atSpecial(special, { pace = 'standard', setup = () => {}, ...changes } = {}) {
+  const run = atHour(3, pace, { specialsLeft: [special], ...changes });
+  run.state.t = run.state.live.hourEndsAt - 1;
+  setup(run);
+  run.advance(run.state.live.hourEndsAt);
+  run.state = structuredClone(run.state);
+  assert.equal(run.view().live.special, special);
+  return run;
+}
+
+/** Lets the engine open a ticket of this kind, 10 ms from now, and returns its event. */
+function land(run, kind) {
+  const at = run.state.t + 10;
+  for (let rng = 1; rng < 1000; rng += 1) {
+    const state = structuredClone(run.state);
+    Object.assign(state, { rng: rng * 7919 });
+    state.live.nextTicketAt = at;
+    const out = engine.advance(state, at);
+    if (out.events[0].kind === kind) {
+      run.take(out);
+      run.state = structuredClone(run.state);
+      run.state.live.nextTicketAt = 9e9;
+      return out.events[0];
+    }
+  }
+  throw new Error(`No ${kind}`);
+}
+
+/** Closes a new INCIDENT at once and returns its points. */
+function closeAt(run, square) {
+  put(run, square, 'incident', 2000);
+  return run.press(square, run.state.t)[0].points;
+}
+
+test('DNS pays three times, only on DNS and only in its hour', () => {
+  const run = atSpecial('dns');
+  assert.equal(run.view().live.hotSquare, 5);
+  assert.deepEqual([closeAt(run, 5), closeAt(run, 4)], [300, 100]);
+  run.advance(60000);
+  assert.equal(run.view().live.hotSquare, null);
+  assert.equal(closeAt(run, 5), 100);
+  for (const other of ['patch_night', 'monday', 'vip']) {
+    const there = atSpecial(other);
+    assert.equal(there.view().live.hotSquare, null);
+    assert.equal(closeAt(there, 5), 100);
+  }
+});
+
+test('the last hour pays double, and it is never a special hour', () => {
+  const run = atHour(7);
+  run.advance(105000);
+  const { live } = run.view();
+  assert.deepEqual([live.hour, live.last, live.special, live.hotSquare], [8, true, null, null]);
+  assert.deepEqual([closeAt(run, 5), closeAt(run, 4)], [200, 200]);
+  assert.equal(closeAt(atHour(7), 4), 100);
+});
+
+/** The share of new tickets, in percent, from `total` tries of the engine at this moment. */
+function sharesOf(run, total = 4000) {
+  const at = run.state.t + 10;
+  const count = { incident: 0, major: 0, hold: 0, onDns: 0 };
+  for (let rng = 1; rng <= total; rng += 1) {
+    const state = { ...run.state, rng: rng * 7919, live: { ...run.state.live, nextTicketAt: at } };
+    const [opened] = engine.advance(state, at).events;
+    count[opened.kind] += 100 / total;
+    if (opened.square === 5) count.onDns += 100 / total;
+  }
+  return count;
+}
+
+test('the tickets of the special hours', () => {
+  const EXPECTED = {
+    dns: { incident: 72, major: 10, hold: 18, onDns: 45 }, // 40, and one twelfth of the other 60
+    patch_night: { incident: 45, major: 10, hold: 45, onDns: 100 / 12 },
+    monday: { incident: 100, major: 0, hold: 0, onDns: 100 / 12 },
+    vip: { incident: 50, major: 35, hold: 15, onDns: 100 / 12 },
+  };
+  for (const [special, shares] of Object.entries(EXPECTED)) {
+    const count = sharesOf(atSpecial(special));
+    for (const [name, share] of Object.entries(shares)) {
+      assert.ok(Math.abs(count[name] - share) < 3, `${special} ${name}: ${count[name]}`);
+    }
+  }
+  // DNS with a ticket on it takes no second one.
+  const taken = atSpecial('dns');
+  put(taken, 5, 'major', 5000);
+  assert.equal(sharesOf(taken, 500).onDns, 0);
+});
+
+test('the time to the next ticket is longer on Monday and in the VIP hour', () => {
+  for (const [special, ms] of [['dns', 635], ['patch_night', 635], ['monday', 698.5], ['vip', 857.25]]) {
+    for (const pace of PACES) {
+      const run = atSpecial(special, { pace });
+      const at = run.state.t + 10;
+      run.state.live.nextTicketAt = at;
+      run.advance(at);
+      assert.ok(Math.abs(run.state.live.nextTicketAt - at - ms * factor(pace)) < 2, special);
+    }
+  }
+});
+
+test('patch night: a HOLD that is left alone pays by the meter, also after the hour, and a pressed one does not', () => {
+  const run = atSpecial('patch_night', { streak: 9 });
+  const left = land(run, 'hold');
+  assert.deepEqual(run.advance(left.at + 1800).at(-1), {
+    type: 'hold_cleared', at: left.at + 1800, id: left.id, square: left.square, points: 200 });
+  assert.equal(run.view().score, 200 + 200); // and the clean hour 3
+  assert.equal(run.view().live.streak, 9);
+
+  const pressed = land(run, 'hold');
+  assert.equal(run.press(pressed.square, pressed.at)[0].type, 'hold_pressed');
+  assert.equal(run.view().score, 400);
+
+  const late = atSpecial('patch_night');
+  late.advance(59000);
+  late.state = structuredClone(late.state);
+  const over = land(late, 'hold');
+  late.events = [];
+  late.advance(over.at + 1800);
+  assert.deepEqual(late.events.map((e) => [e.type, e.points]),
+    [['hour_clean', 200], ['hour_started', undefined], ['hold_cleared', 100]]);
+
+  // A HOLD of the hour before pays nothing.
+  const early = atSpecial('patch_night', { setup: (r) => put(r, 3, 'hold', 1000) });
+  assert.equal(early.next()[0].points, 0);
+});
+
+test('Monday: every HOLD goes away before the hour starts, and none comes', () => {
+  const run = atSpecial('monday', { setup: (r) => {
+    put(r, 3, 'hold', 1500);
+    put(r, 4, 'incident', 1500);
+    put(r, 9, 'hold', 1500);
+  } });
+  assert.deepEqual(types(run.events), ['hour_clean', 'hold_cleared', 'hold_cleared', 'hour_started']);
+  assert.deepEqual(run.events.slice(1, 3).map((e) => [e.square, e.points, e.at]), [[3, 0, 45000], [9, 0, 45000]]);
+  assert.deepEqual(run.view().squares.map((s) => s.state).filter((s) => s !== 'idle'), ['incident']);
+  assert.equal(run.view().live.budget, 5);
+
+  let seen = 0;
+  for (let seed = 1; seed <= 60; seed += 1) {
+    let isMonday = false;
+    const played = playMixed(start('live_queue', 'standard', seed), seed);
+    for (const event of played.events) {
+      if (event.type === 'hour_started') isMonday = event.special === 'monday';
+      if (isMonday) seen += 1;
+      if (isMonday && event.type === 'ticket_opened') assert.notEqual(event.kind, 'hold');
+    }
+  }
+  assert.ok(seen > 0);
+});
+
+test('a HOLD of patch night that Monday clears still pays', () => {
+  const run = atSpecial('patch_night');
+  run.advance(60000);
+  run.state = structuredClone(run.state);
+  Object.assign(run.state.live, { special: 'patch_night', specialsLeft: ['monday'] });
+  land(run, 'hold');
+  Object.assign(run.state.live, { hourEndsAt: run.state.t + 5 });
+  run.events = [];
+  run.advance(run.state.t + 5);
+  assert.deepEqual(run.events.map((e) => [e.type, e.points]),
+    [['hour_clean', 200], ['hold_cleared', 100], ['hour_started', undefined]]);
+});
+
+test('no new ticket in the first 1200 of a special hour and of the last hour', () => {
+  for (const pace of PACES) {
+    let soonest = Infinity;
+    for (let seed = 1; seed <= 200; seed += 1) {
+      let hour = null;
+      for (const event of playPerfectQueue(start('live_queue', pace, seed)).events) {
+        if (event.type === 'hour_started') hour = event;
+        if (event.type === 'ticket_opened' && (hour.special || hour.last)) soonest = Math.min(soonest, event.at - hour.at);
+      }
+    }
+    assert.equal(soonest, 1200 * factor(pace));
+  }
 });

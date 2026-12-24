@@ -169,7 +169,7 @@ test('Result has the agreed shape', () => {
     ['backoutsSaved', 'changesClosed', 'changesFailed', 'lostByAdding']);
   assert.equal(runbook.live, null);
   assert.deepEqual([runbook.engineVersion, runbook.mode, runbook.pace, runbook.seed],
-    [1, 'runbook', 'relaxed', 8]);
+    [2, 'runbook', 'relaxed', 8]);
   const live = playMixed(start('live_queue', 'standard', 8), 8).result();
   assert.deepEqual(Object.keys(live).sort(), shared);
   assert.deepEqual(Object.keys(live.live).sort(), ['bestStreak', 'closed', 'holdsPressed', 'lapsed',

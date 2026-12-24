@@ -258,6 +258,12 @@ export function score(s) {
   return s.runbook.kept;
 }
 
+/** The length of the next run that can be clean. Between two changes that is the first one of the next change. */
+function nextRunLength(r) {
+  if (r.phase === 'gap') return startLength(r.change + 1);
+  return r.steps.length + (r.phase === 'choice' ? 1 : 0);
+}
+
 export function view(s, idleSquare, blocksLeft) {
   const r = s.runbook;
   const squares = [...Array(SQUARES)].map(() => idleSquare());
@@ -280,7 +286,7 @@ export function view(s, idleSquare, blocksLeft) {
       done: r.done,
       kept: r.kept,
       atRisk: r.atRisk,
-      multiplier: runMultiplier(r.steps.length + (r.phase === 'choice' ? 1 : 0)),
+      multiplier: runMultiplier(nextRunLength(r)),
       nextPoints: r.phase === 'choice' ? runPoints(r.steps.length + 1, r.change) : null,
       saves: Math.floor(r.atRisk * RUNBOOK.backoutShare), // what a good back out keeps
       last: isLastChange(r.change),
