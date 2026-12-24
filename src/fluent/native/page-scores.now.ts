@@ -2223,7 +2223,7 @@ Record({
                                                     "apiVersion": "2.0.0",
                                                     "controllerElementId": null,
                                                     "inlineScript": null,
-                                                    "scriptSysId": "c774a38c3b8e781a8bec2540923adeb1",
+                                                    "scriptSysId": "5c4e5e06e8cb7dee86f889f49f67ce8a",
                                                     "target": null
                                                 }
                                             },
@@ -12185,7 +12185,7 @@ Record({
 })
 
 Record({
-    $id: Now.ID['c774a38c3b8e781a8bec2540923adeb1'],
+    $id: Now.ID['5c4e5e06e8cb7dee86f889f49f67ce8a'],
     table: 'sys_ux_client_script',
     data: {
         macroponent: '7dc7227a36d927845bbed6e5168a59c0',
