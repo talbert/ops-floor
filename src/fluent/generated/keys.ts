@@ -181,6 +181,10 @@ declare global {
                         table: 'sys_ux_app_route'
                         id: '0fcb1fda22351b92fb725866c593b490'
                     }
+                    '1042ea39ff0fef13cf94eb604b31564e': {
+                        table: 'sys_ux_client_script'
+                        id: '1042ea39ff0fef13cf94eb604b31564e'
+                    }
                     '11d20bc432b325e8e241f42f7aa78452': {
                         table: 'sys_notification_next_experience_content'
                         id: '11d20bc432b325e8e241f42f7aa78452'
@@ -813,6 +817,10 @@ declare global {
                         table: 'sys_ux_screen_type'
                         id: '5c446ef441e76bf4bcbb8ef1340cfb89'
                     }
+                    '5c4e5e06e8cb7dee86f889f49f67ce8a': {
+                        table: 'sys_ux_client_script'
+                        id: '5c4e5e06e8cb7dee86f889f49f67ce8a'
+                    }
                     '5ce7e2d44336f3edec84a38298256f71': {
                         table: 'sys_ux_list'
                         id: '5ce7e2d44336f3edec84a38298256f71'
@@ -1197,6 +1205,10 @@ declare global {
                         table: 'sys_ux_app_config'
                         id: '80c58fa5df5447f1b3cba28068862cd7'
                     }
+                    '80f4fea1c87cd3fa92775d658299733c': {
+                        table: 'sys_ux_client_script'
+                        id: '80f4fea1c87cd3fa92775d658299733c'
+                    }
                     '80fb343a696a282bd355b004e0dbe85d': {
                         table: 'sys_ws_operation'
                         id: '80fb343a696a282bd355b004e0dbe85d'
@@ -1304,6 +1316,10 @@ declare global {
                     '8fc3e6c5e5e718a148105235f7ab94d9': {
                         table: 'sys_search_source'
                         id: '8fc3e6c5e5e718a148105235f7ab94d9'
+                    }
+                    '8fe8fe29700a5b7d27298270d2d671d5': {
+                        table: 'sys_ux_client_script'
+                        id: '8fe8fe29700a5b7d27298270d2d671d5'
                     }
                     '8feddbec5d9ba5884f5dffaf49e23a9b': {
                         table: 'sys_ux_page_property'

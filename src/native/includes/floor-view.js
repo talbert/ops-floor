@@ -288,7 +288,7 @@ function include({ imports }) {
         if (!words) return NOTHING;
         const { wordsAt, rank } = g.frame;
         // The longest names take two lines.
-        const size = words.length <= 12 ? 30 : words.length <= 14 ? 26 : 18;
+        const size = words.length <= 11 ? 30 : words.length <= 14 ? 24 : 18;
         const name = `banner${wordsAt}`;
         const stripes = `repeating-linear-gradient(135deg, ${INK} 0 6px, transparent 6px 12px)`;
         return { text: words, css: [`p { position: absolute; left: 0; top: 50%; box-sizing: border-box; width: 100%; height: 44px; margin: -22px 0 0; padding: 0 20px; display: flex; align-items: center;`

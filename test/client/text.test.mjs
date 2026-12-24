@@ -139,8 +139,8 @@ test('special changes: the rule at the start, a reminder at each step, and after
   assert.equal(nowStatus({ phase: 'input', runbook: { special: 'rollback', done: 1, length: 4 } }), 'Your turn, in reverse. 1 of 4 steps done.');
   // An emergency has no back out, so its card must not promise one.
   const { note, name } = choiceText({ atRisk: 60, nextPoints: 160, saves: 0 }).next;
-  assert.equal(note, 'Miss? You lose it all.');
-  assert.equal(name, 'Add a step and try for 220 points. A miss loses them all. Key 2.');
+  assert.equal(note, 'If you fail, you lose it all.');
+  assert.equal(name, 'Add a step and try for 220 points. If you fail, you lose them all. Key 2.');
 });
 
 test('after a pause Live Queue says the rule of the hour again', () => {

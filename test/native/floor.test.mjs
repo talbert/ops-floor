@@ -1034,7 +1034,7 @@ test('a special change: its banner at once, then its rule, and a reminder when t
             assert.ok(names.includes(special));
             met.add(special);
             const mine = played.filter((g) => g.run.runbook.change === Number(change) && g.run.runbook.special);
-            assert.equal(mine[0].view.frame.text, SPECIAL[special].banner);
+            assert.equal(mine[0].view.banner.text, SPECIAL[special].banner);
             const start = page.history().events.find((e) => e.type === 'change_started' && e.change === Number(change)).at;
             // The last message has its second first. Then the rule has at least one, and the words at the playback say it again.
             const at = mine.findIndex((g) => g.view.line === SPECIAL[special].text);
@@ -1045,7 +1045,7 @@ test('a special change: its banner at once, then its rule, and a reminder when t
             // The player hears the rule again at the moment that matters.
             if (special === 'rollback') assert.ok(mine.some((g) => /^Your turn\. Press \d steps in reverse/.test(g.view.line)));
         }
-        const banners = played.filter((g, i) => g.view.frame.text && g.frame.wordsAt !== played[i - 1]?.frame.wordsAt).map((g) => g.view.frame.text);
+        const banners = played.filter((g, i) => g.view.banner.text && g.frame.wordsAt !== played[i - 1]?.frame.wordsAt).map((g) => g.view.banner.text);
         for (const special of Object.values(specials)) assert.equal(banners.filter((words) => words === SPECIAL[special].banner).length, 1, 'once, and not at each playback');
         assert.deepEqual(page.seen.errors, []);
     }
@@ -1059,7 +1059,7 @@ test('an emergency change: the card and the page promise no back out', () => {
         book(page, { after: () => {
             if (!page.view.choice.open) return;
             const { special } = page.game.run.runbook;
-            assert.equal(/Backwards saves/.test(page.view.choice.next.text), special !== 'emergency');
+            assert.equal(/you can save/.test(page.view.choice.next.text), special !== 'emergency');
             assert.equal(/lose it all/.test(page.view.choice.next.text), special === 'emergency');
         } });
     }

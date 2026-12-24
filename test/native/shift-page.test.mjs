@@ -1397,7 +1397,7 @@ test('daily: the note of an old run stops when the next one starts', () => {
     page.click('start_button');
     until(page, 'over');
     page.wait(2000);
-    page.areas.side.click('handover_play_again');
+    page.click('again_button');
     page.wait(500);
     const { length } = calls(page, 'daily_note');
     page.wait(3600000);
@@ -1455,7 +1455,7 @@ test('daily: another shift from the Lobby while the ranked score is not saved: t
     page.areas.side.click('handover_save_again');
     page.wait(1000);
     assert.equal(page.state.save.state, 'saved');
-    page.areas.side.click('handover_play_again');
+    page.click('again_button');
     until(page, 'playing');
     assert.deepEqual(calls(page, 'start_run').map((c) => c.plan), [DAY, '']);
 });
