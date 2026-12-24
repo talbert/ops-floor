@@ -66,8 +66,9 @@ export const strangeNames = () => [...strange];
  * - delay: ms from setState to its update. 0 runs the update at once.
  * - twice: runs each update two times with the same value, and takes the second answer.
  * - slow: () => ms that a timer is late.
+ * - plain: with no sound, no list of writes, and no check that an update leaves the old value alone. For many whole runs.
  */
-export function openPage({ mode = 'runbook', pace = 'standard', seed = null, delay = 0, twice = false, slow = () => 0 } = {}) {
+export function openPage({ mode = 'runbook', pace = 'standard', seed = null, delay = 0, twice = false, slow = () => 0, plain = false } = {}) {
     let now = 1_766_000_000_000;
     let order = 0;
     const jobs = [];
@@ -78,6 +79,7 @@ export function openPage({ mode = 'runbook', pace = 'standard', seed = null, del
     const history = new WeakMap();
     const past = (run) => history.get(run) ?? { moves: [], events: [] };
     const wrap = (name, made) => {
+        if (plain && name === 'floor_sound') return { ...made, sourcesFor: () => null };
         if (name !== 'floor_engine') return made;
         const step = (move, before, out) => {
             const old = past(before);
@@ -115,13 +117,13 @@ export function openPage({ mode = 'runbook', pace = 'standard', seed = null, del
             assert.equal(typeof value, 'function', 'always the function form');
             const update = () => {
                 const old = state[name];
-                const frozen = JSON.stringify(old);
+                const frozen = plain || JSON.stringify(old);
                 seen.updates += 1;
                 if (twice) value({ currentValue: old });
                 const next = value({ currentValue: old });
-                assert.equal(JSON.stringify(old), frozen, 'an update must not change the old value');
+                assert.equal(plain || JSON.stringify(old), frozen, 'an update must not change the old value');
                 state[name] = next;
-                if (name === 'game' && next !== old) seen.writes.push({ at: now, old, next });
+                if (name === 'game' && next !== old && !plain) seen.writes.push({ at: now, old, next });
                 if (!twice) seen.mostTimers = Math.max(seen.mostTimers, jobs.filter((job) => job.kind === 'clock').length);
             };
             if (delay) at(delay, update, 'update'); else update();
@@ -163,12 +165,13 @@ export function openPage({ mode = 'runbook', pace = 'standard', seed = null, del
             call('key', { name: 'key_pad', data: letter, fieldValue: page.field, ...more }, now);
         },
         field: '',
-        /** Start, and the answer of the server. */
-        begin(runSeed) {
-            const round = call('start');
+        /** Start, the answer of the server, and the count. `again` is Play again: no count. `count: false` stops before the count. */
+        begin(runSeed, { again = false, best = null, count = true } = {}) {
+            const round = call('start', { again });
             page.settle();
-            const taken = runSeed === undefined ? call('practice', round) : call('issued', round, { run_id: 'a', seed: runSeed });
+            const taken = runSeed === undefined ? call('practice', round) : call('issued', round, { run_id: 'a', seed: runSeed, best });
             page.settle();
+            while (count && state.game.screen === 'counting') page.wait(1);
             return { round, taken };
         },
     };
