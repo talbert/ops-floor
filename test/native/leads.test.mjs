@@ -236,8 +236,10 @@ test('the feed and the last shifts become lines, and an empty answer becomes no 
     assert.deepEqual([empty.api.state.feed.count, empty.api.state.last.count], [0, 0]);
 });
 
-test('Under the floor shows only with a role of UI Builder', async () => {
-    for (const [roles, seen] of [[[], false], [undefined, false], [['ui_builder_admin'], true]]) {
+test('Under the floor shows only to an admin, because the picker runs only for one', async () => {
+    const [check] = of('sys_ux_macroponent').flatMap((r) => r.fields.data ?? []).filter((d) => d.elementId === 'builder_check');
+    assert.equal(check.inputValues.roleNames.value, 'admin');
+    for (const [roles, seen] of [[[], false], [undefined, false], [['admin'], true]]) {
         const p = pageFor('page-desk', deskFirst, { builder_check: { output: { matchedRoles: roles } } });
         await p.run('desk_roles');
         assert.equal(p.api.state.is_builder, seen);
@@ -270,4 +272,22 @@ test('Theme check paints the picked color and counts its contrast', async () => 
     assert.match(p.api.state.tried.words, /too little/);
     await p.run('theme_color', { payload: { value: 'red; } body { display: none' } });
     assert.equal(p.api.state.tried.color, '#FFFF00', 'only a color of six letters goes into the style');
+});
+
+// ---- what a filter may tell ----
+
+test('a player sorts and filters plans by plain columns only, so a count tells nothing about the drafts of others', () => {
+    const source = (path) => readFileSync(new URL(`../../src/fluent/${path}`, import.meta.url), 'utf8');
+    const rules = [...source('security.now.ts').matchAll(/^Acl\(\{[\s\S]*?^\}\)/gm)].map(([rule]) => rule).filter((rule) => /operation: 'query_/.test(rule));
+    const columns = rules.map((rule) => /field: '(.*?)'/.exec(rule)[1]);
+    assert.deepEqual(columns.toSorted(), ['mode', 'owner', 'pace', 'seed', 'state', 'sys_created_on', 'sys_updated_on']);
+    for (const rule of rules) assert.match(rule, /operation: 'query_range',[\s\S]*table: 'x_906694_opsfloor_plan',[\s\S]*roles: \[player\]/);
+    const keys = rules.map((rule) => /Now\.ID\['(\w+)'\]/.exec(rule)[1]);
+    assert.equal(new Set(keys).size, 7);
+    // Every column of the plan lists has a rule, apart from the name: it holds free text.
+    const lists = source('native/lists.now.ts');
+    for (const name of ['PLANS', 'EVERY_PLAN']) {
+        const shown = new RegExp(`^const ${name} = '(.*)'$`, 'm').exec(lists)[1].split(',');
+        assert.deepEqual(shown.filter((column) => !columns.includes(column)), ['name'], name);
+    }
 });
