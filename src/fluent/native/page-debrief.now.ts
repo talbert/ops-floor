@@ -3486,7 +3486,7 @@ Record({
             },
             "returnFields": {
                 "type": "JSON_LITERAL",
-                "value": "number,player,mode,pace,score,end_reason,sys_created_on"
+                "value": "number,player,mode,pace,score,end_reason,sys_created_on,engine_version"
             },
             "limit": {
                 "type": "JSON_LITERAL",
@@ -3570,6 +3570,22 @@ Record({
                                                         "results",
                                                         "0",
                                                         "pace",
+                                                        "value"
+                                                    ]
+                                                }
+                                            },
+                                            {
+                                                "type": "JSON_LITERAL",
+                                                "value": "^engine_version="
+                                            },
+                                            {
+                                                "type": "DATA_OUTPUT_BINDING",
+                                                "binding": {
+                                                    "address": [
+                                                        "picked_score",
+                                                        "results",
+                                                        "0",
+                                                        "engine_version",
                                                         "value"
                                                     ]
                                                 }

@@ -137,6 +137,10 @@ declare global {
                         table: 'sysrule_view_workspace'
                         id: '0ab14f51496d15c52f0db5d934536222'
                     }
+                    '0ad93aad4d3310ad58219359acacde94': {
+                        table: 'sys_security_acl'
+                        id: '0ad93aad4d3310ad58219359acacde94'
+                    }
                     '0b131ad1b7e2b56ee5d86d62532f7e5c': {
                         table: 'sys_ux_addon_event_mapping'
                         id: '0b131ad1b7e2b56ee5d86d62532f7e5c'
@@ -593,11 +597,6 @@ declare global {
                         table: 'sys_ui_related_list_entry'
                         id: '46afb4b0438ad89ae75dfb3908e1580b'
                     }
-                    '46d141e7d70b662de5c9b7305e4fa72b': {
-                        table: 'sys_ux_client_script'
-                        id: '46d141e7d70b662de5c9b7305e4fa72b'
-                        deleted: true
-                    }
                     '471ffc1ad4ea77653ef078c705ba01dd': {
                         table: 'sys_highlighted_value_condition'
                         id: '471ffc1ad4ea77653ef078c705ba01dd'
@@ -653,6 +652,10 @@ declare global {
                     '4bd8bb1a339e31b27af1d683209f5853': {
                         table: 'sys_security_acl'
                         id: '4bd8bb1a339e31b27af1d683209f5853'
+                    }
+                    '4d7d7e1c06628ad2e2212a23a17da59f': {
+                        table: 'sys_ux_client_script'
+                        id: '4d7d7e1c06628ad2e2212a23a17da59f'
                     }
                     '4db5c0cd0e0710ce17d12e237c285dc0': {
                         table: 'sys_ux_macroponent'
@@ -710,11 +713,6 @@ declare global {
                         table: 'sys_ux_screen'
                         id: '52de561854f927ffbd5e533849979bae'
                     }
-                    '53ba17ffe37a84083a4452f3982f7a37': {
-                        table: 'sys_ux_client_script'
-                        id: '53ba17ffe37a84083a4452f3982f7a37'
-                        deleted: true
-                    }
                     '53c93669c157e00130cced84f23860dc': {
                         table: 'sys_ux_macroponent'
                         id: '53c93669c157e00130cced84f23860dc'
@@ -746,6 +744,10 @@ declare global {
                     '57076cee64e36f4ee747d9fb3ce84029': {
                         table: 'sys_ux_keyboard_shortcut_definition'
                         id: '57076cee64e36f4ee747d9fb3ce84029'
+                    }
+                    '577c4b45a14f7c5097d011b06c1cfe08': {
+                        table: 'sys_security_acl'
+                        id: '577c4b45a14f7c5097d011b06c1cfe08'
                     }
                     '57f2ca76c58cd7764105672183232e9b': {
                         table: 'sys_ux_client_script'
@@ -962,6 +964,10 @@ declare global {
                     '7059fd0ca5d180b67d13d26405c9c650': {
                         table: 'sys_ux_applicability_m2m_list'
                         id: '7059fd0ca5d180b67d13d26405c9c650'
+                    }
+                    '70791138054cc33e9da12a6f91963c98': {
+                        table: 'sys_security_acl'
+                        id: '70791138054cc33e9da12a6f91963c98'
                     }
                     '70a1fdfb0fbf5c060c39da6a89ec35a3': {
                         table: 'sys_ux_client_script'
@@ -1430,6 +1436,10 @@ declare global {
                     '9cf0c9bc911bc83bb1795c58d0c297f6': {
                         table: 'sys_ux_client_script'
                         id: '9cf0c9bc911bc83bb1795c58d0c297f6'
+                    }
+                    '9d035855bdb5fb49d713bf6ac925917f': {
+                        table: 'sys_security_acl'
+                        id: '9d035855bdb5fb49d713bf6ac925917f'
                     }
                     '9d0a9ea4a7ff3bad237898e323ad4b32': {
                         table: 'sys_declarative_action_payload_mapping'
@@ -2015,6 +2025,10 @@ declare global {
                         table: 'sys_ux_client_script'
                         id: 'd0a5ba2898ea5a6d75542113b1bd0b9c'
                     }
+                    d1bcca62fe8c31af8dd4ef61c7b94ce2: {
+                        table: 'sys_security_acl'
+                        id: 'd1bcca62fe8c31af8dd4ef61c7b94ce2'
+                    }
                     d27ed6752fe7bd795f86c6bfd8594ce4: {
                         table: 'sys_ux_client_script'
                         id: 'd27ed6752fe7bd795f86c6bfd8594ce4'
@@ -2407,6 +2421,10 @@ declare global {
                         table: 'sys_ux_keyboard_shortcut_definition'
                         id: 'fa9e36d9fcea203ebcbe5b588e1c6f32'
                     }
+                    fbeba7b79b8fffd7c465cd0b885421ce: {
+                        table: 'sys_security_acl'
+                        id: 'fbeba7b79b8fffd7c465cd0b885421ce'
+                    }
                     fcaabb0523a9df89398bcaeaabd7dabd: {
                         table: 'sys_ux_client_script'
                         id: 'fcaabb0523a9df89398bcaeaabd7dabd'
@@ -2605,6 +2623,19 @@ declare global {
                             name: 'x_906694_opsfloor_run'
                             element: 'number'
                             language: 'en'
+                        }
+                    },
+                    {
+                        table: 'sys_security_acl_role'
+                        id: '084e7425fef04c16b8fc5ff7374d0f47'
+                        key: {
+                            sys_security_acl: '577c4b45a14f7c5097d011b06c1cfe08'
+                            sys_user_role: {
+                                id: 'ff226427ca494f0eb2def56e0a8f2056'
+                                key: {
+                                    name: 'x_906694_opsfloor.player'
+                                }
+                            }
                         }
                     },
                     {
@@ -3110,6 +3141,19 @@ declare global {
                         key: {
                             name: 'x_906694_opsfloor_plan'
                             element: 'number'
+                        }
+                    },
+                    {
+                        table: 'sys_security_acl_role'
+                        id: '21ebdb3b012643238a72f444a5049b7d'
+                        key: {
+                            sys_security_acl: 'fbeba7b79b8fffd7c465cd0b885421ce'
+                            sys_user_role: {
+                                id: 'ff226427ca494f0eb2def56e0a8f2056'
+                                key: {
+                                    name: 'x_906694_opsfloor.player'
+                                }
+                            }
                         }
                     },
                     {
@@ -4383,6 +4427,19 @@ declare global {
                         }
                     },
                     {
+                        table: 'sys_security_acl_role'
+                        id: '55dcdd16b3c8453ca737ba1b80c0ca67'
+                        key: {
+                            sys_security_acl: '0ad93aad4d3310ad58219359acacde94'
+                            sys_user_role: {
+                                id: 'ff226427ca494f0eb2def56e0a8f2056'
+                                key: {
+                                    name: 'x_906694_opsfloor.player'
+                                }
+                            }
+                        }
+                    },
+                    {
                         table: 'sys_documentation'
                         id: '5632021e962946309b5d0a424c1ea627'
                         key: {
@@ -4956,6 +5013,19 @@ declare global {
                         }
                     },
                     {
+                        table: 'sys_security_acl_role'
+                        id: '71637ec158334ee895bd20a3cca5dc1e'
+                        key: {
+                            sys_security_acl: '9d035855bdb5fb49d713bf6ac925917f'
+                            sys_user_role: {
+                                id: 'ff226427ca494f0eb2def56e0a8f2056'
+                                key: {
+                                    name: 'x_906694_opsfloor.player'
+                                }
+                            }
+                        }
+                    },
+                    {
                         table: 'par_dashboard_canvas'
                         id: '71ec716290f3aa0d7b08f1aa32280514'
                         key: {
@@ -5309,6 +5379,19 @@ declare global {
                             }
                             element: '.begin_split'
                             position: '0'
+                        }
+                    },
+                    {
+                        table: 'sys_security_acl_role'
+                        id: '871ad9e1d8a14b4cb7a919a87071217d'
+                        key: {
+                            sys_security_acl: '70791138054cc33e9da12a6f91963c98'
+                            sys_user_role: {
+                                id: 'ff226427ca494f0eb2def56e0a8f2056'
+                                key: {
+                                    name: 'x_906694_opsfloor.player'
+                                }
+                            }
                         }
                     },
                     {
@@ -7058,6 +7141,19 @@ declare global {
                                 }
                             }
                             element: 'name'
+                        }
+                    },
+                    {
+                        table: 'sys_security_acl_role'
+                        id: 'dbe193b4b36d49ef9b99587a0641d63c'
+                        key: {
+                            sys_security_acl: 'd1bcca62fe8c31af8dd4ef61c7b94ce2'
+                            sys_user_role: {
+                                id: 'ff226427ca494f0eb2def56e0a8f2056'
+                                key: {
+                                    name: 'x_906694_opsfloor.player'
+                                }
+                            }
                         }
                     },
                     {

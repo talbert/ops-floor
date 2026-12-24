@@ -73,8 +73,23 @@ Record({
         "elementLabel": "Briefing root",
         "eventMappings": [],
         "isHidden": {
-            "type": "JSON_LITERAL",
-            "value": null
+            "type": "BINARY",
+            "operation": {
+                "left": {
+                    "type": "CONTEXT_BINDING",
+                    "binding": {
+                        "address": [
+                            "running"
+                        ],
+                        "category": "props"
+                    }
+                },
+                "operator": "EQUAL",
+                "right": {
+                    "type": "JSON_LITERAL",
+                    "value": "yes"
+                }
+            }
         },
         "preset": null,
         "propertyValues": {},
@@ -387,7 +402,7 @@ Record({
                             "value": {
                                 "code": null,
                                 "comment": "",
-                                "message": "3. Close the change to keep your points, or add a step to earn more."
+                                "message": "3. Close the change to keep your points, or add a step to earn more. Longer runbooks pay more."
                             }
                         },
                         "css": {
@@ -521,7 +536,7 @@ Record({
                             "value": {
                                 "code": null,
                                 "comment": "",
-                                "message": "You have 6 changes. Three failed changes end the shift."
+                                "message": "You have 6 changes. They start with 3, 3, 4, 4, 5 and 5 steps. The last one counts double. Three failed changes end the shift."
                             }
                         },
                         "css": {
@@ -622,7 +637,7 @@ Record({
                             "operator": "EQUAL",
                             "right": {
                                 "type": "JSON_LITERAL",
-                                "value": "yes"
+                                "value": "first"
                             }
                         }
                     },
@@ -781,7 +796,7 @@ Record({
         "comment": ""
     },
     {
-        "message": "3. Close the change to keep your points, or add a step to earn more.",
+        "message": "3. Close the change to keep your points, or add a step to earn more. Longer runbooks pay more.",
         "comment": ""
     },
     {
@@ -801,7 +816,7 @@ Record({
         "comment": ""
     },
     {
-        "message": "You have 6 changes. Three failed changes end the shift.",
+        "message": "You have 6 changes. They start with 3, 3, 4, 4, 5 and 5 steps. The last one counts double. Three failed changes end the shift.",
         "comment": ""
     }
 ]`,
@@ -934,8 +949,23 @@ Record({
         "elementLabel": "Briefing root",
         "eventMappings": [],
         "isHidden": {
-            "type": "JSON_LITERAL",
-            "value": null
+            "type": "BINARY",
+            "operation": {
+                "left": {
+                    "type": "CONTEXT_BINDING",
+                    "binding": {
+                        "address": [
+                            "running"
+                        ],
+                        "category": "props"
+                    }
+                },
+                "operator": "EQUAL",
+                "right": {
+                    "type": "JSON_LITERAL",
+                    "value": "yes"
+                }
+            }
         },
         "preset": null,
         "propertyValues": {},
@@ -1114,7 +1144,7 @@ Record({
                             "value": {
                                 "code": null,
                                 "comment": "",
-                                "message": "1. Press each ticket once for each dot, before its blocks of time run out."
+                                "message": "1. Press a ticket before its bar of time runs out."
                             }
                         },
                         "css": {
@@ -1382,7 +1412,7 @@ Record({
                             "value": {
                                 "code": null,
                                 "comment": "",
-                                "message": "A shift has 8 hours. They take 2 minutes, or 3 in a relaxed shift. A row of closed tickets with no miss is worth more."
+                                "message": "A shift has 8 hours in 2 minutes, or 3 in a relaxed shift. A row of closed tickets pays up to 5 times. A miss costs one level. Hours 4, 6 and 7 are special, and the board says how. Hour 8 pays double."
                             }
                         },
                         "css": {
@@ -1483,7 +1513,7 @@ Record({
                             "operator": "EQUAL",
                             "right": {
                                 "type": "JSON_LITERAL",
-                                "value": "yes"
+                                "value": "first"
                             }
                         }
                     },
@@ -1634,7 +1664,7 @@ Record({
 ]`,
         required_translations: `[
     {
-        "message": "1. Press each ticket once for each dot, before its blocks of time run out.",
+        "message": "1. Press a ticket before its bar of time runs out.",
         "comment": ""
     },
     {
@@ -1650,7 +1680,7 @@ Record({
         "comment": ""
     },
     {
-        "message": "A shift has 8 hours. They take 2 minutes, or 3 in a relaxed shift. A row of closed tickets with no miss is worth more.",
+        "message": "A shift has 8 hours in 2 minutes, or 3 in a relaxed shift. A row of closed tickets pays up to 5 times. A miss costs one level. Hours 4, 6 and 7 are special, and the board says how. Hour 8 pays double.",
         "comment": ""
     },
     {
@@ -2183,6 +2213,159 @@ Record({
                         "id": "d356d14b6e293a3020a244b63d278d8f",
                         "type": "MACROPONENT"
                     },
+                    "elementId": "handover_score_line",
+                    "elementLabel": "Handover score line",
+                    "eventMappings": [],
+                    "isHidden": {
+                        "type": "JSON_LITERAL",
+                        "value": null
+                    },
+                    "preset": null,
+                    "propertyValues": {},
+                    "slot": null,
+                    "styles": {
+                        "default": {
+                            "gap": "16px"
+                        }
+                    },
+                    "overrides": {
+                        "composition": [
+                            {
+                                "definition": {
+                                    "id": "6f170e1a5ac77b4a9b77d0c304d7e178",
+                                    "type": "MACROPONENT"
+                                },
+                                "elementId": "handover_score",
+                                "elementLabel": "Handover score",
+                                "eventMappings": [],
+                                "isHidden": {
+                                    "type": "JSON_LITERAL",
+                                    "value": null
+                                },
+                                "preset": null,
+                                "propertyValues": {
+                                    "items": {
+                                        "type": "STATE_BINDING",
+                                        "binding": {
+                                            "address": [
+                                                "score"
+                                            ]
+                                        }
+                                    },
+                                    "announceLabel": {
+                                        "type": "JSON_LITERAL",
+                                        "value": "none"
+                                    },
+                                    "css": {
+                                        "type": "JSON_LITERAL",
+                                        "value": "* { font-size: 40px; font-weight: 700; line-height: 1.2; font-variant-numeric: tabular-nums; }"
+                                    }
+                                },
+                                "slot": null,
+                                "styles": null
+                            },
+                            {
+                                "definition": {
+                                    "id": "4335ba6dca80378f7ba7a67cd6667bec",
+                                    "type": "MACROPONENT"
+                                },
+                                "elementId": "handover_stamp",
+                                "elementLabel": "Handover stamp",
+                                "eventMappings": [],
+                                "isHidden": {
+                                    "type": "UNARY",
+                                    "operation": {
+                                        "operand": {
+                                            "type": "STATE_BINDING",
+                                            "binding": {
+                                                "address": [
+                                                    "sheet",
+                                                    "is_best"
+                                                ]
+                                            }
+                                        },
+                                        "operator": "NOT"
+                                    }
+                                },
+                                "preset": null,
+                                "propertyValues": {
+                                    "tag": {
+                                        "type": "JSON_LITERAL",
+                                        "value": "p"
+                                    },
+                                    "text": {
+                                        "type": "TRANSLATION_LITERAL",
+                                        "value": {
+                                            "code": null,
+                                            "comment": "",
+                                            "message": "NEW BEST"
+                                        }
+                                    },
+                                    "css": {
+                                        "type": "CLIENT_TRANSFORM",
+                                        "transform": {
+                                            "operator": "IF",
+                                            "operands": {
+                                                "type": "LIST_CONTAINER",
+                                                "container": [
+                                                    {
+                                                        "type": "STATE_BINDING",
+                                                        "binding": {
+                                                            "address": [
+                                                                "sheet",
+                                                                "calm"
+                                                            ]
+                                                        }
+                                                    },
+                                                    {
+                                                        "type": "JSON_LITERAL",
+                                                        "value": "p { margin: 0; padding: 4px 12px; font-size: 20px; font-weight: 700; line-height: 1.4; border: 3px solid currentcolor; rotate: -3deg; }"
+                                                    },
+                                                    {
+                                                        "type": "JSON_LITERAL",
+                                                        "value": "p { margin: 0; padding: 4px 12px; font-size: 20px; font-weight: 700; line-height: 1.4; border: 3px solid currentcolor; rotate: -3deg; } p { animation: pop 400ms ease-out; } @keyframes pop { 0% { opacity: 0; scale: 1.6; } 60% { opacity: 1; scale: .95; } 100% { scale: 1; } } @media (prefers-reduced-motion: reduce) { p { animation: none; } }"
+                                                    }
+                                                ]
+                                            }
+                                        }
+                                    }
+                                },
+                                "slot": null,
+                                "styles": null
+                            }
+                        ],
+                        "layout": {
+                            "default": {
+                                "children": null,
+                                "items": [
+                                    {
+                                        "element_id": "handover_score",
+                                        "styles": {}
+                                    },
+                                    {
+                                        "element_id": "handover_stamp",
+                                        "styles": {}
+                                    }
+                                ],
+                                "root": null,
+                                "rules": null,
+                                "styles": {
+                                    "flex-direction": "row",
+                                    "flex-wrap": "wrap",
+                                    "align-items": "center",
+                                    "gap": "8px"
+                                },
+                                "type": "flex"
+                            },
+                            "version": "3.1.0"
+                        }
+                    }
+                },
+                {
+                    "definition": {
+                        "id": "d356d14b6e293a3020a244b63d278d8f",
+                        "type": "MACROPONENT"
+                    },
                     "elementId": "handover_result_line",
                     "elementLabel": "Handover result line",
                     "eventMappings": [],
@@ -2307,42 +2490,6 @@ Record({
                                 },
                                 "slot": null,
                                 "styles": null
-                            },
-                            {
-                                "definition": {
-                                    "id": "4335ba6dca80378f7ba7a67cd6667bec",
-                                    "type": "MACROPONENT"
-                                },
-                                "elementId": "handover_stars_text",
-                                "elementLabel": "Handover stars text",
-                                "eventMappings": [],
-                                "isHidden": {
-                                    "type": "JSON_LITERAL",
-                                    "value": null
-                                },
-                                "preset": null,
-                                "propertyValues": {
-                                    "tag": {
-                                        "type": "JSON_LITERAL",
-                                        "value": "p"
-                                    },
-                                    "text": {
-                                        "type": "STATE_BINDING",
-                                        "binding": {
-                                            "address": [
-                                                "sheet",
-                                                "stars",
-                                                "about"
-                                            ]
-                                        }
-                                    },
-                                    "css": {
-                                        "type": "JSON_LITERAL",
-                                        "value": "p { margin: 0; font-size: 14px; line-height: 1.4; font-variant-numeric: tabular-nums;  }"
-                                    }
-                                },
-                                "slot": null,
-                                "styles": null
                             }
                         ],
                         "layout": {
@@ -2355,10 +2502,6 @@ Record({
                                     },
                                     {
                                         "element_id": "handover_stars",
-                                        "styles": {}
-                                    },
-                                    {
-                                        "element_id": "handover_stars_text",
                                         "styles": {}
                                     }
                                 ],
@@ -2378,11 +2521,11 @@ Record({
                 },
                 {
                     "definition": {
-                        "id": "c573bd7eec7d763a1009669c8c97825c",
+                        "id": "4335ba6dca80378f7ba7a67cd6667bec",
                         "type": "MACROPONENT"
                     },
-                    "elementId": "handover_numbers",
-                    "elementLabel": "Handover numbers",
+                    "elementId": "handover_grade",
+                    "elementLabel": "Handover grade",
                     "eventMappings": [],
                     "isHidden": {
                         "type": "JSON_LITERAL",
@@ -2390,42 +2533,22 @@ Record({
                     },
                     "preset": null,
                     "propertyValues": {
-                        "title": {
-                            "type": "TRANSLATION_LITERAL",
-                            "value": {
-                                "code": null,
-                                "comment": "",
-                                "message": ""
-                            }
+                        "tag": {
+                            "type": "JSON_LITERAL",
+                            "value": "p"
                         },
-                        "items": {
+                        "text": {
                             "type": "STATE_BINDING",
                             "binding": {
                                 "address": [
                                     "sheet",
-                                    "numbers"
+                                    "grade"
                                 ]
                             }
                         },
-                        "layoutType": {
+                        "css": {
                             "type": "JSON_LITERAL",
-                            "value": "distributed"
-                        },
-                        "hideLabels": {
-                            "type": "JSON_LITERAL",
-                            "value": false
-                        },
-                        "displayInline": {
-                            "type": "JSON_LITERAL",
-                            "value": false
-                        },
-                        "maxLinesPerValue": {
-                            "type": "JSON_LITERAL",
-                            "value": 2
-                        },
-                        "rowsBeforeToggleShown": {
-                            "type": "JSON_LITERAL",
-                            "value": 3
+                            "value": "p { margin: 0; font-size: 16px; line-height: 1.4; font-variant-numeric: tabular-nums;  }"
                         }
                     },
                     "slot": null,
@@ -2782,6 +2905,52 @@ Record({
                 },
                 {
                     "definition": {
+                        "id": "4335ba6dca80378f7ba7a67cd6667bec",
+                        "type": "MACROPONENT"
+                    },
+                    "elementId": "handover_caller",
+                    "elementLabel": "Handover caller",
+                    "eventMappings": [],
+                    "isHidden": {
+                        "type": "UNARY",
+                        "operation": {
+                            "operand": {
+                                "type": "STATE_BINDING",
+                                "binding": {
+                                    "address": [
+                                        "sheet",
+                                        "caller"
+                                    ]
+                                }
+                            },
+                            "operator": "NOT"
+                        }
+                    },
+                    "preset": null,
+                    "propertyValues": {
+                        "tag": {
+                            "type": "JSON_LITERAL",
+                            "value": "p"
+                        },
+                        "text": {
+                            "type": "STATE_BINDING",
+                            "binding": {
+                                "address": [
+                                    "sheet",
+                                    "caller"
+                                ]
+                            }
+                        },
+                        "css": {
+                            "type": "JSON_LITERAL",
+                            "value": "p { margin: 0; font-size: 14px; line-height: 1.4; font-variant-numeric: tabular-nums;  }"
+                        }
+                    },
+                    "slot": null,
+                    "styles": null
+                },
+                {
+                    "definition": {
                         "id": "07639c819178b528f1ece9228c9629b1",
                         "type": "MACROPONENT"
                     },
@@ -2965,11 +3134,15 @@ Record({
                             "styles": {}
                         },
                         {
+                            "element_id": "handover_score_line",
+                            "styles": {}
+                        },
+                        {
                             "element_id": "handover_result_line",
                             "styles": {}
                         },
                         {
-                            "element_id": "handover_numbers",
+                            "element_id": "handover_grade",
                             "styles": {}
                         },
                         {
@@ -2982,6 +3155,10 @@ Record({
                         },
                         {
                             "element_id": "handover_lesson",
+                            "styles": {}
+                        },
+                        {
+                            "element_id": "handover_caller",
                             "styles": {}
                         },
                         {
@@ -3129,6 +3306,10 @@ Record({
         "comment": ""
     },
     {
+        "message": "NEW BEST",
+        "comment": ""
+    },
+    {
         "message": "Play again",
         "comment": ""
     },
@@ -3156,11 +3337,14 @@ Record({
                     "icon": "",
                     "about": ""
                 },
-                "numbers": [],
+                "is_best": false,
+                "calm": false,
                 "stars": {
                     "rating": 0,
                     "about": ""
                 },
+                "grade": "",
+                "caller": "",
                 "save": "",
                 "failed": false,
                 "look": {
@@ -3176,6 +3360,34 @@ Record({
         "name": "sheet",
         "shape": "",
         "valueType": "json"
+    },
+    {
+        "description": null,
+        "fieldType": "json",
+        "initialValue": {
+            "type": "JSON_LITERAL",
+            "value": [
+                {
+                    "label": "0"
+                }
+            ]
+        },
+        "label": "score",
+        "name": "score",
+        "shape": "",
+        "valueType": "json"
+    },
+    {
+        "description": null,
+        "fieldType": "number",
+        "initialValue": {
+            "type": "JSON_LITERAL",
+            "value": 0
+        },
+        "label": "round",
+        "name": "round",
+        "shape": "",
+        "valueType": "number"
     }
 ]`,
         style_config: `{}`,
@@ -3192,7 +3404,7 @@ Record({
         required_translations: `[]`,
         script: `function handler({ api, event, helpers, imports }) {
     // Turns the facts of the run into the words and lines of Handover. It runs again when the save changes the facts.
-    const { TEXT, END_HEADING, endFacts, lesson, num } = imports['x_906694_opsfloor.floor_text']();
+    const { TEXT, END_HEADING, GRADES, GRADE_AT, gradeOf, endFacts, lesson, num } = imports['x_906694_opsfloor.floor_text']();
     const { name, value } = event.payload || {};
     const isOpen = !name; // a changed property comes with its name
     if (!isOpen && name !== 'facts') return;
@@ -3200,26 +3412,24 @@ Record({
     const sent = isOpen ? api.context.props.facts : value;
     const facts = typeof sent === 'string' && sent ? JSON.parse(sent) : sent;
     if (!facts || !facts.result) return;
-    const { result, log, best, practice, save } = facts;
+    const { round, pace, calm, caller, result, log, best, practice, save } = facts;
     const isRunbook = result.mode === 'runbook';
 
-    const numbers = [[TEXT.score, num(result.score)]];
-    if (!practice) {
-        numbers.push([TEXT.best, Number.isInteger(best) ? num(best) : TEXT.noBest]);
-        numbers.push([TEXT.rank, save.rank ? num(save.rank) : TEXT.rankLater]);
-    }
+    const ranked = practice ? [] : [[TEXT.best, Number.isInteger(best) ? num(best) : TEXT.noBest], [TEXT.rank, save.rank ? num(save.rank) : TEXT.rankLater]];
     const items = (pairs) => pairs.map(([label, text]) => ({ label, value: text }));
     const pointsText = (points) => (points === 1 ? '1 point' : \`\${num(points)} points\`);
     // A pause is a line of the log, but it has no points.
     const rows = log.map((line) => ({ title: line.title, points: line.kind === 'pause' ? 'the clock stopped' : pointsText(line.points), text: line.text }));
 
-    // One word for the end, and one to five stars for how far the shift came.
-    const kept = ['all_changes_used', 'shift_complete'].includes(result.endReason);
+    // How far the shift came, in words and with no blame. The stars show the grade of the score.
+    const isComplete = ['all_changes_used', 'shift_complete'].includes(result.endReason);
     const RESULT = practice ? { label: 'PRACTICE', color: 'info', icon: 'circle-info-outline', about: TEXT.practice }
-        : kept ? { label: 'KEPT', color: 'positive', icon: 'circle-check-outline', about: 'The shift came to its normal end.' }
-            : { label: 'LOST', color: 'critical', icon: 'circle-exclamation-outline', about: 'The shift ended early.' };
-    const [done, all, what] = isRunbook ? [result.runbook.changesClosed, 6, 'changes closed'] : [result.hoursFinished, 8, 'hours finished'];
-    const rating = 1 + Math.round((4 * done) / all);
+        : isComplete ? { label: 'Complete', color: 'positive', icon: 'circle-check-outline', about: 'The shift came to its normal end.' }
+            : { label: isRunbook ? \`\${result.runbook.changesClosed} of 6 changes closed\` : \`Reached hour \${Math.min(8, result.hoursFinished + 1)}\`,
+                color: 'low', icon: 'clock-outline', about: 'The shift ended early.' };
+    const grade = gradeOf(result.mode, pace, result.score);
+    const title = GRADES[grade - 1];
+    const toNext = GRADES[grade] ? \`\${num(GRADE_AT[result.mode][pace][grade - 1] - result.score)} more for \${GRADES[grade]}.\` : 'The top grade.';
     const LOOK = { saved: { icon: 'circle-check-outline', status: 'positive' }, failed: { icon: 'circle-exclamation-outline', status: 'critical' } };
 
     // The Timeline: each change or hour takes one hour of a day from 8 o'clock. A pause is a mark between them.
@@ -3244,10 +3454,21 @@ Record({
     };
 
     api.setState('sheet', () => ({
-        heading: END_HEADING[result.endReason], result: RESULT, stars: { rating, about: \`\${rating} of 5 stars: \${done} of \${all} \${what}.\` },
-        numbers: numbers.map(([label, text]) => ({ label, value: { type: 'string', value: text } })), save: save.message, failed: save.state === 'failed',
-        look: LOOK[save.state] || { icon: 'circle-info-outline', status: 'info' }, lesson: lesson(result), facts: items(endFacts(result)), rows,
+        heading: END_HEADING[result.endReason], result: RESULT, is_best: save.is_best && !practice, calm, stars: { rating: grade, about: \`\${grade} of 5 stars: \${title}.\` },
+        grade: \`\${title}. \${toNext}\`, caller, save: save.message, failed: save.state === 'failed',
+        look: LOOK[save.state] || { icon: 'circle-info-outline', status: 'info' }, lesson: lesson(result), facts: items([...ranked, ...endFacts(result)]), rows,
     }));
+    // The score rolls from 0 once for each run, and not again when the save changes the facts.
+    if (api.state.round !== round) {
+        const showScore = () => api.setState('score', () => [{ label: num(result.score) }]);
+        api.setState('round', () => round);
+        if (calm) {
+            showScore();
+        } else {
+            api.setState('score', () => [{ label: '0' }]);
+            helpers.timing.setTimeout(showScore, 300);
+        }
+    }
     api.emit('MACROPONENT_VIEWPORT_LOAD_REQUESTED', { viewportElementId: 'log_area', route: 'log', fields: { mode: api.context.props.mode }, params: { rows, times } });
     // A Heading cannot take the focus, so it goes to the next action when the save has ended. It waits a moment, because
     // the last press on the board may still be on its way, and it must not start a new run.
@@ -3518,6 +3739,159 @@ Record({
                         "id": "d356d14b6e293a3020a244b63d278d8f",
                         "type": "MACROPONENT"
                     },
+                    "elementId": "handover_score_line",
+                    "elementLabel": "Handover score line",
+                    "eventMappings": [],
+                    "isHidden": {
+                        "type": "JSON_LITERAL",
+                        "value": null
+                    },
+                    "preset": null,
+                    "propertyValues": {},
+                    "slot": null,
+                    "styles": {
+                        "default": {
+                            "gap": "16px"
+                        }
+                    },
+                    "overrides": {
+                        "composition": [
+                            {
+                                "definition": {
+                                    "id": "6f170e1a5ac77b4a9b77d0c304d7e178",
+                                    "type": "MACROPONENT"
+                                },
+                                "elementId": "handover_score",
+                                "elementLabel": "Handover score",
+                                "eventMappings": [],
+                                "isHidden": {
+                                    "type": "JSON_LITERAL",
+                                    "value": null
+                                },
+                                "preset": null,
+                                "propertyValues": {
+                                    "items": {
+                                        "type": "STATE_BINDING",
+                                        "binding": {
+                                            "address": [
+                                                "score"
+                                            ]
+                                        }
+                                    },
+                                    "announceLabel": {
+                                        "type": "JSON_LITERAL",
+                                        "value": "none"
+                                    },
+                                    "css": {
+                                        "type": "JSON_LITERAL",
+                                        "value": "* { font-size: 40px; font-weight: 700; line-height: 1.2; font-variant-numeric: tabular-nums; }"
+                                    }
+                                },
+                                "slot": null,
+                                "styles": null
+                            },
+                            {
+                                "definition": {
+                                    "id": "4335ba6dca80378f7ba7a67cd6667bec",
+                                    "type": "MACROPONENT"
+                                },
+                                "elementId": "handover_stamp",
+                                "elementLabel": "Handover stamp",
+                                "eventMappings": [],
+                                "isHidden": {
+                                    "type": "UNARY",
+                                    "operation": {
+                                        "operand": {
+                                            "type": "STATE_BINDING",
+                                            "binding": {
+                                                "address": [
+                                                    "sheet",
+                                                    "is_best"
+                                                ]
+                                            }
+                                        },
+                                        "operator": "NOT"
+                                    }
+                                },
+                                "preset": null,
+                                "propertyValues": {
+                                    "tag": {
+                                        "type": "JSON_LITERAL",
+                                        "value": "p"
+                                    },
+                                    "text": {
+                                        "type": "TRANSLATION_LITERAL",
+                                        "value": {
+                                            "code": null,
+                                            "comment": "",
+                                            "message": "NEW BEST"
+                                        }
+                                    },
+                                    "css": {
+                                        "type": "CLIENT_TRANSFORM",
+                                        "transform": {
+                                            "operator": "IF",
+                                            "operands": {
+                                                "type": "LIST_CONTAINER",
+                                                "container": [
+                                                    {
+                                                        "type": "STATE_BINDING",
+                                                        "binding": {
+                                                            "address": [
+                                                                "sheet",
+                                                                "calm"
+                                                            ]
+                                                        }
+                                                    },
+                                                    {
+                                                        "type": "JSON_LITERAL",
+                                                        "value": "p { margin: 0; padding: 4px 12px; font-size: 20px; font-weight: 700; line-height: 1.4; border: 3px solid currentcolor; rotate: -3deg; }"
+                                                    },
+                                                    {
+                                                        "type": "JSON_LITERAL",
+                                                        "value": "p { margin: 0; padding: 4px 12px; font-size: 20px; font-weight: 700; line-height: 1.4; border: 3px solid currentcolor; rotate: -3deg; } p { animation: pop 400ms ease-out; } @keyframes pop { 0% { opacity: 0; scale: 1.6; } 60% { opacity: 1; scale: .95; } 100% { scale: 1; } } @media (prefers-reduced-motion: reduce) { p { animation: none; } }"
+                                                    }
+                                                ]
+                                            }
+                                        }
+                                    }
+                                },
+                                "slot": null,
+                                "styles": null
+                            }
+                        ],
+                        "layout": {
+                            "default": {
+                                "children": null,
+                                "items": [
+                                    {
+                                        "element_id": "handover_score",
+                                        "styles": {}
+                                    },
+                                    {
+                                        "element_id": "handover_stamp",
+                                        "styles": {}
+                                    }
+                                ],
+                                "root": null,
+                                "rules": null,
+                                "styles": {
+                                    "flex-direction": "row",
+                                    "flex-wrap": "wrap",
+                                    "align-items": "center",
+                                    "gap": "8px"
+                                },
+                                "type": "flex"
+                            },
+                            "version": "3.1.0"
+                        }
+                    }
+                },
+                {
+                    "definition": {
+                        "id": "d356d14b6e293a3020a244b63d278d8f",
+                        "type": "MACROPONENT"
+                    },
                     "elementId": "handover_result_line",
                     "elementLabel": "Handover result line",
                     "eventMappings": [],
@@ -3642,42 +4016,6 @@ Record({
                                 },
                                 "slot": null,
                                 "styles": null
-                            },
-                            {
-                                "definition": {
-                                    "id": "4335ba6dca80378f7ba7a67cd6667bec",
-                                    "type": "MACROPONENT"
-                                },
-                                "elementId": "handover_stars_text",
-                                "elementLabel": "Handover stars text",
-                                "eventMappings": [],
-                                "isHidden": {
-                                    "type": "JSON_LITERAL",
-                                    "value": null
-                                },
-                                "preset": null,
-                                "propertyValues": {
-                                    "tag": {
-                                        "type": "JSON_LITERAL",
-                                        "value": "p"
-                                    },
-                                    "text": {
-                                        "type": "STATE_BINDING",
-                                        "binding": {
-                                            "address": [
-                                                "sheet",
-                                                "stars",
-                                                "about"
-                                            ]
-                                        }
-                                    },
-                                    "css": {
-                                        "type": "JSON_LITERAL",
-                                        "value": "p { margin: 0; font-size: 14px; line-height: 1.4; font-variant-numeric: tabular-nums;  }"
-                                    }
-                                },
-                                "slot": null,
-                                "styles": null
                             }
                         ],
                         "layout": {
@@ -3690,10 +4028,6 @@ Record({
                                     },
                                     {
                                         "element_id": "handover_stars",
-                                        "styles": {}
-                                    },
-                                    {
-                                        "element_id": "handover_stars_text",
                                         "styles": {}
                                     }
                                 ],
@@ -3713,11 +4047,11 @@ Record({
                 },
                 {
                     "definition": {
-                        "id": "c573bd7eec7d763a1009669c8c97825c",
+                        "id": "4335ba6dca80378f7ba7a67cd6667bec",
                         "type": "MACROPONENT"
                     },
-                    "elementId": "handover_numbers",
-                    "elementLabel": "Handover numbers",
+                    "elementId": "handover_grade",
+                    "elementLabel": "Handover grade",
                     "eventMappings": [],
                     "isHidden": {
                         "type": "JSON_LITERAL",
@@ -3725,42 +4059,22 @@ Record({
                     },
                     "preset": null,
                     "propertyValues": {
-                        "title": {
-                            "type": "TRANSLATION_LITERAL",
-                            "value": {
-                                "code": null,
-                                "comment": "",
-                                "message": ""
-                            }
+                        "tag": {
+                            "type": "JSON_LITERAL",
+                            "value": "p"
                         },
-                        "items": {
+                        "text": {
                             "type": "STATE_BINDING",
                             "binding": {
                                 "address": [
                                     "sheet",
-                                    "numbers"
+                                    "grade"
                                 ]
                             }
                         },
-                        "layoutType": {
+                        "css": {
                             "type": "JSON_LITERAL",
-                            "value": "distributed"
-                        },
-                        "hideLabels": {
-                            "type": "JSON_LITERAL",
-                            "value": false
-                        },
-                        "displayInline": {
-                            "type": "JSON_LITERAL",
-                            "value": false
-                        },
-                        "maxLinesPerValue": {
-                            "type": "JSON_LITERAL",
-                            "value": 2
-                        },
-                        "rowsBeforeToggleShown": {
-                            "type": "JSON_LITERAL",
-                            "value": 3
+                            "value": "p { margin: 0; font-size: 16px; line-height: 1.4; font-variant-numeric: tabular-nums;  }"
                         }
                     },
                     "slot": null,
@@ -4117,6 +4431,52 @@ Record({
                 },
                 {
                     "definition": {
+                        "id": "4335ba6dca80378f7ba7a67cd6667bec",
+                        "type": "MACROPONENT"
+                    },
+                    "elementId": "handover_caller",
+                    "elementLabel": "Handover caller",
+                    "eventMappings": [],
+                    "isHidden": {
+                        "type": "UNARY",
+                        "operation": {
+                            "operand": {
+                                "type": "STATE_BINDING",
+                                "binding": {
+                                    "address": [
+                                        "sheet",
+                                        "caller"
+                                    ]
+                                }
+                            },
+                            "operator": "NOT"
+                        }
+                    },
+                    "preset": null,
+                    "propertyValues": {
+                        "tag": {
+                            "type": "JSON_LITERAL",
+                            "value": "p"
+                        },
+                        "text": {
+                            "type": "STATE_BINDING",
+                            "binding": {
+                                "address": [
+                                    "sheet",
+                                    "caller"
+                                ]
+                            }
+                        },
+                        "css": {
+                            "type": "JSON_LITERAL",
+                            "value": "p { margin: 0; font-size: 14px; line-height: 1.4; font-variant-numeric: tabular-nums;  }"
+                        }
+                    },
+                    "slot": null,
+                    "styles": null
+                },
+                {
+                    "definition": {
                         "id": "07639c819178b528f1ece9228c9629b1",
                         "type": "MACROPONENT"
                     },
@@ -4300,11 +4660,15 @@ Record({
                             "styles": {}
                         },
                         {
+                            "element_id": "handover_score_line",
+                            "styles": {}
+                        },
+                        {
                             "element_id": "handover_result_line",
                             "styles": {}
                         },
                         {
-                            "element_id": "handover_numbers",
+                            "element_id": "handover_grade",
                             "styles": {}
                         },
                         {
@@ -4317,6 +4681,10 @@ Record({
                         },
                         {
                             "element_id": "handover_lesson",
+                            "styles": {}
+                        },
+                        {
+                            "element_id": "handover_caller",
                             "styles": {}
                         },
                         {
@@ -4464,6 +4832,10 @@ Record({
         "comment": ""
     },
     {
+        "message": "NEW BEST",
+        "comment": ""
+    },
+    {
         "message": "Play again",
         "comment": ""
     },
@@ -4491,11 +4863,14 @@ Record({
                     "icon": "",
                     "about": ""
                 },
-                "numbers": [],
+                "is_best": false,
+                "calm": false,
                 "stars": {
                     "rating": 0,
                     "about": ""
                 },
+                "grade": "",
+                "caller": "",
                 "save": "",
                 "failed": false,
                 "look": {
@@ -4511,6 +4886,34 @@ Record({
         "name": "sheet",
         "shape": "",
         "valueType": "json"
+    },
+    {
+        "description": null,
+        "fieldType": "json",
+        "initialValue": {
+            "type": "JSON_LITERAL",
+            "value": [
+                {
+                    "label": "0"
+                }
+            ]
+        },
+        "label": "score",
+        "name": "score",
+        "shape": "",
+        "valueType": "json"
+    },
+    {
+        "description": null,
+        "fieldType": "number",
+        "initialValue": {
+            "type": "JSON_LITERAL",
+            "value": 0
+        },
+        "label": "round",
+        "name": "round",
+        "shape": "",
+        "valueType": "number"
     }
 ]`,
         style_config: `{}`,
@@ -4527,7 +4930,7 @@ Record({
         required_translations: `[]`,
         script: `function handler({ api, event, helpers, imports }) {
     // Turns the facts of the run into the words and lines of Handover. It runs again when the save changes the facts.
-    const { TEXT, END_HEADING, endFacts, lesson, num } = imports['x_906694_opsfloor.floor_text']();
+    const { TEXT, END_HEADING, GRADES, GRADE_AT, gradeOf, endFacts, lesson, num } = imports['x_906694_opsfloor.floor_text']();
     const { name, value } = event.payload || {};
     const isOpen = !name; // a changed property comes with its name
     if (!isOpen && name !== 'facts') return;
@@ -4535,26 +4938,24 @@ Record({
     const sent = isOpen ? api.context.props.facts : value;
     const facts = typeof sent === 'string' && sent ? JSON.parse(sent) : sent;
     if (!facts || !facts.result) return;
-    const { result, log, best, practice, save } = facts;
+    const { round, pace, calm, caller, result, log, best, practice, save } = facts;
     const isRunbook = result.mode === 'runbook';
 
-    const numbers = [[TEXT.score, num(result.score)]];
-    if (!practice) {
-        numbers.push([TEXT.best, Number.isInteger(best) ? num(best) : TEXT.noBest]);
-        numbers.push([TEXT.rank, save.rank ? num(save.rank) : TEXT.rankLater]);
-    }
+    const ranked = practice ? [] : [[TEXT.best, Number.isInteger(best) ? num(best) : TEXT.noBest], [TEXT.rank, save.rank ? num(save.rank) : TEXT.rankLater]];
     const items = (pairs) => pairs.map(([label, text]) => ({ label, value: text }));
     const pointsText = (points) => (points === 1 ? '1 point' : \`\${num(points)} points\`);
     // A pause is a line of the log, but it has no points.
     const rows = log.map((line) => ({ title: line.title, points: line.kind === 'pause' ? 'the clock stopped' : pointsText(line.points), text: line.text }));
 
-    // One word for the end, and one to five stars for how far the shift came.
-    const kept = ['all_changes_used', 'shift_complete'].includes(result.endReason);
+    // How far the shift came, in words and with no blame. The stars show the grade of the score.
+    const isComplete = ['all_changes_used', 'shift_complete'].includes(result.endReason);
     const RESULT = practice ? { label: 'PRACTICE', color: 'info', icon: 'circle-info-outline', about: TEXT.practice }
-        : kept ? { label: 'KEPT', color: 'positive', icon: 'circle-check-outline', about: 'The shift came to its normal end.' }
-            : { label: 'LOST', color: 'critical', icon: 'circle-exclamation-outline', about: 'The shift ended early.' };
-    const [done, all, what] = isRunbook ? [result.runbook.changesClosed, 6, 'changes closed'] : [result.hoursFinished, 8, 'hours finished'];
-    const rating = 1 + Math.round((4 * done) / all);
+        : isComplete ? { label: 'Complete', color: 'positive', icon: 'circle-check-outline', about: 'The shift came to its normal end.' }
+            : { label: isRunbook ? \`\${result.runbook.changesClosed} of 6 changes closed\` : \`Reached hour \${Math.min(8, result.hoursFinished + 1)}\`,
+                color: 'low', icon: 'clock-outline', about: 'The shift ended early.' };
+    const grade = gradeOf(result.mode, pace, result.score);
+    const title = GRADES[grade - 1];
+    const toNext = GRADES[grade] ? \`\${num(GRADE_AT[result.mode][pace][grade - 1] - result.score)} more for \${GRADES[grade]}.\` : 'The top grade.';
     const LOOK = { saved: { icon: 'circle-check-outline', status: 'positive' }, failed: { icon: 'circle-exclamation-outline', status: 'critical' } };
 
     // The Timeline: each change or hour takes one hour of a day from 8 o'clock. A pause is a mark between them.
@@ -4579,10 +4980,21 @@ Record({
     };
 
     api.setState('sheet', () => ({
-        heading: END_HEADING[result.endReason], result: RESULT, stars: { rating, about: \`\${rating} of 5 stars: \${done} of \${all} \${what}.\` },
-        numbers: numbers.map(([label, text]) => ({ label, value: { type: 'string', value: text } })), save: save.message, failed: save.state === 'failed',
-        look: LOOK[save.state] || { icon: 'circle-info-outline', status: 'info' }, lesson: lesson(result), facts: items(endFacts(result)), rows,
+        heading: END_HEADING[result.endReason], result: RESULT, is_best: save.is_best && !practice, calm, stars: { rating: grade, about: \`\${grade} of 5 stars: \${title}.\` },
+        grade: \`\${title}. \${toNext}\`, caller, save: save.message, failed: save.state === 'failed',
+        look: LOOK[save.state] || { icon: 'circle-info-outline', status: 'info' }, lesson: lesson(result), facts: items([...ranked, ...endFacts(result)]), rows,
     }));
+    // The score rolls from 0 once for each run, and not again when the save changes the facts.
+    if (api.state.round !== round) {
+        const showScore = () => api.setState('score', () => [{ label: num(result.score) }]);
+        api.setState('round', () => round);
+        if (calm) {
+            showScore();
+        } else {
+            api.setState('score', () => [{ label: '0' }]);
+            helpers.timing.setTimeout(showScore, 300);
+        }
+    }
     api.emit('MACROPONENT_VIEWPORT_LOAD_REQUESTED', { viewportElementId: 'log_area', route: 'log', fields: { mode: api.context.props.mode }, params: { rows, times } });
     // A Heading cannot take the focus, so it goes to the next action when the save has ended. It waits a moment, because
     // the last press on the board may still be on its way, and it must not start a new run.

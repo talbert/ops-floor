@@ -2220,7 +2220,7 @@ Record({
             },
             "encodedQuery": {
                 "type": "JSON_LITERAL",
-                "value": "mode=runbook"
+                "value": "mode=runbook^engine_version=2"
             },
             "returnFields": {
                 "type": "JSON_LITERAL",
@@ -2268,7 +2268,7 @@ Record({
             },
             "encodedQuery": {
                 "type": "JSON_LITERAL",
-                "value": "mode=live_queue"
+                "value": "mode=live_queue^engine_version=2"
             },
             "returnFields": {
                 "type": "JSON_LITERAL",

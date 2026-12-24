@@ -175,6 +175,9 @@ Record({
         ...(isDay(to) ? [\`sys_created_on<=javascript:gs.dateGenerate('\${to}','end')\`] : []),
     ];
 
+    /** Only scores of this season stand side by side. The page gives the text of the season. */
+    const inSeason = (parts) => (parts.length ? \`\${parts.join('^')}\${api.state.season}\` : api.state.season.slice(1));
+
     /** One encoded query for all filters. The rows and the true count both use it. */
     function query(filters) {
         const parts = [];
@@ -188,7 +191,7 @@ Record({
         if (filters.day) parts.push(onDay(filters.day));
         parts.push(...span(filters));
         if (filters.number) parts.push(\`numberENDSWITH\${filters.number}\`);
-        return parts.join('^');
+        return inSeason(parts);
     }
 
     /** The filters in use. A press on a pill takes its filter away. */
@@ -244,12 +247,14 @@ Record({
         aria: { button: { 'aria-label': \`Open the score sheet of \${shown(row, 'player')}, \${number(field(row, 'score'))} points\` } },
     }));
 
-    /** Shifts, best and average of the player in one mode. The average uses the newest 100 shifts. */
+    /** All shifts of the player in one mode, and the best and the average of this season. The average uses the newest 100 shifts. */
     function mine(numbers, results, mode) {
         const modes = (numbers && numbers.modes && numbers.modes[mode]) || {};
         const paces = Object.values(modes).filter(Boolean);
-        const scores = (results || []).filter((row) => field(row, 'mode') === mode).map((row) => Number(field(row, 'score'))).filter((n) => n >= 0);
-        const shifts = paces.length ? paces.reduce((sum, one) => sum + Number(one.shifts || 0), 0) : scores.length;
+        const own = (results || []).filter((row) => field(row, 'mode') === mode);
+        const version = api.state.season.split('=')[1];
+        const scores = own.filter((row) => String(field(row, 'engine_version')) === version).map((row) => Number(field(row, 'score'))).filter((n) => n >= 0);
+        const shifts = paces.length ? paces.reduce((sum, one) => sum + Number(one.shifts || 0), 0) : own.length;
         const best = Math.max(0, ...scores, ...paces.map((one) => Number(one.best || 0)));
         const average = scores.length ? Math.round(scores.reduce((sum, n) => sum + n, 0) / scores.length) : 0;
         return { shifts: number(shifts), best: number(best), average: number(average), least: average, has_none: shifts === 0,
@@ -260,16 +265,18 @@ Record({
         const parts = [\`mode=\${mode}\`];
         if (tile === 'average') parts.push(\`score>=\${Number(least) || 0}\`);
         if (isDay(day)) parts.push(onDay(day));
-        return \`\${parts.join('^')}^ORDERBYDESC\${tile === 'count' ? 'sys_created_on' : 'score'}\`;
+        // The list of all shifts keeps the old season. The two lists by score do not.
+        return tile === 'count' ? \`\${parts.join('^')}^ORDERBYDESCsys_created_on\` : \`\${inSeason(parts)}^ORDERBYDESCscore\`;
     }
 
     /** The queries of the charts. A score is only compared inside one mode, so each mode has its own. */
     function statsQuery({ mode, from, to }) {
         const days = span({ from, to });
-        const join = (...parts) => [...parts, ...days].join('^');
+        const scoresOf = (...parts) => inSeason([...parts, ...days]);
         return {
-            all: MODES[mode] ? join(\`mode=\${mode}\`) : join(), runbook: join('mode=runbook'), live_queue: join('mode=live_queue'),
-            my_runbook: join(ME, 'mode=runbook'), my_live_queue: join(ME, 'mode=live_queue'),
+            // The charts that only count shifts keep the old season.
+            all: [...(MODES[mode] ? [\`mode=\${mode}\`] : []), ...days].join('^'), runbook: scoresOf('mode=runbook'), live_queue: scoresOf('mode=live_queue'),
+            my_runbook: scoresOf(ME, 'mode=runbook'), my_live_queue: scoresOf(ME, 'mode=live_queue'),
         };
     }
     /**
@@ -621,6 +628,242 @@ Record({
                                     "flex-direction": "row",
                                     "flex-wrap": "wrap",
                                     "align-items": "center",
+                                    "gap": "8px"
+                                },
+                                "type": "flex"
+                            },
+                            "version": "3.1.0"
+                        }
+                    }
+                },
+                {
+                    "definition": {
+                        "id": "d356d14b6e293a3020a244b63d278d8f",
+                        "type": "MACROPONENT"
+                    },
+                    "elementId": "find_line",
+                    "elementLabel": "Find line",
+                    "eventMappings": [],
+                    "isHidden": {
+                        "type": "JSON_LITERAL",
+                        "value": null
+                    },
+                    "preset": null,
+                    "propertyValues": {},
+                    "slot": null,
+                    "styles": null,
+                    "overrides": {
+                        "composition": [
+                            {
+                                "definition": {
+                                    "id": "bb0f92e8d7eff1590624bfe69d316f23",
+                                    "type": "MACROPONENT"
+                                },
+                                "elementId": "find_field",
+                                "elementLabel": "Find field",
+                                "eventMappings": [
+                                    {
+                                        "eventMappingId": "find_field_input",
+                                        "isConfiguration": false,
+                                        "offRowStorageId": null,
+                                        "sourceEventApiName": "sn_input.NOW_INPUT#INPUT",
+                                        "sourceEventCorrelationId": null,
+                                        "sourceEventDefinition": {
+                                            "apiName": "sn_input.NOW_INPUT#INPUT",
+                                            "id": null,
+                                            "type": "UXEVENT"
+                                        },
+                                        "sourceEventSysId": null,
+                                        "targets": [
+                                            {
+                                                "broker": null,
+                                                "clientScript": null,
+                                                "conditional": null,
+                                                "declarativeAction": null,
+                                                "event": {
+                                                    "apiName": "sn_uxf.MACROPONENT_STATE_UPDATE_REQUESTED",
+                                                    "sysId": "32408b42ff7a10109046e490703bf176",
+                                                    "payload": {
+                                                        "type": "MAP_CONTAINER",
+                                                        "container": {
+                                                            "propName": {
+                                                                "type": "JSON_LITERAL",
+                                                                "value": "find_word"
+                                                            },
+                                                            "value": {
+                                                                "type": "EVENT_PAYLOAD_BINDING",
+                                                                "binding": {
+                                                                    "address": [
+                                                                        "fieldValue"
+                                                                    ]
+                                                                }
+                                                            }
+                                                        }
+                                                    }
+                                                },
+                                                "operation": null,
+                                                "targetId": "find_field_input_1",
+                                                "type": "EVENT"
+                                            }
+                                        ]
+                                    },
+                                    {
+                                        "eventMappingId": "find_field_enter_keydown",
+                                        "isConfiguration": false,
+                                        "offRowStorageId": null,
+                                        "sourceEventApiName": "sn_input.NOW_INPUT#ENTER_KEYDOWN",
+                                        "sourceEventCorrelationId": null,
+                                        "sourceEventDefinition": {
+                                            "apiName": "sn_input.NOW_INPUT#ENTER_KEYDOWN",
+                                            "id": null,
+                                            "type": "UXEVENT"
+                                        },
+                                        "sourceEventSysId": null,
+                                        "targets": [
+                                            {
+                                                "broker": null,
+                                                "clientScript": {
+                                                    "payload": {
+                                                        "type": "JSON_LITERAL",
+                                                        "value": {}
+                                                    },
+                                                    "sysId": "4d7d7e1c06628ad2e2212a23a17da59f"
+                                                },
+                                                "conditional": null,
+                                                "declarativeAction": null,
+                                                "event": null,
+                                                "operation": null,
+                                                "targetId": "find_field_enter_keydown_1",
+                                                "type": "CLIENT_SCRIPT"
+                                            }
+                                        ]
+                                    }
+                                ],
+                                "isHidden": {
+                                    "type": "JSON_LITERAL",
+                                    "value": null
+                                },
+                                "preset": null,
+                                "propertyValues": {
+                                    "name": {
+                                        "type": "JSON_LITERAL",
+                                        "value": "find"
+                                    },
+                                    "label": {
+                                        "type": "TRANSLATION_LITERAL",
+                                        "value": {
+                                            "code": null,
+                                            "comment": "",
+                                            "message": "Find a shift or a plan"
+                                        }
+                                    },
+                                    "placeholder": {
+                                        "type": "JSON_LITERAL",
+                                        "value": "OFS0001001, or the name of a plan"
+                                    },
+                                    "value": {
+                                        "type": "STATE_BINDING",
+                                        "binding": {
+                                            "address": [
+                                                "find_word"
+                                            ]
+                                        }
+                                    },
+                                    "maxlength": {
+                                        "type": "JSON_LITERAL",
+                                        "value": 100
+                                    }
+                                },
+                                "slot": null,
+                                "styles": {
+                                    "default": {
+                                        "flex": "0 1 360px",
+                                        "min-width": "0"
+                                    }
+                                }
+                            },
+                            {
+                                "definition": {
+                                    "id": "d37ce8abca89d02905fed903c8e34d8e",
+                                    "type": "MACROPONENT"
+                                },
+                                "elementId": "find_button",
+                                "elementLabel": "Find button",
+                                "eventMappings": [
+                                    {
+                                        "eventMappingId": "find_button_clicked",
+                                        "isConfiguration": false,
+                                        "offRowStorageId": null,
+                                        "sourceEventApiName": "sn_button.NOW_BUTTON#CLICKED",
+                                        "sourceEventCorrelationId": null,
+                                        "sourceEventDefinition": {
+                                            "apiName": "sn_button.NOW_BUTTON#CLICKED",
+                                            "id": null,
+                                            "type": "UXEVENT"
+                                        },
+                                        "sourceEventSysId": null,
+                                        "targets": [
+                                            {
+                                                "broker": null,
+                                                "clientScript": {
+                                                    "payload": {
+                                                        "type": "JSON_LITERAL",
+                                                        "value": {}
+                                                    },
+                                                    "sysId": "4d7d7e1c06628ad2e2212a23a17da59f"
+                                                },
+                                                "conditional": null,
+                                                "declarativeAction": null,
+                                                "event": null,
+                                                "operation": null,
+                                                "targetId": "find_button_clicked_1",
+                                                "type": "CLIENT_SCRIPT"
+                                            }
+                                        ]
+                                    }
+                                ],
+                                "isHidden": {
+                                    "type": "JSON_LITERAL",
+                                    "value": null
+                                },
+                                "preset": null,
+                                "propertyValues": {
+                                    "label": {
+                                        "type": "TRANSLATION_LITERAL",
+                                        "value": {
+                                            "code": null,
+                                            "comment": "",
+                                            "message": "Find"
+                                        }
+                                    },
+                                    "variant": {
+                                        "type": "JSON_LITERAL",
+                                        "value": "secondary"
+                                    }
+                                },
+                                "slot": null,
+                                "styles": null
+                            }
+                        ],
+                        "layout": {
+                            "default": {
+                                "children": null,
+                                "items": [
+                                    {
+                                        "element_id": "find_field",
+                                        "styles": {}
+                                    },
+                                    {
+                                        "element_id": "find_button",
+                                        "styles": {}
+                                    }
+                                ],
+                                "root": null,
+                                "rules": null,
+                                "styles": {
+                                    "flex-direction": "row",
+                                    "flex-wrap": "wrap",
+                                    "align-items": "flex-end",
                                     "gap": "8px"
                                 },
                                 "type": "flex"
@@ -4980,7 +5223,7 @@ Record({
                                                     "value": {
                                                         "code": null,
                                                         "comment": "",
-                                                        "message": "A press on a chart opens its shifts in the first tab. The two modes count points in their own way, so each mode has its own score charts."
+                                                        "message": "A press on a chart opens its shifts in the first tab. That tab holds this season only, and the charts that count shifts hold all of them. The two modes count points in their own way, so each mode has its own score charts."
                                                     }
                                                 },
                                                 "css": {
@@ -8428,6 +8671,10 @@ Record({
                             "styles": {}
                         },
                         {
+                            "element_id": "find_line",
+                            "styles": {}
+                        },
+                        {
                             "element_id": "score_tabs",
                             "styles": {}
                         }
@@ -8647,7 +8894,7 @@ Record({
             },
             "returnFields": {
                 "type": "JSON_LITERAL",
-                "value": "mode,pace,score"
+                "value": "mode,pace,score,engine_version"
             },
             "orderBy": {
                 "type": "JSON_LITERAL",
@@ -8979,7 +9226,7 @@ Record({
         "comment": ""
     },
     {
-        "message": "A press on a chart opens its shifts in the first tab. The two modes count points in their own way, so each mode has its own score charts.",
+        "message": "A press on a chart opens its shifts in the first tab. That tab holds this season only, and the charts that count shifts hold all of them. The two modes count points in their own way, so each mode has its own score charts.",
         "comment": ""
     },
     {
@@ -9028,6 +9275,14 @@ Record({
     },
     {
         "message": "Filters in use. Press one to take it away.",
+        "comment": ""
+    },
+    {
+        "message": "Find",
+        "comment": ""
+    },
+    {
+        "message": "Find a shift or a plan",
         "comment": ""
     },
     {
@@ -9214,7 +9469,7 @@ Record({
         "fieldType": "string",
         "initialValue": {
             "type": "JSON_LITERAL",
-            "value": "mode=runbook^pace=standard"
+            "value": "mode=runbook^pace=standard^engine_version=2"
         },
         "label": "list_query",
         "name": "list_query",
@@ -9431,16 +9686,40 @@ Record({
             "type": "JSON_LITERAL",
             "value": {
                 "all": "",
-                "runbook": "mode=runbook",
-                "live_queue": "mode=live_queue",
-                "my_runbook": "playerDYNAMIC90d1921e5f510100a9ad2572f2b477fe^mode=runbook",
-                "my_live_queue": "playerDYNAMIC90d1921e5f510100a9ad2572f2b477fe^mode=live_queue"
+                "runbook": "mode=runbook^engine_version=2",
+                "live_queue": "mode=live_queue^engine_version=2",
+                "my_runbook": "playerDYNAMIC90d1921e5f510100a9ad2572f2b477fe^mode=runbook^engine_version=2",
+                "my_live_queue": "playerDYNAMIC90d1921e5f510100a9ad2572f2b477fe^mode=live_queue^engine_version=2"
             }
         },
         "label": "stats_queries",
         "name": "stats_queries",
         "shape": "",
         "valueType": "json"
+    },
+    {
+        "description": null,
+        "fieldType": "string",
+        "initialValue": {
+            "type": "JSON_LITERAL",
+            "value": "^engine_version=2"
+        },
+        "label": "season",
+        "name": "season",
+        "shape": "",
+        "valueType": "string"
+    },
+    {
+        "description": null,
+        "fieldType": "string",
+        "initialValue": {
+            "type": "JSON_LITERAL",
+            "value": ""
+        },
+        "label": "find_word",
+        "name": "find_word",
+        "shape": "",
+        "valueType": "string"
     }
 ]`,
         style_config: `{}`,
@@ -9734,6 +10013,32 @@ Record({
     const scores = imports['x_906694_opsfloor.floor_scores'](api, helpers);
     scores.show(scores.chartFilters(event.elementId, event.payload, api.state.stats));
     api.setState('tab', () => 'scores');
+}
+`,
+        script_api_version: '2.0.0',
+        target: 'macroponent',
+        type: 'default',
+    },
+})
+
+Record({
+    $id: Now.ID['4d7d7e1c06628ad2e2212a23a17da59f'],
+    table: 'sys_ux_client_script',
+    data: {
+        includes: '88ec1e8f5152f0c19617ffa8fa3c9e24',
+        macroponent: '7dc7227a36d927845bbed6e5168a59c0',
+        name: 'scores_search',
+        required_translations: `[]`,
+        script: `function handler({ api, event, helpers, imports }) {
+    // Enter in the search field, or its button: opens the search page of the game. The id is the search view that the shell names too.
+    const SEARCH_VIEW = '97a574ea53c0130084acddeeff7b12a6';
+    const { fieldValue } = event.payload || {}; // the state comes a moment after the last letter, and Enter does not wait for it
+    const word = String(typeof fieldValue === 'string' ? fieldValue : api.state.find_word || '').trim();
+    if (!word) {
+        helpers.focus('find_field');
+        return;
+    }
+    api.emit('NAV_ITEM_SELECTED', { route: 'search', fields: { globalSearchViewConfigId: SEARCH_VIEW }, params: { searchTerm: word } });
 }
 `,
         script_api_version: '2.0.0',

@@ -2523,6 +2523,62 @@ Record({
             "id": "b997a84053021010cbc2ddeeff7b1228",
             "type": "COMPOSITE"
         },
+        "elementId": "this_shift",
+        "elementLabel": "this_shift",
+        "readEvaluationMode": "EAGER",
+        "eventMappings": [],
+        "inputValues": {
+            "table": {
+                "type": "JSON_LITERAL",
+                "value": "x_906694_opsfloor_score"
+            },
+            "encodedQuery": {
+                "type": "CLIENT_TRANSFORM",
+                "transform": {
+                    "operator": "CONCAT",
+                    "operands": {
+                        "type": "LIST_CONTAINER",
+                        "container": [
+                            {
+                                "type": "JSON_LITERAL",
+                                "value": "sys_id="
+                            },
+                            {
+                                "type": "CONTEXT_BINDING",
+                                "binding": {
+                                    "address": [
+                                        "sysId"
+                                    ],
+                                    "category": "props"
+                                }
+                            }
+                        ]
+                    }
+                }
+            },
+            "returnFields": {
+                "type": "JSON_LITERAL",
+                "value": "number,engine_version"
+            },
+            "limit": {
+                "type": "JSON_LITERAL",
+                "value": "1"
+            },
+            "orderBy": {
+                "type": "JSON_LITERAL",
+                "value": "score"
+            },
+            "sortType": {
+                "type": "JSON_LITERAL",
+                "value": "desc"
+            }
+        }
+    },
+    {
+        "definition": {
+            "id": "b997a84053021010cbc2ddeeff7b1228",
+            "type": "COMPOSITE"
+        },
         "elementId": "my_best",
         "elementLabel": "my_best",
         "readEvaluationMode": "EAGER",
@@ -2586,54 +2642,97 @@ Record({
                             {
                                 "type": "CLIENT_TRANSFORM",
                                 "transform": {
-                                    "operator": "CONCAT",
+                                    "operator": "IF",
                                     "operands": {
                                         "type": "LIST_CONTAINER",
                                         "container": [
                                             {
-                                                "type": "JSON_LITERAL",
-                                                "value": "playerDYNAMIC90d1921e5f510100a9ad2572f2b477fe^mode="
-                                            },
-                                            {
                                                 "type": "DATA_OUTPUT_BINDING",
                                                 "binding": {
                                                     "address": [
-                                                        "record",
-                                                        "form",
-                                                        "fields",
-                                                        "mode",
+                                                        "this_shift",
+                                                        "results",
+                                                        "0",
+                                                        "engine_version",
                                                         "value"
                                                     ]
                                                 }
                                             },
                                             {
-                                                "type": "JSON_LITERAL",
-                                                "value": "^pace="
-                                            },
-                                            {
-                                                "type": "DATA_OUTPUT_BINDING",
-                                                "binding": {
-                                                    "address": [
-                                                        "record",
-                                                        "form",
-                                                        "fields",
-                                                        "pace",
-                                                        "value"
-                                                    ]
+                                                "type": "CLIENT_TRANSFORM",
+                                                "transform": {
+                                                    "operator": "CONCAT",
+                                                    "operands": {
+                                                        "type": "LIST_CONTAINER",
+                                                        "container": [
+                                                            {
+                                                                "type": "JSON_LITERAL",
+                                                                "value": "playerDYNAMIC90d1921e5f510100a9ad2572f2b477fe^mode="
+                                                            },
+                                                            {
+                                                                "type": "DATA_OUTPUT_BINDING",
+                                                                "binding": {
+                                                                    "address": [
+                                                                        "record",
+                                                                        "form",
+                                                                        "fields",
+                                                                        "mode",
+                                                                        "value"
+                                                                    ]
+                                                                }
+                                                            },
+                                                            {
+                                                                "type": "JSON_LITERAL",
+                                                                "value": "^pace="
+                                                            },
+                                                            {
+                                                                "type": "DATA_OUTPUT_BINDING",
+                                                                "binding": {
+                                                                    "address": [
+                                                                        "record",
+                                                                        "form",
+                                                                        "fields",
+                                                                        "pace",
+                                                                        "value"
+                                                                    ]
+                                                                }
+                                                            },
+                                                            {
+                                                                "type": "JSON_LITERAL",
+                                                                "value": "^engine_version="
+                                                            },
+                                                            {
+                                                                "type": "DATA_OUTPUT_BINDING",
+                                                                "binding": {
+                                                                    "address": [
+                                                                        "this_shift",
+                                                                        "results",
+                                                                        "0",
+                                                                        "engine_version",
+                                                                        "value"
+                                                                    ]
+                                                                }
+                                                            },
+                                                            {
+                                                                "type": "JSON_LITERAL",
+                                                                "value": "^sys_id!="
+                                                            },
+                                                            {
+                                                                "type": "CONTEXT_BINDING",
+                                                                "binding": {
+                                                                    "address": [
+                                                                        "sysId"
+                                                                    ],
+                                                                    "category": "props"
+                                                                }
+                                                            }
+                                                        ]
+                                                    }
                                                 }
                                             },
                                             {
                                                 "type": "JSON_LITERAL",
-                                                "value": "^sys_id!="
-                                            },
-                                            {
-                                                "type": "CONTEXT_BINDING",
-                                                "binding": {
-                                                    "address": [
-                                                        "sysId"
-                                                    ],
-                                                    "category": "props"
-                                                }
+                                                "value": "sys_id=-1"
                                             }
                                         ]
                                     }
@@ -3999,12 +4098,33 @@ Record({
                                 "type": "BINARY",
                                 "operation": {
                                     "left": {
-                                        "type": "DATA_OUTPUT_BINDING",
-                                        "binding": {
-                                            "address": [
-                                                "record",
-                                                "isNew"
-                                            ]
+                                        "type": "BINARY",
+                                        "operation": {
+                                            "left": {
+                                                "type": "DATA_OUTPUT_BINDING",
+                                                "binding": {
+                                                    "address": [
+                                                        "record",
+                                                        "isNew"
+                                                    ]
+                                                }
+                                            },
+                                            "operator": "OR",
+                                            "right": {
+                                                "type": "UNARY",
+                                                "operation": {
+                                                    "operand": {
+                                                        "type": "DATA_OUTPUT_BINDING",
+                                                        "binding": {
+                                                            "address": [
+                                                                "record",
+                                                                "isAudited"
+                                                            ]
+                                                        }
+                                                    },
+                                                    "operator": "NOT"
+                                                }
+                                            }
                                         }
                                     },
                                     "operator": "OR",
@@ -4015,8 +4135,10 @@ Record({
                                                 "type": "DATA_OUTPUT_BINDING",
                                                 "binding": {
                                                     "address": [
-                                                        "record",
-                                                        "isAudited"
+                                                        "history_check",
+                                                        "output",
+                                                        "matchedRoles",
+                                                        "0"
                                                     ]
                                                 }
                                             },
@@ -5699,6 +5821,22 @@ Record({
                 }
             }
         }
+    },
+    {
+        "definition": {
+            "id": "585971d1ff5032100856ffffffffff7f",
+            "type": "TRANSFORM"
+        },
+        "elementId": "history_check",
+        "elementLabel": "history_check",
+        "inputValues": {
+            "roleNames": {
+                "type": "JSON_LITERAL",
+                "value": "itil"
+            }
+        },
+        "eventMappings": [],
+        "readEvaluationMode": "EAGER"
     }
 ]`,
         disable_auto_reflow: false,

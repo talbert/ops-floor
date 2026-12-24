@@ -737,231 +737,557 @@ Record({
                         "composition": [
                             {
                                 "definition": {
-                                    "id": "ead7761b3f6e70a4e0ec9faaa2a05168",
+                                    "id": "d356d14b6e293a3020a244b63d278d8f",
                                     "type": "MACROPONENT"
                                 },
-                                "elementId": "runbook_card",
-                                "elementLabel": "Runbook card",
-                                "eventMappings": [
-                                    {
-                                        "eventMappingId": "runbook_card_selected_set",
-                                        "isConfiguration": false,
-                                        "offRowStorageId": null,
-                                        "sourceEventApiName": "sn_template_card.NOW_TEMPLATE_CARD_ASSIST#SELECTED_SET",
-                                        "sourceEventCorrelationId": null,
-                                        "sourceEventDefinition": {
-                                            "apiName": "sn_template_card.NOW_TEMPLATE_CARD_ASSIST#SELECTED_SET",
-                                            "id": null,
-                                            "type": "UXEVENT"
-                                        },
-                                        "sourceEventSysId": null,
-                                        "targets": [
-                                            {
-                                                "broker": null,
-                                                "clientScript": {
-                                                    "payload": {
-                                                        "type": "JSON_LITERAL",
-                                                        "value": {}
-                                                    },
-                                                    "sysId": "b94583bfd2243acceb8173406dad94ce"
-                                                },
-                                                "conditional": null,
-                                                "declarativeAction": null,
-                                                "event": null,
-                                                "operation": null,
-                                                "targetId": "runbook_card_selected_set_1",
-                                                "type": "CLIENT_SCRIPT"
-                                            }
-                                        ]
-                                    }
-                                ],
+                                "elementId": "runbook_part",
+                                "elementLabel": "Runbook part",
+                                "eventMappings": [],
                                 "isHidden": {
                                     "type": "JSON_LITERAL",
                                     "value": null
                                 },
                                 "preset": null,
-                                "propertyValues": {
-                                    "heading": {
-                                        "type": "JSON_LITERAL",
-                                        "value": {
-                                            "label": "Runbook",
-                                            "level": 2
-                                        }
-                                    },
-                                    "tagline": {
-                                        "type": "JSON_LITERAL",
-                                        "value": {
-                                            "label": "Memory. 6 changes.",
-                                            "icon": "change-outline"
-                                        }
-                                    },
-                                    "actions": {
-                                        "type": "JSON_LITERAL",
-                                        "value": []
-                                    },
-                                    "disableContentTruncation": {
-                                        "type": "JSON_LITERAL",
-                                        "value": true
-                                    },
-                                    "content": {
-                                        "type": "JSON_LITERAL",
-                                        "value": [
-                                            {
-                                                "label": "What you do",
-                                                "value": {
-                                                    "type": "string",
-                                                    "value": "Watch the steps. Repeat them in order. Then close the change, or add a step to earn more."
-                                                }
-                                            }
-                                        ]
-                                    },
-                                    "contentItemMinWidth": {
-                                        "type": "JSON_LITERAL",
-                                        "value": "200px"
-                                    },
-                                    "manageSelected": {
-                                        "type": "JSON_LITERAL",
-                                        "value": true
-                                    },
-                                    "selected": {
-                                        "type": "BINARY",
-                                        "operation": {
-                                            "left": {
-                                                "type": "STATE_BINDING",
-                                                "binding": {
-                                                    "address": [
-                                                        "mode"
-                                                    ]
-                                                }
-                                            },
-                                            "operator": "EQUAL",
-                                            "right": {
-                                                "type": "JSON_LITERAL",
-                                                "value": "runbook"
-                                            }
-                                        }
-                                    }
-                                },
+                                "propertyValues": {},
                                 "slot": null,
                                 "styles": {
                                     "default": {
                                         "flex": "1 1 320px",
                                         "min-width": "0"
+                                    }
+                                },
+                                "overrides": {
+                                    "composition": [
+                                        {
+                                            "definition": {
+                                                "id": "ead7761b3f6e70a4e0ec9faaa2a05168",
+                                                "type": "MACROPONENT"
+                                            },
+                                            "elementId": "runbook_card",
+                                            "elementLabel": "Runbook card",
+                                            "eventMappings": [
+                                                {
+                                                    "eventMappingId": "runbook_card_selected_set",
+                                                    "isConfiguration": false,
+                                                    "offRowStorageId": null,
+                                                    "sourceEventApiName": "sn_template_card.NOW_TEMPLATE_CARD_ASSIST#SELECTED_SET",
+                                                    "sourceEventCorrelationId": null,
+                                                    "sourceEventDefinition": {
+                                                        "apiName": "sn_template_card.NOW_TEMPLATE_CARD_ASSIST#SELECTED_SET",
+                                                        "id": null,
+                                                        "type": "UXEVENT"
+                                                    },
+                                                    "sourceEventSysId": null,
+                                                    "targets": [
+                                                        {
+                                                            "broker": null,
+                                                            "clientScript": {
+                                                                "payload": {
+                                                                    "type": "JSON_LITERAL",
+                                                                    "value": {}
+                                                                },
+                                                                "sysId": "b94583bfd2243acceb8173406dad94ce"
+                                                            },
+                                                            "conditional": null,
+                                                            "declarativeAction": null,
+                                                            "event": null,
+                                                            "operation": null,
+                                                            "targetId": "runbook_card_selected_set_1",
+                                                            "type": "CLIENT_SCRIPT"
+                                                        }
+                                                    ]
+                                                }
+                                            ],
+                                            "isHidden": {
+                                                "type": "JSON_LITERAL",
+                                                "value": null
+                                            },
+                                            "preset": null,
+                                            "propertyValues": {
+                                                "heading": {
+                                                    "type": "JSON_LITERAL",
+                                                    "value": {
+                                                        "label": "Runbook",
+                                                        "level": 2
+                                                    }
+                                                },
+                                                "tagline": {
+                                                    "type": "MAP_CONTAINER",
+                                                    "container": {
+                                                        "label": {
+                                                            "type": "STATE_BINDING",
+                                                            "binding": {
+                                                                "address": [
+                                                                    "taglines",
+                                                                    "runbook"
+                                                                ]
+                                                            }
+                                                        },
+                                                        "icon": {
+                                                            "type": "JSON_LITERAL",
+                                                            "value": "change-outline"
+                                                        }
+                                                    }
+                                                },
+                                                "actions": {
+                                                    "type": "JSON_LITERAL",
+                                                    "value": []
+                                                },
+                                                "disableContentTruncation": {
+                                                    "type": "JSON_LITERAL",
+                                                    "value": true
+                                                },
+                                                "content": {
+                                                    "type": "JSON_LITERAL",
+                                                    "value": [
+                                                        {
+                                                            "label": "What you do",
+                                                            "value": {
+                                                                "type": "string",
+                                                                "value": "Watch the steps. Repeat them in order. Then close the change, or add a step to earn more."
+                                                            }
+                                                        }
+                                                    ]
+                                                },
+                                                "contentItemMinWidth": {
+                                                    "type": "JSON_LITERAL",
+                                                    "value": "200px"
+                                                },
+                                                "manageSelected": {
+                                                    "type": "JSON_LITERAL",
+                                                    "value": true
+                                                },
+                                                "selected": {
+                                                    "type": "BINARY",
+                                                    "operation": {
+                                                        "left": {
+                                                            "type": "STATE_BINDING",
+                                                            "binding": {
+                                                                "address": [
+                                                                    "mode"
+                                                                ]
+                                                            }
+                                                        },
+                                                        "operator": "EQUAL",
+                                                        "right": {
+                                                            "type": "JSON_LITERAL",
+                                                            "value": "runbook"
+                                                        }
+                                                    }
+                                                }
+                                            },
+                                            "slot": null,
+                                            "styles": null
+                                        },
+                                        {
+                                            "definition": {
+                                                "id": "d356d14b6e293a3020a244b63d278d8f",
+                                                "type": "MACROPONENT"
+                                            },
+                                            "elementId": "runbook_play",
+                                            "elementLabel": "Runbook play",
+                                            "eventMappings": [],
+                                            "isHidden": {
+                                                "type": "JSON_LITERAL",
+                                                "value": null
+                                            },
+                                            "preset": null,
+                                            "propertyValues": {},
+                                            "slot": null,
+                                            "styles": null,
+                                            "overrides": {
+                                                "composition": [
+                                                    {
+                                                        "definition": {
+                                                            "id": "d37ce8abca89d02905fed903c8e34d8e",
+                                                            "type": "MACROPONENT"
+                                                        },
+                                                        "elementId": "play_runbook",
+                                                        "elementLabel": "Play runbook",
+                                                        "eventMappings": [
+                                                            {
+                                                                "eventMappingId": "play_runbook_clicked",
+                                                                "isConfiguration": false,
+                                                                "offRowStorageId": null,
+                                                                "sourceEventApiName": "sn_button.NOW_BUTTON#CLICKED",
+                                                                "sourceEventCorrelationId": null,
+                                                                "sourceEventDefinition": {
+                                                                    "apiName": "sn_button.NOW_BUTTON#CLICKED",
+                                                                    "id": null,
+                                                                    "type": "UXEVENT"
+                                                                },
+                                                                "sourceEventSysId": null,
+                                                                "targets": [
+                                                                    {
+                                                                        "broker": null,
+                                                                        "clientScript": {
+                                                                            "payload": {
+                                                                                "type": "JSON_LITERAL",
+                                                                                "value": {}
+                                                                            },
+                                                                            "sysId": "187f9af3c3a04051d37760ee39eb590f"
+                                                                        },
+                                                                        "conditional": null,
+                                                                        "declarativeAction": null,
+                                                                        "event": null,
+                                                                        "operation": null,
+                                                                        "targetId": "play_runbook_clicked_1",
+                                                                        "type": "CLIENT_SCRIPT"
+                                                                    }
+                                                                ]
+                                                            }
+                                                        ],
+                                                        "isHidden": {
+                                                            "type": "JSON_LITERAL",
+                                                            "value": null
+                                                        },
+                                                        "preset": null,
+                                                        "propertyValues": {
+                                                            "label": {
+                                                                "type": "TRANSLATION_LITERAL",
+                                                                "value": {
+                                                                    "code": null,
+                                                                    "comment": "",
+                                                                    "message": "Play Runbook"
+                                                                }
+                                                            },
+                                                            "variant": {
+                                                                "type": "JSON_LITERAL",
+                                                                "value": "primary"
+                                                            },
+                                                            "size": {
+                                                                "type": "JSON_LITERAL",
+                                                                "value": "lg"
+                                                            }
+                                                        },
+                                                        "slot": null,
+                                                        "styles": null
+                                                    }
+                                                ],
+                                                "layout": {
+                                                    "default": {
+                                                        "children": null,
+                                                        "items": [
+                                                            {
+                                                                "element_id": "play_runbook",
+                                                                "styles": {}
+                                                            }
+                                                        ],
+                                                        "root": null,
+                                                        "rules": null,
+                                                        "styles": {
+                                                            "flex-direction": "row",
+                                                            "flex-wrap": "wrap",
+                                                            "align-items": "center",
+                                                            "gap": "8px"
+                                                        },
+                                                        "type": "flex"
+                                                    },
+                                                    "version": "3.1.0"
+                                                }
+                                            }
+                                        }
+                                    ],
+                                    "layout": {
+                                        "default": {
+                                            "children": null,
+                                            "items": [
+                                                {
+                                                    "element_id": "runbook_card",
+                                                    "styles": {}
+                                                },
+                                                {
+                                                    "element_id": "runbook_play",
+                                                    "styles": {}
+                                                }
+                                            ],
+                                            "root": null,
+                                            "rules": null,
+                                            "styles": {
+                                                "flex-direction": "column",
+                                                "gap": "8px"
+                                            },
+                                            "type": "flex"
+                                        },
+                                        "version": "3.1.0"
                                     }
                                 }
                             },
                             {
                                 "definition": {
-                                    "id": "ead7761b3f6e70a4e0ec9faaa2a05168",
+                                    "id": "d356d14b6e293a3020a244b63d278d8f",
                                     "type": "MACROPONENT"
                                 },
-                                "elementId": "live_queue_card",
-                                "elementLabel": "Live queue card",
-                                "eventMappings": [
-                                    {
-                                        "eventMappingId": "live_queue_card_selected_set",
-                                        "isConfiguration": false,
-                                        "offRowStorageId": null,
-                                        "sourceEventApiName": "sn_template_card.NOW_TEMPLATE_CARD_ASSIST#SELECTED_SET",
-                                        "sourceEventCorrelationId": null,
-                                        "sourceEventDefinition": {
-                                            "apiName": "sn_template_card.NOW_TEMPLATE_CARD_ASSIST#SELECTED_SET",
-                                            "id": null,
-                                            "type": "UXEVENT"
-                                        },
-                                        "sourceEventSysId": null,
-                                        "targets": [
-                                            {
-                                                "broker": null,
-                                                "clientScript": {
-                                                    "payload": {
-                                                        "type": "JSON_LITERAL",
-                                                        "value": {}
-                                                    },
-                                                    "sysId": "b94583bfd2243acceb8173406dad94ce"
-                                                },
-                                                "conditional": null,
-                                                "declarativeAction": null,
-                                                "event": null,
-                                                "operation": null,
-                                                "targetId": "live_queue_card_selected_set_1",
-                                                "type": "CLIENT_SCRIPT"
-                                            }
-                                        ]
-                                    }
-                                ],
+                                "elementId": "live_queue_part",
+                                "elementLabel": "Live queue part",
+                                "eventMappings": [],
                                 "isHidden": {
                                     "type": "JSON_LITERAL",
                                     "value": null
                                 },
                                 "preset": null,
-                                "propertyValues": {
-                                    "heading": {
-                                        "type": "JSON_LITERAL",
-                                        "value": {
-                                            "label": "Live Queue",
-                                            "level": 2
-                                        }
-                                    },
-                                    "tagline": {
-                                        "type": "JSON_LITERAL",
-                                        "value": {
-                                            "label": "Speed. 8 hours in 2 minutes.",
-                                            "icon": "headset-outline"
-                                        }
-                                    },
-                                    "actions": {
-                                        "type": "JSON_LITERAL",
-                                        "value": []
-                                    },
-                                    "disableContentTruncation": {
-                                        "type": "JSON_LITERAL",
-                                        "value": true
-                                    },
-                                    "content": {
-                                        "type": "JSON_LITERAL",
-                                        "value": [
-                                            {
-                                                "label": "What you do",
-                                                "value": {
-                                                    "type": "string",
-                                                    "value": "Press each ticket once for each dot, before its time runs out. Leave HOLD alone."
-                                                }
-                                            }
-                                        ]
-                                    },
-                                    "contentItemMinWidth": {
-                                        "type": "JSON_LITERAL",
-                                        "value": "200px"
-                                    },
-                                    "manageSelected": {
-                                        "type": "JSON_LITERAL",
-                                        "value": true
-                                    },
-                                    "selected": {
-                                        "type": "BINARY",
-                                        "operation": {
-                                            "left": {
-                                                "type": "STATE_BINDING",
-                                                "binding": {
-                                                    "address": [
-                                                        "mode"
-                                                    ]
-                                                }
-                                            },
-                                            "operator": "EQUAL",
-                                            "right": {
-                                                "type": "JSON_LITERAL",
-                                                "value": "live_queue"
-                                            }
-                                        }
-                                    }
-                                },
+                                "propertyValues": {},
                                 "slot": null,
                                 "styles": {
                                     "default": {
                                         "flex": "1 1 320px",
                                         "min-width": "0"
+                                    }
+                                },
+                                "overrides": {
+                                    "composition": [
+                                        {
+                                            "definition": {
+                                                "id": "ead7761b3f6e70a4e0ec9faaa2a05168",
+                                                "type": "MACROPONENT"
+                                            },
+                                            "elementId": "live_queue_card",
+                                            "elementLabel": "Live queue card",
+                                            "eventMappings": [
+                                                {
+                                                    "eventMappingId": "live_queue_card_selected_set",
+                                                    "isConfiguration": false,
+                                                    "offRowStorageId": null,
+                                                    "sourceEventApiName": "sn_template_card.NOW_TEMPLATE_CARD_ASSIST#SELECTED_SET",
+                                                    "sourceEventCorrelationId": null,
+                                                    "sourceEventDefinition": {
+                                                        "apiName": "sn_template_card.NOW_TEMPLATE_CARD_ASSIST#SELECTED_SET",
+                                                        "id": null,
+                                                        "type": "UXEVENT"
+                                                    },
+                                                    "sourceEventSysId": null,
+                                                    "targets": [
+                                                        {
+                                                            "broker": null,
+                                                            "clientScript": {
+                                                                "payload": {
+                                                                    "type": "JSON_LITERAL",
+                                                                    "value": {}
+                                                                },
+                                                                "sysId": "b94583bfd2243acceb8173406dad94ce"
+                                                            },
+                                                            "conditional": null,
+                                                            "declarativeAction": null,
+                                                            "event": null,
+                                                            "operation": null,
+                                                            "targetId": "live_queue_card_selected_set_1",
+                                                            "type": "CLIENT_SCRIPT"
+                                                        }
+                                                    ]
+                                                }
+                                            ],
+                                            "isHidden": {
+                                                "type": "JSON_LITERAL",
+                                                "value": null
+                                            },
+                                            "preset": null,
+                                            "propertyValues": {
+                                                "heading": {
+                                                    "type": "JSON_LITERAL",
+                                                    "value": {
+                                                        "label": "Live Queue",
+                                                        "level": 2
+                                                    }
+                                                },
+                                                "tagline": {
+                                                    "type": "MAP_CONTAINER",
+                                                    "container": {
+                                                        "label": {
+                                                            "type": "STATE_BINDING",
+                                                            "binding": {
+                                                                "address": [
+                                                                    "taglines",
+                                                                    "live_queue"
+                                                                ]
+                                                            }
+                                                        },
+                                                        "icon": {
+                                                            "type": "JSON_LITERAL",
+                                                            "value": "headset-outline"
+                                                        }
+                                                    }
+                                                },
+                                                "actions": {
+                                                    "type": "JSON_LITERAL",
+                                                    "value": []
+                                                },
+                                                "disableContentTruncation": {
+                                                    "type": "JSON_LITERAL",
+                                                    "value": true
+                                                },
+                                                "content": {
+                                                    "type": "JSON_LITERAL",
+                                                    "value": [
+                                                        {
+                                                            "label": "What you do",
+                                                            "value": {
+                                                                "type": "string",
+                                                                "value": "Press each ticket before its bar of time runs out. Leave HOLD alone."
+                                                            }
+                                                        }
+                                                    ]
+                                                },
+                                                "contentItemMinWidth": {
+                                                    "type": "JSON_LITERAL",
+                                                    "value": "200px"
+                                                },
+                                                "manageSelected": {
+                                                    "type": "JSON_LITERAL",
+                                                    "value": true
+                                                },
+                                                "selected": {
+                                                    "type": "BINARY",
+                                                    "operation": {
+                                                        "left": {
+                                                            "type": "STATE_BINDING",
+                                                            "binding": {
+                                                                "address": [
+                                                                    "mode"
+                                                                ]
+                                                            }
+                                                        },
+                                                        "operator": "EQUAL",
+                                                        "right": {
+                                                            "type": "JSON_LITERAL",
+                                                            "value": "live_queue"
+                                                        }
+                                                    }
+                                                }
+                                            },
+                                            "slot": null,
+                                            "styles": null
+                                        },
+                                        {
+                                            "definition": {
+                                                "id": "d356d14b6e293a3020a244b63d278d8f",
+                                                "type": "MACROPONENT"
+                                            },
+                                            "elementId": "live_queue_play",
+                                            "elementLabel": "Live queue play",
+                                            "eventMappings": [],
+                                            "isHidden": {
+                                                "type": "JSON_LITERAL",
+                                                "value": null
+                                            },
+                                            "preset": null,
+                                            "propertyValues": {},
+                                            "slot": null,
+                                            "styles": null,
+                                            "overrides": {
+                                                "composition": [
+                                                    {
+                                                        "definition": {
+                                                            "id": "d37ce8abca89d02905fed903c8e34d8e",
+                                                            "type": "MACROPONENT"
+                                                        },
+                                                        "elementId": "play_live_queue",
+                                                        "elementLabel": "Play live queue",
+                                                        "eventMappings": [
+                                                            {
+                                                                "eventMappingId": "play_live_queue_clicked",
+                                                                "isConfiguration": false,
+                                                                "offRowStorageId": null,
+                                                                "sourceEventApiName": "sn_button.NOW_BUTTON#CLICKED",
+                                                                "sourceEventCorrelationId": null,
+                                                                "sourceEventDefinition": {
+                                                                    "apiName": "sn_button.NOW_BUTTON#CLICKED",
+                                                                    "id": null,
+                                                                    "type": "UXEVENT"
+                                                                },
+                                                                "sourceEventSysId": null,
+                                                                "targets": [
+                                                                    {
+                                                                        "broker": null,
+                                                                        "clientScript": {
+                                                                            "payload": {
+                                                                                "type": "JSON_LITERAL",
+                                                                                "value": {}
+                                                                            },
+                                                                            "sysId": "187f9af3c3a04051d37760ee39eb590f"
+                                                                        },
+                                                                        "conditional": null,
+                                                                        "declarativeAction": null,
+                                                                        "event": null,
+                                                                        "operation": null,
+                                                                        "targetId": "play_live_queue_clicked_1",
+                                                                        "type": "CLIENT_SCRIPT"
+                                                                    }
+                                                                ]
+                                                            }
+                                                        ],
+                                                        "isHidden": {
+                                                            "type": "JSON_LITERAL",
+                                                            "value": null
+                                                        },
+                                                        "preset": null,
+                                                        "propertyValues": {
+                                                            "label": {
+                                                                "type": "TRANSLATION_LITERAL",
+                                                                "value": {
+                                                                    "code": null,
+                                                                    "comment": "",
+                                                                    "message": "Play Live Queue"
+                                                                }
+                                                            },
+                                                            "variant": {
+                                                                "type": "JSON_LITERAL",
+                                                                "value": "primary"
+                                                            },
+                                                            "size": {
+                                                                "type": "JSON_LITERAL",
+                                                                "value": "lg"
+                                                            }
+                                                        },
+                                                        "slot": null,
+                                                        "styles": null
+                                                    }
+                                                ],
+                                                "layout": {
+                                                    "default": {
+                                                        "children": null,
+                                                        "items": [
+                                                            {
+                                                                "element_id": "play_live_queue",
+                                                                "styles": {}
+                                                            }
+                                                        ],
+                                                        "root": null,
+                                                        "rules": null,
+                                                        "styles": {
+                                                            "flex-direction": "row",
+                                                            "flex-wrap": "wrap",
+                                                            "align-items": "center",
+                                                            "gap": "8px"
+                                                        },
+                                                        "type": "flex"
+                                                    },
+                                                    "version": "3.1.0"
+                                                }
+                                            }
+                                        }
+                                    ],
+                                    "layout": {
+                                        "default": {
+                                            "children": null,
+                                            "items": [
+                                                {
+                                                    "element_id": "live_queue_card",
+                                                    "styles": {}
+                                                },
+                                                {
+                                                    "element_id": "live_queue_play",
+                                                    "styles": {}
+                                                }
+                                            ],
+                                            "root": null,
+                                            "rules": null,
+                                            "styles": {
+                                                "flex-direction": "column",
+                                                "gap": "8px"
+                                            },
+                                            "type": "flex"
+                                        },
+                                        "version": "3.1.0"
                                     }
                                 }
                             }
@@ -971,11 +1297,11 @@ Record({
                                 "children": null,
                                 "items": [
                                     {
-                                        "element_id": "runbook_card",
+                                        "element_id": "runbook_part",
                                         "styles": {}
                                     },
                                     {
-                                        "element_id": "live_queue_card",
+                                        "element_id": "live_queue_part",
                                         "styles": {}
                                     }
                                 ],
@@ -1008,11 +1334,7 @@ Record({
                     "preset": null,
                     "propertyValues": {},
                     "slot": null,
-                    "styles": {
-                        "default": {
-                            "gap": "16px"
-                        }
-                    },
+                    "styles": null,
                     "overrides": {
                         "composition": [
                             {
@@ -1020,11 +1342,11 @@ Record({
                                     "id": "7c55543779712b34de393138bc014575",
                                     "type": "MACROPONENT"
                                 },
-                                "elementId": "mode_choice",
-                                "elementLabel": "Mode choice",
+                                "elementId": "pace_choice",
+                                "elementLabel": "Pace choice",
                                 "eventMappings": [
                                     {
-                                        "eventMappingId": "mode_choice_value_set",
+                                        "eventMappingId": "pace_choice_value_set",
                                         "isConfiguration": false,
                                         "offRowStorageId": null,
                                         "sourceEventApiName": "sn_radio_buttons.NOW_RADIO_BUTTONS#VALUE_SET",
@@ -1049,7 +1371,7 @@ Record({
                                                 "declarativeAction": null,
                                                 "event": null,
                                                 "operation": null,
-                                                "targetId": "mode_choice_value_set_1",
+                                                "targetId": "pace_choice_value_set_1",
                                                 "type": "CLIENT_SCRIPT"
                                             }
                                         ]
@@ -1063,14 +1385,14 @@ Record({
                                 "propertyValues": {
                                     "name": {
                                         "type": "JSON_LITERAL",
-                                        "value": "mode"
+                                        "value": "pace"
                                     },
                                     "label": {
                                         "type": "TRANSLATION_LITERAL",
                                         "value": {
                                             "code": null,
                                             "comment": "",
-                                            "message": "Mode"
+                                            "message": "Pace of both games"
                                         }
                                     },
                                     "layout": {
@@ -1078,85 +1400,6 @@ Record({
                                         "value": "horizontal"
                                     },
                                     "options": {
-                                        "type": "JSON_LITERAL",
-                                        "value": [
-                                            {
-                                                "id": "runbook",
-                                                "label": "Runbook"
-                                            },
-                                            {
-                                                "id": "live_queue",
-                                                "label": "Live Queue"
-                                            }
-                                        ]
-                                    },
-                                    "value": {
-                                        "type": "STATE_BINDING",
-                                        "binding": {
-                                            "address": [
-                                                "mode"
-                                            ]
-                                        }
-                                    }
-                                },
-                                "slot": null,
-                                "styles": null
-                            },
-                            {
-                                "definition": {
-                                    "id": "8592cf18d86865b5e96975a1294ed7a4",
-                                    "type": "MACROPONENT"
-                                },
-                                "elementId": "pace_choice",
-                                "elementLabel": "Pace choice",
-                                "eventMappings": [
-                                    {
-                                        "eventMappingId": "pace_choice_selected_item_set",
-                                        "isConfiguration": false,
-                                        "offRowStorageId": null,
-                                        "sourceEventApiName": "sn_select.NOW_SELECT#SELECTED_ITEM_SET",
-                                        "sourceEventCorrelationId": null,
-                                        "sourceEventDefinition": {
-                                            "apiName": "sn_select.NOW_SELECT#SELECTED_ITEM_SET",
-                                            "id": null,
-                                            "type": "UXEVENT"
-                                        },
-                                        "sourceEventSysId": null,
-                                        "targets": [
-                                            {
-                                                "broker": null,
-                                                "clientScript": {
-                                                    "payload": {
-                                                        "type": "JSON_LITERAL",
-                                                        "value": {}
-                                                    },
-                                                    "sysId": "b94583bfd2243acceb8173406dad94ce"
-                                                },
-                                                "conditional": null,
-                                                "declarativeAction": null,
-                                                "event": null,
-                                                "operation": null,
-                                                "targetId": "pace_choice_selected_item_set_1",
-                                                "type": "CLIENT_SCRIPT"
-                                            }
-                                        ]
-                                    }
-                                ],
-                                "isHidden": {
-                                    "type": "JSON_LITERAL",
-                                    "value": null
-                                },
-                                "preset": null,
-                                "propertyValues": {
-                                    "label": {
-                                        "type": "TRANSLATION_LITERAL",
-                                        "value": {
-                                            "code": null,
-                                            "comment": "",
-                                            "message": "Pace"
-                                        }
-                                    },
-                                    "items": {
                                         "type": "JSON_LITERAL",
                                         "value": [
                                             {
@@ -1169,323 +1412,13 @@ Record({
                                             }
                                         ]
                                     },
-                                    "selectedItem": {
+                                    "value": {
                                         "type": "STATE_BINDING",
                                         "binding": {
                                             "address": [
                                                 "pace"
                                             ]
                                         }
-                                    },
-                                    "search": {
-                                        "type": "JSON_LITERAL",
-                                        "value": "none"
-                                    }
-                                },
-                                "slot": null,
-                                "styles": null
-                            },
-                            {
-                                "definition": {
-                                    "id": "7fdccde954f753ae89139c6c24551be5",
-                                    "type": "MACROPONENT"
-                                },
-                                "elementId": "chosen",
-                                "elementLabel": "Chosen",
-                                "eventMappings": [],
-                                "isHidden": {
-                                    "type": "JSON_LITERAL",
-                                    "value": null
-                                },
-                                "preset": null,
-                                "propertyValues": {
-                                    "label": {
-                                        "type": "CLIENT_TRANSFORM",
-                                        "transform": {
-                                            "operator": "CONCAT",
-                                            "operands": {
-                                                "type": "LIST_CONTAINER",
-                                                "container": [
-                                                    {
-                                                        "type": "CLIENT_TRANSFORM",
-                                                        "transform": {
-                                                            "operator": "IF",
-                                                            "operands": {
-                                                                "type": "LIST_CONTAINER",
-                                                                "container": [
-                                                                    {
-                                                                        "type": "BINARY",
-                                                                        "operation": {
-                                                                            "left": {
-                                                                                "type": "STATE_BINDING",
-                                                                                "binding": {
-                                                                                    "address": [
-                                                                                        "mode"
-                                                                                    ]
-                                                                                }
-                                                                            },
-                                                                            "operator": "EQUAL",
-                                                                            "right": {
-                                                                                "type": "JSON_LITERAL",
-                                                                                "value": "runbook"
-                                                                            }
-                                                                        }
-                                                                    },
-                                                                    {
-                                                                        "type": "TRANSLATION_LITERAL",
-                                                                        "value": {
-                                                                            "code": null,
-                                                                            "comment": "",
-                                                                            "message": "Runbook"
-                                                                        }
-                                                                    },
-                                                                    {
-                                                                        "type": "TRANSLATION_LITERAL",
-                                                                        "value": {
-                                                                            "code": null,
-                                                                            "comment": "",
-                                                                            "message": "Live Queue"
-                                                                        }
-                                                                    }
-                                                                ]
-                                                            }
-                                                        }
-                                                    },
-                                                    {
-                                                        "type": "JSON_LITERAL",
-                                                        "value": ", "
-                                                    },
-                                                    {
-                                                        "type": "CLIENT_TRANSFORM",
-                                                        "transform": {
-                                                            "operator": "IF",
-                                                            "operands": {
-                                                                "type": "LIST_CONTAINER",
-                                                                "container": [
-                                                                    {
-                                                                        "type": "BINARY",
-                                                                        "operation": {
-                                                                            "left": {
-                                                                                "type": "STATE_BINDING",
-                                                                                "binding": {
-                                                                                    "address": [
-                                                                                        "pace"
-                                                                                    ]
-                                                                                }
-                                                                            },
-                                                                            "operator": "EQUAL",
-                                                                            "right": {
-                                                                                "type": "JSON_LITERAL",
-                                                                                "value": "relaxed"
-                                                                            }
-                                                                        }
-                                                                    },
-                                                                    {
-                                                                        "type": "TRANSLATION_LITERAL",
-                                                                        "value": {
-                                                                            "code": null,
-                                                                            "comment": "",
-                                                                            "message": "Relaxed"
-                                                                        }
-                                                                    },
-                                                                    {
-                                                                        "type": "TRANSLATION_LITERAL",
-                                                                        "value": {
-                                                                            "code": null,
-                                                                            "comment": "",
-                                                                            "message": "Standard"
-                                                                        }
-                                                                    }
-                                                                ]
-                                                            }
-                                                        }
-                                                    }
-                                                ]
-                                            }
-                                        }
-                                    },
-                                    "color": {
-                                        "type": "JSON_LITERAL",
-                                        "value": "low"
-                                    },
-                                    "variant": {
-                                        "type": "JSON_LITERAL",
-                                        "value": "tertiary"
-                                    },
-                                    "icon": {
-                                        "type": "JSON_LITERAL",
-                                        "value": null
-                                    },
-                                    "tooltipContent": {
-                                        "type": "CLIENT_TRANSFORM",
-                                        "transform": {
-                                            "operator": "CONCAT",
-                                            "operands": {
-                                                "type": "LIST_CONTAINER",
-                                                "container": [
-                                                    {
-                                                        "type": "CLIENT_TRANSFORM",
-                                                        "transform": {
-                                                            "operator": "IF",
-                                                            "operands": {
-                                                                "type": "LIST_CONTAINER",
-                                                                "container": [
-                                                                    {
-                                                                        "type": "BINARY",
-                                                                        "operation": {
-                                                                            "left": {
-                                                                                "type": "STATE_BINDING",
-                                                                                "binding": {
-                                                                                    "address": [
-                                                                                        "mode"
-                                                                                    ]
-                                                                                }
-                                                                            },
-                                                                            "operator": "EQUAL",
-                                                                            "right": {
-                                                                                "type": "JSON_LITERAL",
-                                                                                "value": "runbook"
-                                                                            }
-                                                                        }
-                                                                    },
-                                                                    {
-                                                                        "type": "TRANSLATION_LITERAL",
-                                                                        "value": {
-                                                                            "code": null,
-                                                                            "comment": "",
-                                                                            "message": "Runbook"
-                                                                        }
-                                                                    },
-                                                                    {
-                                                                        "type": "TRANSLATION_LITERAL",
-                                                                        "value": {
-                                                                            "code": null,
-                                                                            "comment": "",
-                                                                            "message": "Live Queue"
-                                                                        }
-                                                                    }
-                                                                ]
-                                                            }
-                                                        }
-                                                    },
-                                                    {
-                                                        "type": "JSON_LITERAL",
-                                                        "value": ", "
-                                                    },
-                                                    {
-                                                        "type": "CLIENT_TRANSFORM",
-                                                        "transform": {
-                                                            "operator": "IF",
-                                                            "operands": {
-                                                                "type": "LIST_CONTAINER",
-                                                                "container": [
-                                                                    {
-                                                                        "type": "BINARY",
-                                                                        "operation": {
-                                                                            "left": {
-                                                                                "type": "STATE_BINDING",
-                                                                                "binding": {
-                                                                                    "address": [
-                                                                                        "pace"
-                                                                                    ]
-                                                                                }
-                                                                            },
-                                                                            "operator": "EQUAL",
-                                                                            "right": {
-                                                                                "type": "JSON_LITERAL",
-                                                                                "value": "relaxed"
-                                                                            }
-                                                                        }
-                                                                    },
-                                                                    {
-                                                                        "type": "TRANSLATION_LITERAL",
-                                                                        "value": {
-                                                                            "code": null,
-                                                                            "comment": "",
-                                                                            "message": "Relaxed"
-                                                                        }
-                                                                    },
-                                                                    {
-                                                                        "type": "TRANSLATION_LITERAL",
-                                                                        "value": {
-                                                                            "code": null,
-                                                                            "comment": "",
-                                                                            "message": "Standard"
-                                                                        }
-                                                                    }
-                                                                ]
-                                                            }
-                                                        }
-                                                    }
-                                                ]
-                                            }
-                                        }
-                                    }
-                                },
-                                "slot": null,
-                                "styles": null
-                            },
-                            {
-                                "definition": {
-                                    "id": "d37ce8abca89d02905fed903c8e34d8e",
-                                    "type": "MACROPONENT"
-                                },
-                                "elementId": "go_button",
-                                "elementLabel": "Go button",
-                                "eventMappings": [
-                                    {
-                                        "eventMappingId": "go_button_clicked",
-                                        "isConfiguration": false,
-                                        "offRowStorageId": null,
-                                        "sourceEventApiName": "sn_button.NOW_BUTTON#CLICKED",
-                                        "sourceEventCorrelationId": null,
-                                        "sourceEventDefinition": {
-                                            "apiName": "sn_button.NOW_BUTTON#CLICKED",
-                                            "id": null,
-                                            "type": "UXEVENT"
-                                        },
-                                        "sourceEventSysId": null,
-                                        "targets": [
-                                            {
-                                                "broker": null,
-                                                "clientScript": {
-                                                    "payload": {
-                                                        "type": "JSON_LITERAL",
-                                                        "value": {}
-                                                    },
-                                                    "sysId": "187f9af3c3a04051d37760ee39eb590f"
-                                                },
-                                                "conditional": null,
-                                                "declarativeAction": null,
-                                                "event": null,
-                                                "operation": null,
-                                                "targetId": "go_button_clicked_1",
-                                                "type": "CLIENT_SCRIPT"
-                                            }
-                                        ]
-                                    }
-                                ],
-                                "isHidden": {
-                                    "type": "JSON_LITERAL",
-                                    "value": null
-                                },
-                                "preset": null,
-                                "propertyValues": {
-                                    "label": {
-                                        "type": "TRANSLATION_LITERAL",
-                                        "value": {
-                                            "code": null,
-                                            "comment": "",
-                                            "message": "Go to the floor"
-                                        }
-                                    },
-                                    "variant": {
-                                        "type": "JSON_LITERAL",
-                                        "value": "primary"
-                                    },
-                                    "size": {
-                                        "type": "JSON_LITERAL",
-                                        "value": "lg"
                                     }
                                 },
                                 "slot": null,
@@ -1497,19 +1430,7 @@ Record({
                                 "children": null,
                                 "items": [
                                     {
-                                        "element_id": "mode_choice",
-                                        "styles": {}
-                                    },
-                                    {
                                         "element_id": "pace_choice",
-                                        "styles": {}
-                                    },
-                                    {
-                                        "element_id": "chosen",
-                                        "styles": {}
-                                    },
-                                    {
-                                        "element_id": "go_button",
                                         "styles": {}
                                     }
                                 ],
@@ -1518,7 +1439,7 @@ Record({
                                 "styles": {
                                     "flex-direction": "row",
                                     "flex-wrap": "wrap",
-                                    "align-items": "flex-end",
+                                    "align-items": "center",
                                     "gap": "8px"
                                 },
                                 "type": "flex"
@@ -3369,8 +3290,13 @@ Record({
                                                                                             "label": "Safe looks",
                                                                                             "colors": [
                                                                                                 {
-                                                                                                    "id": "ink",
-                                                                                                    "label": "Ink",
+                                                                                                    "id": "column",
+                                                                                                    "label": "One color for each column",
+                                                                                                    "hex": "#5EABDF"
+                                                                                                },
+                                                                                                {
+                                                                                                    "id": "plain",
+                                                                                                    "label": "Plain dark",
                                                                                                     "hex": "#000000"
                                                                                                 },
                                                                                                 {
@@ -4670,7 +4596,7 @@ Record({
                                                                 "value": {
                                                                     "code": null,
                                                                     "comment": "",
-                                                                    "message": "A run has 6 changes. The first has 3 steps, and each next one has one step more."
+                                                                    "message": "A run has 6 changes. They start with 3, 3, 4, 4, 5 and 5 steps."
                                                                 }
                                                             },
                                                             "css": {
@@ -4738,7 +4664,7 @@ Record({
                                                                 "value": {
                                                                     "code": null,
                                                                     "comment": "",
-                                                                    "message": "After a clean run, choose. Close the change to keep your points, or add a step to earn more."
+                                                                    "message": "After a clean run, choose. Close the change to keep your points, or add a step to earn more. Longer runbooks pay more."
                                                                 }
                                                             },
                                                             "css": {
@@ -4806,7 +4732,7 @@ Record({
                                                                 "value": {
                                                                     "code": null,
                                                                     "comment": "",
-                                                                    "message": "Three failed changes end the run."
+                                                                    "message": "The last change counts double. Three failed changes end the run."
                                                                 }
                                                             },
                                                             "css": {
@@ -4977,7 +4903,7 @@ Record({
                                                                 "value": {
                                                                     "code": null,
                                                                     "comment": "",
-                                                                    "message": "Press each ticket once for each press it still needs, before its time runs out."
+                                                                    "message": "Press each ticket before its bar of time runs out. Some tickets need more than one press."
                                                                 }
                                                             },
                                                             "css": {
@@ -5045,7 +4971,7 @@ Record({
                                                                 "value": {
                                                                     "code": null,
                                                                     "comment": "",
-                                                                    "message": "Fix a PROBLEM to quiet the queue for 3 seconds."
+                                                                    "message": "Fix a PROBLEM to quiet the queue for 2 seconds."
                                                                 }
                                                             },
                                                             "css": {
@@ -5079,7 +5005,245 @@ Record({
                                                                 "value": {
                                                                     "code": null,
                                                                     "comment": "",
+                                                                    "message": "Close tickets with no miss, and they pay more: 2 times after 10 tickets, then 3, 4 and 5 times after 25, 45 and 75. A miss costs one level."
+                                                                }
+                                                            },
+                                                            "css": {
+                                                                "type": "JSON_LITERAL",
+                                                                "value": "p { margin: 0; font-size: 16px; line-height: 1.4; font-variant-numeric: tabular-nums;  }"
+                                                            }
+                                                        },
+                                                        "slot": null,
+                                                        "styles": null
+                                                    },
+                                                    {
+                                                        "definition": {
+                                                            "id": "4335ba6dca80378f7ba7a67cd6667bec",
+                                                            "type": "MACROPONENT"
+                                                        },
+                                                        "elementId": "rules_live_queue_6",
+                                                        "elementLabel": "Rules live queue 6",
+                                                        "eventMappings": [],
+                                                        "isHidden": {
+                                                            "type": "JSON_LITERAL",
+                                                            "value": null
+                                                        },
+                                                        "preset": null,
+                                                        "propertyValues": {
+                                                            "tag": {
+                                                                "type": "JSON_LITERAL",
+                                                                "value": "p"
+                                                            },
+                                                            "text": {
+                                                                "type": "TRANSLATION_LITERAL",
+                                                                "value": {
+                                                                    "code": null,
+                                                                    "comment": "",
                                                                     "message": "You have 5 marks of error budget. At zero, the shift ends. An hour with no loss gives one mark back."
+                                                                }
+                                                            },
+                                                            "css": {
+                                                                "type": "JSON_LITERAL",
+                                                                "value": "p { margin: 0; font-size: 16px; line-height: 1.4; font-variant-numeric: tabular-nums;  }"
+                                                            }
+                                                        },
+                                                        "slot": null,
+                                                        "styles": null
+                                                    },
+                                                    {
+                                                        "definition": {
+                                                            "id": "4335ba6dca80378f7ba7a67cd6667bec",
+                                                            "type": "MACROPONENT"
+                                                        },
+                                                        "elementId": "rules_live_queue_7",
+                                                        "elementLabel": "Rules live queue 7",
+                                                        "eventMappings": [],
+                                                        "isHidden": {
+                                                            "type": "JSON_LITERAL",
+                                                            "value": null
+                                                        },
+                                                        "preset": null,
+                                                        "propertyValues": {
+                                                            "tag": {
+                                                                "type": "JSON_LITERAL",
+                                                                "value": "p"
+                                                            },
+                                                            "text": {
+                                                                "type": "TRANSLATION_LITERAL",
+                                                                "value": {
+                                                                    "code": null,
+                                                                    "comment": "",
+                                                                    "message": "Hours 4, 6 and 7 are special. Each run draws three of the next four."
+                                                                }
+                                                            },
+                                                            "css": {
+                                                                "type": "JSON_LITERAL",
+                                                                "value": "p { margin: 0; font-size: 16px; line-height: 1.4; font-variant-numeric: tabular-nums;  }"
+                                                            }
+                                                        },
+                                                        "slot": null,
+                                                        "styles": null
+                                                    },
+                                                    {
+                                                        "definition": {
+                                                            "id": "4335ba6dca80378f7ba7a67cd6667bec",
+                                                            "type": "MACROPONENT"
+                                                        },
+                                                        "elementId": "rules_live_queue_8",
+                                                        "elementLabel": "Rules live queue 8",
+                                                        "eventMappings": [],
+                                                        "isHidden": {
+                                                            "type": "JSON_LITERAL",
+                                                            "value": null
+                                                        },
+                                                        "preset": null,
+                                                        "propertyValues": {
+                                                            "tag": {
+                                                                "type": "JSON_LITERAL",
+                                                                "value": "p"
+                                                            },
+                                                            "text": {
+                                                                "type": "TRANSLATION_LITERAL",
+                                                                "value": {
+                                                                    "code": null,
+                                                                    "comment": "",
+                                                                    "message": "It is DNS: many tickets land on DNS, and DNS pays 3 times."
+                                                                }
+                                                            },
+                                                            "css": {
+                                                                "type": "JSON_LITERAL",
+                                                                "value": "p { margin: 0; font-size: 16px; line-height: 1.4; font-variant-numeric: tabular-nums;  }"
+                                                            }
+                                                        },
+                                                        "slot": null,
+                                                        "styles": null
+                                                    },
+                                                    {
+                                                        "definition": {
+                                                            "id": "4335ba6dca80378f7ba7a67cd6667bec",
+                                                            "type": "MACROPONENT"
+                                                        },
+                                                        "elementId": "rules_live_queue_9",
+                                                        "elementLabel": "Rules live queue 9",
+                                                        "eventMappings": [],
+                                                        "isHidden": {
+                                                            "type": "JSON_LITERAL",
+                                                            "value": null
+                                                        },
+                                                        "preset": null,
+                                                        "propertyValues": {
+                                                            "tag": {
+                                                                "type": "JSON_LITERAL",
+                                                                "value": "p"
+                                                            },
+                                                            "text": {
+                                                                "type": "TRANSLATION_LITERAL",
+                                                                "value": {
+                                                                    "code": null,
+                                                                    "comment": "",
+                                                                    "message": "Patch night: many HOLD squares. Each one that you leave alone pays 100 points, times your level."
+                                                                }
+                                                            },
+                                                            "css": {
+                                                                "type": "JSON_LITERAL",
+                                                                "value": "p { margin: 0; font-size: 16px; line-height: 1.4; font-variant-numeric: tabular-nums;  }"
+                                                            }
+                                                        },
+                                                        "slot": null,
+                                                        "styles": null
+                                                    },
+                                                    {
+                                                        "definition": {
+                                                            "id": "4335ba6dca80378f7ba7a67cd6667bec",
+                                                            "type": "MACROPONENT"
+                                                        },
+                                                        "elementId": "rules_live_queue_10",
+                                                        "elementLabel": "Rules live queue 10",
+                                                        "eventMappings": [],
+                                                        "isHidden": {
+                                                            "type": "JSON_LITERAL",
+                                                            "value": null
+                                                        },
+                                                        "preset": null,
+                                                        "propertyValues": {
+                                                            "tag": {
+                                                                "type": "JSON_LITERAL",
+                                                                "value": "p"
+                                                            },
+                                                            "text": {
+                                                                "type": "TRANSLATION_LITERAL",
+                                                                "value": {
+                                                                    "code": null,
+                                                                    "comment": "",
+                                                                    "message": "Monday: no HOLD at all. Press everything."
+                                                                }
+                                                            },
+                                                            "css": {
+                                                                "type": "JSON_LITERAL",
+                                                                "value": "p { margin: 0; font-size: 16px; line-height: 1.4; font-variant-numeric: tabular-nums;  }"
+                                                            }
+                                                        },
+                                                        "slot": null,
+                                                        "styles": null
+                                                    },
+                                                    {
+                                                        "definition": {
+                                                            "id": "4335ba6dca80378f7ba7a67cd6667bec",
+                                                            "type": "MACROPONENT"
+                                                        },
+                                                        "elementId": "rules_live_queue_11",
+                                                        "elementLabel": "Rules live queue 11",
+                                                        "eventMappings": [],
+                                                        "isHidden": {
+                                                            "type": "JSON_LITERAL",
+                                                            "value": null
+                                                        },
+                                                        "preset": null,
+                                                        "propertyValues": {
+                                                            "tag": {
+                                                                "type": "JSON_LITERAL",
+                                                                "value": "p"
+                                                            },
+                                                            "text": {
+                                                                "type": "TRANSLATION_LITERAL",
+                                                                "value": {
+                                                                    "code": null,
+                                                                    "comment": "",
+                                                                    "message": "VIP: many MAJOR tickets, and they come slower."
+                                                                }
+                                                            },
+                                                            "css": {
+                                                                "type": "JSON_LITERAL",
+                                                                "value": "p { margin: 0; font-size: 16px; line-height: 1.4; font-variant-numeric: tabular-nums;  }"
+                                                            }
+                                                        },
+                                                        "slot": null,
+                                                        "styles": null
+                                                    },
+                                                    {
+                                                        "definition": {
+                                                            "id": "4335ba6dca80378f7ba7a67cd6667bec",
+                                                            "type": "MACROPONENT"
+                                                        },
+                                                        "elementId": "rules_live_queue_12",
+                                                        "elementLabel": "Rules live queue 12",
+                                                        "eventMappings": [],
+                                                        "isHidden": {
+                                                            "type": "JSON_LITERAL",
+                                                            "value": null
+                                                        },
+                                                        "preset": null,
+                                                        "propertyValues": {
+                                                            "tag": {
+                                                                "type": "JSON_LITERAL",
+                                                                "value": "p"
+                                                            },
+                                                            "text": {
+                                                                "type": "TRANSLATION_LITERAL",
+                                                                "value": {
+                                                                    "code": null,
+                                                                    "comment": "",
+                                                                    "message": "The last hour pays double."
                                                                 }
                                                             },
                                                             "css": {
@@ -5117,6 +5281,34 @@ Record({
                                                             },
                                                             {
                                                                 "element_id": "rules_live_queue_5",
+                                                                "styles": {}
+                                                            },
+                                                            {
+                                                                "element_id": "rules_live_queue_6",
+                                                                "styles": {}
+                                                            },
+                                                            {
+                                                                "element_id": "rules_live_queue_7",
+                                                                "styles": {}
+                                                            },
+                                                            {
+                                                                "element_id": "rules_live_queue_8",
+                                                                "styles": {}
+                                                            },
+                                                            {
+                                                                "element_id": "rules_live_queue_9",
+                                                                "styles": {}
+                                                            },
+                                                            {
+                                                                "element_id": "rules_live_queue_10",
+                                                                "styles": {}
+                                                            },
+                                                            {
+                                                                "element_id": "rules_live_queue_11",
+                                                                "styles": {}
+                                                            },
+                                                            {
+                                                                "element_id": "rules_live_queue_12",
                                                                 "styles": {}
                                                             }
                                                         ],
@@ -6154,7 +6346,7 @@ Record({
         "comment": ""
     },
     {
-        "message": "A run has 6 changes. The first has 3 steps, and each next one has one step more.",
+        "message": "A run has 6 changes. They start with 3, 3, 4, 4, 5 and 5 steps.",
         "comment": ""
     },
     {
@@ -6166,11 +6358,15 @@ Record({
         "comment": ""
     },
     {
-        "message": "After a clean run, choose. Close the change to keep your points, or add a step to earn more.",
+        "message": "After a clean run, choose. Close the change to keep your points, or add a step to earn more. Longer runbooks pay more.",
         "comment": ""
     },
     {
         "message": "Close",
+        "comment": ""
+    },
+    {
+        "message": "Close tickets with no miss, and they pay more: 2 times after 10 tickets, then 3, 4 and 5 times after 25, 45 and 75. A miss costs one level.",
         "comment": ""
     },
     {
@@ -6186,11 +6382,7 @@ Record({
         "comment": ""
     },
     {
-        "message": "Fix a PROBLEM to quiet the queue for 3 seconds.",
-        "comment": ""
-    },
-    {
-        "message": "Go to the floor",
+        "message": "Fix a PROBLEM to quiet the queue for 2 seconds.",
         "comment": ""
     },
     {
@@ -6202,7 +6394,15 @@ Record({
         "comment": ""
     },
     {
+        "message": "Hours 4, 6 and 7 are special. Each run draws three of the next four.",
+        "comment": ""
+    },
+    {
         "message": "How this works",
+        "comment": ""
+    },
+    {
+        "message": "It is DNS: many tickets land on DNS, and DNS pays 3 times.",
         "comment": ""
     },
     {
@@ -6230,7 +6430,7 @@ Record({
         "comment": ""
     },
     {
-        "message": "Mode",
+        "message": "Monday: no HOLD at all. Press everything.",
         "comment": ""
     },
     {
@@ -6254,7 +6454,19 @@ Record({
         "comment": ""
     },
     {
-        "message": "Pace",
+        "message": "Pace of both games",
+        "comment": ""
+    },
+    {
+        "message": "Patch night: many HOLD squares. Each one that you leave alone pays 100 points, times your level.",
+        "comment": ""
+    },
+    {
+        "message": "Play Live Queue",
+        "comment": ""
+    },
+    {
+        "message": "Play Runbook",
         "comment": ""
     },
     {
@@ -6262,7 +6474,7 @@ Record({
         "comment": ""
     },
     {
-        "message": "Press each ticket once for each press it still needs, before its time runs out.",
+        "message": "Press each ticket before its bar of time runs out. Some tickets need more than one press.",
         "comment": ""
     },
     {
@@ -6322,6 +6534,14 @@ Record({
         "comment": ""
     },
     {
+        "message": "The last change counts double. Three failed changes end the run.",
+        "comment": ""
+    },
+    {
+        "message": "The last hour pays double.",
+        "comment": ""
+    },
+    {
         "message": "The twelve services you look after",
         "comment": ""
     },
@@ -6334,7 +6554,7 @@ Record({
         "comment": ""
     },
     {
-        "message": "Three failed changes end the run.",
+        "message": "VIP: many MAJOR tickets, and they come slower.",
         "comment": ""
     },
     {
@@ -6409,7 +6629,9 @@ Record({
                 "muted": false,
                 "say_steps": false,
                 "skip_notice": false,
-                "lit": "ink"
+                "lit": "column",
+                "knows_runbook": false,
+                "knows_live_queue": false
             }
         },
         "label": "settings",
@@ -6424,7 +6646,7 @@ Record({
             "type": "JSON_LITERAL",
             "value": {
                 "type": "id",
-                "value": "ink"
+                "value": "column"
             }
         },
         "label": "lit_now",
@@ -6445,6 +6667,48 @@ Record({
         },
         "label": "numbers",
         "name": "numbers",
+        "shape": "",
+        "valueType": "json"
+    },
+    {
+        "description": null,
+        "fieldType": "json",
+        "initialValue": {
+            "type": "JSON_LITERAL",
+            "value": {}
+        },
+        "label": "bests",
+        "name": "bests",
+        "shape": "",
+        "valueType": "json"
+    },
+    {
+        "description": null,
+        "fieldType": "json",
+        "initialValue": {
+            "type": "JSON_LITERAL",
+            "value": {
+                "runbook": "Memory. 6 changes.",
+                "live_queue": "Speed. 8 hours in 2 minutes."
+            }
+        },
+        "label": "short_lines",
+        "name": "short_lines",
+        "shape": "",
+        "valueType": "json"
+    },
+    {
+        "description": null,
+        "fieldType": "json",
+        "initialValue": {
+            "type": "JSON_LITERAL",
+            "value": {
+                "runbook": "Memory. 6 changes.",
+                "live_queue": "Speed. 8 hours in 2 minutes."
+            }
+        },
+        "label": "taglines",
+        "name": "taglines",
         "shape": "",
         "valueType": "json"
     },
@@ -6565,6 +6829,7 @@ Record({
     $id: Now.ID['125be2a6932ae2fbe12419dbedeb8393'],
     table: 'sys_ux_client_script',
     data: {
+        includes: 'beb4f5fd8e1da096317844db38240533',
         macroponent: 'bf54b8c5164ba01c36cfadfa56fca0ef',
         name: 'lobby_ready',
         required_translations: `[]`,
@@ -6601,14 +6866,18 @@ Record({
     $id: Now.ID['187f9af3c3a04051d37760ee39eb590f'],
     table: 'sys_ux_client_script',
     data: {
+        includes: 'beb4f5fd8e1da096317844db38240533',
         macroponent: 'bf54b8c5164ba01c36cfadfa56fca0ef',
         name: 'lobby_go',
         required_translations: `[]`,
         script: `function handler({ api, event, helpers, imports }) {
-    // Opens the floor with the choice of the player, or with a saved plan.
-    const plan = event.elementId === 'play_plan' ? event.context.item.value : null;
-    const { mode, pace } = plan || api.state;
-    api.emit('NAV_ITEM_SELECTED', { route: 'shift', fields: { mode }, params: plan ? { pace, plan: plan.sys_id } : { pace } });
+    // One press on Play opens the floor and starts the run: \`go\` is the moment of this press, and the floor uses it once.
+    // A saved plan opens without a start, because its notice about practice has a button of its own.
+    const mode = { play_runbook: 'runbook', play_live_queue: 'live_queue' }[event.elementId];
+    const plan = mode ? null : event.context.item.value;
+    api.emit('NAV_ITEM_SELECTED', plan
+        ? { route: 'shift', fields: { mode: plan.mode }, params: { pace: plan.pace, plan: plan.sys_id } }
+        : { route: 'shift', fields: { mode }, params: { pace: api.state.pace, go: String(Date.now()) } });
 }
 `,
         script_api_version: '2.0.0',
@@ -6621,6 +6890,7 @@ Record({
     $id: Now.ID['906efa2b95ff7ce957e13f774b6efd7a'],
     table: 'sys_ux_client_script',
     data: {
+        includes: 'beb4f5fd8e1da096317844db38240533',
         macroponent: 'bf54b8c5164ba01c36cfadfa56fca0ef',
         name: 'lobby_settings',
         required_translations: `[]`,
@@ -6634,7 +6904,7 @@ Record({
     else if (event.elementId === 'lit_color') {
         const action = footerAction && (footerAction.actionId || footerAction);
         const lit = selectedColor && selectedColor.id;
-        if (action !== 'apply' || !['ink', 'blue', 'green'].includes(lit)) return;
+        if (action !== 'apply' || !['column', 'plain', 'blue', 'green'].includes(lit)) return;
         next.lit = lit;
         api.setState('lit_now', () => ({ type: 'id', value: lit }));
     }
@@ -6652,6 +6922,7 @@ Record({
     $id: Now.ID['0406613ea2ecf054f52303b07548a6b4'],
     table: 'sys_ux_client_script',
     data: {
+        includes: 'beb4f5fd8e1da096317844db38240533',
         macroponent: 'bf54b8c5164ba01c36cfadfa56fca0ef',
         name: 'lobby_plan',
         required_translations: `[]`,
@@ -6695,20 +6966,28 @@ Record({
     $id: Now.ID['b94583bfd2243acceb8173406dad94ce'],
     table: 'sys_ux_client_script',
     data: {
+        includes: 'beb4f5fd8e1da096317844db38240533',
         macroponent: 'bf54b8c5164ba01c36cfadfa56fca0ef',
         name: 'lobby_pick',
         required_translations: `[]`,
         script: `function handler({ api, event, helpers, imports }) {
-    // The player has chosen a mode (a card or a radio button) or a pace. The three best scores follow.
+    // The player has chosen a mode (a card) or a pace. The three best scores and the lines with the own best follow.
+    const { GRADES, gradeOf, num } = imports['x_906694_opsfloor.floor_text']();
+    /** "Your best 2,391. Shift lead." for one pace, or what the mode is. */
+    const taglineOf = (bests, mode, pace) => {
+        const { best } = (bests[mode] || {})[pace] || {};
+        return best > 0 ? \`Your best \${num(best)}. \${GRADES[gradeOf(mode, pace, best) - 1]}.\` : api.state.short_lines[mode];
+    };
     const next = { mode: api.state.mode, pace: api.state.pace };
     const value = event.payload && event.payload.value;
     if (event.elementId === 'runbook_card') next.mode = 'runbook';
     else if (event.elementId === 'live_queue_card') next.mode = 'live_queue';
-    else if (event.elementId === 'mode_choice' && ['runbook', 'live_queue'].includes(value)) next.mode = value;
     else if (event.elementId === 'pace_choice' && ['standard', 'relaxed'].includes(value)) next.pace = value;
     if (next.mode === api.state.mode && next.pace === api.state.pace) return;
     api.setState('mode', () => next.mode);
     api.setState('pace', () => next.pace);
+    const { bests } = api.state;
+    api.setState('taglines', () => ({ runbook: taglineOf(bests, 'runbook', next.pace), live_queue: taglineOf(bests, 'live_queue', next.pace) }));
     api.emit('MACROPONENT_VIEWPORT_LOAD_REQUESTED', { viewportElementId: 'top_area', route: 'top-three', fields: {}, params: next });
 }
 `,
@@ -6722,16 +7001,27 @@ Record({
     $id: Now.ID['87f75c405eeda8a954bc0bbcad963baf'],
     table: 'sys_ux_client_script',
     data: {
+        includes: 'beb4f5fd8e1da096317844db38240533',
         macroponent: 'bf54b8c5164ba01c36cfadfa56fca0ef',
         name: 'lobby_numbers',
         required_translations: `[]`,
         script: `function handler({ api, event, helpers, imports }) {
-    // How many shifts this player has saved. A player with none sees the welcome.
+    // How many shifts this player has saved, and the best score of each mode. A player with none sees the welcome.
+    const { GRADES, gradeOf, num } = imports['x_906694_opsfloor.floor_text']();
+    /** "Your best 2,391. Shift lead." for one pace, or what the mode is. */
+    const taglineOf = (bests, mode, pace) => {
+        const { best } = (bests[mode] || {})[pace] || {};
+        return best > 0 ? \`Your best \${num(best)}. \${GRADES[gradeOf(mode, pace, best) - 1]}.\` : api.state.short_lines[mode];
+    };
     const answer = api.data.my_numbers.output || api.data.my_numbers;
     const numbers = (answer && answer.result) || answer || {};
     const shifts = Number(numbers.shifts);
     if (numbers.shifts === undefined || numbers.shifts === null || !(shifts >= 0)) return;
     api.setState('numbers', () => ({ is_known: true, is_new: shifts === 0, shifts }));
+    const bests = numbers.modes || {};
+    const { pace } = api.state;
+    api.setState('bests', () => bests);
+    api.setState('taglines', () => ({ runbook: taglineOf(bests, 'runbook', pace), live_queue: taglineOf(bests, 'live_queue', pace) }));
 }
 `,
         script_api_version: '2.0.0',
@@ -6744,6 +7034,7 @@ Record({
     $id: Now.ID['6b936c7d6d1a546e9461ab2589c3530b'],
     table: 'sys_ux_client_script',
     data: {
+        includes: 'beb4f5fd8e1da096317844db38240533',
         macroponent: 'bf54b8c5164ba01c36cfadfa56fca0ef',
         name: 'lobby_loaded',
         required_translations: `[]`,
@@ -6758,8 +7049,10 @@ Record({
         return; // a value that somebody typed by hand
     }
     if (!saved || typeof saved !== 'object') return;
-    const lit = ['ink', 'blue', 'green'].includes(saved.lit) ? saved.lit : 'ink';
-    api.setState('settings', () => ({ muted: saved.muted === true, say_steps: saved.say_steps === true, skip_notice: saved.skip_notice === true, lit }));
+    // An old record says \`ink\`, also for a player who never chose. It reads as the first look.
+    const lit = ['column', 'plain', 'blue', 'green'].includes(saved.lit) ? saved.lit : 'column';
+    api.setState('settings', () => ({ muted: saved.muted === true, say_steps: saved.say_steps === true, skip_notice: saved.skip_notice === true, lit,
+        knows_runbook: saved.knows_runbook === true, knows_live_queue: saved.knows_live_queue === true }));
     api.setState('lit_now', () => ({ type: 'id', value: lit }));
 }
 `,
@@ -6773,6 +7066,7 @@ Record({
     $id: Now.ID['76beb381c778c2336bf6230f5a4b14c4'],
     table: 'sys_ux_client_script',
     data: {
+        includes: 'beb4f5fd8e1da096317844db38240533',
         macroponent: 'bf54b8c5164ba01c36cfadfa56fca0ef',
         name: 'lobby_plans',
         required_translations: `[]`,
@@ -6824,6 +7118,7 @@ Record({
     $id: Now.ID['548fccc722db0015489b1a64270a7291'],
     table: 'sys_ux_client_script',
     data: {
+        includes: 'beb4f5fd8e1da096317844db38240533',
         macroponent: 'bf54b8c5164ba01c36cfadfa56fca0ef',
         name: 'lobby_done',
         required_translations: `[]`,
@@ -6857,6 +7152,7 @@ Record({
     $id: Now.ID['9480fcd3829ade79e183242d0e99668a'],
     table: 'sys_ux_client_script',
     data: {
+        includes: 'beb4f5fd8e1da096317844db38240533',
         macroponent: 'bf54b8c5164ba01c36cfadfa56fca0ef',
         name: 'lobby_failed',
         required_translations: `[]`,
@@ -6876,6 +7172,7 @@ Record({
     $id: Now.ID['7a1a2938fde13d0ffa9db60267e428b7'],
     table: 'sys_ux_client_script',
     data: {
+        includes: 'beb4f5fd8e1da096317844db38240533',
         macroponent: 'bf54b8c5164ba01c36cfadfa56fca0ef',
         name: 'lobby_open',
         required_translations: `[]`,
@@ -6902,6 +7199,7 @@ Record({
     $id: Now.ID['d44e59c441194d404522cfe7cc22665d'],
     table: 'sys_ux_client_script',
     data: {
+        includes: 'beb4f5fd8e1da096317844db38240533',
         macroponent: 'bf54b8c5164ba01c36cfadfa56fca0ef',
         name: 'lobby_focus',
         required_translations: `[]`,
@@ -8352,231 +8650,557 @@ Record({
                         "composition": [
                             {
                                 "definition": {
-                                    "id": "ead7761b3f6e70a4e0ec9faaa2a05168",
+                                    "id": "d356d14b6e293a3020a244b63d278d8f",
                                     "type": "MACROPONENT"
                                 },
-                                "elementId": "runbook_card",
-                                "elementLabel": "Runbook card",
-                                "eventMappings": [
-                                    {
-                                        "eventMappingId": "runbook_card_selected_set",
-                                        "isConfiguration": false,
-                                        "offRowStorageId": null,
-                                        "sourceEventApiName": "sn_template_card.NOW_TEMPLATE_CARD_ASSIST#SELECTED_SET",
-                                        "sourceEventCorrelationId": null,
-                                        "sourceEventDefinition": {
-                                            "apiName": "sn_template_card.NOW_TEMPLATE_CARD_ASSIST#SELECTED_SET",
-                                            "id": null,
-                                            "type": "UXEVENT"
-                                        },
-                                        "sourceEventSysId": null,
-                                        "targets": [
-                                            {
-                                                "broker": null,
-                                                "clientScript": {
-                                                    "payload": {
-                                                        "type": "JSON_LITERAL",
-                                                        "value": {}
-                                                    },
-                                                    "sysId": "ec75a2a0afa83a6611a58380a10626cb"
-                                                },
-                                                "conditional": null,
-                                                "declarativeAction": null,
-                                                "event": null,
-                                                "operation": null,
-                                                "targetId": "runbook_card_selected_set_1",
-                                                "type": "CLIENT_SCRIPT"
-                                            }
-                                        ]
-                                    }
-                                ],
+                                "elementId": "runbook_part",
+                                "elementLabel": "Runbook part",
+                                "eventMappings": [],
                                 "isHidden": {
                                     "type": "JSON_LITERAL",
                                     "value": null
                                 },
                                 "preset": null,
-                                "propertyValues": {
-                                    "heading": {
-                                        "type": "JSON_LITERAL",
-                                        "value": {
-                                            "label": "Runbook",
-                                            "level": 2
-                                        }
-                                    },
-                                    "tagline": {
-                                        "type": "JSON_LITERAL",
-                                        "value": {
-                                            "label": "Memory. 6 changes.",
-                                            "icon": "change-outline"
-                                        }
-                                    },
-                                    "actions": {
-                                        "type": "JSON_LITERAL",
-                                        "value": []
-                                    },
-                                    "disableContentTruncation": {
-                                        "type": "JSON_LITERAL",
-                                        "value": true
-                                    },
-                                    "content": {
-                                        "type": "JSON_LITERAL",
-                                        "value": [
-                                            {
-                                                "label": "What you do",
-                                                "value": {
-                                                    "type": "string",
-                                                    "value": "Watch the steps. Repeat them in order. Then close the change, or add a step to earn more."
-                                                }
-                                            }
-                                        ]
-                                    },
-                                    "contentItemMinWidth": {
-                                        "type": "JSON_LITERAL",
-                                        "value": "200px"
-                                    },
-                                    "manageSelected": {
-                                        "type": "JSON_LITERAL",
-                                        "value": true
-                                    },
-                                    "selected": {
-                                        "type": "BINARY",
-                                        "operation": {
-                                            "left": {
-                                                "type": "STATE_BINDING",
-                                                "binding": {
-                                                    "address": [
-                                                        "mode"
-                                                    ]
-                                                }
-                                            },
-                                            "operator": "EQUAL",
-                                            "right": {
-                                                "type": "JSON_LITERAL",
-                                                "value": "runbook"
-                                            }
-                                        }
-                                    }
-                                },
+                                "propertyValues": {},
                                 "slot": null,
                                 "styles": {
                                     "default": {
                                         "flex": "1 1 320px",
                                         "min-width": "0"
+                                    }
+                                },
+                                "overrides": {
+                                    "composition": [
+                                        {
+                                            "definition": {
+                                                "id": "ead7761b3f6e70a4e0ec9faaa2a05168",
+                                                "type": "MACROPONENT"
+                                            },
+                                            "elementId": "runbook_card",
+                                            "elementLabel": "Runbook card",
+                                            "eventMappings": [
+                                                {
+                                                    "eventMappingId": "runbook_card_selected_set",
+                                                    "isConfiguration": false,
+                                                    "offRowStorageId": null,
+                                                    "sourceEventApiName": "sn_template_card.NOW_TEMPLATE_CARD_ASSIST#SELECTED_SET",
+                                                    "sourceEventCorrelationId": null,
+                                                    "sourceEventDefinition": {
+                                                        "apiName": "sn_template_card.NOW_TEMPLATE_CARD_ASSIST#SELECTED_SET",
+                                                        "id": null,
+                                                        "type": "UXEVENT"
+                                                    },
+                                                    "sourceEventSysId": null,
+                                                    "targets": [
+                                                        {
+                                                            "broker": null,
+                                                            "clientScript": {
+                                                                "payload": {
+                                                                    "type": "JSON_LITERAL",
+                                                                    "value": {}
+                                                                },
+                                                                "sysId": "ec75a2a0afa83a6611a58380a10626cb"
+                                                            },
+                                                            "conditional": null,
+                                                            "declarativeAction": null,
+                                                            "event": null,
+                                                            "operation": null,
+                                                            "targetId": "runbook_card_selected_set_1",
+                                                            "type": "CLIENT_SCRIPT"
+                                                        }
+                                                    ]
+                                                }
+                                            ],
+                                            "isHidden": {
+                                                "type": "JSON_LITERAL",
+                                                "value": null
+                                            },
+                                            "preset": null,
+                                            "propertyValues": {
+                                                "heading": {
+                                                    "type": "JSON_LITERAL",
+                                                    "value": {
+                                                        "label": "Runbook",
+                                                        "level": 2
+                                                    }
+                                                },
+                                                "tagline": {
+                                                    "type": "MAP_CONTAINER",
+                                                    "container": {
+                                                        "label": {
+                                                            "type": "STATE_BINDING",
+                                                            "binding": {
+                                                                "address": [
+                                                                    "taglines",
+                                                                    "runbook"
+                                                                ]
+                                                            }
+                                                        },
+                                                        "icon": {
+                                                            "type": "JSON_LITERAL",
+                                                            "value": "change-outline"
+                                                        }
+                                                    }
+                                                },
+                                                "actions": {
+                                                    "type": "JSON_LITERAL",
+                                                    "value": []
+                                                },
+                                                "disableContentTruncation": {
+                                                    "type": "JSON_LITERAL",
+                                                    "value": true
+                                                },
+                                                "content": {
+                                                    "type": "JSON_LITERAL",
+                                                    "value": [
+                                                        {
+                                                            "label": "What you do",
+                                                            "value": {
+                                                                "type": "string",
+                                                                "value": "Watch the steps. Repeat them in order. Then close the change, or add a step to earn more."
+                                                            }
+                                                        }
+                                                    ]
+                                                },
+                                                "contentItemMinWidth": {
+                                                    "type": "JSON_LITERAL",
+                                                    "value": "200px"
+                                                },
+                                                "manageSelected": {
+                                                    "type": "JSON_LITERAL",
+                                                    "value": true
+                                                },
+                                                "selected": {
+                                                    "type": "BINARY",
+                                                    "operation": {
+                                                        "left": {
+                                                            "type": "STATE_BINDING",
+                                                            "binding": {
+                                                                "address": [
+                                                                    "mode"
+                                                                ]
+                                                            }
+                                                        },
+                                                        "operator": "EQUAL",
+                                                        "right": {
+                                                            "type": "JSON_LITERAL",
+                                                            "value": "runbook"
+                                                        }
+                                                    }
+                                                }
+                                            },
+                                            "slot": null,
+                                            "styles": null
+                                        },
+                                        {
+                                            "definition": {
+                                                "id": "d356d14b6e293a3020a244b63d278d8f",
+                                                "type": "MACROPONENT"
+                                            },
+                                            "elementId": "runbook_play",
+                                            "elementLabel": "Runbook play",
+                                            "eventMappings": [],
+                                            "isHidden": {
+                                                "type": "JSON_LITERAL",
+                                                "value": null
+                                            },
+                                            "preset": null,
+                                            "propertyValues": {},
+                                            "slot": null,
+                                            "styles": null,
+                                            "overrides": {
+                                                "composition": [
+                                                    {
+                                                        "definition": {
+                                                            "id": "d37ce8abca89d02905fed903c8e34d8e",
+                                                            "type": "MACROPONENT"
+                                                        },
+                                                        "elementId": "play_runbook",
+                                                        "elementLabel": "Play runbook",
+                                                        "eventMappings": [
+                                                            {
+                                                                "eventMappingId": "play_runbook_clicked",
+                                                                "isConfiguration": false,
+                                                                "offRowStorageId": null,
+                                                                "sourceEventApiName": "sn_button.NOW_BUTTON#CLICKED",
+                                                                "sourceEventCorrelationId": null,
+                                                                "sourceEventDefinition": {
+                                                                    "apiName": "sn_button.NOW_BUTTON#CLICKED",
+                                                                    "id": null,
+                                                                    "type": "UXEVENT"
+                                                                },
+                                                                "sourceEventSysId": null,
+                                                                "targets": [
+                                                                    {
+                                                                        "broker": null,
+                                                                        "clientScript": {
+                                                                            "payload": {
+                                                                                "type": "JSON_LITERAL",
+                                                                                "value": {}
+                                                                            },
+                                                                            "sysId": "f3ebd88dfc7ef4f5a0b65eee42d39fdd"
+                                                                        },
+                                                                        "conditional": null,
+                                                                        "declarativeAction": null,
+                                                                        "event": null,
+                                                                        "operation": null,
+                                                                        "targetId": "play_runbook_clicked_1",
+                                                                        "type": "CLIENT_SCRIPT"
+                                                                    }
+                                                                ]
+                                                            }
+                                                        ],
+                                                        "isHidden": {
+                                                            "type": "JSON_LITERAL",
+                                                            "value": null
+                                                        },
+                                                        "preset": null,
+                                                        "propertyValues": {
+                                                            "label": {
+                                                                "type": "TRANSLATION_LITERAL",
+                                                                "value": {
+                                                                    "code": null,
+                                                                    "comment": "",
+                                                                    "message": "Play Runbook"
+                                                                }
+                                                            },
+                                                            "variant": {
+                                                                "type": "JSON_LITERAL",
+                                                                "value": "primary"
+                                                            },
+                                                            "size": {
+                                                                "type": "JSON_LITERAL",
+                                                                "value": "lg"
+                                                            }
+                                                        },
+                                                        "slot": null,
+                                                        "styles": null
+                                                    }
+                                                ],
+                                                "layout": {
+                                                    "default": {
+                                                        "children": null,
+                                                        "items": [
+                                                            {
+                                                                "element_id": "play_runbook",
+                                                                "styles": {}
+                                                            }
+                                                        ],
+                                                        "root": null,
+                                                        "rules": null,
+                                                        "styles": {
+                                                            "flex-direction": "row",
+                                                            "flex-wrap": "wrap",
+                                                            "align-items": "center",
+                                                            "gap": "8px"
+                                                        },
+                                                        "type": "flex"
+                                                    },
+                                                    "version": "3.1.0"
+                                                }
+                                            }
+                                        }
+                                    ],
+                                    "layout": {
+                                        "default": {
+                                            "children": null,
+                                            "items": [
+                                                {
+                                                    "element_id": "runbook_card",
+                                                    "styles": {}
+                                                },
+                                                {
+                                                    "element_id": "runbook_play",
+                                                    "styles": {}
+                                                }
+                                            ],
+                                            "root": null,
+                                            "rules": null,
+                                            "styles": {
+                                                "flex-direction": "column",
+                                                "gap": "8px"
+                                            },
+                                            "type": "flex"
+                                        },
+                                        "version": "3.1.0"
                                     }
                                 }
                             },
                             {
                                 "definition": {
-                                    "id": "ead7761b3f6e70a4e0ec9faaa2a05168",
+                                    "id": "d356d14b6e293a3020a244b63d278d8f",
                                     "type": "MACROPONENT"
                                 },
-                                "elementId": "live_queue_card",
-                                "elementLabel": "Live queue card",
-                                "eventMappings": [
-                                    {
-                                        "eventMappingId": "live_queue_card_selected_set",
-                                        "isConfiguration": false,
-                                        "offRowStorageId": null,
-                                        "sourceEventApiName": "sn_template_card.NOW_TEMPLATE_CARD_ASSIST#SELECTED_SET",
-                                        "sourceEventCorrelationId": null,
-                                        "sourceEventDefinition": {
-                                            "apiName": "sn_template_card.NOW_TEMPLATE_CARD_ASSIST#SELECTED_SET",
-                                            "id": null,
-                                            "type": "UXEVENT"
-                                        },
-                                        "sourceEventSysId": null,
-                                        "targets": [
-                                            {
-                                                "broker": null,
-                                                "clientScript": {
-                                                    "payload": {
-                                                        "type": "JSON_LITERAL",
-                                                        "value": {}
-                                                    },
-                                                    "sysId": "ec75a2a0afa83a6611a58380a10626cb"
-                                                },
-                                                "conditional": null,
-                                                "declarativeAction": null,
-                                                "event": null,
-                                                "operation": null,
-                                                "targetId": "live_queue_card_selected_set_1",
-                                                "type": "CLIENT_SCRIPT"
-                                            }
-                                        ]
-                                    }
-                                ],
+                                "elementId": "live_queue_part",
+                                "elementLabel": "Live queue part",
+                                "eventMappings": [],
                                 "isHidden": {
                                     "type": "JSON_LITERAL",
                                     "value": null
                                 },
                                 "preset": null,
-                                "propertyValues": {
-                                    "heading": {
-                                        "type": "JSON_LITERAL",
-                                        "value": {
-                                            "label": "Live Queue",
-                                            "level": 2
-                                        }
-                                    },
-                                    "tagline": {
-                                        "type": "JSON_LITERAL",
-                                        "value": {
-                                            "label": "Speed. 8 hours in 2 minutes.",
-                                            "icon": "headset-outline"
-                                        }
-                                    },
-                                    "actions": {
-                                        "type": "JSON_LITERAL",
-                                        "value": []
-                                    },
-                                    "disableContentTruncation": {
-                                        "type": "JSON_LITERAL",
-                                        "value": true
-                                    },
-                                    "content": {
-                                        "type": "JSON_LITERAL",
-                                        "value": [
-                                            {
-                                                "label": "What you do",
-                                                "value": {
-                                                    "type": "string",
-                                                    "value": "Press each ticket once for each dot, before its time runs out. Leave HOLD alone."
-                                                }
-                                            }
-                                        ]
-                                    },
-                                    "contentItemMinWidth": {
-                                        "type": "JSON_LITERAL",
-                                        "value": "200px"
-                                    },
-                                    "manageSelected": {
-                                        "type": "JSON_LITERAL",
-                                        "value": true
-                                    },
-                                    "selected": {
-                                        "type": "BINARY",
-                                        "operation": {
-                                            "left": {
-                                                "type": "STATE_BINDING",
-                                                "binding": {
-                                                    "address": [
-                                                        "mode"
-                                                    ]
-                                                }
-                                            },
-                                            "operator": "EQUAL",
-                                            "right": {
-                                                "type": "JSON_LITERAL",
-                                                "value": "live_queue"
-                                            }
-                                        }
-                                    }
-                                },
+                                "propertyValues": {},
                                 "slot": null,
                                 "styles": {
                                     "default": {
                                         "flex": "1 1 320px",
                                         "min-width": "0"
+                                    }
+                                },
+                                "overrides": {
+                                    "composition": [
+                                        {
+                                            "definition": {
+                                                "id": "ead7761b3f6e70a4e0ec9faaa2a05168",
+                                                "type": "MACROPONENT"
+                                            },
+                                            "elementId": "live_queue_card",
+                                            "elementLabel": "Live queue card",
+                                            "eventMappings": [
+                                                {
+                                                    "eventMappingId": "live_queue_card_selected_set",
+                                                    "isConfiguration": false,
+                                                    "offRowStorageId": null,
+                                                    "sourceEventApiName": "sn_template_card.NOW_TEMPLATE_CARD_ASSIST#SELECTED_SET",
+                                                    "sourceEventCorrelationId": null,
+                                                    "sourceEventDefinition": {
+                                                        "apiName": "sn_template_card.NOW_TEMPLATE_CARD_ASSIST#SELECTED_SET",
+                                                        "id": null,
+                                                        "type": "UXEVENT"
+                                                    },
+                                                    "sourceEventSysId": null,
+                                                    "targets": [
+                                                        {
+                                                            "broker": null,
+                                                            "clientScript": {
+                                                                "payload": {
+                                                                    "type": "JSON_LITERAL",
+                                                                    "value": {}
+                                                                },
+                                                                "sysId": "ec75a2a0afa83a6611a58380a10626cb"
+                                                            },
+                                                            "conditional": null,
+                                                            "declarativeAction": null,
+                                                            "event": null,
+                                                            "operation": null,
+                                                            "targetId": "live_queue_card_selected_set_1",
+                                                            "type": "CLIENT_SCRIPT"
+                                                        }
+                                                    ]
+                                                }
+                                            ],
+                                            "isHidden": {
+                                                "type": "JSON_LITERAL",
+                                                "value": null
+                                            },
+                                            "preset": null,
+                                            "propertyValues": {
+                                                "heading": {
+                                                    "type": "JSON_LITERAL",
+                                                    "value": {
+                                                        "label": "Live Queue",
+                                                        "level": 2
+                                                    }
+                                                },
+                                                "tagline": {
+                                                    "type": "MAP_CONTAINER",
+                                                    "container": {
+                                                        "label": {
+                                                            "type": "STATE_BINDING",
+                                                            "binding": {
+                                                                "address": [
+                                                                    "taglines",
+                                                                    "live_queue"
+                                                                ]
+                                                            }
+                                                        },
+                                                        "icon": {
+                                                            "type": "JSON_LITERAL",
+                                                            "value": "headset-outline"
+                                                        }
+                                                    }
+                                                },
+                                                "actions": {
+                                                    "type": "JSON_LITERAL",
+                                                    "value": []
+                                                },
+                                                "disableContentTruncation": {
+                                                    "type": "JSON_LITERAL",
+                                                    "value": true
+                                                },
+                                                "content": {
+                                                    "type": "JSON_LITERAL",
+                                                    "value": [
+                                                        {
+                                                            "label": "What you do",
+                                                            "value": {
+                                                                "type": "string",
+                                                                "value": "Press each ticket before its bar of time runs out. Leave HOLD alone."
+                                                            }
+                                                        }
+                                                    ]
+                                                },
+                                                "contentItemMinWidth": {
+                                                    "type": "JSON_LITERAL",
+                                                    "value": "200px"
+                                                },
+                                                "manageSelected": {
+                                                    "type": "JSON_LITERAL",
+                                                    "value": true
+                                                },
+                                                "selected": {
+                                                    "type": "BINARY",
+                                                    "operation": {
+                                                        "left": {
+                                                            "type": "STATE_BINDING",
+                                                            "binding": {
+                                                                "address": [
+                                                                    "mode"
+                                                                ]
+                                                            }
+                                                        },
+                                                        "operator": "EQUAL",
+                                                        "right": {
+                                                            "type": "JSON_LITERAL",
+                                                            "value": "live_queue"
+                                                        }
+                                                    }
+                                                }
+                                            },
+                                            "slot": null,
+                                            "styles": null
+                                        },
+                                        {
+                                            "definition": {
+                                                "id": "d356d14b6e293a3020a244b63d278d8f",
+                                                "type": "MACROPONENT"
+                                            },
+                                            "elementId": "live_queue_play",
+                                            "elementLabel": "Live queue play",
+                                            "eventMappings": [],
+                                            "isHidden": {
+                                                "type": "JSON_LITERAL",
+                                                "value": null
+                                            },
+                                            "preset": null,
+                                            "propertyValues": {},
+                                            "slot": null,
+                                            "styles": null,
+                                            "overrides": {
+                                                "composition": [
+                                                    {
+                                                        "definition": {
+                                                            "id": "d37ce8abca89d02905fed903c8e34d8e",
+                                                            "type": "MACROPONENT"
+                                                        },
+                                                        "elementId": "play_live_queue",
+                                                        "elementLabel": "Play live queue",
+                                                        "eventMappings": [
+                                                            {
+                                                                "eventMappingId": "play_live_queue_clicked",
+                                                                "isConfiguration": false,
+                                                                "offRowStorageId": null,
+                                                                "sourceEventApiName": "sn_button.NOW_BUTTON#CLICKED",
+                                                                "sourceEventCorrelationId": null,
+                                                                "sourceEventDefinition": {
+                                                                    "apiName": "sn_button.NOW_BUTTON#CLICKED",
+                                                                    "id": null,
+                                                                    "type": "UXEVENT"
+                                                                },
+                                                                "sourceEventSysId": null,
+                                                                "targets": [
+                                                                    {
+                                                                        "broker": null,
+                                                                        "clientScript": {
+                                                                            "payload": {
+                                                                                "type": "JSON_LITERAL",
+                                                                                "value": {}
+                                                                            },
+                                                                            "sysId": "f3ebd88dfc7ef4f5a0b65eee42d39fdd"
+                                                                        },
+                                                                        "conditional": null,
+                                                                        "declarativeAction": null,
+                                                                        "event": null,
+                                                                        "operation": null,
+                                                                        "targetId": "play_live_queue_clicked_1",
+                                                                        "type": "CLIENT_SCRIPT"
+                                                                    }
+                                                                ]
+                                                            }
+                                                        ],
+                                                        "isHidden": {
+                                                            "type": "JSON_LITERAL",
+                                                            "value": null
+                                                        },
+                                                        "preset": null,
+                                                        "propertyValues": {
+                                                            "label": {
+                                                                "type": "TRANSLATION_LITERAL",
+                                                                "value": {
+                                                                    "code": null,
+                                                                    "comment": "",
+                                                                    "message": "Play Live Queue"
+                                                                }
+                                                            },
+                                                            "variant": {
+                                                                "type": "JSON_LITERAL",
+                                                                "value": "primary"
+                                                            },
+                                                            "size": {
+                                                                "type": "JSON_LITERAL",
+                                                                "value": "lg"
+                                                            }
+                                                        },
+                                                        "slot": null,
+                                                        "styles": null
+                                                    }
+                                                ],
+                                                "layout": {
+                                                    "default": {
+                                                        "children": null,
+                                                        "items": [
+                                                            {
+                                                                "element_id": "play_live_queue",
+                                                                "styles": {}
+                                                            }
+                                                        ],
+                                                        "root": null,
+                                                        "rules": null,
+                                                        "styles": {
+                                                            "flex-direction": "row",
+                                                            "flex-wrap": "wrap",
+                                                            "align-items": "center",
+                                                            "gap": "8px"
+                                                        },
+                                                        "type": "flex"
+                                                    },
+                                                    "version": "3.1.0"
+                                                }
+                                            }
+                                        }
+                                    ],
+                                    "layout": {
+                                        "default": {
+                                            "children": null,
+                                            "items": [
+                                                {
+                                                    "element_id": "live_queue_card",
+                                                    "styles": {}
+                                                },
+                                                {
+                                                    "element_id": "live_queue_play",
+                                                    "styles": {}
+                                                }
+                                            ],
+                                            "root": null,
+                                            "rules": null,
+                                            "styles": {
+                                                "flex-direction": "column",
+                                                "gap": "8px"
+                                            },
+                                            "type": "flex"
+                                        },
+                                        "version": "3.1.0"
                                     }
                                 }
                             }
@@ -8586,11 +9210,11 @@ Record({
                                 "children": null,
                                 "items": [
                                     {
-                                        "element_id": "runbook_card",
+                                        "element_id": "runbook_part",
                                         "styles": {}
                                     },
                                     {
-                                        "element_id": "live_queue_card",
+                                        "element_id": "live_queue_part",
                                         "styles": {}
                                     }
                                 ],
@@ -8623,11 +9247,7 @@ Record({
                     "preset": null,
                     "propertyValues": {},
                     "slot": null,
-                    "styles": {
-                        "default": {
-                            "gap": "16px"
-                        }
-                    },
+                    "styles": null,
                     "overrides": {
                         "composition": [
                             {
@@ -8635,11 +9255,11 @@ Record({
                                     "id": "7c55543779712b34de393138bc014575",
                                     "type": "MACROPONENT"
                                 },
-                                "elementId": "mode_choice",
-                                "elementLabel": "Mode choice",
+                                "elementId": "pace_choice",
+                                "elementLabel": "Pace choice",
                                 "eventMappings": [
                                     {
-                                        "eventMappingId": "mode_choice_value_set",
+                                        "eventMappingId": "pace_choice_value_set",
                                         "isConfiguration": false,
                                         "offRowStorageId": null,
                                         "sourceEventApiName": "sn_radio_buttons.NOW_RADIO_BUTTONS#VALUE_SET",
@@ -8664,7 +9284,7 @@ Record({
                                                 "declarativeAction": null,
                                                 "event": null,
                                                 "operation": null,
-                                                "targetId": "mode_choice_value_set_1",
+                                                "targetId": "pace_choice_value_set_1",
                                                 "type": "CLIENT_SCRIPT"
                                             }
                                         ]
@@ -8678,14 +9298,14 @@ Record({
                                 "propertyValues": {
                                     "name": {
                                         "type": "JSON_LITERAL",
-                                        "value": "mode"
+                                        "value": "pace"
                                     },
                                     "label": {
                                         "type": "TRANSLATION_LITERAL",
                                         "value": {
                                             "code": null,
                                             "comment": "",
-                                            "message": "Mode"
+                                            "message": "Pace of both games"
                                         }
                                     },
                                     "layout": {
@@ -8693,85 +9313,6 @@ Record({
                                         "value": "horizontal"
                                     },
                                     "options": {
-                                        "type": "JSON_LITERAL",
-                                        "value": [
-                                            {
-                                                "id": "runbook",
-                                                "label": "Runbook"
-                                            },
-                                            {
-                                                "id": "live_queue",
-                                                "label": "Live Queue"
-                                            }
-                                        ]
-                                    },
-                                    "value": {
-                                        "type": "STATE_BINDING",
-                                        "binding": {
-                                            "address": [
-                                                "mode"
-                                            ]
-                                        }
-                                    }
-                                },
-                                "slot": null,
-                                "styles": null
-                            },
-                            {
-                                "definition": {
-                                    "id": "8592cf18d86865b5e96975a1294ed7a4",
-                                    "type": "MACROPONENT"
-                                },
-                                "elementId": "pace_choice",
-                                "elementLabel": "Pace choice",
-                                "eventMappings": [
-                                    {
-                                        "eventMappingId": "pace_choice_selected_item_set",
-                                        "isConfiguration": false,
-                                        "offRowStorageId": null,
-                                        "sourceEventApiName": "sn_select.NOW_SELECT#SELECTED_ITEM_SET",
-                                        "sourceEventCorrelationId": null,
-                                        "sourceEventDefinition": {
-                                            "apiName": "sn_select.NOW_SELECT#SELECTED_ITEM_SET",
-                                            "id": null,
-                                            "type": "UXEVENT"
-                                        },
-                                        "sourceEventSysId": null,
-                                        "targets": [
-                                            {
-                                                "broker": null,
-                                                "clientScript": {
-                                                    "payload": {
-                                                        "type": "JSON_LITERAL",
-                                                        "value": {}
-                                                    },
-                                                    "sysId": "ec75a2a0afa83a6611a58380a10626cb"
-                                                },
-                                                "conditional": null,
-                                                "declarativeAction": null,
-                                                "event": null,
-                                                "operation": null,
-                                                "targetId": "pace_choice_selected_item_set_1",
-                                                "type": "CLIENT_SCRIPT"
-                                            }
-                                        ]
-                                    }
-                                ],
-                                "isHidden": {
-                                    "type": "JSON_LITERAL",
-                                    "value": null
-                                },
-                                "preset": null,
-                                "propertyValues": {
-                                    "label": {
-                                        "type": "TRANSLATION_LITERAL",
-                                        "value": {
-                                            "code": null,
-                                            "comment": "",
-                                            "message": "Pace"
-                                        }
-                                    },
-                                    "items": {
                                         "type": "JSON_LITERAL",
                                         "value": [
                                             {
@@ -8784,323 +9325,13 @@ Record({
                                             }
                                         ]
                                     },
-                                    "selectedItem": {
+                                    "value": {
                                         "type": "STATE_BINDING",
                                         "binding": {
                                             "address": [
                                                 "pace"
                                             ]
                                         }
-                                    },
-                                    "search": {
-                                        "type": "JSON_LITERAL",
-                                        "value": "none"
-                                    }
-                                },
-                                "slot": null,
-                                "styles": null
-                            },
-                            {
-                                "definition": {
-                                    "id": "7fdccde954f753ae89139c6c24551be5",
-                                    "type": "MACROPONENT"
-                                },
-                                "elementId": "chosen",
-                                "elementLabel": "Chosen",
-                                "eventMappings": [],
-                                "isHidden": {
-                                    "type": "JSON_LITERAL",
-                                    "value": null
-                                },
-                                "preset": null,
-                                "propertyValues": {
-                                    "label": {
-                                        "type": "CLIENT_TRANSFORM",
-                                        "transform": {
-                                            "operator": "CONCAT",
-                                            "operands": {
-                                                "type": "LIST_CONTAINER",
-                                                "container": [
-                                                    {
-                                                        "type": "CLIENT_TRANSFORM",
-                                                        "transform": {
-                                                            "operator": "IF",
-                                                            "operands": {
-                                                                "type": "LIST_CONTAINER",
-                                                                "container": [
-                                                                    {
-                                                                        "type": "BINARY",
-                                                                        "operation": {
-                                                                            "left": {
-                                                                                "type": "STATE_BINDING",
-                                                                                "binding": {
-                                                                                    "address": [
-                                                                                        "mode"
-                                                                                    ]
-                                                                                }
-                                                                            },
-                                                                            "operator": "EQUAL",
-                                                                            "right": {
-                                                                                "type": "JSON_LITERAL",
-                                                                                "value": "runbook"
-                                                                            }
-                                                                        }
-                                                                    },
-                                                                    {
-                                                                        "type": "TRANSLATION_LITERAL",
-                                                                        "value": {
-                                                                            "code": null,
-                                                                            "comment": "",
-                                                                            "message": "Runbook"
-                                                                        }
-                                                                    },
-                                                                    {
-                                                                        "type": "TRANSLATION_LITERAL",
-                                                                        "value": {
-                                                                            "code": null,
-                                                                            "comment": "",
-                                                                            "message": "Live Queue"
-                                                                        }
-                                                                    }
-                                                                ]
-                                                            }
-                                                        }
-                                                    },
-                                                    {
-                                                        "type": "JSON_LITERAL",
-                                                        "value": ", "
-                                                    },
-                                                    {
-                                                        "type": "CLIENT_TRANSFORM",
-                                                        "transform": {
-                                                            "operator": "IF",
-                                                            "operands": {
-                                                                "type": "LIST_CONTAINER",
-                                                                "container": [
-                                                                    {
-                                                                        "type": "BINARY",
-                                                                        "operation": {
-                                                                            "left": {
-                                                                                "type": "STATE_BINDING",
-                                                                                "binding": {
-                                                                                    "address": [
-                                                                                        "pace"
-                                                                                    ]
-                                                                                }
-                                                                            },
-                                                                            "operator": "EQUAL",
-                                                                            "right": {
-                                                                                "type": "JSON_LITERAL",
-                                                                                "value": "relaxed"
-                                                                            }
-                                                                        }
-                                                                    },
-                                                                    {
-                                                                        "type": "TRANSLATION_LITERAL",
-                                                                        "value": {
-                                                                            "code": null,
-                                                                            "comment": "",
-                                                                            "message": "Relaxed"
-                                                                        }
-                                                                    },
-                                                                    {
-                                                                        "type": "TRANSLATION_LITERAL",
-                                                                        "value": {
-                                                                            "code": null,
-                                                                            "comment": "",
-                                                                            "message": "Standard"
-                                                                        }
-                                                                    }
-                                                                ]
-                                                            }
-                                                        }
-                                                    }
-                                                ]
-                                            }
-                                        }
-                                    },
-                                    "color": {
-                                        "type": "JSON_LITERAL",
-                                        "value": "low"
-                                    },
-                                    "variant": {
-                                        "type": "JSON_LITERAL",
-                                        "value": "tertiary"
-                                    },
-                                    "icon": {
-                                        "type": "JSON_LITERAL",
-                                        "value": null
-                                    },
-                                    "tooltipContent": {
-                                        "type": "CLIENT_TRANSFORM",
-                                        "transform": {
-                                            "operator": "CONCAT",
-                                            "operands": {
-                                                "type": "LIST_CONTAINER",
-                                                "container": [
-                                                    {
-                                                        "type": "CLIENT_TRANSFORM",
-                                                        "transform": {
-                                                            "operator": "IF",
-                                                            "operands": {
-                                                                "type": "LIST_CONTAINER",
-                                                                "container": [
-                                                                    {
-                                                                        "type": "BINARY",
-                                                                        "operation": {
-                                                                            "left": {
-                                                                                "type": "STATE_BINDING",
-                                                                                "binding": {
-                                                                                    "address": [
-                                                                                        "mode"
-                                                                                    ]
-                                                                                }
-                                                                            },
-                                                                            "operator": "EQUAL",
-                                                                            "right": {
-                                                                                "type": "JSON_LITERAL",
-                                                                                "value": "runbook"
-                                                                            }
-                                                                        }
-                                                                    },
-                                                                    {
-                                                                        "type": "TRANSLATION_LITERAL",
-                                                                        "value": {
-                                                                            "code": null,
-                                                                            "comment": "",
-                                                                            "message": "Runbook"
-                                                                        }
-                                                                    },
-                                                                    {
-                                                                        "type": "TRANSLATION_LITERAL",
-                                                                        "value": {
-                                                                            "code": null,
-                                                                            "comment": "",
-                                                                            "message": "Live Queue"
-                                                                        }
-                                                                    }
-                                                                ]
-                                                            }
-                                                        }
-                                                    },
-                                                    {
-                                                        "type": "JSON_LITERAL",
-                                                        "value": ", "
-                                                    },
-                                                    {
-                                                        "type": "CLIENT_TRANSFORM",
-                                                        "transform": {
-                                                            "operator": "IF",
-                                                            "operands": {
-                                                                "type": "LIST_CONTAINER",
-                                                                "container": [
-                                                                    {
-                                                                        "type": "BINARY",
-                                                                        "operation": {
-                                                                            "left": {
-                                                                                "type": "STATE_BINDING",
-                                                                                "binding": {
-                                                                                    "address": [
-                                                                                        "pace"
-                                                                                    ]
-                                                                                }
-                                                                            },
-                                                                            "operator": "EQUAL",
-                                                                            "right": {
-                                                                                "type": "JSON_LITERAL",
-                                                                                "value": "relaxed"
-                                                                            }
-                                                                        }
-                                                                    },
-                                                                    {
-                                                                        "type": "TRANSLATION_LITERAL",
-                                                                        "value": {
-                                                                            "code": null,
-                                                                            "comment": "",
-                                                                            "message": "Relaxed"
-                                                                        }
-                                                                    },
-                                                                    {
-                                                                        "type": "TRANSLATION_LITERAL",
-                                                                        "value": {
-                                                                            "code": null,
-                                                                            "comment": "",
-                                                                            "message": "Standard"
-                                                                        }
-                                                                    }
-                                                                ]
-                                                            }
-                                                        }
-                                                    }
-                                                ]
-                                            }
-                                        }
-                                    }
-                                },
-                                "slot": null,
-                                "styles": null
-                            },
-                            {
-                                "definition": {
-                                    "id": "d37ce8abca89d02905fed903c8e34d8e",
-                                    "type": "MACROPONENT"
-                                },
-                                "elementId": "go_button",
-                                "elementLabel": "Go button",
-                                "eventMappings": [
-                                    {
-                                        "eventMappingId": "go_button_clicked",
-                                        "isConfiguration": false,
-                                        "offRowStorageId": null,
-                                        "sourceEventApiName": "sn_button.NOW_BUTTON#CLICKED",
-                                        "sourceEventCorrelationId": null,
-                                        "sourceEventDefinition": {
-                                            "apiName": "sn_button.NOW_BUTTON#CLICKED",
-                                            "id": null,
-                                            "type": "UXEVENT"
-                                        },
-                                        "sourceEventSysId": null,
-                                        "targets": [
-                                            {
-                                                "broker": null,
-                                                "clientScript": {
-                                                    "payload": {
-                                                        "type": "JSON_LITERAL",
-                                                        "value": {}
-                                                    },
-                                                    "sysId": "f3ebd88dfc7ef4f5a0b65eee42d39fdd"
-                                                },
-                                                "conditional": null,
-                                                "declarativeAction": null,
-                                                "event": null,
-                                                "operation": null,
-                                                "targetId": "go_button_clicked_1",
-                                                "type": "CLIENT_SCRIPT"
-                                            }
-                                        ]
-                                    }
-                                ],
-                                "isHidden": {
-                                    "type": "JSON_LITERAL",
-                                    "value": null
-                                },
-                                "preset": null,
-                                "propertyValues": {
-                                    "label": {
-                                        "type": "TRANSLATION_LITERAL",
-                                        "value": {
-                                            "code": null,
-                                            "comment": "",
-                                            "message": "Go to the floor"
-                                        }
-                                    },
-                                    "variant": {
-                                        "type": "JSON_LITERAL",
-                                        "value": "primary"
-                                    },
-                                    "size": {
-                                        "type": "JSON_LITERAL",
-                                        "value": "lg"
                                     }
                                 },
                                 "slot": null,
@@ -9112,19 +9343,7 @@ Record({
                                 "children": null,
                                 "items": [
                                     {
-                                        "element_id": "mode_choice",
-                                        "styles": {}
-                                    },
-                                    {
                                         "element_id": "pace_choice",
-                                        "styles": {}
-                                    },
-                                    {
-                                        "element_id": "chosen",
-                                        "styles": {}
-                                    },
-                                    {
-                                        "element_id": "go_button",
                                         "styles": {}
                                     }
                                 ],
@@ -9133,7 +9352,7 @@ Record({
                                 "styles": {
                                     "flex-direction": "row",
                                     "flex-wrap": "wrap",
-                                    "align-items": "flex-end",
+                                    "align-items": "center",
                                     "gap": "8px"
                                 },
                                 "type": "flex"
@@ -10984,8 +11203,13 @@ Record({
                                                                                             "label": "Safe looks",
                                                                                             "colors": [
                                                                                                 {
-                                                                                                    "id": "ink",
-                                                                                                    "label": "Ink",
+                                                                                                    "id": "column",
+                                                                                                    "label": "One color for each column",
+                                                                                                    "hex": "#5EABDF"
+                                                                                                },
+                                                                                                {
+                                                                                                    "id": "plain",
+                                                                                                    "label": "Plain dark",
                                                                                                     "hex": "#000000"
                                                                                                 },
                                                                                                 {
@@ -12289,7 +12513,7 @@ Record({
                                                                 "value": {
                                                                     "code": null,
                                                                     "comment": "",
-                                                                    "message": "A run has 6 changes. The first has 3 steps, and each next one has one step more."
+                                                                    "message": "A run has 6 changes. They start with 3, 3, 4, 4, 5 and 5 steps."
                                                                 }
                                                             },
                                                             "css": {
@@ -12357,7 +12581,7 @@ Record({
                                                                 "value": {
                                                                     "code": null,
                                                                     "comment": "",
-                                                                    "message": "After a clean run, choose. Close the change to keep your points, or add a step to earn more."
+                                                                    "message": "After a clean run, choose. Close the change to keep your points, or add a step to earn more. Longer runbooks pay more."
                                                                 }
                                                             },
                                                             "css": {
@@ -12425,7 +12649,7 @@ Record({
                                                                 "value": {
                                                                     "code": null,
                                                                     "comment": "",
-                                                                    "message": "Three failed changes end the run."
+                                                                    "message": "The last change counts double. Three failed changes end the run."
                                                                 }
                                                             },
                                                             "css": {
@@ -12596,7 +12820,7 @@ Record({
                                                                 "value": {
                                                                     "code": null,
                                                                     "comment": "",
-                                                                    "message": "Press each ticket once for each press it still needs, before its time runs out."
+                                                                    "message": "Press each ticket before its bar of time runs out. Some tickets need more than one press."
                                                                 }
                                                             },
                                                             "css": {
@@ -12664,7 +12888,7 @@ Record({
                                                                 "value": {
                                                                     "code": null,
                                                                     "comment": "",
-                                                                    "message": "Fix a PROBLEM to quiet the queue for 3 seconds."
+                                                                    "message": "Fix a PROBLEM to quiet the queue for 2 seconds."
                                                                 }
                                                             },
                                                             "css": {
@@ -12698,7 +12922,245 @@ Record({
                                                                 "value": {
                                                                     "code": null,
                                                                     "comment": "",
+                                                                    "message": "Close tickets with no miss, and they pay more: 2 times after 10 tickets, then 3, 4 and 5 times after 25, 45 and 75. A miss costs one level."
+                                                                }
+                                                            },
+                                                            "css": {
+                                                                "type": "JSON_LITERAL",
+                                                                "value": "p { margin: 0; font-size: 16px; line-height: 1.4; font-variant-numeric: tabular-nums;  }"
+                                                            }
+                                                        },
+                                                        "slot": null,
+                                                        "styles": null
+                                                    },
+                                                    {
+                                                        "definition": {
+                                                            "id": "4335ba6dca80378f7ba7a67cd6667bec",
+                                                            "type": "MACROPONENT"
+                                                        },
+                                                        "elementId": "rules_live_queue_6",
+                                                        "elementLabel": "Rules live queue 6",
+                                                        "eventMappings": [],
+                                                        "isHidden": {
+                                                            "type": "JSON_LITERAL",
+                                                            "value": null
+                                                        },
+                                                        "preset": null,
+                                                        "propertyValues": {
+                                                            "tag": {
+                                                                "type": "JSON_LITERAL",
+                                                                "value": "p"
+                                                            },
+                                                            "text": {
+                                                                "type": "TRANSLATION_LITERAL",
+                                                                "value": {
+                                                                    "code": null,
+                                                                    "comment": "",
                                                                     "message": "You have 5 marks of error budget. At zero, the shift ends. An hour with no loss gives one mark back."
+                                                                }
+                                                            },
+                                                            "css": {
+                                                                "type": "JSON_LITERAL",
+                                                                "value": "p { margin: 0; font-size: 16px; line-height: 1.4; font-variant-numeric: tabular-nums;  }"
+                                                            }
+                                                        },
+                                                        "slot": null,
+                                                        "styles": null
+                                                    },
+                                                    {
+                                                        "definition": {
+                                                            "id": "4335ba6dca80378f7ba7a67cd6667bec",
+                                                            "type": "MACROPONENT"
+                                                        },
+                                                        "elementId": "rules_live_queue_7",
+                                                        "elementLabel": "Rules live queue 7",
+                                                        "eventMappings": [],
+                                                        "isHidden": {
+                                                            "type": "JSON_LITERAL",
+                                                            "value": null
+                                                        },
+                                                        "preset": null,
+                                                        "propertyValues": {
+                                                            "tag": {
+                                                                "type": "JSON_LITERAL",
+                                                                "value": "p"
+                                                            },
+                                                            "text": {
+                                                                "type": "TRANSLATION_LITERAL",
+                                                                "value": {
+                                                                    "code": null,
+                                                                    "comment": "",
+                                                                    "message": "Hours 4, 6 and 7 are special. Each run draws three of the next four."
+                                                                }
+                                                            },
+                                                            "css": {
+                                                                "type": "JSON_LITERAL",
+                                                                "value": "p { margin: 0; font-size: 16px; line-height: 1.4; font-variant-numeric: tabular-nums;  }"
+                                                            }
+                                                        },
+                                                        "slot": null,
+                                                        "styles": null
+                                                    },
+                                                    {
+                                                        "definition": {
+                                                            "id": "4335ba6dca80378f7ba7a67cd6667bec",
+                                                            "type": "MACROPONENT"
+                                                        },
+                                                        "elementId": "rules_live_queue_8",
+                                                        "elementLabel": "Rules live queue 8",
+                                                        "eventMappings": [],
+                                                        "isHidden": {
+                                                            "type": "JSON_LITERAL",
+                                                            "value": null
+                                                        },
+                                                        "preset": null,
+                                                        "propertyValues": {
+                                                            "tag": {
+                                                                "type": "JSON_LITERAL",
+                                                                "value": "p"
+                                                            },
+                                                            "text": {
+                                                                "type": "TRANSLATION_LITERAL",
+                                                                "value": {
+                                                                    "code": null,
+                                                                    "comment": "",
+                                                                    "message": "It is DNS: many tickets land on DNS, and DNS pays 3 times."
+                                                                }
+                                                            },
+                                                            "css": {
+                                                                "type": "JSON_LITERAL",
+                                                                "value": "p { margin: 0; font-size: 16px; line-height: 1.4; font-variant-numeric: tabular-nums;  }"
+                                                            }
+                                                        },
+                                                        "slot": null,
+                                                        "styles": null
+                                                    },
+                                                    {
+                                                        "definition": {
+                                                            "id": "4335ba6dca80378f7ba7a67cd6667bec",
+                                                            "type": "MACROPONENT"
+                                                        },
+                                                        "elementId": "rules_live_queue_9",
+                                                        "elementLabel": "Rules live queue 9",
+                                                        "eventMappings": [],
+                                                        "isHidden": {
+                                                            "type": "JSON_LITERAL",
+                                                            "value": null
+                                                        },
+                                                        "preset": null,
+                                                        "propertyValues": {
+                                                            "tag": {
+                                                                "type": "JSON_LITERAL",
+                                                                "value": "p"
+                                                            },
+                                                            "text": {
+                                                                "type": "TRANSLATION_LITERAL",
+                                                                "value": {
+                                                                    "code": null,
+                                                                    "comment": "",
+                                                                    "message": "Patch night: many HOLD squares. Each one that you leave alone pays 100 points, times your level."
+                                                                }
+                                                            },
+                                                            "css": {
+                                                                "type": "JSON_LITERAL",
+                                                                "value": "p { margin: 0; font-size: 16px; line-height: 1.4; font-variant-numeric: tabular-nums;  }"
+                                                            }
+                                                        },
+                                                        "slot": null,
+                                                        "styles": null
+                                                    },
+                                                    {
+                                                        "definition": {
+                                                            "id": "4335ba6dca80378f7ba7a67cd6667bec",
+                                                            "type": "MACROPONENT"
+                                                        },
+                                                        "elementId": "rules_live_queue_10",
+                                                        "elementLabel": "Rules live queue 10",
+                                                        "eventMappings": [],
+                                                        "isHidden": {
+                                                            "type": "JSON_LITERAL",
+                                                            "value": null
+                                                        },
+                                                        "preset": null,
+                                                        "propertyValues": {
+                                                            "tag": {
+                                                                "type": "JSON_LITERAL",
+                                                                "value": "p"
+                                                            },
+                                                            "text": {
+                                                                "type": "TRANSLATION_LITERAL",
+                                                                "value": {
+                                                                    "code": null,
+                                                                    "comment": "",
+                                                                    "message": "Monday: no HOLD at all. Press everything."
+                                                                }
+                                                            },
+                                                            "css": {
+                                                                "type": "JSON_LITERAL",
+                                                                "value": "p { margin: 0; font-size: 16px; line-height: 1.4; font-variant-numeric: tabular-nums;  }"
+                                                            }
+                                                        },
+                                                        "slot": null,
+                                                        "styles": null
+                                                    },
+                                                    {
+                                                        "definition": {
+                                                            "id": "4335ba6dca80378f7ba7a67cd6667bec",
+                                                            "type": "MACROPONENT"
+                                                        },
+                                                        "elementId": "rules_live_queue_11",
+                                                        "elementLabel": "Rules live queue 11",
+                                                        "eventMappings": [],
+                                                        "isHidden": {
+                                                            "type": "JSON_LITERAL",
+                                                            "value": null
+                                                        },
+                                                        "preset": null,
+                                                        "propertyValues": {
+                                                            "tag": {
+                                                                "type": "JSON_LITERAL",
+                                                                "value": "p"
+                                                            },
+                                                            "text": {
+                                                                "type": "TRANSLATION_LITERAL",
+                                                                "value": {
+                                                                    "code": null,
+                                                                    "comment": "",
+                                                                    "message": "VIP: many MAJOR tickets, and they come slower."
+                                                                }
+                                                            },
+                                                            "css": {
+                                                                "type": "JSON_LITERAL",
+                                                                "value": "p { margin: 0; font-size: 16px; line-height: 1.4; font-variant-numeric: tabular-nums;  }"
+                                                            }
+                                                        },
+                                                        "slot": null,
+                                                        "styles": null
+                                                    },
+                                                    {
+                                                        "definition": {
+                                                            "id": "4335ba6dca80378f7ba7a67cd6667bec",
+                                                            "type": "MACROPONENT"
+                                                        },
+                                                        "elementId": "rules_live_queue_12",
+                                                        "elementLabel": "Rules live queue 12",
+                                                        "eventMappings": [],
+                                                        "isHidden": {
+                                                            "type": "JSON_LITERAL",
+                                                            "value": null
+                                                        },
+                                                        "preset": null,
+                                                        "propertyValues": {
+                                                            "tag": {
+                                                                "type": "JSON_LITERAL",
+                                                                "value": "p"
+                                                            },
+                                                            "text": {
+                                                                "type": "TRANSLATION_LITERAL",
+                                                                "value": {
+                                                                    "code": null,
+                                                                    "comment": "",
+                                                                    "message": "The last hour pays double."
                                                                 }
                                                             },
                                                             "css": {
@@ -12736,6 +13198,34 @@ Record({
                                                             },
                                                             {
                                                                 "element_id": "rules_live_queue_5",
+                                                                "styles": {}
+                                                            },
+                                                            {
+                                                                "element_id": "rules_live_queue_6",
+                                                                "styles": {}
+                                                            },
+                                                            {
+                                                                "element_id": "rules_live_queue_7",
+                                                                "styles": {}
+                                                            },
+                                                            {
+                                                                "element_id": "rules_live_queue_8",
+                                                                "styles": {}
+                                                            },
+                                                            {
+                                                                "element_id": "rules_live_queue_9",
+                                                                "styles": {}
+                                                            },
+                                                            {
+                                                                "element_id": "rules_live_queue_10",
+                                                                "styles": {}
+                                                            },
+                                                            {
+                                                                "element_id": "rules_live_queue_11",
+                                                                "styles": {}
+                                                            },
+                                                            {
+                                                                "element_id": "rules_live_queue_12",
                                                                 "styles": {}
                                                             }
                                                         ],
@@ -13829,7 +14319,7 @@ Record({
         "comment": ""
     },
     {
-        "message": "A run has 6 changes. The first has 3 steps, and each next one has one step more.",
+        "message": "A run has 6 changes. They start with 3, 3, 4, 4, 5 and 5 steps.",
         "comment": ""
     },
     {
@@ -13841,11 +14331,15 @@ Record({
         "comment": ""
     },
     {
-        "message": "After a clean run, choose. Close the change to keep your points, or add a step to earn more.",
+        "message": "After a clean run, choose. Close the change to keep your points, or add a step to earn more. Longer runbooks pay more.",
         "comment": ""
     },
     {
         "message": "Close",
+        "comment": ""
+    },
+    {
+        "message": "Close tickets with no miss, and they pay more: 2 times after 10 tickets, then 3, 4 and 5 times after 25, 45 and 75. A miss costs one level.",
         "comment": ""
     },
     {
@@ -13861,11 +14355,7 @@ Record({
         "comment": ""
     },
     {
-        "message": "Fix a PROBLEM to quiet the queue for 3 seconds.",
-        "comment": ""
-    },
-    {
-        "message": "Go to the floor",
+        "message": "Fix a PROBLEM to quiet the queue for 2 seconds.",
         "comment": ""
     },
     {
@@ -13877,7 +14367,15 @@ Record({
         "comment": ""
     },
     {
+        "message": "Hours 4, 6 and 7 are special. Each run draws three of the next four.",
+        "comment": ""
+    },
+    {
         "message": "How this works",
+        "comment": ""
+    },
+    {
+        "message": "It is DNS: many tickets land on DNS, and DNS pays 3 times.",
         "comment": ""
     },
     {
@@ -13905,7 +14403,7 @@ Record({
         "comment": ""
     },
     {
-        "message": "Mode",
+        "message": "Monday: no HOLD at all. Press everything.",
         "comment": ""
     },
     {
@@ -13933,7 +14431,11 @@ Record({
         "comment": ""
     },
     {
-        "message": "Pace",
+        "message": "Pace of both games",
+        "comment": ""
+    },
+    {
+        "message": "Patch night: many HOLD squares. Each one that you leave alone pays 100 points, times your level.",
         "comment": ""
     },
     {
@@ -13941,11 +14443,19 @@ Record({
         "comment": ""
     },
     {
+        "message": "Play Live Queue",
+        "comment": ""
+    },
+    {
+        "message": "Play Runbook",
+        "comment": ""
+    },
+    {
         "message": "Play this plan",
         "comment": ""
     },
     {
-        "message": "Press each ticket once for each press it still needs, before its time runs out.",
+        "message": "Press each ticket before its bar of time runs out. Some tickets need more than one press.",
         "comment": ""
     },
     {
@@ -14009,6 +14519,14 @@ Record({
         "comment": ""
     },
     {
+        "message": "The last change counts double. Three failed changes end the run.",
+        "comment": ""
+    },
+    {
+        "message": "The last hour pays double.",
+        "comment": ""
+    },
+    {
         "message": "The twelve services you look after",
         "comment": ""
     },
@@ -14021,11 +14539,11 @@ Record({
         "comment": ""
     },
     {
-        "message": "Three failed changes end the run.",
+        "message": "Today on the floor",
         "comment": ""
     },
     {
-        "message": "Today on the floor",
+        "message": "VIP: many MAJOR tickets, and they come slower.",
         "comment": ""
     },
     {
@@ -14100,7 +14618,9 @@ Record({
                 "muted": false,
                 "say_steps": false,
                 "skip_notice": false,
-                "lit": "ink"
+                "lit": "column",
+                "knows_runbook": false,
+                "knows_live_queue": false
             }
         },
         "label": "settings",
@@ -14115,7 +14635,7 @@ Record({
             "type": "JSON_LITERAL",
             "value": {
                 "type": "id",
-                "value": "ink"
+                "value": "column"
             }
         },
         "label": "lit_now",
@@ -14136,6 +14656,48 @@ Record({
         },
         "label": "numbers",
         "name": "numbers",
+        "shape": "",
+        "valueType": "json"
+    },
+    {
+        "description": null,
+        "fieldType": "json",
+        "initialValue": {
+            "type": "JSON_LITERAL",
+            "value": {}
+        },
+        "label": "bests",
+        "name": "bests",
+        "shape": "",
+        "valueType": "json"
+    },
+    {
+        "description": null,
+        "fieldType": "json",
+        "initialValue": {
+            "type": "JSON_LITERAL",
+            "value": {
+                "runbook": "Memory. 6 changes.",
+                "live_queue": "Speed. 8 hours in 2 minutes."
+            }
+        },
+        "label": "short_lines",
+        "name": "short_lines",
+        "shape": "",
+        "valueType": "json"
+    },
+    {
+        "description": null,
+        "fieldType": "json",
+        "initialValue": {
+            "type": "JSON_LITERAL",
+            "value": {
+                "runbook": "Memory. 6 changes.",
+                "live_queue": "Speed. 8 hours in 2 minutes."
+            }
+        },
+        "label": "taglines",
+        "name": "taglines",
         "shape": "",
         "valueType": "json"
     },
@@ -14256,6 +14818,7 @@ Record({
     $id: Now.ID['8d74491dfc8cf3e7080217783ec41e2c'],
     table: 'sys_ux_client_script',
     data: {
+        includes: 'beb4f5fd8e1da096317844db38240533',
         macroponent: '46905345b555bc1a3474ac91e4812774',
         name: 'lobby_ready',
         required_translations: `[]`,
@@ -14292,14 +14855,18 @@ Record({
     $id: Now.ID['f3ebd88dfc7ef4f5a0b65eee42d39fdd'],
     table: 'sys_ux_client_script',
     data: {
+        includes: 'beb4f5fd8e1da096317844db38240533',
         macroponent: '46905345b555bc1a3474ac91e4812774',
         name: 'lobby_go',
         required_translations: `[]`,
         script: `function handler({ api, event, helpers, imports }) {
-    // Opens the floor with the choice of the player, or with a saved plan.
-    const plan = event.elementId === 'play_plan' ? event.context.item.value : null;
-    const { mode, pace } = plan || api.state;
-    api.emit('NAV_ITEM_SELECTED', { route: 'shift', fields: { mode }, params: plan ? { pace, plan: plan.sys_id } : { pace } });
+    // One press on Play opens the floor and starts the run: \`go\` is the moment of this press, and the floor uses it once.
+    // A saved plan opens without a start, because its notice about practice has a button of its own.
+    const mode = { play_runbook: 'runbook', play_live_queue: 'live_queue' }[event.elementId];
+    const plan = mode ? null : event.context.item.value;
+    api.emit('NAV_ITEM_SELECTED', plan
+        ? { route: 'shift', fields: { mode: plan.mode }, params: { pace: plan.pace, plan: plan.sys_id } }
+        : { route: 'shift', fields: { mode }, params: { pace: api.state.pace, go: String(Date.now()) } });
 }
 `,
         script_api_version: '2.0.0',
@@ -14312,6 +14879,7 @@ Record({
     $id: Now.ID['84a082aec24c9628982fc4a0206248c1'],
     table: 'sys_ux_client_script',
     data: {
+        includes: 'beb4f5fd8e1da096317844db38240533',
         macroponent: '46905345b555bc1a3474ac91e4812774',
         name: 'lobby_settings',
         required_translations: `[]`,
@@ -14325,7 +14893,7 @@ Record({
     else if (event.elementId === 'lit_color') {
         const action = footerAction && (footerAction.actionId || footerAction);
         const lit = selectedColor && selectedColor.id;
-        if (action !== 'apply' || !['ink', 'blue', 'green'].includes(lit)) return;
+        if (action !== 'apply' || !['column', 'plain', 'blue', 'green'].includes(lit)) return;
         next.lit = lit;
         api.setState('lit_now', () => ({ type: 'id', value: lit }));
     }
@@ -14343,6 +14911,7 @@ Record({
     $id: Now.ID['d27ed6752fe7bd795f86c6bfd8594ce4'],
     table: 'sys_ux_client_script',
     data: {
+        includes: 'beb4f5fd8e1da096317844db38240533',
         macroponent: '46905345b555bc1a3474ac91e4812774',
         name: 'lobby_plan',
         required_translations: `[]`,
@@ -14386,20 +14955,28 @@ Record({
     $id: Now.ID['ec75a2a0afa83a6611a58380a10626cb'],
     table: 'sys_ux_client_script',
     data: {
+        includes: 'beb4f5fd8e1da096317844db38240533',
         macroponent: '46905345b555bc1a3474ac91e4812774',
         name: 'lobby_pick',
         required_translations: `[]`,
         script: `function handler({ api, event, helpers, imports }) {
-    // The player has chosen a mode (a card or a radio button) or a pace. The three best scores follow.
+    // The player has chosen a mode (a card) or a pace. The three best scores and the lines with the own best follow.
+    const { GRADES, gradeOf, num } = imports['x_906694_opsfloor.floor_text']();
+    /** "Your best 2,391. Shift lead." for one pace, or what the mode is. */
+    const taglineOf = (bests, mode, pace) => {
+        const { best } = (bests[mode] || {})[pace] || {};
+        return best > 0 ? \`Your best \${num(best)}. \${GRADES[gradeOf(mode, pace, best) - 1]}.\` : api.state.short_lines[mode];
+    };
     const next = { mode: api.state.mode, pace: api.state.pace };
     const value = event.payload && event.payload.value;
     if (event.elementId === 'runbook_card') next.mode = 'runbook';
     else if (event.elementId === 'live_queue_card') next.mode = 'live_queue';
-    else if (event.elementId === 'mode_choice' && ['runbook', 'live_queue'].includes(value)) next.mode = value;
     else if (event.elementId === 'pace_choice' && ['standard', 'relaxed'].includes(value)) next.pace = value;
     if (next.mode === api.state.mode && next.pace === api.state.pace) return;
     api.setState('mode', () => next.mode);
     api.setState('pace', () => next.pace);
+    const { bests } = api.state;
+    api.setState('taglines', () => ({ runbook: taglineOf(bests, 'runbook', next.pace), live_queue: taglineOf(bests, 'live_queue', next.pace) }));
     api.emit('MACROPONENT_VIEWPORT_LOAD_REQUESTED', { viewportElementId: 'top_area', route: 'top-three', fields: {}, params: next });
 }
 `,
@@ -14413,16 +14990,27 @@ Record({
     $id: Now.ID['7e2421d313dc39ffd27e9cdb61a8cad8'],
     table: 'sys_ux_client_script',
     data: {
+        includes: 'beb4f5fd8e1da096317844db38240533',
         macroponent: '46905345b555bc1a3474ac91e4812774',
         name: 'lobby_numbers',
         required_translations: `[]`,
         script: `function handler({ api, event, helpers, imports }) {
-    // How many shifts this player has saved. A player with none sees the welcome.
+    // How many shifts this player has saved, and the best score of each mode. A player with none sees the welcome.
+    const { GRADES, gradeOf, num } = imports['x_906694_opsfloor.floor_text']();
+    /** "Your best 2,391. Shift lead." for one pace, or what the mode is. */
+    const taglineOf = (bests, mode, pace) => {
+        const { best } = (bests[mode] || {})[pace] || {};
+        return best > 0 ? \`Your best \${num(best)}. \${GRADES[gradeOf(mode, pace, best) - 1]}.\` : api.state.short_lines[mode];
+    };
     const answer = api.data.my_numbers.output || api.data.my_numbers;
     const numbers = (answer && answer.result) || answer || {};
     const shifts = Number(numbers.shifts);
     if (numbers.shifts === undefined || numbers.shifts === null || !(shifts >= 0)) return;
     api.setState('numbers', () => ({ is_known: true, is_new: shifts === 0, shifts }));
+    const bests = numbers.modes || {};
+    const { pace } = api.state;
+    api.setState('bests', () => bests);
+    api.setState('taglines', () => ({ runbook: taglineOf(bests, 'runbook', pace), live_queue: taglineOf(bests, 'live_queue', pace) }));
 }
 `,
         script_api_version: '2.0.0',
@@ -14435,6 +15023,7 @@ Record({
     $id: Now.ID['a8d853a4f38acb082b2a4c74173ec452'],
     table: 'sys_ux_client_script',
     data: {
+        includes: 'beb4f5fd8e1da096317844db38240533',
         macroponent: '46905345b555bc1a3474ac91e4812774',
         name: 'lobby_loaded',
         required_translations: `[]`,
@@ -14449,8 +15038,10 @@ Record({
         return; // a value that somebody typed by hand
     }
     if (!saved || typeof saved !== 'object') return;
-    const lit = ['ink', 'blue', 'green'].includes(saved.lit) ? saved.lit : 'ink';
-    api.setState('settings', () => ({ muted: saved.muted === true, say_steps: saved.say_steps === true, skip_notice: saved.skip_notice === true, lit }));
+    // An old record says \`ink\`, also for a player who never chose. It reads as the first look.
+    const lit = ['column', 'plain', 'blue', 'green'].includes(saved.lit) ? saved.lit : 'column';
+    api.setState('settings', () => ({ muted: saved.muted === true, say_steps: saved.say_steps === true, skip_notice: saved.skip_notice === true, lit,
+        knows_runbook: saved.knows_runbook === true, knows_live_queue: saved.knows_live_queue === true }));
     api.setState('lit_now', () => ({ type: 'id', value: lit }));
 }
 `,
@@ -14464,6 +15055,7 @@ Record({
     $id: Now.ID['b64c759b874b9dff0e483094b52bc26d'],
     table: 'sys_ux_client_script',
     data: {
+        includes: 'beb4f5fd8e1da096317844db38240533',
         macroponent: '46905345b555bc1a3474ac91e4812774',
         name: 'lobby_plans',
         required_translations: `[]`,
@@ -14515,6 +15107,7 @@ Record({
     $id: Now.ID['953f4190e2169676588c1e6eeec6bc82'],
     table: 'sys_ux_client_script',
     data: {
+        includes: 'beb4f5fd8e1da096317844db38240533',
         macroponent: '46905345b555bc1a3474ac91e4812774',
         name: 'lobby_done',
         required_translations: `[]`,
@@ -14548,6 +15141,7 @@ Record({
     $id: Now.ID['a22b6702fc3a38b6530c78fdf30f2537'],
     table: 'sys_ux_client_script',
     data: {
+        includes: 'beb4f5fd8e1da096317844db38240533',
         macroponent: '46905345b555bc1a3474ac91e4812774',
         name: 'lobby_failed',
         required_translations: `[]`,
@@ -14567,6 +15161,7 @@ Record({
     $id: Now.ID['4284d632a04eddafc845478f90ad4851'],
     table: 'sys_ux_client_script',
     data: {
+        includes: 'beb4f5fd8e1da096317844db38240533',
         macroponent: '46905345b555bc1a3474ac91e4812774',
         name: 'lobby_open',
         required_translations: `[]`,
@@ -14593,6 +15188,7 @@ Record({
     $id: Now.ID['ad9dbf1d0c01aaa03bd389a1b371d1d2'],
     table: 'sys_ux_client_script',
     data: {
+        includes: 'beb4f5fd8e1da096317844db38240533',
         macroponent: '46905345b555bc1a3474ac91e4812774',
         name: 'lobby_focus',
         required_translations: `[]`,

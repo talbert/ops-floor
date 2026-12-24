@@ -149,7 +149,7 @@ Record({
                             "value": {
                                 "code": null,
                                 "comment": "",
-                                "message": "1. A run has 6 changes. The first has 3 steps, and each next one has one step more."
+                                "message": "1. A run has 6 changes. They start with 3, 3, 4, 4, 5 and 5 steps."
                             }
                         },
                         "css": {
@@ -217,7 +217,7 @@ Record({
                             "value": {
                                 "code": null,
                                 "comment": "",
-                                "message": "3. After a clean run, choose. Close the change to keep your points, or add a step to earn more."
+                                "message": "3. After a clean run, choose. Close the change to keep your points, or add a step to earn more. Longer runbooks pay more."
                             }
                         },
                         "css": {
@@ -285,7 +285,7 @@ Record({
                             "value": {
                                 "code": null,
                                 "comment": "",
-                                "message": "5. Three failed changes end the run."
+                                "message": "5. The last change counts double. Three failed changes end the run."
                             }
                         },
                         "css": {
@@ -2368,7 +2368,7 @@ Record({
         props: `[]`,
         required_translations: `[
     {
-        "message": "1. A run has 6 changes. The first has 3 steps, and each next one has one step more.",
+        "message": "1. A run has 6 changes. They start with 3, 3, 4, 4, 5 and 5 steps.",
         "comment": ""
     },
     {
@@ -2384,7 +2384,7 @@ Record({
         "comment": ""
     },
     {
-        "message": "3. After a clean run, choose. Close the change to keep your points, or add a step to earn more.",
+        "message": "3. After a clean run, choose. Close the change to keep your points, or add a step to earn more. Longer runbooks pay more.",
         "comment": ""
     },
     {
@@ -2400,7 +2400,7 @@ Record({
         "comment": ""
     },
     {
-        "message": "5. Three failed changes end the run.",
+        "message": "5. The last change counts double. Three failed changes end the run.",
         "comment": ""
     },
     {
@@ -2697,7 +2697,7 @@ Record({
                             "value": {
                                 "code": null,
                                 "comment": "",
-                                "message": "2. Press each ticket once for each press it still needs, before its time runs out."
+                                "message": "2. Press each ticket before its bar of time runs out. Some tickets need more than one press."
                             }
                         },
                         "css": {
@@ -2765,7 +2765,7 @@ Record({
                             "value": {
                                 "code": null,
                                 "comment": "",
-                                "message": "4. Fix a PROBLEM to quiet the queue for 3 seconds."
+                                "message": "4. Fix a PROBLEM to quiet the queue for 2 seconds."
                             }
                         },
                         "css": {
@@ -2799,7 +2799,245 @@ Record({
                             "value": {
                                 "code": null,
                                 "comment": "",
-                                "message": "5. You have 5 marks of error budget. At zero, the shift ends. An hour with no loss gives one mark back."
+                                "message": "5. Close tickets with no miss, and they pay more: 2 times after 10 tickets, then 3, 4 and 5 times after 25, 45 and 75. A miss costs one level."
+                            }
+                        },
+                        "css": {
+                            "type": "JSON_LITERAL",
+                            "value": "p { margin: 0; font-size: 16px; line-height: 1.4; font-variant-numeric: tabular-nums;  }"
+                        }
+                    },
+                    "slot": null,
+                    "styles": null
+                },
+                {
+                    "definition": {
+                        "id": "4335ba6dca80378f7ba7a67cd6667bec",
+                        "type": "MACROPONENT"
+                    },
+                    "elementId": "queue_rule_6",
+                    "elementLabel": "Queue rule 6",
+                    "eventMappings": [],
+                    "isHidden": {
+                        "type": "JSON_LITERAL",
+                        "value": null
+                    },
+                    "preset": null,
+                    "propertyValues": {
+                        "tag": {
+                            "type": "JSON_LITERAL",
+                            "value": "p"
+                        },
+                        "text": {
+                            "type": "TRANSLATION_LITERAL",
+                            "value": {
+                                "code": null,
+                                "comment": "",
+                                "message": "6. You have 5 marks of error budget. At zero, the shift ends. An hour with no loss gives one mark back."
+                            }
+                        },
+                        "css": {
+                            "type": "JSON_LITERAL",
+                            "value": "p { margin: 0; font-size: 16px; line-height: 1.4; font-variant-numeric: tabular-nums;  }"
+                        }
+                    },
+                    "slot": null,
+                    "styles": null
+                },
+                {
+                    "definition": {
+                        "id": "4335ba6dca80378f7ba7a67cd6667bec",
+                        "type": "MACROPONENT"
+                    },
+                    "elementId": "queue_rule_7",
+                    "elementLabel": "Queue rule 7",
+                    "eventMappings": [],
+                    "isHidden": {
+                        "type": "JSON_LITERAL",
+                        "value": null
+                    },
+                    "preset": null,
+                    "propertyValues": {
+                        "tag": {
+                            "type": "JSON_LITERAL",
+                            "value": "p"
+                        },
+                        "text": {
+                            "type": "TRANSLATION_LITERAL",
+                            "value": {
+                                "code": null,
+                                "comment": "",
+                                "message": "7. Hours 4, 6 and 7 are special. Each run draws three of the next four."
+                            }
+                        },
+                        "css": {
+                            "type": "JSON_LITERAL",
+                            "value": "p { margin: 0; font-size: 16px; line-height: 1.4; font-variant-numeric: tabular-nums;  }"
+                        }
+                    },
+                    "slot": null,
+                    "styles": null
+                },
+                {
+                    "definition": {
+                        "id": "4335ba6dca80378f7ba7a67cd6667bec",
+                        "type": "MACROPONENT"
+                    },
+                    "elementId": "queue_rule_8",
+                    "elementLabel": "Queue rule 8",
+                    "eventMappings": [],
+                    "isHidden": {
+                        "type": "JSON_LITERAL",
+                        "value": null
+                    },
+                    "preset": null,
+                    "propertyValues": {
+                        "tag": {
+                            "type": "JSON_LITERAL",
+                            "value": "p"
+                        },
+                        "text": {
+                            "type": "TRANSLATION_LITERAL",
+                            "value": {
+                                "code": null,
+                                "comment": "",
+                                "message": "8. It is DNS: many tickets land on DNS, and DNS pays 3 times."
+                            }
+                        },
+                        "css": {
+                            "type": "JSON_LITERAL",
+                            "value": "p { margin: 0; font-size: 16px; line-height: 1.4; font-variant-numeric: tabular-nums;  }"
+                        }
+                    },
+                    "slot": null,
+                    "styles": null
+                },
+                {
+                    "definition": {
+                        "id": "4335ba6dca80378f7ba7a67cd6667bec",
+                        "type": "MACROPONENT"
+                    },
+                    "elementId": "queue_rule_9",
+                    "elementLabel": "Queue rule 9",
+                    "eventMappings": [],
+                    "isHidden": {
+                        "type": "JSON_LITERAL",
+                        "value": null
+                    },
+                    "preset": null,
+                    "propertyValues": {
+                        "tag": {
+                            "type": "JSON_LITERAL",
+                            "value": "p"
+                        },
+                        "text": {
+                            "type": "TRANSLATION_LITERAL",
+                            "value": {
+                                "code": null,
+                                "comment": "",
+                                "message": "9. Patch night: many HOLD squares. Each one that you leave alone pays 100 points, times your level."
+                            }
+                        },
+                        "css": {
+                            "type": "JSON_LITERAL",
+                            "value": "p { margin: 0; font-size: 16px; line-height: 1.4; font-variant-numeric: tabular-nums;  }"
+                        }
+                    },
+                    "slot": null,
+                    "styles": null
+                },
+                {
+                    "definition": {
+                        "id": "4335ba6dca80378f7ba7a67cd6667bec",
+                        "type": "MACROPONENT"
+                    },
+                    "elementId": "queue_rule_10",
+                    "elementLabel": "Queue rule 10",
+                    "eventMappings": [],
+                    "isHidden": {
+                        "type": "JSON_LITERAL",
+                        "value": null
+                    },
+                    "preset": null,
+                    "propertyValues": {
+                        "tag": {
+                            "type": "JSON_LITERAL",
+                            "value": "p"
+                        },
+                        "text": {
+                            "type": "TRANSLATION_LITERAL",
+                            "value": {
+                                "code": null,
+                                "comment": "",
+                                "message": "10. Monday: no HOLD at all. Press everything."
+                            }
+                        },
+                        "css": {
+                            "type": "JSON_LITERAL",
+                            "value": "p { margin: 0; font-size: 16px; line-height: 1.4; font-variant-numeric: tabular-nums;  }"
+                        }
+                    },
+                    "slot": null,
+                    "styles": null
+                },
+                {
+                    "definition": {
+                        "id": "4335ba6dca80378f7ba7a67cd6667bec",
+                        "type": "MACROPONENT"
+                    },
+                    "elementId": "queue_rule_11",
+                    "elementLabel": "Queue rule 11",
+                    "eventMappings": [],
+                    "isHidden": {
+                        "type": "JSON_LITERAL",
+                        "value": null
+                    },
+                    "preset": null,
+                    "propertyValues": {
+                        "tag": {
+                            "type": "JSON_LITERAL",
+                            "value": "p"
+                        },
+                        "text": {
+                            "type": "TRANSLATION_LITERAL",
+                            "value": {
+                                "code": null,
+                                "comment": "",
+                                "message": "11. VIP: many MAJOR tickets, and they come slower."
+                            }
+                        },
+                        "css": {
+                            "type": "JSON_LITERAL",
+                            "value": "p { margin: 0; font-size: 16px; line-height: 1.4; font-variant-numeric: tabular-nums;  }"
+                        }
+                    },
+                    "slot": null,
+                    "styles": null
+                },
+                {
+                    "definition": {
+                        "id": "4335ba6dca80378f7ba7a67cd6667bec",
+                        "type": "MACROPONENT"
+                    },
+                    "elementId": "queue_rule_12",
+                    "elementLabel": "Queue rule 12",
+                    "eventMappings": [],
+                    "isHidden": {
+                        "type": "JSON_LITERAL",
+                        "value": null
+                    },
+                    "preset": null,
+                    "propertyValues": {
+                        "tag": {
+                            "type": "JSON_LITERAL",
+                            "value": "p"
+                        },
+                        "text": {
+                            "type": "TRANSLATION_LITERAL",
+                            "value": {
+                                "code": null,
+                                "comment": "",
+                                "message": "12. The last hour pays double."
                             }
                         },
                         "css": {
@@ -3675,6 +3913,34 @@ Record({
                             "styles": {}
                         },
                         {
+                            "element_id": "queue_rule_6",
+                            "styles": {}
+                        },
+                        {
+                            "element_id": "queue_rule_7",
+                            "styles": {}
+                        },
+                        {
+                            "element_id": "queue_rule_8",
+                            "styles": {}
+                        },
+                        {
+                            "element_id": "queue_rule_9",
+                            "styles": {}
+                        },
+                        {
+                            "element_id": "queue_rule_10",
+                            "styles": {}
+                        },
+                        {
+                            "element_id": "queue_rule_11",
+                            "styles": {}
+                        },
+                        {
+                            "element_id": "queue_rule_12",
+                            "styles": {}
+                        },
+                        {
                             "element_id": "budget_help",
                             "styles": {}
                         },
@@ -3874,7 +4140,19 @@ Record({
         "comment": ""
     },
     {
-        "message": "2. Press each ticket once for each press it still needs, before its time runs out.",
+        "message": "10. Monday: no HOLD at all. Press everything.",
+        "comment": ""
+    },
+    {
+        "message": "11. VIP: many MAJOR tickets, and they come slower.",
+        "comment": ""
+    },
+    {
+        "message": "12. The last hour pays double.",
+        "comment": ""
+    },
+    {
+        "message": "2. Press each ticket before its bar of time runs out. Some tickets need more than one press.",
         "comment": ""
     },
     {
@@ -3886,7 +4164,7 @@ Record({
         "comment": ""
     },
     {
-        "message": "4. Fix a PROBLEM to quiet the queue for 3 seconds.",
+        "message": "4. Fix a PROBLEM to quiet the queue for 2 seconds.",
         "comment": ""
     },
     {
@@ -3894,7 +4172,23 @@ Record({
         "comment": ""
     },
     {
-        "message": "5. You have 5 marks of error budget. At zero, the shift ends. An hour with no loss gives one mark back.",
+        "message": "5. Close tickets with no miss, and they pay more: 2 times after 10 tickets, then 3, 4 and 5 times after 25, 45 and 75. A miss costs one level.",
+        "comment": ""
+    },
+    {
+        "message": "6. You have 5 marks of error budget. At zero, the shift ends. An hour with no loss gives one mark back.",
+        "comment": ""
+    },
+    {
+        "message": "7. Hours 4, 6 and 7 are special. Each run draws three of the next four.",
+        "comment": ""
+    },
+    {
+        "message": "8. It is DNS: many tickets land on DNS, and DNS pays 3 times.",
+        "comment": ""
+    },
+    {
+        "message": "9. Patch night: many HOLD squares. Each one that you leave alone pays 100 points, times your level.",
         "comment": ""
     },
     {
@@ -5902,7 +6196,7 @@ Record({
                                                                 "value": {
                                                                     "code": null,
                                                                     "comment": "",
-                                                                    "message": "Yes. Each state has a word and its own border. You can also choose the look of a lit square in the Lobby."
+                                                                    "message": "Yes. Each state has a word and its own border. In the Lobby you can choose one color for each column, or one plain look for all squares."
                                                                 }
                                                             },
                                                             "css": {
@@ -5955,7 +6249,7 @@ Record({
                                     "header": {
                                         "type": "JSON_LITERAL",
                                         "value": {
-                                            "label": "Can I stop in the middle?",
+                                            "label": "Can I play with less movement?",
                                             "variant": "primary",
                                             "weight": "normal",
                                             "size": "md"
@@ -6015,7 +6309,7 @@ Record({
                                                                 "value": {
                                                                     "code": null,
                                                                     "comment": "",
-                                                                    "message": "Yes. Press P or Pause. The clock stops for as long as you like."
+                                                                    "message": "Yes. Turn on less motion on your computer, or no motion in your preferences here. The bars then move in steps, and nothing jumps."
                                                                 }
                                                             },
                                                             "css": {
@@ -6033,6 +6327,119 @@ Record({
                                                         "items": [
                                                             {
                                                                 "element_id": "answer_5_text",
+                                                                "styles": {}
+                                                            }
+                                                        ],
+                                                        "root": null,
+                                                        "rules": null,
+                                                        "styles": {
+                                                            "flex-direction": "column",
+                                                            "gap": "12px"
+                                                        },
+                                                        "type": "flex"
+                                                    },
+                                                    "version": "3.1.0"
+                                                }
+                                            }
+                                        }
+                                    ]
+                                }
+                            },
+                            {
+                                "definition": {
+                                    "id": "314aa7dd747d12938bb84b08191b4b30",
+                                    "type": "MACROPONENT"
+                                },
+                                "elementId": "question_6",
+                                "elementLabel": "Question 6",
+                                "eventMappings": [],
+                                "isHidden": {
+                                    "type": "JSON_LITERAL",
+                                    "value": null
+                                },
+                                "preset": null,
+                                "propertyValues": {
+                                    "header": {
+                                        "type": "JSON_LITERAL",
+                                        "value": {
+                                            "label": "Can I stop in the middle?",
+                                            "variant": "primary",
+                                            "weight": "normal",
+                                            "size": "md"
+                                        }
+                                    },
+                                    "caption": {
+                                        "type": "JSON_LITERAL",
+                                        "value": null
+                                    }
+                                },
+                                "slot": null,
+                                "styles": null,
+                                "overrides": {
+                                    "composition": [
+                                        {
+                                            "definition": {
+                                                "id": "d356d14b6e293a3020a244b63d278d8f",
+                                                "type": "MACROPONENT"
+                                            },
+                                            "elementId": "answer_6",
+                                            "elementLabel": "Answer 6",
+                                            "eventMappings": [],
+                                            "isHidden": {
+                                                "type": "JSON_LITERAL",
+                                                "value": null
+                                            },
+                                            "preset": null,
+                                            "propertyValues": {},
+                                            "slot": "content",
+                                            "styles": {
+                                                "default": {
+                                                    "padding": "8px"
+                                                }
+                                            },
+                                            "overrides": {
+                                                "composition": [
+                                                    {
+                                                        "definition": {
+                                                            "id": "4335ba6dca80378f7ba7a67cd6667bec",
+                                                            "type": "MACROPONENT"
+                                                        },
+                                                        "elementId": "answer_6_text",
+                                                        "elementLabel": "Answer 6 text",
+                                                        "eventMappings": [],
+                                                        "isHidden": {
+                                                            "type": "JSON_LITERAL",
+                                                            "value": null
+                                                        },
+                                                        "preset": null,
+                                                        "propertyValues": {
+                                                            "tag": {
+                                                                "type": "JSON_LITERAL",
+                                                                "value": "p"
+                                                            },
+                                                            "text": {
+                                                                "type": "TRANSLATION_LITERAL",
+                                                                "value": {
+                                                                    "code": null,
+                                                                    "comment": "",
+                                                                    "message": "Yes. Press P or Pause. The clock stops for as long as you like."
+                                                                }
+                                                            },
+                                                            "css": {
+                                                                "type": "JSON_LITERAL",
+                                                                "value": "p { margin: 0; font-size: 16px; line-height: 1.4; font-variant-numeric: tabular-nums;  }"
+                                                            }
+                                                        },
+                                                        "slot": null,
+                                                        "styles": null
+                                                    }
+                                                ],
+                                                "layout": {
+                                                    "default": {
+                                                        "children": null,
+                                                        "items": [
+                                                            {
+                                                                "element_id": "answer_6_text",
                                                                 "styles": {}
                                                             }
                                                         ],
@@ -6142,7 +6549,7 @@ Record({
         "comment": ""
     },
     {
-        "message": "Yes. Each state has a word and its own border. You can also choose the look of a lit square in the Lobby.",
+        "message": "Yes. Each state has a word and its own border. In the Lobby you can choose one color for each column, or one plain look for all squares.",
         "comment": ""
     },
     {
@@ -6151,6 +6558,10 @@ Record({
     },
     {
         "message": "Yes. Press Tab until you reach the key pad. The letters match the squares.",
+        "comment": ""
+    },
+    {
+        "message": "Yes. Turn on less motion on your computer, or no motion in your preferences here. The bars then move in steps, and nothing jumps.",
         "comment": ""
     }
 ]`,
@@ -7398,7 +7809,7 @@ Record({
                                         "value": {
                                             "code": null,
                                             "comment": "",
-                                            "message": "1. A run has 6 changes. The first has 3 steps, and each next one has one step more."
+                                            "message": "1. A run has 6 changes. They start with 3, 3, 4, 4, 5 and 5 steps."
                                         }
                                     },
                                     "css": {
@@ -7466,7 +7877,7 @@ Record({
                                         "value": {
                                             "code": null,
                                             "comment": "",
-                                            "message": "3. After a clean run, choose. Close the change to keep your points, or add a step to earn more."
+                                            "message": "3. After a clean run, choose. Close the change to keep your points, or add a step to earn more. Longer runbooks pay more."
                                         }
                                     },
                                     "css": {
@@ -7534,7 +7945,7 @@ Record({
                                         "value": {
                                             "code": null,
                                             "comment": "",
-                                            "message": "5. Three failed changes end the run."
+                                            "message": "5. The last change counts double. Three failed changes end the run."
                                         }
                                     },
                                     "css": {
@@ -7715,7 +8126,7 @@ Record({
                                         "value": {
                                             "code": null,
                                             "comment": "",
-                                            "message": "2. Press each ticket once for each press it still needs, before its time runs out."
+                                            "message": "2. Press each ticket before its bar of time runs out. Some tickets need more than one press."
                                         }
                                     },
                                     "css": {
@@ -7783,7 +8194,7 @@ Record({
                                         "value": {
                                             "code": null,
                                             "comment": "",
-                                            "message": "4. Fix a PROBLEM to quiet the queue for 3 seconds."
+                                            "message": "4. Fix a PROBLEM to quiet the queue for 2 seconds."
                                         }
                                     },
                                     "css": {
@@ -7817,7 +8228,245 @@ Record({
                                         "value": {
                                             "code": null,
                                             "comment": "",
-                                            "message": "5. You have 5 marks of error budget. At zero, the shift ends. An hour with no loss gives one mark back."
+                                            "message": "5. Close tickets with no miss, and they pay more: 2 times after 10 tickets, then 3, 4 and 5 times after 25, 45 and 75. A miss costs one level."
+                                        }
+                                    },
+                                    "css": {
+                                        "type": "JSON_LITERAL",
+                                        "value": "p { margin: 0; font-size: 16px; line-height: 1.4; font-variant-numeric: tabular-nums;  }"
+                                    }
+                                },
+                                "slot": null,
+                                "styles": null
+                            },
+                            {
+                                "definition": {
+                                    "id": "4335ba6dca80378f7ba7a67cd6667bec",
+                                    "type": "MACROPONENT"
+                                },
+                                "elementId": "help_live_queue_6",
+                                "elementLabel": "Help live queue 6",
+                                "eventMappings": [],
+                                "isHidden": {
+                                    "type": "JSON_LITERAL",
+                                    "value": null
+                                },
+                                "preset": null,
+                                "propertyValues": {
+                                    "tag": {
+                                        "type": "JSON_LITERAL",
+                                        "value": "p"
+                                    },
+                                    "text": {
+                                        "type": "TRANSLATION_LITERAL",
+                                        "value": {
+                                            "code": null,
+                                            "comment": "",
+                                            "message": "6. You have 5 marks of error budget. At zero, the shift ends. An hour with no loss gives one mark back."
+                                        }
+                                    },
+                                    "css": {
+                                        "type": "JSON_LITERAL",
+                                        "value": "p { margin: 0; font-size: 16px; line-height: 1.4; font-variant-numeric: tabular-nums;  }"
+                                    }
+                                },
+                                "slot": null,
+                                "styles": null
+                            },
+                            {
+                                "definition": {
+                                    "id": "4335ba6dca80378f7ba7a67cd6667bec",
+                                    "type": "MACROPONENT"
+                                },
+                                "elementId": "help_live_queue_7",
+                                "elementLabel": "Help live queue 7",
+                                "eventMappings": [],
+                                "isHidden": {
+                                    "type": "JSON_LITERAL",
+                                    "value": null
+                                },
+                                "preset": null,
+                                "propertyValues": {
+                                    "tag": {
+                                        "type": "JSON_LITERAL",
+                                        "value": "p"
+                                    },
+                                    "text": {
+                                        "type": "TRANSLATION_LITERAL",
+                                        "value": {
+                                            "code": null,
+                                            "comment": "",
+                                            "message": "7. Hours 4, 6 and 7 are special. Each run draws three of the next four."
+                                        }
+                                    },
+                                    "css": {
+                                        "type": "JSON_LITERAL",
+                                        "value": "p { margin: 0; font-size: 16px; line-height: 1.4; font-variant-numeric: tabular-nums;  }"
+                                    }
+                                },
+                                "slot": null,
+                                "styles": null
+                            },
+                            {
+                                "definition": {
+                                    "id": "4335ba6dca80378f7ba7a67cd6667bec",
+                                    "type": "MACROPONENT"
+                                },
+                                "elementId": "help_live_queue_8",
+                                "elementLabel": "Help live queue 8",
+                                "eventMappings": [],
+                                "isHidden": {
+                                    "type": "JSON_LITERAL",
+                                    "value": null
+                                },
+                                "preset": null,
+                                "propertyValues": {
+                                    "tag": {
+                                        "type": "JSON_LITERAL",
+                                        "value": "p"
+                                    },
+                                    "text": {
+                                        "type": "TRANSLATION_LITERAL",
+                                        "value": {
+                                            "code": null,
+                                            "comment": "",
+                                            "message": "8. It is DNS: many tickets land on DNS, and DNS pays 3 times."
+                                        }
+                                    },
+                                    "css": {
+                                        "type": "JSON_LITERAL",
+                                        "value": "p { margin: 0; font-size: 16px; line-height: 1.4; font-variant-numeric: tabular-nums;  }"
+                                    }
+                                },
+                                "slot": null,
+                                "styles": null
+                            },
+                            {
+                                "definition": {
+                                    "id": "4335ba6dca80378f7ba7a67cd6667bec",
+                                    "type": "MACROPONENT"
+                                },
+                                "elementId": "help_live_queue_9",
+                                "elementLabel": "Help live queue 9",
+                                "eventMappings": [],
+                                "isHidden": {
+                                    "type": "JSON_LITERAL",
+                                    "value": null
+                                },
+                                "preset": null,
+                                "propertyValues": {
+                                    "tag": {
+                                        "type": "JSON_LITERAL",
+                                        "value": "p"
+                                    },
+                                    "text": {
+                                        "type": "TRANSLATION_LITERAL",
+                                        "value": {
+                                            "code": null,
+                                            "comment": "",
+                                            "message": "9. Patch night: many HOLD squares. Each one that you leave alone pays 100 points, times your level."
+                                        }
+                                    },
+                                    "css": {
+                                        "type": "JSON_LITERAL",
+                                        "value": "p { margin: 0; font-size: 16px; line-height: 1.4; font-variant-numeric: tabular-nums;  }"
+                                    }
+                                },
+                                "slot": null,
+                                "styles": null
+                            },
+                            {
+                                "definition": {
+                                    "id": "4335ba6dca80378f7ba7a67cd6667bec",
+                                    "type": "MACROPONENT"
+                                },
+                                "elementId": "help_live_queue_10",
+                                "elementLabel": "Help live queue 10",
+                                "eventMappings": [],
+                                "isHidden": {
+                                    "type": "JSON_LITERAL",
+                                    "value": null
+                                },
+                                "preset": null,
+                                "propertyValues": {
+                                    "tag": {
+                                        "type": "JSON_LITERAL",
+                                        "value": "p"
+                                    },
+                                    "text": {
+                                        "type": "TRANSLATION_LITERAL",
+                                        "value": {
+                                            "code": null,
+                                            "comment": "",
+                                            "message": "10. Monday: no HOLD at all. Press everything."
+                                        }
+                                    },
+                                    "css": {
+                                        "type": "JSON_LITERAL",
+                                        "value": "p { margin: 0; font-size: 16px; line-height: 1.4; font-variant-numeric: tabular-nums;  }"
+                                    }
+                                },
+                                "slot": null,
+                                "styles": null
+                            },
+                            {
+                                "definition": {
+                                    "id": "4335ba6dca80378f7ba7a67cd6667bec",
+                                    "type": "MACROPONENT"
+                                },
+                                "elementId": "help_live_queue_11",
+                                "elementLabel": "Help live queue 11",
+                                "eventMappings": [],
+                                "isHidden": {
+                                    "type": "JSON_LITERAL",
+                                    "value": null
+                                },
+                                "preset": null,
+                                "propertyValues": {
+                                    "tag": {
+                                        "type": "JSON_LITERAL",
+                                        "value": "p"
+                                    },
+                                    "text": {
+                                        "type": "TRANSLATION_LITERAL",
+                                        "value": {
+                                            "code": null,
+                                            "comment": "",
+                                            "message": "11. VIP: many MAJOR tickets, and they come slower."
+                                        }
+                                    },
+                                    "css": {
+                                        "type": "JSON_LITERAL",
+                                        "value": "p { margin: 0; font-size: 16px; line-height: 1.4; font-variant-numeric: tabular-nums;  }"
+                                    }
+                                },
+                                "slot": null,
+                                "styles": null
+                            },
+                            {
+                                "definition": {
+                                    "id": "4335ba6dca80378f7ba7a67cd6667bec",
+                                    "type": "MACROPONENT"
+                                },
+                                "elementId": "help_live_queue_12",
+                                "elementLabel": "Help live queue 12",
+                                "eventMappings": [],
+                                "isHidden": {
+                                    "type": "JSON_LITERAL",
+                                    "value": null
+                                },
+                                "preset": null,
+                                "propertyValues": {
+                                    "tag": {
+                                        "type": "JSON_LITERAL",
+                                        "value": "p"
+                                    },
+                                    "text": {
+                                        "type": "TRANSLATION_LITERAL",
+                                        "value": {
+                                            "code": null,
+                                            "comment": "",
+                                            "message": "12. The last hour pays double."
                                         }
                                     },
                                     "css": {
@@ -7855,6 +8504,34 @@ Record({
                                     },
                                     {
                                         "element_id": "help_live_queue_5",
+                                        "styles": {}
+                                    },
+                                    {
+                                        "element_id": "help_live_queue_6",
+                                        "styles": {}
+                                    },
+                                    {
+                                        "element_id": "help_live_queue_7",
+                                        "styles": {}
+                                    },
+                                    {
+                                        "element_id": "help_live_queue_8",
+                                        "styles": {}
+                                    },
+                                    {
+                                        "element_id": "help_live_queue_9",
+                                        "styles": {}
+                                    },
+                                    {
+                                        "element_id": "help_live_queue_10",
+                                        "styles": {}
+                                    },
+                                    {
+                                        "element_id": "help_live_queue_11",
+                                        "styles": {}
+                                    },
+                                    {
+                                        "element_id": "help_live_queue_12",
                                         "styles": {}
                                     }
                                 ],
@@ -7971,7 +8648,7 @@ Record({
 ]`,
         required_translations: `[
     {
-        "message": "1. A run has 6 changes. The first has 3 steps, and each next one has one step more.",
+        "message": "1. A run has 6 changes. They start with 3, 3, 4, 4, 5 and 5 steps.",
         "comment": ""
     },
     {
@@ -7979,7 +8656,19 @@ Record({
         "comment": ""
     },
     {
-        "message": "2. Press each ticket once for each press it still needs, before its time runs out.",
+        "message": "10. Monday: no HOLD at all. Press everything.",
+        "comment": ""
+    },
+    {
+        "message": "11. VIP: many MAJOR tickets, and they come slower.",
+        "comment": ""
+    },
+    {
+        "message": "12. The last hour pays double.",
+        "comment": ""
+    },
+    {
+        "message": "2. Press each ticket before its bar of time runs out. Some tickets need more than one press.",
         "comment": ""
     },
     {
@@ -7987,7 +8676,7 @@ Record({
         "comment": ""
     },
     {
-        "message": "3. After a clean run, choose. Close the change to keep your points, or add a step to earn more.",
+        "message": "3. After a clean run, choose. Close the change to keep your points, or add a step to earn more. Longer runbooks pay more.",
         "comment": ""
     },
     {
@@ -7999,15 +8688,31 @@ Record({
         "comment": ""
     },
     {
-        "message": "4. Fix a PROBLEM to quiet the queue for 3 seconds.",
+        "message": "4. Fix a PROBLEM to quiet the queue for 2 seconds.",
         "comment": ""
     },
     {
-        "message": "5. Three failed changes end the run.",
+        "message": "5. Close tickets with no miss, and they pay more: 2 times after 10 tickets, then 3, 4 and 5 times after 25, 45 and 75. A miss costs one level.",
         "comment": ""
     },
     {
-        "message": "5. You have 5 marks of error budget. At zero, the shift ends. An hour with no loss gives one mark back.",
+        "message": "5. The last change counts double. Three failed changes end the run.",
+        "comment": ""
+    },
+    {
+        "message": "6. You have 5 marks of error budget. At zero, the shift ends. An hour with no loss gives one mark back.",
+        "comment": ""
+    },
+    {
+        "message": "7. Hours 4, 6 and 7 are special. Each run draws three of the next four.",
+        "comment": ""
+    },
+    {
+        "message": "8. It is DNS: many tickets land on DNS, and DNS pays 3 times.",
+        "comment": ""
+    },
+    {
+        "message": "9. Patch night: many HOLD squares. Each one that you leave alone pays 100 points, times your level.",
         "comment": ""
     },
     {
@@ -8962,6 +9667,49 @@ Record({
                                         },
                                         {
                                             "definition": {
+                                                "id": "211969ddfcc5e7050fcfa6cc019e9c8f",
+                                                "type": "MACROPONENT"
+                                            },
+                                            "elementId": "top_face",
+                                            "elementLabel": "Top face",
+                                            "eventMappings": [],
+                                            "isHidden": {
+                                                "type": "JSON_LITERAL",
+                                                "value": null
+                                            },
+                                            "preset": null,
+                                            "propertyValues": {
+                                                "userName": {
+                                                    "type": "REPEATER_ITEM_BINDING",
+                                                    "binding": {
+                                                        "address": [
+                                                            "player"
+                                                        ],
+                                                        "category": "value"
+                                                    }
+                                                },
+                                                "size": {
+                                                    "type": "JSON_LITERAL",
+                                                    "value": "sm"
+                                                },
+                                                "presence": {
+                                                    "type": "JSON_LITERAL",
+                                                    "value": null
+                                                },
+                                                "interaction": {
+                                                    "type": "JSON_LITERAL",
+                                                    "value": "none"
+                                                },
+                                                "hideTooltip": {
+                                                    "type": "JSON_LITERAL",
+                                                    "value": true
+                                                }
+                                            },
+                                            "slot": null,
+                                            "styles": null
+                                        },
+                                        {
+                                            "definition": {
                                                 "id": "4335ba6dca80378f7ba7a67cd6667bec",
                                                 "type": "MACROPONENT"
                                             },
@@ -9037,6 +9785,10 @@ Record({
                                             "items": [
                                                 {
                                                     "element_id": "top_place",
+                                                    "styles": {}
+                                                },
+                                                {
+                                                    "element_id": "top_face",
                                                     "styles": {}
                                                 },
                                                 {
@@ -9117,7 +9869,7 @@ Record({
                             "value": {
                                 "code": null,
                                 "comment": "",
-                                "message": "No scores yet. The first shift takes first place."
+                                "message": "New season. Be the first."
                             }
                         },
                         "css": {
@@ -9387,7 +10139,7 @@ Record({
         "comment": ""
     },
     {
-        "message": "No scores yet. The first shift takes first place.",
+        "message": "New season. Be the first.",
         "comment": ""
     },
     {
@@ -9414,10 +10166,22 @@ Record({
         "fieldType": "string",
         "initialValue": {
             "type": "JSON_LITERAL",
-            "value": "mode=runbook^pace=standard"
+            "value": "mode=runbook^pace=standard^engine_version=2"
         },
         "label": "list_query",
         "name": "list_query",
+        "shape": "",
+        "valueType": "string"
+    },
+    {
+        "description": null,
+        "fieldType": "string",
+        "initialValue": {
+            "type": "JSON_LITERAL",
+            "value": "^engine_version=2"
+        },
+        "label": "season",
+        "name": "season",
         "shape": "",
         "valueType": "string"
     },
@@ -9493,7 +10257,7 @@ Record({
     const isRelaxed = pace === 'relaxed';
     api.setState('is_queue', () => isQueue);
     api.setState('is_relaxed', () => isRelaxed);
-    api.setState('list_query', () => \`mode=\${isQueue ? 'live_queue' : 'runbook'}^pace=\${isRelaxed ? 'relaxed' : 'standard'}\`);
+    api.setState('list_query', () => \`mode=\${isQueue ? 'live_queue' : 'runbook'}^pace=\${isRelaxed ? 'relaxed' : 'standard'}\${api.state.season}\`);
 }
 `,
         script_api_version: '2.0.0',

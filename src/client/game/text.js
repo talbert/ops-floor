@@ -240,7 +240,7 @@ function statusForOne(e, all, fall) {
     case 'hour_started': {
       if (e.special) return say(RANK.rule, SPECIAL[e.special].text);
       if (e.last) return say(RANK.rule, LAST.live_queue.text);
-      if (NEW_KIND[e.newKind]) return say(RANK.hour, NEW_KIND[e.newKind]);
+      if (NEW_KIND[e.newKind]) return say(RANK.rule, NEW_KIND[e.newKind]);
       const clean = all.find((x) => x.type === 'hour_clean' && x.hour === e.hour - 1);
       return say(RANK.hour, clean
         ? `Hour ${e.hour}. The last hour had no loss: ${num(clean.points)} points.`

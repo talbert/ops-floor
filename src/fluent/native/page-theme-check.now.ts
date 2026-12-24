@@ -323,7 +323,7 @@ Record({
                                         "value": {
                                             "code": null,
                                             "comment": "",
-                                            "message": "Try a color and look at it beside the three safe looks. Players keep the safe looks: this page stores nothing."
+                                            "message": "Try a color and look at it beside the three dark looks of the Lobby. Players keep their looks: this page stores nothing."
                                         }
                                     },
                                     "css": {
@@ -361,8 +361,8 @@ Record({
                                                 "id": "d356d14b6e293a3020a244b63d278d8f",
                                                 "type": "MACROPONENT"
                                             },
-                                            "elementId": "look_ink",
-                                            "elementLabel": "Look ink",
+                                            "elementId": "look_plain",
+                                            "elementLabel": "Look plain",
                                             "eventMappings": [],
                                             "isHidden": {
                                                 "type": "JSON_LITERAL",
@@ -383,8 +383,8 @@ Record({
                                                             "id": "4335ba6dca80378f7ba7a67cd6667bec",
                                                             "type": "MACROPONENT"
                                                         },
-                                                        "elementId": "look_ink_square",
-                                                        "elementLabel": "Look ink square",
+                                                        "elementId": "look_plain_square",
+                                                        "elementLabel": "Look plain square",
                                                         "eventMappings": [],
                                                         "isHidden": {
                                                             "type": "JSON_LITERAL",
@@ -417,8 +417,8 @@ Record({
                                                             "id": "4335ba6dca80378f7ba7a67cd6667bec",
                                                             "type": "MACROPONENT"
                                                         },
-                                                        "elementId": "look_ink_name",
-                                                        "elementLabel": "Look ink name",
+                                                        "elementId": "look_plain_name",
+                                                        "elementLabel": "Look plain name",
                                                         "eventMappings": [],
                                                         "isHidden": {
                                                             "type": "JSON_LITERAL",
@@ -435,7 +435,7 @@ Record({
                                                                 "value": {
                                                                     "code": null,
                                                                     "comment": "",
-                                                                    "message": "Ink"
+                                                                    "message": "Plain dark"
                                                                 }
                                                             },
                                                             "css": {
@@ -452,11 +452,11 @@ Record({
                                                         "children": null,
                                                         "items": [
                                                             {
-                                                                "element_id": "look_ink_square",
+                                                                "element_id": "look_plain_square",
                                                                 "styles": {}
                                                             },
                                                             {
-                                                                "element_id": "look_ink_name",
+                                                                "element_id": "look_plain_name",
                                                                 "styles": {}
                                                             }
                                                         ],
@@ -1001,7 +1001,7 @@ Record({
                                             "children": null,
                                             "items": [
                                                 {
-                                                    "element_id": "look_ink",
+                                                    "element_id": "look_plain",
                                                     "styles": {}
                                                 },
                                                 {
@@ -14582,10 +14582,6 @@ Record({
         "comment": ""
     },
     {
-        "message": "Ink",
-        "comment": ""
-    },
-    {
         "message": "Input with invalid data",
         "comment": ""
     },
@@ -14767,6 +14763,10 @@ Record({
     },
     {
         "message": "Pill list",
+        "comment": ""
+    },
+    {
+        "message": "Plain dark",
         "comment": ""
     },
     {
@@ -14994,7 +14994,7 @@ Record({
         "comment": ""
     },
     {
-        "message": "Try a color and look at it beside the three safe looks. Players keep the safe looks: this page stores nothing.",
+        "message": "Try a color and look at it beside the three dark looks of the Lobby. Players keep their looks: this page stores nothing.",
         "comment": ""
     },
     {

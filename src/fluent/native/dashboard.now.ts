@@ -555,7 +555,7 @@ Record({
             "label": "Ops Floor Score",
             "sourceType": "table",
             "tableOrViewName": "x_906694_opsfloor_score",
-            "filterQuery": "mode=runbook",
+            "filterQuery": "mode=runbook^engine_version=2",
             "preferredVisualizations": [
                 "d24d53f60350de7a652caf3188a46ed2"
             ],
@@ -698,7 +698,7 @@ Record({
             "label": "Ops Floor Score",
             "sourceType": "table",
             "tableOrViewName": "x_906694_opsfloor_score",
-            "filterQuery": "mode=live_queue",
+            "filterQuery": "mode=live_queue^engine_version=2",
             "preferredVisualizations": [
                 "d24d53f60350de7a652caf3188a46ed2"
             ],
@@ -821,7 +821,7 @@ Record({
             "label": "Ops Floor Score",
             "sourceType": "table",
             "tableOrViewName": "x_906694_opsfloor_score",
-            "filterQuery": "mode=runbook^sys_created_onONLast 7 days@javascript:gs.beginningOfLast7Days()@javascript:gs.endOfLast7Days()",
+            "filterQuery": "mode=runbook^sys_created_onONLast 7 days@javascript:gs.beginningOfLast7Days()@javascript:gs.endOfLast7Days()^engine_version=2",
             "preferredVisualizations": [
                 "d24d53f60350de7a652caf3188a46ed2"
             ],
@@ -938,7 +938,7 @@ Record({
     "registerOrientation": "horizontal",
     "legendHorizontalAlignment": "center",
     "rangesConfig": {},
-    "headerTitle": "Average Live Queue score, last 7 days. The full arc is 72,000 points.",
+    "headerTitle": "Average Live Queue score, last 7 days. The full arc is 175,000 points.",
     "dataSources": [
         {
             "isDatabaseView": false,
@@ -946,7 +946,7 @@ Record({
             "label": "Ops Floor Score",
             "sourceType": "table",
             "tableOrViewName": "x_906694_opsfloor_score",
-            "filterQuery": "mode=live_queue^sys_created_onONLast 7 days@javascript:gs.beginningOfLast7Days()@javascript:gs.endOfLast7Days()",
+            "filterQuery": "mode=live_queue^sys_created_onONLast 7 days@javascript:gs.beginningOfLast7Days()@javascript:gs.endOfLast7Days()^engine_version=2",
             "preferredVisualizations": [
                 "d24d53f60350de7a652caf3188a46ed2"
             ],
@@ -977,7 +977,7 @@ Record({
         }
     ],
     "minValue": 0,
-    "maxValue": 72000
+    "maxValue": 175000
 }`,
         h: 14,
         name: 'Live Queue average of the last 7 days',
@@ -1537,7 +1537,7 @@ Record({
             "label": "Ops Floor Score",
             "sourceType": "table",
             "tableOrViewName": "x_906694_opsfloor_score",
-            "filterQuery": "mode=runbook",
+            "filterQuery": "mode=runbook^engine_version=2",
             "preferredVisualizations": [
                 "d24d53f60350de7a652caf3188a46ed2"
             ],
@@ -1697,7 +1697,7 @@ Record({
             "label": "Ops Floor Score",
             "sourceType": "table",
             "tableOrViewName": "x_906694_opsfloor_score",
-            "filterQuery": "mode=runbook",
+            "filterQuery": "mode=runbook^engine_version=2",
             "preferredVisualizations": [
                 "d24d53f60350de7a652caf3188a46ed2"
             ],

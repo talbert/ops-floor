@@ -50,7 +50,9 @@ test('names of squares for a screen reader', () => {
 test('the most important event of a group wins, then the newest', () => {
   const loss = { type: 'ticket_lapsed', square: 5, kind: 'incident', cost: 1, budget: 4, at: 1 };
   const hour = { type: 'hour_started', hour: 3, newKind: 'major', at: 1 };
-  assert.match(statusFor([loss, hour]).text, /^Missed INCIDENT on DNS/);
+  assert.match(statusFor([loss, { ...hour, newKind: null }]).text, /^Missed INCIDENT on DNS/);
+  // A new kind of ticket comes once in a shift. The square itself shows the miss.
+  assert.equal(statusFor([loss, hour]).text, 'New: a MAJOR needs 3 presses.');
   assert.equal(statusFor([hour]).text, 'New: a MAJOR needs 3 presses.');
   assert.match(statusFor([
     { type: 'hour_clean', hour: 4, points: 200, budget: 5 }, { type: 'hour_started', hour: 5, newKind: null },

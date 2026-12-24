@@ -311,7 +311,7 @@ Record({
         fields: 'mode',
         interoperable: false,
         name: 'Ops Floor Shift',
-        optional_parameters: 'pace,plan',
+        optional_parameters: 'pace,plan,go',
         order: 0,
         parent_macroponent: 'c276387cc331101080d6d3658940ddd2',
         route_type: 'shift',
@@ -332,11 +332,14 @@ Record({
     // Everything of the Shift page outside the clock: the run id, the save, the sub-page beside the board and the messages.
     // The clock and the state \`game\` belong to floor_control.
     const control = imports['x_906694_opsfloor.floor_control'](api, helpers);
-    const { CODES, TEXT, apiReason, num } = imports['x_906694_opsfloor.floor_text']();
+    const { CALLERS, CODES, TEXT, apiReason, num } = imports['x_906694_opsfloor.floor_text']();
 
     const SCORE = 'x_906694_opsfloor_score';
     const PREFERENCE = 'x_906694_opsfloor.settings';
+    const NO_MOTION = 'glide.polaris.animation_disabled';
     const LIMIT_MS = 10000; // no answer in this time counts as no answer
+    const GO_MS = 15000; // a press on Play in the Lobby starts a run for this long, so a reload or an old link starts none
+    const LOOKS = ['column', 'plain', 'blue', 'green'];
     const MAX_SEED = 2147483646;
     const TABS = { runbook: { title: 'Runbook', icon: 'change-outline' }, live_queue: { title: 'Live Queue', icon: 'headset-outline' } };
     const NO_SAVE = { round: 0, state: 'none', attempt: 0, again: false, number: '', sys_id: '', rank: null, is_best: false, message: '' };
@@ -356,10 +359,22 @@ Record({
 
     // ---- the settings ----
 
-    /** The saved settings are here. Only values that the game knows are taken over. */
+    const rowsOf = (read) => ((read && read.result) || {}).preferences || [];
+    /** The platform has a switch against motion. Its value is the text \`true\`. */
+    const isCalm = () => rowsOf(api.data.motion).some((one) => one && one.name === NO_MOTION && String(one.value) === 'true');
+    const knows = (settings) => settings[\`knows_\${api.state.game.mode}\`] === true;
+
+    /** One of the two reads is here: the settings of the game, or the switch against motion. */
     function loaded() {
+        const calm = isCalm();
+        if (calm !== Boolean(api.state.game.calm)) control.calmed(calm);
+        if (api.data.preferences.result) loadedSettings();
+    }
+
+    /** The saved settings are here. Only values that the game knows are taken over. */
+    function loadedSettings() {
         const { settings: old, settings_known: known, game } = api.state;
-        const found = ((api.data.preferences.result || {}).preferences || []).find((one) => one && one.name === PREFERENCE);
+        const found = rowsOf(api.data.preferences).find((one) => one && one.name === PREFERENCE);
         let saved = null;
         try {
             saved = JSON.parse((found && found.value) || 'null');
@@ -367,11 +382,15 @@ Record({
             // a value that somebody typed by hand
         }
         const settings = !saved || typeof saved !== 'object' ? old : { muted: saved.muted === true, say_steps: saved.say_steps === true,
-            skip_notice: saved.skip_notice === true, lit: ['ink', 'blue', 'green'].includes(saved.lit) ? saved.lit : 'ink' };
+            skip_notice: saved.skip_notice === true, lit: LOOKS.includes(saved.lit) ? saved.lit : 'column', // an old record says ink
+            knows_runbook: saved.knows_runbook === true, knows_live_queue: saved.knows_live_queue === true };
         api.setState('settings', () => settings);
         api.setState('settings_known', () => true);
         control.look(settings.lit);
-        if (!known) tellPractice(game.seed, settings);
+        if (known) return;
+        tellPractice(game.seed, settings);
+        // A press in the Lobby starts the run before the settings are here. A player who knows the rules needs none.
+        if (isOn() && knows(settings)) showBriefing(true, settings);
     }
 
     /** Turns one setting over, and saves all of them with the user. Before the old ones are here, a save would lose them. */
@@ -381,6 +400,8 @@ Record({
         api.setState('settings', () => next);
         if (known) api.data.save_settings.execute({ name: PREFERENCE, value: JSON.stringify(next) });
     }
+    /** After the first finished run of a mode, its rules make way for the chase. */
+    const learned = () => { if (!knows(api.state.settings)) setting(\`knows_\${api.state.game.mode}\`); };
     const settingFailed = () => notify('opsfloor_setting', 'warning', 'circle-info-outline', 'Your setting was not saved. It counts until you close this page.');
 
     /** The notice before a run that is not saved. The player can turn it off here and in the Lobby. */
@@ -417,25 +438,52 @@ Record({
         return { pace: pace === 'relaxed' ? 'relaxed' : 'standard', plan: plan || '' };
     };
 
+    /** A press on Play in the Lobby: its moment stands in the address as \`go\`. It counts once, and only while it is new. */
+    function isFresh() {
+        const { go } = api.context.props;
+        const age = go ? Date.now() - Number(go) : -1;
+        return age >= 0 && age <= GO_MS && go !== api.state.go_used;
+    }
+    function freshGo() {
+        if (!isFresh()) return false;
+        const { go } = api.context.props;
+        api.setState('go_used', () => go);
+        return true;
+    }
+
     function open() {
         const next = address();
-        // The board belongs to one mode, so the mode comes from the first value of the state and not from the address.
-        control.ready({ mode: api.state.game.mode, ...next, lit: api.state.settings.lit });
         if (next.plan) api.data.plan_row.refresh();
-        focusSoon('start_button', 200);
+        if (freshGo()) {
+            // The first value of the state is the empty board of this mode, so the start needs no ready() before it. The
+            // start counts the rounds from the state that this script sees, and ready() would add one that it does not see.
+            if (isCalm()) control.calmed(true);
+            start();
+        } else {
+            // The board belongs to one mode, so the mode comes from the first value of the state and not from the address.
+            control.ready({ mode: api.state.game.mode, ...next, lit: api.state.settings.lit, calm: isCalm() });
+            focusSoon('start_button', 200);
+        }
         // The shell gives the tab the name of the collection. It can do so a moment after this script, so the name goes out twice.
         const nameTab = () => helpers.screen.updateStatus(TABS[api.state.game.mode]);
         nameTab();
         helpers.timing.setTimeout(nameTab, 100);
     }
 
-    /** The address has another pace or plan. Only the player drops an open run or a score that is not saved. */
-    function moved() {
+    /**
+     * The address has another pace, plan or \`go\`. Only the player drops an open run or a score that is not saved. The new
+     * values can come one by one and in any order: a new pace with an unused \`go\` waits for the event of \`go\`, and the start
+     * comes a moment after \`go\`, as an event of the page, so that it reads the whole address.
+     */
+    function moved(name) {
         const { game, save } = api.state;
         const next = address();
-        if (next.pace === game.pace && next.plan === game.plan) return;
+        if (name !== 'go' && isFresh()) return;
+        const pressed = freshGo();
+        if (!pressed && next.pace === game.pace && next.plan === game.plan) return;
         if (!isOn() && !['saving', 'failed'].includes(save.state)) {
-            leave();
+            if (pressed) helpers.timing.setTimeout(() => api.emit('OPSFLOOR_BRIEFING#START_REQUESTED', {}), 50);
+            else leave();
             return;
         }
         const words = isOn() ? 'A shift is still open here. Finish it or leave it. Then the new one can start.'
@@ -448,12 +496,14 @@ Record({
 
     const show = (route, params) => api.emit('MACROPONENT_VIEWPORT_LOAD_REQUESTED',
         { viewportElementId: 'side', route, fields: { mode: api.state.game.mode }, params });
-    /** While a run is on, the briefing has no button to start one. */
-    const showBriefing = (running) => show('briefing', { running: running ? 'yes' : 'no' });
+    /** While a run is on, the briefing has no button. After the first finished run it is not there at all: the chase has its place. */
+    const showBriefing = (running, settings = api.state.settings) => show('briefing', { running: !running ? 'no' : knows(settings) ? 'yes' : 'first' });
     function showHandover(save, best = api.state.ticket.best) {
-        const { round, result, log } = api.state.game;
+        const { round, pace, calm, run, view, result, log } = api.state.game;
         const { state, number, sys_id, rank, is_best, message } = save;
-        show('handover', { facts: { round, practice: state === 'practice', result, log, best,
+        // Nobody can read a caller while the tickets come, so Live Queue tells one at the end. Runbook keeps its last one.
+        const caller = api.state.game.mode === 'live_queue' ? CALLERS[run.seed % CALLERS.length] : view.caller[0].label;
+        show('handover', { facts: { round, pace, calm, caller, practice: state === 'practice', result, log, best,
             save: { state, number, sys_id, rank, is_best, message } } });
     }
 
@@ -495,7 +545,8 @@ Record({
         api.setState('ticket', ({ currentValue: t }) => (t.round === round && !t.run_id ? { ...t, practice: true } : t));
     }
 
-    function start() {
+    /** \`again\` is a press on Play again. It needs no count, unless the address has changed. */
+    function start({ again = false } = {}) {
         const { game, save: last } = api.state;
         // The server drops the last run at a new start, so the start waits for the save. The limit of the save ends the wait.
         if (last.state === 'saving') {
@@ -507,7 +558,7 @@ Record({
         const { mode } = game;
         const { pace, plan } = address();
         const seed = plan === game.plan ? game.seed : null;
-        const round = control.start({ pace, plan });
+        const round = control.start({ pace, plan, again: again && pace === game.pace && plan === game.plan });
         if (round === null) return; // a run is on
         api.setState('ticket', () => ({ round, run_id: '', best: null, practice: false }));
         api.setState('save', () => ({ ...NO_SAVE, round }));
@@ -566,6 +617,12 @@ Record({
         : { ...old, state: 'failed', again: false, message: \`\${TEXT.notSaved} \${reason}\` });
     /** A failure that does not name its round. It counts only while a save is out, or it could mark a new run. */
     const failedNow = (reason) => change(api.state.game.round, (old) => (old.state === 'saving' ? failed(reason)(old) : old));
+
+    /** The clock has ended the run. */
+    function over() {
+        learned();
+        save();
+    }
 
     /** The run is over, or the player asks once more. The same run id and the same numbers go out: the server keeps one row. */
     function save() {
@@ -658,7 +715,7 @@ Record({
         focusSoon('start_button');
     }
 
-    return { loaded, setting, settingFailed, planned, noticePressed, control, say, markTab, focusSoon, showBriefing, open, moved, paused, showWindow, windowMoved, resume, ask, start, issued, practice, save, saved, saveFailed, leave };
+    return { loaded, setting, settingFailed, planned, noticePressed, control, say, markTab, focusSoon, showBriefing, open, moved, paused, showWindow, windowMoved, resume, ask, start, issued, practice, over, save, saved, saveFailed, leave };
 }
 `,
         script_api_version: '2.0.0',
@@ -1939,61 +1996,6 @@ Record({
                                 },
                                 "slot": null,
                                 "styles": null
-                            },
-                            {
-                                "definition": {
-                                    "id": "4335ba6dca80378f7ba7a67cd6667bec",
-                                    "type": "MACROPONENT"
-                                },
-                                "elementId": "time_line",
-                                "elementLabel": "Time line",
-                                "eventMappings": [],
-                                "isHidden": {
-                                    "type": "JSON_LITERAL",
-                                    "value": null
-                                },
-                                "preset": null,
-                                "propertyValues": {
-                                    "tag": {
-                                        "type": "JSON_LITERAL",
-                                        "value": "p"
-                                    },
-                                    "text": {
-                                        "type": "CLIENT_TRANSFORM",
-                                        "transform": {
-                                            "operator": "CONCAT",
-                                            "operands": {
-                                                "type": "LIST_CONTAINER",
-                                                "container": [
-                                                    {
-                                                        "type": "TRANSLATION_LITERAL",
-                                                        "value": {
-                                                            "code": null,
-                                                            "comment": "",
-                                                            "message": "Time "
-                                                        }
-                                                    },
-                                                    {
-                                                        "type": "STATE_BINDING",
-                                                        "binding": {
-                                                            "address": [
-                                                                "game",
-                                                                "view",
-                                                                "time"
-                                                            ]
-                                                        }
-                                                    }
-                                                ]
-                                            }
-                                        }
-                                    },
-                                    "css": {
-                                        "type": "JSON_LITERAL",
-                                        "value": "p { margin: 0; font-size: 20px; line-height: 1.4; font-variant-numeric: tabular-nums; min-height: 1.4em; font-weight: 700; }"
-                                    }
-                                },
-                                "slot": null,
-                                "styles": null
                             }
                         ],
                         "layout": {
@@ -2006,10 +2008,6 @@ Record({
                                     },
                                     {
                                         "element_id": "step",
-                                        "styles": {}
-                                    },
-                                    {
-                                        "element_id": "time_line",
                                         "styles": {}
                                     }
                                 ],
@@ -2165,11 +2163,51 @@ Record({
                                                 "composition": [
                                                     {
                                                         "definition": {
-                                                            "id": "REPEATER",
-                                                            "type": "REPEATER"
+                                                            "id": "4335ba6dca80378f7ba7a67cd6667bec",
+                                                            "type": "MACROPONENT"
                                                         },
-                                                        "elementId": "board",
-                                                        "elementLabel": "Board",
+                                                        "elementId": "time_line",
+                                                        "elementLabel": "Time line",
+                                                        "eventMappings": [],
+                                                        "isHidden": {
+                                                            "type": "JSON_LITERAL",
+                                                            "value": null
+                                                        },
+                                                        "preset": null,
+                                                        "propertyValues": {
+                                                            "tag": {
+                                                                "type": "JSON_LITERAL",
+                                                                "value": "p"
+                                                            },
+                                                            "text": {
+                                                                "type": "JSON_LITERAL",
+                                                                "value": "\\u00a0"
+                                                            },
+                                                            "css": {
+                                                                "type": "STATE_BINDING",
+                                                                "binding": {
+                                                                    "address": [
+                                                                        "game",
+                                                                        "view",
+                                                                        "time"
+                                                                    ]
+                                                                }
+                                                            }
+                                                        },
+                                                        "slot": null,
+                                                        "styles": {
+                                                            "default": {
+                                                                "width": "100%"
+                                                            }
+                                                        }
+                                                    },
+                                                    {
+                                                        "definition": {
+                                                            "id": "d356d14b6e293a3020a244b63d278d8f",
+                                                            "type": "MACROPONENT"
+                                                        },
+                                                        "elementId": "board_stage",
+                                                        "elementLabel": "Board stage",
                                                         "eventMappings": [],
                                                         "isHidden": {
                                                             "type": "JSON_LITERAL",
@@ -2177,96 +2215,36 @@ Record({
                                                         },
                                                         "preset": null,
                                                         "propertyValues": {},
-                                                        "repeatWith": {
-                                                            "type": "STATE_BINDING",
-                                                            "binding": {
-                                                                "address": [
-                                                                    "game",
-                                                                    "view",
-                                                                    "squares"
-                                                                ]
+                                                        "slot": null,
+                                                        "styles": {
+                                                            "default": {
+                                                                "position": "relative"
                                                             }
                                                         },
-                                                        "slot": null,
-                                                        "styles": null,
                                                         "overrides": {
                                                             "composition": [
                                                                 {
                                                                     "definition": {
-                                                                        "id": "e772e788e32ce32b8daa2ac7b092d2c6",
-                                                                        "type": "MACROPONENT"
+                                                                        "id": "REPEATER",
+                                                                        "type": "REPEATER"
                                                                     },
-                                                                    "elementId": "square",
-                                                                    "elementLabel": "Square",
-                                                                    "eventMappings": [
-                                                                        {
-                                                                            "eventMappingId": "square_clicked",
-                                                                            "isConfiguration": false,
-                                                                            "offRowStorageId": null,
-                                                                            "sourceEventApiName": "sn_card.NOW_CARD#CLICKED",
-                                                                            "sourceEventCorrelationId": null,
-                                                                            "sourceEventDefinition": {
-                                                                                "apiName": "sn_card.NOW_CARD#CLICKED",
-                                                                                "id": null,
-                                                                                "type": "UXEVENT"
-                                                                            },
-                                                                            "sourceEventSysId": null,
-                                                                            "targets": [
-                                                                                {
-                                                                                    "broker": null,
-                                                                                    "clientScript": {
-                                                                                        "payload": {
-                                                                                            "type": "JSON_LITERAL",
-                                                                                            "value": {}
-                                                                                        },
-                                                                                        "sysId": "70a1fdfb0fbf5c060c39da6a89ec35a3"
-                                                                                    },
-                                                                                    "conditional": null,
-                                                                                    "declarativeAction": null,
-                                                                                    "event": null,
-                                                                                    "operation": null,
-                                                                                    "targetId": "square_clicked_1",
-                                                                                    "type": "CLIENT_SCRIPT"
-                                                                                }
-                                                                            ]
-                                                                        }
-                                                                    ],
+                                                                    "elementId": "board",
+                                                                    "elementLabel": "Board",
+                                                                    "eventMappings": [],
                                                                     "isHidden": {
                                                                         "type": "JSON_LITERAL",
                                                                         "value": null
                                                                     },
                                                                     "preset": null,
-                                                                    "propertyValues": {
-                                                                        "size": {
-                                                                            "type": "JSON_LITERAL",
-                                                                            "value": "sm"
-                                                                        },
-                                                                        "interaction": {
-                                                                            "type": "JSON_LITERAL",
-                                                                            "value": "click"
-                                                                        },
-                                                                        "hideShadow": {
-                                                                            "type": "JSON_LITERAL",
-                                                                            "value": true
-                                                                        },
-                                                                        "configAria": {
-                                                                            "type": "MAP_CONTAINER",
-                                                                            "container": {
-                                                                                "button": {
-                                                                                    "type": "MAP_CONTAINER",
-                                                                                    "container": {
-                                                                                        "aria-label": {
-                                                                                            "type": "REPEATER_ITEM_BINDING",
-                                                                                            "binding": {
-                                                                                                "address": [
-                                                                                                    "name"
-                                                                                                ],
-                                                                                                "category": "value"
-                                                                                            }
-                                                                                        }
-                                                                                    }
-                                                                                }
-                                                                            }
+                                                                    "propertyValues": {},
+                                                                    "repeatWith": {
+                                                                        "type": "STATE_BINDING",
+                                                                        "binding": {
+                                                                            "address": [
+                                                                                "game",
+                                                                                "view",
+                                                                                "squares"
+                                                                            ]
                                                                         }
                                                                     },
                                                                     "slot": null,
@@ -2275,43 +2253,146 @@ Record({
                                                                         "composition": [
                                                                             {
                                                                                 "definition": {
-                                                                                    "id": "4335ba6dca80378f7ba7a67cd6667bec",
+                                                                                    "id": "e772e788e32ce32b8daa2ac7b092d2c6",
                                                                                     "type": "MACROPONENT"
                                                                                 },
-                                                                                "elementId": "square_text",
-                                                                                "elementLabel": "Square text",
-                                                                                "eventMappings": [],
+                                                                                "elementId": "square",
+                                                                                "elementLabel": "Square",
+                                                                                "eventMappings": [
+                                                                                    {
+                                                                                        "eventMappingId": "square_clicked",
+                                                                                        "isConfiguration": false,
+                                                                                        "offRowStorageId": null,
+                                                                                        "sourceEventApiName": "sn_card.NOW_CARD#CLICKED",
+                                                                                        "sourceEventCorrelationId": null,
+                                                                                        "sourceEventDefinition": {
+                                                                                            "apiName": "sn_card.NOW_CARD#CLICKED",
+                                                                                            "id": null,
+                                                                                            "type": "UXEVENT"
+                                                                                        },
+                                                                                        "sourceEventSysId": null,
+                                                                                        "targets": [
+                                                                                            {
+                                                                                                "broker": null,
+                                                                                                "clientScript": {
+                                                                                                    "payload": {
+                                                                                                        "type": "JSON_LITERAL",
+                                                                                                        "value": {}
+                                                                                                    },
+                                                                                                    "sysId": "70a1fdfb0fbf5c060c39da6a89ec35a3"
+                                                                                                },
+                                                                                                "conditional": null,
+                                                                                                "declarativeAction": null,
+                                                                                                "event": null,
+                                                                                                "operation": null,
+                                                                                                "targetId": "square_clicked_1",
+                                                                                                "type": "CLIENT_SCRIPT"
+                                                                                            }
+                                                                                        ]
+                                                                                    }
+                                                                                ],
                                                                                 "isHidden": {
                                                                                     "type": "JSON_LITERAL",
                                                                                     "value": null
                                                                                 },
                                                                                 "preset": null,
                                                                                 "propertyValues": {
-                                                                                    "tag": {
+                                                                                    "size": {
                                                                                         "type": "JSON_LITERAL",
-                                                                                        "value": "p"
+                                                                                        "value": "sm"
                                                                                     },
-                                                                                    "text": {
-                                                                                        "type": "REPEATER_ITEM_BINDING",
-                                                                                        "binding": {
-                                                                                            "address": [
-                                                                                                "text"
-                                                                                            ],
-                                                                                            "category": "value"
-                                                                                        }
+                                                                                    "interaction": {
+                                                                                        "type": "JSON_LITERAL",
+                                                                                        "value": "click"
                                                                                     },
-                                                                                    "css": {
-                                                                                        "type": "REPEATER_ITEM_BINDING",
-                                                                                        "binding": {
-                                                                                            "address": [
-                                                                                                "css"
-                                                                                            ],
-                                                                                            "category": "value"
+                                                                                    "hideShadow": {
+                                                                                        "type": "JSON_LITERAL",
+                                                                                        "value": true
+                                                                                    },
+                                                                                    "configAria": {
+                                                                                        "type": "MAP_CONTAINER",
+                                                                                        "container": {
+                                                                                            "button": {
+                                                                                                "type": "MAP_CONTAINER",
+                                                                                                "container": {
+                                                                                                    "aria-label": {
+                                                                                                        "type": "REPEATER_ITEM_BINDING",
+                                                                                                        "binding": {
+                                                                                                            "address": [
+                                                                                                                "name"
+                                                                                                            ],
+                                                                                                            "category": "value"
+                                                                                                        }
+                                                                                                    }
+                                                                                                }
+                                                                                            }
                                                                                         }
                                                                                     }
                                                                                 },
                                                                                 "slot": null,
-                                                                                "styles": null
+                                                                                "styles": null,
+                                                                                "overrides": {
+                                                                                    "composition": [
+                                                                                        {
+                                                                                            "definition": {
+                                                                                                "id": "4335ba6dca80378f7ba7a67cd6667bec",
+                                                                                                "type": "MACROPONENT"
+                                                                                            },
+                                                                                            "elementId": "square_text",
+                                                                                            "elementLabel": "Square text",
+                                                                                            "eventMappings": [],
+                                                                                            "isHidden": {
+                                                                                                "type": "JSON_LITERAL",
+                                                                                                "value": null
+                                                                                            },
+                                                                                            "preset": null,
+                                                                                            "propertyValues": {
+                                                                                                "tag": {
+                                                                                                    "type": "JSON_LITERAL",
+                                                                                                    "value": "p"
+                                                                                                },
+                                                                                                "text": {
+                                                                                                    "type": "REPEATER_ITEM_BINDING",
+                                                                                                    "binding": {
+                                                                                                        "address": [
+                                                                                                            "text"
+                                                                                                        ],
+                                                                                                        "category": "value"
+                                                                                                    }
+                                                                                                },
+                                                                                                "css": {
+                                                                                                    "type": "REPEATER_ITEM_BINDING",
+                                                                                                    "binding": {
+                                                                                                        "address": [
+                                                                                                            "css"
+                                                                                                        ],
+                                                                                                        "category": "value"
+                                                                                                    }
+                                                                                                }
+                                                                                            },
+                                                                                            "slot": null,
+                                                                                            "styles": null
+                                                                                        }
+                                                                                    ],
+                                                                                    "layout": {
+                                                                                        "default": {
+                                                                                            "children": null,
+                                                                                            "items": [
+                                                                                                {
+                                                                                                    "element_id": "square_text",
+                                                                                                    "styles": {}
+                                                                                                }
+                                                                                            ],
+                                                                                            "root": null,
+                                                                                            "rules": null,
+                                                                                            "styles": {
+                                                                                                "flex-direction": "column"
+                                                                                            },
+                                                                                            "type": "flex"
+                                                                                        },
+                                                                                        "version": "3.1.0"
+                                                                                    }
+                                                                                }
                                                                             }
                                                                         ],
                                                                         "layout": {
@@ -2319,18 +2400,70 @@ Record({
                                                                                 "children": null,
                                                                                 "items": [
                                                                                     {
-                                                                                        "element_id": "square_text",
+                                                                                        "element_id": "square",
                                                                                         "styles": {}
                                                                                     }
                                                                                 ],
                                                                                 "root": null,
                                                                                 "rules": null,
                                                                                 "styles": {
-                                                                                    "flex-direction": "column"
+                                                                                    "grid-template-columns": "repeat(4, minmax(0, 1fr))",
+                                                                                    "gap": "8px"
                                                                                 },
-                                                                                "type": "flex"
+                                                                                "type": "grid"
                                                                             },
                                                                             "version": "3.1.0"
+                                                                        }
+                                                                    }
+                                                                },
+                                                                {
+                                                                    "definition": {
+                                                                        "id": "4335ba6dca80378f7ba7a67cd6667bec",
+                                                                        "type": "MACROPONENT"
+                                                                    },
+                                                                    "elementId": "board_frame",
+                                                                    "elementLabel": "Board frame",
+                                                                    "eventMappings": [],
+                                                                    "isHidden": {
+                                                                        "type": "JSON_LITERAL",
+                                                                        "value": null
+                                                                    },
+                                                                    "preset": null,
+                                                                    "propertyValues": {
+                                                                        "tag": {
+                                                                            "type": "JSON_LITERAL",
+                                                                            "value": "p"
+                                                                        },
+                                                                        "text": {
+                                                                            "type": "STATE_BINDING",
+                                                                            "binding": {
+                                                                                "address": [
+                                                                                    "game",
+                                                                                    "view",
+                                                                                    "frame",
+                                                                                    "text"
+                                                                                ]
+                                                                            }
+                                                                        },
+                                                                        "css": {
+                                                                            "type": "STATE_BINDING",
+                                                                            "binding": {
+                                                                                "address": [
+                                                                                    "game",
+                                                                                    "view",
+                                                                                    "frame",
+                                                                                    "css"
+                                                                                ]
+                                                                            }
+                                                                        }
+                                                                    },
+                                                                    "slot": null,
+                                                                    "styles": {
+                                                                        "default": {
+                                                                            "position": "absolute",
+                                                                            "inset": "0",
+                                                                            "z-index": "1",
+                                                                            "pointer-events": "none"
                                                                         }
                                                                     }
                                                                 }
@@ -2340,17 +2473,21 @@ Record({
                                                                     "children": null,
                                                                     "items": [
                                                                         {
-                                                                            "element_id": "square",
+                                                                            "element_id": "board",
+                                                                            "styles": {}
+                                                                        },
+                                                                        {
+                                                                            "element_id": "board_frame",
                                                                             "styles": {}
                                                                         }
                                                                     ],
                                                                     "root": null,
                                                                     "rules": null,
                                                                     "styles": {
-                                                                        "grid-template-columns": "repeat(4, minmax(0, 1fr))",
-                                                                        "gap": "8px"
+                                                                        "flex-direction": "column",
+                                                                        "gap": "12px"
                                                                     },
-                                                                    "type": "grid"
+                                                                    "type": "flex"
                                                                 },
                                                                 "version": "3.1.0"
                                                             }
@@ -2362,7 +2499,11 @@ Record({
                                                         "children": null,
                                                         "items": [
                                                             {
-                                                                "element_id": "board",
+                                                                "element_id": "time_line",
+                                                                "styles": {}
+                                                            },
+                                                            {
+                                                                "element_id": "board_stage",
                                                                 "styles": {}
                                                             }
                                                         ],
@@ -2370,7 +2511,7 @@ Record({
                                                         "rules": null,
                                                         "styles": {
                                                             "flex-direction": "column",
-                                                            "gap": "12px"
+                                                            "gap": "8px"
                                                         },
                                                         "type": "flex"
                                                     },
@@ -2469,7 +2610,7 @@ Record({
                                             "slot": null,
                                             "styles": {
                                                 "default": {
-                                                    "min-height": "calc(3 * clamp(112px, 15vh, 124px) + 40px)"
+                                                    "min-height": "calc(3 * clamp(112px, 15vh, 124px) + 62px)"
                                                 }
                                             },
                                             "overrides": {
@@ -3137,96 +3278,110 @@ Record({
                                                         "preset": null,
                                                         "propertyValues": {},
                                                         "slot": null,
-                                                        "styles": null,
+                                                        "styles": {
+                                                            "default": {
+                                                                "flex": "6 1 448px",
+                                                                "min-width": "0"
+                                                            }
+                                                        },
                                                         "overrides": {
                                                             "composition": [
                                                                 {
                                                                     "definition": {
-                                                                        "id": "d356d14b6e293a3020a244b63d278d8f",
+                                                                        "id": "e772e788e32ce32b8daa2ac7b092d2c6",
                                                                         "type": "MACROPONENT"
                                                                     },
-                                                                    "elementId": "close_button_part",
-                                                                    "elementLabel": "Close button part",
-                                                                    "eventMappings": [],
+                                                                    "elementId": "close_button",
+                                                                    "elementLabel": "Close button",
+                                                                    "eventMappings": [
+                                                                        {
+                                                                            "eventMappingId": "close_button_clicked",
+                                                                            "isConfiguration": false,
+                                                                            "offRowStorageId": null,
+                                                                            "sourceEventApiName": "sn_card.NOW_CARD#CLICKED",
+                                                                            "sourceEventCorrelationId": null,
+                                                                            "sourceEventDefinition": {
+                                                                                "apiName": "sn_card.NOW_CARD#CLICKED",
+                                                                                "id": null,
+                                                                                "type": "UXEVENT"
+                                                                            },
+                                                                            "sourceEventSysId": null,
+                                                                            "targets": [
+                                                                                {
+                                                                                    "broker": null,
+                                                                                    "clientScript": {
+                                                                                        "payload": {
+                                                                                            "type": "JSON_LITERAL",
+                                                                                            "value": {}
+                                                                                        },
+                                                                                        "sysId": "bafd885892baaa2c6b2affc9e1882c2c"
+                                                                                    },
+                                                                                    "conditional": null,
+                                                                                    "declarativeAction": null,
+                                                                                    "event": null,
+                                                                                    "operation": null,
+                                                                                    "targetId": "close_button_clicked_1",
+                                                                                    "type": "CLIENT_SCRIPT"
+                                                                                }
+                                                                            ]
+                                                                        }
+                                                                    ],
                                                                     "isHidden": {
                                                                         "type": "JSON_LITERAL",
                                                                         "value": null
                                                                     },
                                                                     "preset": null,
-                                                                    "propertyValues": {},
+                                                                    "propertyValues": {
+                                                                        "size": {
+                                                                            "type": "JSON_LITERAL",
+                                                                            "value": "sm"
+                                                                        },
+                                                                        "interaction": {
+                                                                            "type": "JSON_LITERAL",
+                                                                            "value": "click"
+                                                                        },
+                                                                        "hideShadow": {
+                                                                            "type": "JSON_LITERAL",
+                                                                            "value": true
+                                                                        },
+                                                                        "configAria": {
+                                                                            "type": "MAP_CONTAINER",
+                                                                            "container": {
+                                                                                "button": {
+                                                                                    "type": "MAP_CONTAINER",
+                                                                                    "container": {
+                                                                                        "aria-label": {
+                                                                                            "type": "STATE_BINDING",
+                                                                                            "binding": {
+                                                                                                "address": [
+                                                                                                    "game",
+                                                                                                    "view",
+                                                                                                    "choice",
+                                                                                                    "keepName"
+                                                                                                ]
+                                                                                            }
+                                                                                        }
+                                                                                    }
+                                                                                }
+                                                                            }
+                                                                        }
+                                                                    },
                                                                     "slot": null,
-                                                                    "styles": null,
+                                                                    "styles": {
+                                                                        "default": {
+                                                                            "flex": "3 1 220px",
+                                                                            "min-width": "0"
+                                                                        }
+                                                                    },
                                                                     "overrides": {
                                                                         "composition": [
-                                                                            {
-                                                                                "definition": {
-                                                                                    "id": "d37ce8abca89d02905fed903c8e34d8e",
-                                                                                    "type": "MACROPONENT"
-                                                                                },
-                                                                                "elementId": "close_button",
-                                                                                "elementLabel": "Close button",
-                                                                                "eventMappings": [
-                                                                                    {
-                                                                                        "eventMappingId": "close_button_clicked",
-                                                                                        "isConfiguration": false,
-                                                                                        "offRowStorageId": null,
-                                                                                        "sourceEventApiName": "sn_button.NOW_BUTTON#CLICKED",
-                                                                                        "sourceEventCorrelationId": null,
-                                                                                        "sourceEventDefinition": {
-                                                                                            "apiName": "sn_button.NOW_BUTTON#CLICKED",
-                                                                                            "id": null,
-                                                                                            "type": "UXEVENT"
-                                                                                        },
-                                                                                        "sourceEventSysId": null,
-                                                                                        "targets": [
-                                                                                            {
-                                                                                                "broker": null,
-                                                                                                "clientScript": {
-                                                                                                    "payload": {
-                                                                                                        "type": "JSON_LITERAL",
-                                                                                                        "value": {}
-                                                                                                    },
-                                                                                                    "sysId": "bafd885892baaa2c6b2affc9e1882c2c"
-                                                                                                },
-                                                                                                "conditional": null,
-                                                                                                "declarativeAction": null,
-                                                                                                "event": null,
-                                                                                                "operation": null,
-                                                                                                "targetId": "close_button_clicked_1",
-                                                                                                "type": "CLIENT_SCRIPT"
-                                                                                            }
-                                                                                        ]
-                                                                                    }
-                                                                                ],
-                                                                                "isHidden": {
-                                                                                    "type": "JSON_LITERAL",
-                                                                                    "value": null
-                                                                                },
-                                                                                "preset": null,
-                                                                                "propertyValues": {
-                                                                                    "label": {
-                                                                                        "type": "TRANSLATION_LITERAL",
-                                                                                        "value": {
-                                                                                            "code": null,
-                                                                                            "comment": "",
-                                                                                            "message": "Close the change (1)"
-                                                                                        }
-                                                                                    },
-                                                                                    "variant": {
-                                                                                        "type": "JSON_LITERAL",
-                                                                                        "value": "primary"
-                                                                                    }
-                                                                                },
-                                                                                "slot": null,
-                                                                                "styles": null
-                                                                            },
                                                                             {
                                                                                 "definition": {
                                                                                     "id": "4335ba6dca80378f7ba7a67cd6667bec",
                                                                                     "type": "MACROPONENT"
                                                                                 },
-                                                                                "elementId": "close_button_note",
-                                                                                "elementLabel": "Close button note",
+                                                                                "elementId": "close_button_text",
+                                                                                "elementLabel": "Close button text",
                                                                                 "eventMappings": [],
                                                                                 "isHidden": {
                                                                                     "type": "JSON_LITERAL",
@@ -3245,13 +3400,22 @@ Record({
                                                                                                 "game",
                                                                                                 "view",
                                                                                                 "choice",
-                                                                                                "keep"
+                                                                                                "keep",
+                                                                                                "text"
                                                                                             ]
                                                                                         }
                                                                                     },
                                                                                     "css": {
-                                                                                        "type": "JSON_LITERAL",
-                                                                                        "value": "p { margin: 0; font-size: 14px; line-height: 1.4; font-variant-numeric: tabular-nums;  }"
+                                                                                        "type": "STATE_BINDING",
+                                                                                        "binding": {
+                                                                                            "address": [
+                                                                                                "game",
+                                                                                                "view",
+                                                                                                "choice",
+                                                                                                "keep",
+                                                                                                "css"
+                                                                                            ]
+                                                                                        }
                                                                                     }
                                                                                 },
                                                                                 "slot": null,
@@ -3263,19 +3427,14 @@ Record({
                                                                                 "children": null,
                                                                                 "items": [
                                                                                     {
-                                                                                        "element_id": "close_button",
-                                                                                        "styles": {}
-                                                                                    },
-                                                                                    {
-                                                                                        "element_id": "close_button_note",
+                                                                                        "element_id": "close_button_text",
                                                                                         "styles": {}
                                                                                     }
                                                                                 ],
                                                                                 "root": null,
                                                                                 "rules": null,
                                                                                 "styles": {
-                                                                                    "flex-direction": "column",
-                                                                                    "gap": "4px"
+                                                                                    "flex-direction": "column"
                                                                                 },
                                                                                 "type": "flex"
                                                                             },
@@ -3285,91 +3444,100 @@ Record({
                                                                 },
                                                                 {
                                                                     "definition": {
-                                                                        "id": "d356d14b6e293a3020a244b63d278d8f",
+                                                                        "id": "e772e788e32ce32b8daa2ac7b092d2c6",
                                                                         "type": "MACROPONENT"
                                                                     },
-                                                                    "elementId": "extend_button_part",
-                                                                    "elementLabel": "Extend button part",
-                                                                    "eventMappings": [],
+                                                                    "elementId": "extend_button",
+                                                                    "elementLabel": "Extend button",
+                                                                    "eventMappings": [
+                                                                        {
+                                                                            "eventMappingId": "extend_button_clicked",
+                                                                            "isConfiguration": false,
+                                                                            "offRowStorageId": null,
+                                                                            "sourceEventApiName": "sn_card.NOW_CARD#CLICKED",
+                                                                            "sourceEventCorrelationId": null,
+                                                                            "sourceEventDefinition": {
+                                                                                "apiName": "sn_card.NOW_CARD#CLICKED",
+                                                                                "id": null,
+                                                                                "type": "UXEVENT"
+                                                                            },
+                                                                            "sourceEventSysId": null,
+                                                                            "targets": [
+                                                                                {
+                                                                                    "broker": null,
+                                                                                    "clientScript": {
+                                                                                        "payload": {
+                                                                                            "type": "JSON_LITERAL",
+                                                                                            "value": {}
+                                                                                        },
+                                                                                        "sysId": "bafd885892baaa2c6b2affc9e1882c2c"
+                                                                                    },
+                                                                                    "conditional": null,
+                                                                                    "declarativeAction": null,
+                                                                                    "event": null,
+                                                                                    "operation": null,
+                                                                                    "targetId": "extend_button_clicked_1",
+                                                                                    "type": "CLIENT_SCRIPT"
+                                                                                }
+                                                                            ]
+                                                                        }
+                                                                    ],
                                                                     "isHidden": {
                                                                         "type": "JSON_LITERAL",
                                                                         "value": null
                                                                     },
                                                                     "preset": null,
-                                                                    "propertyValues": {},
+                                                                    "propertyValues": {
+                                                                        "size": {
+                                                                            "type": "JSON_LITERAL",
+                                                                            "value": "sm"
+                                                                        },
+                                                                        "interaction": {
+                                                                            "type": "JSON_LITERAL",
+                                                                            "value": "click"
+                                                                        },
+                                                                        "hideShadow": {
+                                                                            "type": "JSON_LITERAL",
+                                                                            "value": true
+                                                                        },
+                                                                        "configAria": {
+                                                                            "type": "MAP_CONTAINER",
+                                                                            "container": {
+                                                                                "button": {
+                                                                                    "type": "MAP_CONTAINER",
+                                                                                    "container": {
+                                                                                        "aria-label": {
+                                                                                            "type": "STATE_BINDING",
+                                                                                            "binding": {
+                                                                                                "address": [
+                                                                                                    "game",
+                                                                                                    "view",
+                                                                                                    "choice",
+                                                                                                    "nextName"
+                                                                                                ]
+                                                                                            }
+                                                                                        }
+                                                                                    }
+                                                                                }
+                                                                            }
+                                                                        }
+                                                                    },
                                                                     "slot": null,
-                                                                    "styles": null,
+                                                                    "styles": {
+                                                                        "default": {
+                                                                            "flex": "3 1 220px",
+                                                                            "min-width": "0"
+                                                                        }
+                                                                    },
                                                                     "overrides": {
                                                                         "composition": [
-                                                                            {
-                                                                                "definition": {
-                                                                                    "id": "d37ce8abca89d02905fed903c8e34d8e",
-                                                                                    "type": "MACROPONENT"
-                                                                                },
-                                                                                "elementId": "extend_button",
-                                                                                "elementLabel": "Extend button",
-                                                                                "eventMappings": [
-                                                                                    {
-                                                                                        "eventMappingId": "extend_button_clicked",
-                                                                                        "isConfiguration": false,
-                                                                                        "offRowStorageId": null,
-                                                                                        "sourceEventApiName": "sn_button.NOW_BUTTON#CLICKED",
-                                                                                        "sourceEventCorrelationId": null,
-                                                                                        "sourceEventDefinition": {
-                                                                                            "apiName": "sn_button.NOW_BUTTON#CLICKED",
-                                                                                            "id": null,
-                                                                                            "type": "UXEVENT"
-                                                                                        },
-                                                                                        "sourceEventSysId": null,
-                                                                                        "targets": [
-                                                                                            {
-                                                                                                "broker": null,
-                                                                                                "clientScript": {
-                                                                                                    "payload": {
-                                                                                                        "type": "JSON_LITERAL",
-                                                                                                        "value": {}
-                                                                                                    },
-                                                                                                    "sysId": "bafd885892baaa2c6b2affc9e1882c2c"
-                                                                                                },
-                                                                                                "conditional": null,
-                                                                                                "declarativeAction": null,
-                                                                                                "event": null,
-                                                                                                "operation": null,
-                                                                                                "targetId": "extend_button_clicked_1",
-                                                                                                "type": "CLIENT_SCRIPT"
-                                                                                            }
-                                                                                        ]
-                                                                                    }
-                                                                                ],
-                                                                                "isHidden": {
-                                                                                    "type": "JSON_LITERAL",
-                                                                                    "value": null
-                                                                                },
-                                                                                "preset": null,
-                                                                                "propertyValues": {
-                                                                                    "label": {
-                                                                                        "type": "TRANSLATION_LITERAL",
-                                                                                        "value": {
-                                                                                            "code": null,
-                                                                                            "comment": "",
-                                                                                            "message": "Add a step (2)"
-                                                                                        }
-                                                                                    },
-                                                                                    "variant": {
-                                                                                        "type": "JSON_LITERAL",
-                                                                                        "value": "secondary"
-                                                                                    }
-                                                                                },
-                                                                                "slot": null,
-                                                                                "styles": null
-                                                                            },
                                                                             {
                                                                                 "definition": {
                                                                                     "id": "4335ba6dca80378f7ba7a67cd6667bec",
                                                                                     "type": "MACROPONENT"
                                                                                 },
-                                                                                "elementId": "extend_button_note",
-                                                                                "elementLabel": "Extend button note",
+                                                                                "elementId": "extend_button_text",
+                                                                                "elementLabel": "Extend button text",
                                                                                 "eventMappings": [],
                                                                                 "isHidden": {
                                                                                     "type": "JSON_LITERAL",
@@ -3388,13 +3556,22 @@ Record({
                                                                                                 "game",
                                                                                                 "view",
                                                                                                 "choice",
-                                                                                                "next"
+                                                                                                "next",
+                                                                                                "text"
                                                                                             ]
                                                                                         }
                                                                                     },
                                                                                     "css": {
-                                                                                        "type": "JSON_LITERAL",
-                                                                                        "value": "p { margin: 0; font-size: 14px; line-height: 1.4; font-variant-numeric: tabular-nums;  }"
+                                                                                        "type": "STATE_BINDING",
+                                                                                        "binding": {
+                                                                                            "address": [
+                                                                                                "game",
+                                                                                                "view",
+                                                                                                "choice",
+                                                                                                "next",
+                                                                                                "css"
+                                                                                            ]
+                                                                                        }
                                                                                     }
                                                                                 },
                                                                                 "slot": null,
@@ -3406,19 +3583,14 @@ Record({
                                                                                 "children": null,
                                                                                 "items": [
                                                                                     {
-                                                                                        "element_id": "extend_button",
-                                                                                        "styles": {}
-                                                                                    },
-                                                                                    {
-                                                                                        "element_id": "extend_button_note",
+                                                                                        "element_id": "extend_button_text",
                                                                                         "styles": {}
                                                                                     }
                                                                                 ],
                                                                                 "root": null,
                                                                                 "rules": null,
                                                                                 "styles": {
-                                                                                    "flex-direction": "column",
-                                                                                    "gap": "4px"
+                                                                                    "flex-direction": "column"
                                                                                 },
                                                                                 "type": "flex"
                                                                             },
@@ -3432,11 +3604,11 @@ Record({
                                                                     "children": null,
                                                                     "items": [
                                                                         {
-                                                                            "element_id": "close_button_part",
+                                                                            "element_id": "close_button",
                                                                             "styles": {}
                                                                         },
                                                                         {
-                                                                            "element_id": "extend_button_part",
+                                                                            "element_id": "extend_button",
                                                                             "styles": {}
                                                                         }
                                                                     ],
@@ -4071,7 +4243,7 @@ Record({
                                                         "slot": null,
                                                         "styles": {
                                                             "default": {
-                                                                "flex": "1 1 300px",
+                                                                "flex": "1 1 160px",
                                                                 "max-width": "560px",
                                                                 "min-width": "0"
                                                             },
@@ -4176,6 +4348,268 @@ Record({
                                     "composition": [
                                         {
                                             "definition": {
+                                                "id": "d356d14b6e293a3020a244b63d278d8f",
+                                                "type": "MACROPONENT"
+                                            },
+                                            "elementId": "chase",
+                                            "elementLabel": "Chase",
+                                            "eventMappings": [],
+                                            "isHidden": {
+                                                "type": "BINARY",
+                                                "operation": {
+                                                    "left": {
+                                                        "type": "BINARY",
+                                                        "operation": {
+                                                            "left": {
+                                                                "type": "BINARY",
+                                                                "operation": {
+                                                                    "left": {
+                                                                        "type": "STATE_BINDING",
+                                                                        "binding": {
+                                                                            "address": [
+                                                                                "game",
+                                                                                "view",
+                                                                                "screen"
+                                                                            ]
+                                                                        }
+                                                                    },
+                                                                    "operator": "EQUAL",
+                                                                    "right": {
+                                                                        "type": "JSON_LITERAL",
+                                                                        "value": "ready"
+                                                                    }
+                                                                }
+                                                            },
+                                                            "operator": "OR",
+                                                            "right": {
+                                                                "type": "BINARY",
+                                                                "operation": {
+                                                                    "left": {
+                                                                        "type": "STATE_BINDING",
+                                                                        "binding": {
+                                                                            "address": [
+                                                                                "game",
+                                                                                "view",
+                                                                                "screen"
+                                                                            ]
+                                                                        }
+                                                                    },
+                                                                    "operator": "EQUAL",
+                                                                    "right": {
+                                                                        "type": "JSON_LITERAL",
+                                                                        "value": "fault"
+                                                                    }
+                                                                }
+                                                            }
+                                                        }
+                                                    },
+                                                    "operator": "OR",
+                                                    "right": {
+                                                        "type": "BINARY",
+                                                        "operation": {
+                                                            "left": {
+                                                                "type": "STATE_BINDING",
+                                                                "binding": {
+                                                                    "address": [
+                                                                        "game",
+                                                                        "view",
+                                                                        "screen"
+                                                                    ]
+                                                                }
+                                                            },
+                                                            "operator": "EQUAL",
+                                                            "right": {
+                                                                "type": "JSON_LITERAL",
+                                                                "value": "over"
+                                                            }
+                                                        }
+                                                    }
+                                                }
+                                            },
+                                            "preset": null,
+                                            "propertyValues": {},
+                                            "slot": null,
+                                            "styles": null,
+                                            "overrides": {
+                                                "composition": [
+                                                    {
+                                                        "definition": {
+                                                            "id": "4335ba6dca80378f7ba7a67cd6667bec",
+                                                            "type": "MACROPONENT"
+                                                        },
+                                                        "elementId": "chase_goal",
+                                                        "elementLabel": "Chase goal",
+                                                        "eventMappings": [],
+                                                        "isHidden": {
+                                                            "type": "JSON_LITERAL",
+                                                            "value": null
+                                                        },
+                                                        "preset": null,
+                                                        "propertyValues": {
+                                                            "tag": {
+                                                                "type": "JSON_LITERAL",
+                                                                "value": "p"
+                                                            },
+                                                            "text": {
+                                                                "type": "STATE_BINDING",
+                                                                "binding": {
+                                                                    "address": [
+                                                                        "game",
+                                                                        "view",
+                                                                        "chase",
+                                                                        "text"
+                                                                    ]
+                                                                }
+                                                            },
+                                                            "css": {
+                                                                "type": "JSON_LITERAL",
+                                                                "value": "p { margin: 0; font-size: 28px; line-height: 1.4; font-variant-numeric: tabular-nums; font-weight: 700; }"
+                                                            }
+                                                        },
+                                                        "slot": null,
+                                                        "styles": null
+                                                    },
+                                                    {
+                                                        "definition": {
+                                                            "id": "1e035d1ebdcb47612f5b00382e2c3474",
+                                                            "type": "MACROPONENT"
+                                                        },
+                                                        "elementId": "chase_bar",
+                                                        "elementLabel": "Chase bar",
+                                                        "eventMappings": [],
+                                                        "isHidden": {
+                                                            "type": "JSON_LITERAL",
+                                                            "value": null
+                                                        },
+                                                        "preset": null,
+                                                        "propertyValues": {
+                                                            "label": {
+                                                                "type": "TRANSLATION_LITERAL",
+                                                                "value": {
+                                                                    "code": null,
+                                                                    "comment": "",
+                                                                    "message": ""
+                                                                }
+                                                            },
+                                                            "value": {
+                                                                "type": "STATE_BINDING",
+                                                                "binding": {
+                                                                    "address": [
+                                                                        "game",
+                                                                        "view",
+                                                                        "chase",
+                                                                        "value"
+                                                                    ]
+                                                                }
+                                                            },
+                                                            "max": {
+                                                                "type": "STATE_BINDING",
+                                                                "binding": {
+                                                                    "address": [
+                                                                        "game",
+                                                                        "view",
+                                                                        "chase",
+                                                                        "max"
+                                                                    ]
+                                                                }
+                                                            },
+                                                            "size": {
+                                                                "type": "JSON_LITERAL",
+                                                                "value": "sm"
+                                                            },
+                                                            "configAria": {
+                                                                "type": "MAP_CONTAINER",
+                                                                "container": {
+                                                                    "progressbar": {
+                                                                        "type": "MAP_CONTAINER",
+                                                                        "container": {
+                                                                            "aria-label": {
+                                                                                "type": "STATE_BINDING",
+                                                                                "binding": {
+                                                                                    "address": [
+                                                                                        "game",
+                                                                                        "view",
+                                                                                        "chase",
+                                                                                        "name"
+                                                                                    ]
+                                                                                }
+                                                                            }
+                                                                        }
+                                                                    }
+                                                                }
+                                                            }
+                                                        },
+                                                        "slot": null,
+                                                        "styles": null
+                                                    },
+                                                    {
+                                                        "definition": {
+                                                            "id": "6f170e1a5ac77b4a9b77d0c304d7e178",
+                                                            "type": "MACROPONENT"
+                                                        },
+                                                        "elementId": "caller",
+                                                        "elementLabel": "Caller",
+                                                        "eventMappings": [],
+                                                        "isHidden": {
+                                                            "type": "JSON_LITERAL",
+                                                            "value": null
+                                                        },
+                                                        "preset": null,
+                                                        "propertyValues": {
+                                                            "items": {
+                                                                "type": "STATE_BINDING",
+                                                                "binding": {
+                                                                    "address": [
+                                                                        "game",
+                                                                        "view",
+                                                                        "caller"
+                                                                    ]
+                                                                }
+                                                            },
+                                                            "announceLabel": {
+                                                                "type": "JSON_LITERAL",
+                                                                "value": "none"
+                                                            },
+                                                            "css": {
+                                                                "type": "JSON_LITERAL",
+                                                                "value": "* { font-size: 16px; line-height: 1.4; }"
+                                                            }
+                                                        },
+                                                        "slot": null,
+                                                        "styles": null
+                                                    }
+                                                ],
+                                                "layout": {
+                                                    "default": {
+                                                        "children": null,
+                                                        "items": [
+                                                            {
+                                                                "element_id": "chase_goal",
+                                                                "styles": {}
+                                                            },
+                                                            {
+                                                                "element_id": "chase_bar",
+                                                                "styles": {}
+                                                            },
+                                                            {
+                                                                "element_id": "caller",
+                                                                "styles": {}
+                                                            }
+                                                        ],
+                                                        "root": null,
+                                                        "rules": null,
+                                                        "styles": {
+                                                            "flex-direction": "column",
+                                                            "gap": "8px"
+                                                        },
+                                                        "type": "flex"
+                                                    },
+                                                    "version": "3.1.0"
+                                                }
+                                            }
+                                        },
+                                        {
+                                            "definition": {
                                                 "id": "MACROPONENT_VIEWPORT_HEADLESS",
                                                 "type": "MACROPONENT_VIEWPORT_HEADLESS"
                                             },
@@ -4196,6 +4630,10 @@ Record({
                                         "default": {
                                             "children": null,
                                             "items": [
+                                                {
+                                                    "element_id": "chase",
+                                                    "styles": {}
+                                                },
                                                 {
                                                     "element_id": "side",
                                                     "styles": {}
@@ -4310,6 +4748,51 @@ Record({
                                 },
                                 "slot": null,
                                 "styles": null
+                            },
+                            {
+                                "definition": {
+                                    "id": "48058b886ca5dc3a5cb3f5de8bc2f40c",
+                                    "type": "MACROPONENT"
+                                },
+                                "elementId": "alert_player",
+                                "elementLabel": "Alert player",
+                                "eventMappings": [],
+                                "isHidden": {
+                                    "type": "JSON_LITERAL",
+                                    "value": null
+                                },
+                                "preset": null,
+                                "propertyValues": {
+                                    "sources": {
+                                        "type": "STATE_BINDING",
+                                        "binding": {
+                                            "address": [
+                                                "game",
+                                                "view",
+                                                "alarm"
+                                            ]
+                                        }
+                                    },
+                                    "muted": {
+                                        "type": "STATE_BINDING",
+                                        "binding": {
+                                            "address": [
+                                                "settings",
+                                                "muted"
+                                            ]
+                                        }
+                                    },
+                                    "autoplay": {
+                                        "type": "JSON_LITERAL",
+                                        "value": true
+                                    },
+                                    "loop": {
+                                        "type": "JSON_LITERAL",
+                                        "value": false
+                                    }
+                                },
+                                "slot": null,
+                                "styles": null
                             }
                         ],
                         "layout": {
@@ -4318,6 +4801,10 @@ Record({
                                 "items": [
                                     {
                                         "element_id": "tone_player",
+                                        "styles": {}
+                                    },
+                                    {
+                                        "element_id": "alert_player",
                                         "styles": {}
                                     }
                                 ],
@@ -5161,6 +5648,58 @@ Record({
                         "event": null,
                         "operation": null,
                         "targetId": "preferences_data_fetch_succeeded_1",
+                        "type": "CLIENT_SCRIPT"
+                    }
+                ]
+            }
+        ],
+        "readEvaluationMode": "EAGER"
+    },
+    {
+        "definition": {
+            "id": "83114bc453231010c495ddeeff7b12d9",
+            "type": "COMPOSITE"
+        },
+        "elementId": "motion",
+        "elementLabel": "motion",
+        "inputValues": {
+            "preferences": {
+                "type": "JSON_LITERAL",
+                "value": "glide.polaris.animation_disabled"
+            },
+            "includeRoles": {
+                "type": "JSON_LITERAL",
+                "value": false
+            }
+        },
+        "eventMappings": [
+            {
+                "eventMappingId": "motion_data_fetch_succeeded",
+                "isConfiguration": false,
+                "offRowStorageId": null,
+                "sourceEventApiName": "sn_uxf.DATA_FETCH_SUCCEEDED",
+                "sourceEventCorrelationId": null,
+                "sourceEventDefinition": {
+                    "apiName": "sn_uxf.DATA_FETCH_SUCCEEDED",
+                    "id": null,
+                    "type": "UXEVENT"
+                },
+                "sourceEventSysId": null,
+                "targets": [
+                    {
+                        "broker": null,
+                        "clientScript": {
+                            "payload": {
+                                "type": "JSON_LITERAL",
+                                "value": {}
+                            },
+                            "sysId": "8002c8dd7bfba5b2c3eaa5c9e801a4b7"
+                        },
+                        "conditional": null,
+                        "declarativeAction": null,
+                        "event": null,
+                        "operation": null,
+                        "targetId": "motion_data_fetch_succeeded_1",
                         "type": "CLIENT_SCRIPT"
                     }
                 ]
@@ -6080,6 +6619,18 @@ Record({
         "selectable": false
     },
     {
+        "name": "go",
+        "label": "go",
+        "fieldType": "string",
+        "typeMetadata": null,
+        "valueType": "string",
+        "mandatory": false,
+        "defaultValue": null,
+        "description": null,
+        "readOnly": false,
+        "selectable": false
+    },
+    {
         "name": "screen",
         "label": "screen",
         "fieldType": "json",
@@ -6094,7 +6645,7 @@ Record({
 ]`,
         required_translations: `[
     {
-        "message": "Add a step (2)",
+        "message": "",
         "comment": ""
     },
     {
@@ -6103,10 +6654,6 @@ Record({
     },
     {
         "message": "Changes",
-        "comment": ""
-    },
-    {
-        "message": "Close the change (1)",
         "comment": ""
     },
     {
@@ -6204,10 +6751,6 @@ Record({
     {
         "message": "Then this is a practice run. Its score is not saved.",
         "comment": ""
-    },
-    {
-        "message": "Time ",
-        "comment": ""
     }
 ]`,
         schema_version: '1.0.0',
@@ -6222,16 +6765,54 @@ Record({
                 "pace": "standard",
                 "plan": "",
                 "seed": null,
-                "lit": "ink",
+                "lit": "column",
+                "calm": false,
+                "best": null,
+                "goals": [
+                    {
+                        "kind": "grade",
+                        "name": "Analyst",
+                        "at": 150
+                    },
+                    {
+                        "kind": "grade",
+                        "name": "Senior analyst",
+                        "at": 700
+                    },
+                    {
+                        "kind": "grade",
+                        "name": "Shift lead",
+                        "at": 1500
+                    },
+                    {
+                        "kind": "grade",
+                        "name": "Major incident manager",
+                        "at": 3000
+                    }
+                ],
+                "again": false,
                 "screen": "ready",
                 "round": 0,
                 "seq": 0,
                 "timer": null,
                 "base": 0,
                 "pausedAt": null,
+                "shownFrom": 0,
                 "away": false,
                 "run": null,
                 "marks": [],
+                "frame": {
+                    "kind": "",
+                    "at": 0,
+                    "words": "",
+                    "wordsAt": 0,
+                    "rank": 0
+                },
+                "lossAt": -400,
+                "meter": {
+                    "kind": "",
+                    "at": 0
+                },
                 "turnAt": 0,
                 "line": "Ready. Press Start the shift.",
                 "urgent": false,
@@ -6240,6 +6821,7 @@ Record({
                 "step": "",
                 "count": "",
                 "tone": [],
+                "alarm": [],
                 "typed": 0,
                 "padLeft": 0,
                 "last": null,
@@ -6253,81 +6835,6 @@ Record({
                 "log": [],
                 "result": null,
                 "view": {
-                    "screen": "ready",
-                    "squares": [
-                        {
-                            "square": 0,
-                            "css": "p { box-sizing: border-box; min-height: clamp(112px, 15vh, 124px); margin: 0 -1rem; padding: 7px; white-space: pre-line; font-size: clamp(12px, 1.9vw, 16px); line-height: 1.25; font-weight: 400; font-variant-numeric: tabular-nums; border-radius: 0; background-color: rgb(var(--now-color_background--primary, 255, 255, 255)); color: rgb(var(--now-color_text--primary, 0, 0, 0)); border: 1px solid rgb(var(--now-color_text--primary, 0, 0, 0)); } p::first-line { font-size: clamp(12px, 3.3vw, 28px); font-weight: 700; line-height: 1.2; }",
-                            "text": "\\u00a0\\nQ Website",
-                            "name": "Website, idle"
-                        },
-                        {
-                            "square": 1,
-                            "css": "p { box-sizing: border-box; min-height: clamp(112px, 15vh, 124px); margin: 0 -1rem; padding: 7px; white-space: pre-line; font-size: clamp(12px, 1.9vw, 16px); line-height: 1.25; font-weight: 400; font-variant-numeric: tabular-nums; border-radius: 0; background-color: rgb(var(--now-color_background--primary, 255, 255, 255)); color: rgb(var(--now-color_text--primary, 0, 0, 0)); border: 1px solid rgb(var(--now-color_text--primary, 0, 0, 0)); } p::first-line { font-size: clamp(12px, 3.3vw, 28px); font-weight: 700; line-height: 1.2; }",
-                            "text": "\\u00a0\\nW Email",
-                            "name": "Email, idle"
-                        },
-                        {
-                            "square": 2,
-                            "css": "p { box-sizing: border-box; min-height: clamp(112px, 15vh, 124px); margin: 0 -1rem; padding: 7px; white-space: pre-line; font-size: clamp(12px, 1.9vw, 16px); line-height: 1.25; font-weight: 400; font-variant-numeric: tabular-nums; border-radius: 0; background-color: rgb(var(--now-color_background--primary, 255, 255, 255)); color: rgb(var(--now-color_text--primary, 0, 0, 0)); border: 1px solid rgb(var(--now-color_text--primary, 0, 0, 0)); } p::first-line { font-size: clamp(12px, 3.3vw, 28px); font-weight: 700; line-height: 1.2; }",
-                            "text": "\\u00a0\\nE Payroll",
-                            "name": "Payroll, idle"
-                        },
-                        {
-                            "square": 3,
-                            "css": "p { box-sizing: border-box; min-height: clamp(112px, 15vh, 124px); margin: 0 -1rem; padding: 7px; white-space: pre-line; font-size: clamp(12px, 1.9vw, 16px); line-height: 1.25; font-weight: 400; font-variant-numeric: tabular-nums; border-radius: 0; background-color: rgb(var(--now-color_background--primary, 255, 255, 255)); color: rgb(var(--now-color_text--primary, 0, 0, 0)); border: 1px solid rgb(var(--now-color_text--primary, 0, 0, 0)); } p::first-line { font-size: clamp(12px, 3.3vw, 28px); font-weight: 700; line-height: 1.2; }",
-                            "text": "\\u00a0\\nR Service Desk",
-                            "name": "Service Desk, idle"
-                        },
-                        {
-                            "square": 4,
-                            "css": "p { box-sizing: border-box; min-height: clamp(112px, 15vh, 124px); margin: 0 -1rem; padding: 7px; white-space: pre-line; font-size: clamp(12px, 1.9vw, 16px); line-height: 1.25; font-weight: 400; font-variant-numeric: tabular-nums; border-radius: 0; background-color: rgb(var(--now-color_background--primary, 255, 255, 255)); color: rgb(var(--now-color_text--primary, 0, 0, 0)); border: 1px solid rgb(var(--now-color_text--primary, 0, 0, 0)); } p::first-line { font-size: clamp(12px, 3.3vw, 28px); font-weight: 700; line-height: 1.2; }",
-                            "text": "\\u00a0\\nA Web Server",
-                            "name": "Web Server, idle"
-                        },
-                        {
-                            "square": 5,
-                            "css": "p { box-sizing: border-box; min-height: clamp(112px, 15vh, 124px); margin: 0 -1rem; padding: 7px; white-space: pre-line; font-size: clamp(12px, 1.9vw, 16px); line-height: 1.25; font-weight: 400; font-variant-numeric: tabular-nums; border-radius: 0; background-color: rgb(var(--now-color_background--primary, 255, 255, 255)); color: rgb(var(--now-color_text--primary, 0, 0, 0)); border: 1px solid rgb(var(--now-color_text--primary, 0, 0, 0)); } p::first-line { font-size: clamp(12px, 3.3vw, 28px); font-weight: 700; line-height: 1.2; }",
-                            "text": "\\u00a0\\nS DNS",
-                            "name": "DNS, idle"
-                        },
-                        {
-                            "square": 6,
-                            "css": "p { box-sizing: border-box; min-height: clamp(112px, 15vh, 124px); margin: 0 -1rem; padding: 7px; white-space: pre-line; font-size: clamp(12px, 1.9vw, 16px); line-height: 1.25; font-weight: 400; font-variant-numeric: tabular-nums; border-radius: 0; background-color: rgb(var(--now-color_background--primary, 255, 255, 255)); color: rgb(var(--now-color_text--primary, 0, 0, 0)); border: 1px solid rgb(var(--now-color_text--primary, 0, 0, 0)); } p::first-line { font-size: clamp(12px, 3.3vw, 28px); font-weight: 700; line-height: 1.2; }",
-                            "text": "\\u00a0\\nD Database",
-                            "name": "Database, idle"
-                        },
-                        {
-                            "square": 7,
-                            "css": "p { box-sizing: border-box; min-height: clamp(112px, 15vh, 124px); margin: 0 -1rem; padding: 7px; white-space: pre-line; font-size: clamp(12px, 1.9vw, 16px); line-height: 1.25; font-weight: 400; font-variant-numeric: tabular-nums; border-radius: 0; background-color: rgb(var(--now-color_background--primary, 255, 255, 255)); color: rgb(var(--now-color_text--primary, 0, 0, 0)); border: 1px solid rgb(var(--now-color_text--primary, 0, 0, 0)); } p::first-line { font-size: clamp(12px, 3.3vw, 28px); font-weight: 700; line-height: 1.2; }",
-                            "text": "\\u00a0\\nF Sign-in",
-                            "name": "Sign-in, idle"
-                        },
-                        {
-                            "square": 8,
-                            "css": "p { box-sizing: border-box; min-height: clamp(112px, 15vh, 124px); margin: 0 -1rem; padding: 7px; white-space: pre-line; font-size: clamp(12px, 1.9vw, 16px); line-height: 1.25; font-weight: 400; font-variant-numeric: tabular-nums; border-radius: 0; background-color: rgb(var(--now-color_background--primary, 255, 255, 255)); color: rgb(var(--now-color_text--primary, 0, 0, 0)); border: 1px solid rgb(var(--now-color_text--primary, 0, 0, 0)); } p::first-line { font-size: clamp(12px, 3.3vw, 28px); font-weight: 700; line-height: 1.2; }",
-                            "text": "\\u00a0\\nZ Power",
-                            "name": "Power, idle"
-                        },
-                        {
-                            "square": 9,
-                            "css": "p { box-sizing: border-box; min-height: clamp(112px, 15vh, 124px); margin: 0 -1rem; padding: 7px; white-space: pre-line; font-size: clamp(12px, 1.9vw, 16px); line-height: 1.25; font-weight: 400; font-variant-numeric: tabular-nums; border-radius: 0; background-color: rgb(var(--now-color_background--primary, 255, 255, 255)); color: rgb(var(--now-color_text--primary, 0, 0, 0)); border: 1px solid rgb(var(--now-color_text--primary, 0, 0, 0)); } p::first-line { font-size: clamp(12px, 3.3vw, 28px); font-weight: 700; line-height: 1.2; }",
-                            "text": "\\u00a0\\nX Network",
-                            "name": "Network, idle"
-                        },
-                        {
-                            "square": 10,
-                            "css": "p { box-sizing: border-box; min-height: clamp(112px, 15vh, 124px); margin: 0 -1rem; padding: 7px; white-space: pre-line; font-size: clamp(12px, 1.9vw, 16px); line-height: 1.25; font-weight: 400; font-variant-numeric: tabular-nums; border-radius: 0; background-color: rgb(var(--now-color_background--primary, 255, 255, 255)); color: rgb(var(--now-color_text--primary, 0, 0, 0)); border: 1px solid rgb(var(--now-color_text--primary, 0, 0, 0)); } p::first-line { font-size: clamp(12px, 3.3vw, 28px); font-weight: 700; line-height: 1.2; }",
-                            "text": "\\u00a0\\nC Storage",
-                            "name": "Storage, idle"
-                        },
-                        {
-                            "square": 11,
-                            "css": "p { box-sizing: border-box; min-height: clamp(112px, 15vh, 124px); margin: 0 -1rem; padding: 7px; white-space: pre-line; font-size: clamp(12px, 1.9vw, 16px); line-height: 1.25; font-weight: 400; font-variant-numeric: tabular-nums; border-radius: 0; background-color: rgb(var(--now-color_background--primary, 255, 255, 255)); color: rgb(var(--now-color_text--primary, 0, 0, 0)); border: 1px solid rgb(var(--now-color_text--primary, 0, 0, 0)); } p::first-line { font-size: clamp(12px, 3.3vw, 28px); font-weight: 700; line-height: 1.2; }",
-                            "text": "\\u00a0\\nV Directory",
-                            "name": "Directory, idle"
-                        }
-                    ],
                     "head": [
                         {
                             "label": "Failed",
@@ -6385,16 +6892,119 @@ Record({
                         ],
                         "now": ""
                     },
-                    "time": "",
-                    "line": "Ready. Press Start the shift.",
-                    "step": "",
+                    "frame": {
+                        "text": "",
+                        "css": "p { display: none; }"
+                    },
+                    "combo": {
+                        "text": "",
+                        "css": "p { display: none; }"
+                    },
                     "choice": {
                         "open": false,
-                        "keep": "",
-                        "next": ""
+                        "keep": {
+                            "text": "",
+                            "css": "p { margin: 0; }"
+                        },
+                        "next": {
+                            "text": "",
+                            "css": "p { margin: 0; }"
+                        },
+                        "keepName": "",
+                        "nextName": ""
                     },
+                    "chase": {
+                        "text": "150 to Analyst",
+                        "value": 0,
+                        "max": 150,
+                        "name": "Points on the way to Analyst"
+                    },
+                    "caller": [
+                        {
+                            "label": ""
+                        }
+                    ],
+                    "screen": "ready",
+                    "squares": [
+                        {
+                            "square": 0,
+                            "css": "p { position: relative; box-sizing: border-box; min-height: clamp(112px, 15vh, 124px); margin: 0; padding: 6px 8px; white-space: pre-line; background-color: rgb(var(--now-color_background--primary, 255, 255, 255)); box-shadow: 0 0 0 4px rgb(var(--now-color_background--primary, 255, 255, 255)); color: rgb(var(--now-color_text--primary, 0, 0, 0)); outline: 1px solid rgb(var(--now-color_text--primary, 0, 0, 0)); outline-offset: 3px; outline-color: rgb(var(--now-color_alert--low-2, 117, 117, 129)); border-radius: 0; text-indent: 32px; font-size: clamp(16px, 2.4vw, 26px); font-weight: 700; line-height: 1.2; font-variant-numeric: tabular-nums; } div p::first-line { font-size: clamp(14px, 1.3vw, 15px); font-weight: 400; line-height: 24px; } div { position: relative; margin: 0 -.75rem; } @media (hover: hover) { div:hover p { outline-width: 3px; outline-offset: 1px; outline-color: rgb(var(--now-color_text--primary, 0, 0, 0)); } } div:active { translate: 0 1px; } div::before { content: 'Q'; position: absolute; z-index: 1; left: 8px; top: 6px; box-sizing: border-box; width: 24px; height: 24px; border: 1px solid rgb(var(--now-color_alert--low-2, 117, 117, 129)); background-color: rgb(var(--now-color_background--primary, 255, 255, 255)); color: rgb(var(--now-color_text--primary, 0, 0, 0)); font-size: 14px; font-weight: 700; line-height: 22px; text-align: center; } div p::before { content: ''; position: absolute; right: 8px; bottom: 6px; width: 32px; height: 32px; background-color: rgb(var(--now-color_alert--low-2, 117, 117, 129)); -webkit-mask: url(\\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke='black' stroke-width='1.5'%3E%3Crect x='3.5' y='5.5' width='25' height='21'/%3E%3Cpath d='M3.5 11.5H28.5M6 8.5H8M10 8.5H12M8 18.5H24'/%3E%3C/svg%3E\\") center / contain no-repeat; mask: url(\\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke='black' stroke-width='1.5'%3E%3Crect x='3.5' y='5.5' width='25' height='21'/%3E%3Cpath d='M3.5 11.5H28.5M6 8.5H8M10 8.5H12M8 18.5H24'/%3E%3C/svg%3E\\") center / contain no-repeat; } @media (max-width: 760px) { div p { padding: 4px; text-indent: 0; font-size: clamp(11px, 3.2vw, 24px); } div p::first-line { font-size: clamp(11px, 2vw, 14px); font-weight: 400; line-height: 18px; } div::before { display: none; } div p::before { right: 4px; scale: .7; transform-origin: 100% 100%; } div p::after { left: 4px; font-size: 10px; } } @media (prefers-reduced-motion: reduce) { div { animation: none; } } @media (forced-colors: active) { div p::before { forced-color-adjust: none; background-color: CanvasText; } }",
+                            "text": "Website",
+                            "name": "Website, idle"
+                        },
+                        {
+                            "square": 1,
+                            "css": "p { position: relative; box-sizing: border-box; min-height: clamp(112px, 15vh, 124px); margin: 0; padding: 6px 8px; white-space: pre-line; background-color: rgb(var(--now-color_background--primary, 255, 255, 255)); box-shadow: 0 0 0 4px rgb(var(--now-color_background--primary, 255, 255, 255)); color: rgb(var(--now-color_text--primary, 0, 0, 0)); outline: 1px solid rgb(var(--now-color_text--primary, 0, 0, 0)); outline-offset: 3px; outline-color: rgb(var(--now-color_alert--low-2, 117, 117, 129)); border-radius: 0; text-indent: 32px; font-size: clamp(16px, 2.4vw, 26px); font-weight: 700; line-height: 1.2; font-variant-numeric: tabular-nums; } div p::first-line { font-size: clamp(14px, 1.3vw, 15px); font-weight: 400; line-height: 24px; } div { position: relative; margin: 0 -.75rem; } @media (hover: hover) { div:hover p { outline-width: 3px; outline-offset: 1px; outline-color: rgb(var(--now-color_text--primary, 0, 0, 0)); } } div:active { translate: 0 1px; } div::before { content: 'W'; position: absolute; z-index: 1; left: 8px; top: 6px; box-sizing: border-box; width: 24px; height: 24px; border: 1px solid rgb(var(--now-color_alert--low-2, 117, 117, 129)); background-color: rgb(var(--now-color_background--primary, 255, 255, 255)); color: rgb(var(--now-color_text--primary, 0, 0, 0)); font-size: 14px; font-weight: 700; line-height: 22px; text-align: center; } div p::before { content: ''; position: absolute; right: 8px; bottom: 6px; width: 32px; height: 32px; background-color: rgb(var(--now-color_alert--low-2, 117, 117, 129)); -webkit-mask: url(\\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke='black' stroke-width='1.5'%3E%3Crect x='3.5' y='7.5' width='25' height='17'/%3E%3Cpath d='M3.5 7.5L16 18.5L28.5 7.5'/%3E%3C/svg%3E\\") center / contain no-repeat; mask: url(\\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke='black' stroke-width='1.5'%3E%3Crect x='3.5' y='7.5' width='25' height='17'/%3E%3Cpath d='M3.5 7.5L16 18.5L28.5 7.5'/%3E%3C/svg%3E\\") center / contain no-repeat; } @media (max-width: 760px) { div p { padding: 4px; text-indent: 0; font-size: clamp(11px, 3.2vw, 24px); } div p::first-line { font-size: clamp(11px, 2vw, 14px); font-weight: 400; line-height: 18px; } div::before { display: none; } div p::before { right: 4px; scale: .7; transform-origin: 100% 100%; } div p::after { left: 4px; font-size: 10px; } } @media (prefers-reduced-motion: reduce) { div { animation: none; } } @media (forced-colors: active) { div p::before { forced-color-adjust: none; background-color: CanvasText; } }",
+                            "text": "Email",
+                            "name": "Email, idle"
+                        },
+                        {
+                            "square": 2,
+                            "css": "p { position: relative; box-sizing: border-box; min-height: clamp(112px, 15vh, 124px); margin: 0; padding: 6px 8px; white-space: pre-line; background-color: rgb(var(--now-color_background--primary, 255, 255, 255)); box-shadow: 0 0 0 4px rgb(var(--now-color_background--primary, 255, 255, 255)); color: rgb(var(--now-color_text--primary, 0, 0, 0)); outline: 1px solid rgb(var(--now-color_text--primary, 0, 0, 0)); outline-offset: 3px; outline-color: rgb(var(--now-color_alert--low-2, 117, 117, 129)); border-radius: 0; text-indent: 32px; font-size: clamp(16px, 2.4vw, 26px); font-weight: 700; line-height: 1.2; font-variant-numeric: tabular-nums; } div p::first-line { font-size: clamp(14px, 1.3vw, 15px); font-weight: 400; line-height: 24px; } div { position: relative; margin: 0 -.75rem; } @media (hover: hover) { div:hover p { outline-width: 3px; outline-offset: 1px; outline-color: rgb(var(--now-color_text--primary, 0, 0, 0)); } } div:active { translate: 0 1px; } div::before { content: 'E'; position: absolute; z-index: 1; left: 8px; top: 6px; box-sizing: border-box; width: 24px; height: 24px; border: 1px solid rgb(var(--now-color_alert--low-2, 117, 117, 129)); background-color: rgb(var(--now-color_background--primary, 255, 255, 255)); color: rgb(var(--now-color_text--primary, 0, 0, 0)); font-size: 14px; font-weight: 700; line-height: 22px; text-align: center; } div p::before { content: ''; position: absolute; right: 8px; bottom: 6px; width: 32px; height: 32px; background-color: rgb(var(--now-color_alert--low-2, 117, 117, 129)); -webkit-mask: url(\\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke='black' stroke-width='1.5'%3E%3Crect x='6.5' y='3.5' width='19' height='25'/%3E%3Cpath d='M9 9.5H15M18 9.5H23M9 13.5H15M18 13.5H23M9 17.5H15M18 17.5H23M17 20.5H24M18 24.5H23'/%3E%3C/svg%3E\\") center / contain no-repeat; mask: url(\\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke='black' stroke-width='1.5'%3E%3Crect x='6.5' y='3.5' width='19' height='25'/%3E%3Cpath d='M9 9.5H15M18 9.5H23M9 13.5H15M18 13.5H23M9 17.5H15M18 17.5H23M17 20.5H24M18 24.5H23'/%3E%3C/svg%3E\\") center / contain no-repeat; } @media (max-width: 760px) { div p { padding: 4px; text-indent: 0; font-size: clamp(11px, 3.2vw, 24px); } div p::first-line { font-size: clamp(11px, 2vw, 14px); font-weight: 400; line-height: 18px; } div::before { display: none; } div p::before { right: 4px; scale: .7; transform-origin: 100% 100%; } div p::after { left: 4px; font-size: 10px; } } @media (prefers-reduced-motion: reduce) { div { animation: none; } } @media (forced-colors: active) { div p::before { forced-color-adjust: none; background-color: CanvasText; } }",
+                            "text": "Payroll",
+                            "name": "Payroll, idle"
+                        },
+                        {
+                            "square": 3,
+                            "css": "p { position: relative; box-sizing: border-box; min-height: clamp(112px, 15vh, 124px); margin: 0; padding: 6px 8px; white-space: pre-line; background-color: rgb(var(--now-color_background--primary, 255, 255, 255)); box-shadow: 0 0 0 4px rgb(var(--now-color_background--primary, 255, 255, 255)); color: rgb(var(--now-color_text--primary, 0, 0, 0)); outline: 1px solid rgb(var(--now-color_text--primary, 0, 0, 0)); outline-offset: 3px; outline-color: rgb(var(--now-color_alert--low-2, 117, 117, 129)); border-radius: 0; text-indent: 32px; font-size: clamp(16px, 2.4vw, 26px); font-weight: 700; line-height: 1.2; font-variant-numeric: tabular-nums; } div p::first-line { font-size: clamp(14px, 1.3vw, 15px); font-weight: 400; line-height: 24px; } div { position: relative; margin: 0 -.75rem; } @media (hover: hover) { div:hover p { outline-width: 3px; outline-offset: 1px; outline-color: rgb(var(--now-color_text--primary, 0, 0, 0)); } } div:active { translate: 0 1px; } div::before { content: 'R'; position: absolute; z-index: 1; left: 8px; top: 6px; box-sizing: border-box; width: 24px; height: 24px; border: 1px solid rgb(var(--now-color_alert--low-2, 117, 117, 129)); background-color: rgb(var(--now-color_background--primary, 255, 255, 255)); color: rgb(var(--now-color_text--primary, 0, 0, 0)); font-size: 14px; font-weight: 700; line-height: 22px; text-align: center; } div p::before { content: ''; position: absolute; right: 8px; bottom: 6px; width: 32px; height: 32px; background-color: rgb(var(--now-color_alert--low-2, 117, 117, 129)); -webkit-mask: url(\\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke='black' stroke-width='1.5'%3E%3Cpath d='M6.5 17V14A9.5 9.5 0 0 1 25.5 14V17M25.5 23V24.5L22.5 27.5H18'/%3E%3Crect x='4.5' y='16.5' width='5' height='7'/%3E%3Crect x='22.5' y='16.5' width='5' height='7'/%3E%3Crect x='14.5' y='25.5' width='4' height='3'/%3E%3C/svg%3E\\") center / contain no-repeat; mask: url(\\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke='black' stroke-width='1.5'%3E%3Cpath d='M6.5 17V14A9.5 9.5 0 0 1 25.5 14V17M25.5 23V24.5L22.5 27.5H18'/%3E%3Crect x='4.5' y='16.5' width='5' height='7'/%3E%3Crect x='22.5' y='16.5' width='5' height='7'/%3E%3Crect x='14.5' y='25.5' width='4' height='3'/%3E%3C/svg%3E\\") center / contain no-repeat; } @media (max-width: 760px) { div p { padding: 4px; text-indent: 0; font-size: clamp(11px, 3.2vw, 24px); } div p::first-line { font-size: clamp(11px, 2vw, 14px); font-weight: 400; line-height: 18px; } div::before { display: none; } div p::before { right: 4px; scale: .7; transform-origin: 100% 100%; } div p::after { left: 4px; font-size: 10px; } } @media (prefers-reduced-motion: reduce) { div { animation: none; } } @media (forced-colors: active) { div p::before { forced-color-adjust: none; background-color: CanvasText; } }",
+                            "text": "Service Desk",
+                            "name": "Service Desk, idle"
+                        },
+                        {
+                            "square": 4,
+                            "css": "p { position: relative; box-sizing: border-box; min-height: clamp(112px, 15vh, 124px); margin: 0; padding: 6px 8px; white-space: pre-line; background-color: rgb(var(--now-color_background--primary, 255, 255, 255)); box-shadow: 0 0 0 4px rgb(var(--now-color_background--primary, 255, 255, 255)); color: rgb(var(--now-color_text--primary, 0, 0, 0)); outline: 1px solid rgb(var(--now-color_text--primary, 0, 0, 0)); outline-offset: 3px; outline-color: rgb(var(--now-color_alert--low-2, 117, 117, 129)); border-radius: 0; text-indent: 32px; font-size: clamp(16px, 2.4vw, 26px); font-weight: 700; line-height: 1.2; font-variant-numeric: tabular-nums; } div p::first-line { font-size: clamp(14px, 1.3vw, 15px); font-weight: 400; line-height: 24px; } div { position: relative; margin: 0 -.75rem; } @media (hover: hover) { div:hover p { outline-width: 3px; outline-offset: 1px; outline-color: rgb(var(--now-color_text--primary, 0, 0, 0)); } } div:active { translate: 0 1px; } div::before { content: 'A'; position: absolute; z-index: 1; left: 8px; top: 6px; box-sizing: border-box; width: 24px; height: 24px; border: 1px solid rgb(var(--now-color_alert--low-2, 117, 117, 129)); background-color: rgb(var(--now-color_background--primary, 255, 255, 255)); color: rgb(var(--now-color_text--primary, 0, 0, 0)); font-size: 14px; font-weight: 700; line-height: 22px; text-align: center; } div p::before { content: ''; position: absolute; right: 8px; bottom: 6px; width: 32px; height: 32px; background-color: rgb(var(--now-color_alert--low-2, 117, 117, 129)); -webkit-mask: url(\\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke='black' stroke-width='1.5'%3E%3Crect x='3.5' y='6.5' width='25' height='19'/%3E%3Cpath d='M3.5 16.5H28.5M7 11.5H18M7 21.5H18M23 11.5H25M23 21.5H25'/%3E%3C/svg%3E\\") center / contain no-repeat; mask: url(\\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke='black' stroke-width='1.5'%3E%3Crect x='3.5' y='6.5' width='25' height='19'/%3E%3Cpath d='M3.5 16.5H28.5M7 11.5H18M7 21.5H18M23 11.5H25M23 21.5H25'/%3E%3C/svg%3E\\") center / contain no-repeat; } @media (max-width: 760px) { div p { padding: 4px; text-indent: 0; font-size: clamp(11px, 3.2vw, 24px); } div p::first-line { font-size: clamp(11px, 2vw, 14px); font-weight: 400; line-height: 18px; } div::before { display: none; } div p::before { right: 4px; scale: .7; transform-origin: 100% 100%; } div p::after { left: 4px; font-size: 10px; } } @media (prefers-reduced-motion: reduce) { div { animation: none; } } @media (forced-colors: active) { div p::before { forced-color-adjust: none; background-color: CanvasText; } }",
+                            "text": "Web Server",
+                            "name": "Web Server, idle"
+                        },
+                        {
+                            "square": 5,
+                            "css": "p { position: relative; box-sizing: border-box; min-height: clamp(112px, 15vh, 124px); margin: 0; padding: 6px 8px; white-space: pre-line; background-color: rgb(var(--now-color_background--primary, 255, 255, 255)); box-shadow: 0 0 0 4px rgb(var(--now-color_background--primary, 255, 255, 255)); color: rgb(var(--now-color_text--primary, 0, 0, 0)); outline: 1px solid rgb(var(--now-color_text--primary, 0, 0, 0)); outline-offset: 3px; outline-color: rgb(var(--now-color_alert--low-2, 117, 117, 129)); border-radius: 0; text-indent: 32px; font-size: clamp(16px, 2.4vw, 26px); font-weight: 700; line-height: 1.2; font-variant-numeric: tabular-nums; } div p::first-line { font-size: clamp(14px, 1.3vw, 15px); font-weight: 400; line-height: 24px; } div { position: relative; margin: 0 -.75rem; } @media (hover: hover) { div:hover p { outline-width: 3px; outline-offset: 1px; outline-color: rgb(var(--now-color_text--primary, 0, 0, 0)); } } div:active { translate: 0 1px; } div::before { content: 'S'; position: absolute; z-index: 1; left: 8px; top: 6px; box-sizing: border-box; width: 24px; height: 24px; border: 1px solid rgb(var(--now-color_alert--low-2, 117, 117, 129)); background-color: rgb(var(--now-color_background--primary, 255, 255, 255)); color: rgb(var(--now-color_text--primary, 0, 0, 0)); font-size: 14px; font-weight: 700; line-height: 22px; text-align: center; } div p::before { content: ''; position: absolute; right: 8px; bottom: 6px; width: 32px; height: 32px; background-color: rgb(var(--now-color_alert--low-2, 117, 117, 129)); -webkit-mask: url(\\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke='black' stroke-width='1.5'%3E%3Cpath d='M16.5 3V6M16.5 12V15M16.5 21V29M12 28.5H21'/%3E%3Cpath d='M8.5 6.5H23.5L27.5 9.5L23.5 12.5H8.5Z'/%3E%3Cpath d='M23.5 15.5H8.5L4.5 18.5L8.5 21.5H23.5Z'/%3E%3C/svg%3E\\") center / contain no-repeat; mask: url(\\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke='black' stroke-width='1.5'%3E%3Cpath d='M16.5 3V6M16.5 12V15M16.5 21V29M12 28.5H21'/%3E%3Cpath d='M8.5 6.5H23.5L27.5 9.5L23.5 12.5H8.5Z'/%3E%3Cpath d='M23.5 15.5H8.5L4.5 18.5L8.5 21.5H23.5Z'/%3E%3C/svg%3E\\") center / contain no-repeat; } @media (max-width: 760px) { div p { padding: 4px; text-indent: 0; font-size: clamp(11px, 3.2vw, 24px); } div p::first-line { font-size: clamp(11px, 2vw, 14px); font-weight: 400; line-height: 18px; } div::before { display: none; } div p::before { right: 4px; scale: .7; transform-origin: 100% 100%; } div p::after { left: 4px; font-size: 10px; } } @media (prefers-reduced-motion: reduce) { div { animation: none; } } @media (forced-colors: active) { div p::before { forced-color-adjust: none; background-color: CanvasText; } }",
+                            "text": "DNS",
+                            "name": "DNS, idle"
+                        },
+                        {
+                            "square": 6,
+                            "css": "p { position: relative; box-sizing: border-box; min-height: clamp(112px, 15vh, 124px); margin: 0; padding: 6px 8px; white-space: pre-line; background-color: rgb(var(--now-color_background--primary, 255, 255, 255)); box-shadow: 0 0 0 4px rgb(var(--now-color_background--primary, 255, 255, 255)); color: rgb(var(--now-color_text--primary, 0, 0, 0)); outline: 1px solid rgb(var(--now-color_text--primary, 0, 0, 0)); outline-offset: 3px; outline-color: rgb(var(--now-color_alert--low-2, 117, 117, 129)); border-radius: 0; text-indent: 32px; font-size: clamp(16px, 2.4vw, 26px); font-weight: 700; line-height: 1.2; font-variant-numeric: tabular-nums; } div p::first-line { font-size: clamp(14px, 1.3vw, 15px); font-weight: 400; line-height: 24px; } div { position: relative; margin: 0 -.75rem; } @media (hover: hover) { div:hover p { outline-width: 3px; outline-offset: 1px; outline-color: rgb(var(--now-color_text--primary, 0, 0, 0)); } } div:active { translate: 0 1px; } div::before { content: 'D'; position: absolute; z-index: 1; left: 8px; top: 6px; box-sizing: border-box; width: 24px; height: 24px; border: 1px solid rgb(var(--now-color_alert--low-2, 117, 117, 129)); background-color: rgb(var(--now-color_background--primary, 255, 255, 255)); color: rgb(var(--now-color_text--primary, 0, 0, 0)); font-size: 14px; font-weight: 700; line-height: 22px; text-align: center; } div p::before { content: ''; position: absolute; right: 8px; bottom: 6px; width: 32px; height: 32px; background-color: rgb(var(--now-color_alert--low-2, 117, 117, 129)); -webkit-mask: url(\\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke='black' stroke-width='1.5'%3E%3Cellipse cx='16' cy='7.5' rx='10.5' ry='4'/%3E%3Cpath d='M5.5 7.5V24.5A10.5 4 0 0 0 26.5 24.5V7.5'/%3E%3Cpath d='M5.5 13.5A10.5 4 0 0 0 26.5 13.5M5.5 19A10.5 4 0 0 0 26.5 19'/%3E%3C/svg%3E\\") center / contain no-repeat; mask: url(\\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke='black' stroke-width='1.5'%3E%3Cellipse cx='16' cy='7.5' rx='10.5' ry='4'/%3E%3Cpath d='M5.5 7.5V24.5A10.5 4 0 0 0 26.5 24.5V7.5'/%3E%3Cpath d='M5.5 13.5A10.5 4 0 0 0 26.5 13.5M5.5 19A10.5 4 0 0 0 26.5 19'/%3E%3C/svg%3E\\") center / contain no-repeat; } @media (max-width: 760px) { div p { padding: 4px; text-indent: 0; font-size: clamp(11px, 3.2vw, 24px); } div p::first-line { font-size: clamp(11px, 2vw, 14px); font-weight: 400; line-height: 18px; } div::before { display: none; } div p::before { right: 4px; scale: .7; transform-origin: 100% 100%; } div p::after { left: 4px; font-size: 10px; } } @media (prefers-reduced-motion: reduce) { div { animation: none; } } @media (forced-colors: active) { div p::before { forced-color-adjust: none; background-color: CanvasText; } }",
+                            "text": "Database",
+                            "name": "Database, idle"
+                        },
+                        {
+                            "square": 7,
+                            "css": "p { position: relative; box-sizing: border-box; min-height: clamp(112px, 15vh, 124px); margin: 0; padding: 6px 8px; white-space: pre-line; background-color: rgb(var(--now-color_background--primary, 255, 255, 255)); box-shadow: 0 0 0 4px rgb(var(--now-color_background--primary, 255, 255, 255)); color: rgb(var(--now-color_text--primary, 0, 0, 0)); outline: 1px solid rgb(var(--now-color_text--primary, 0, 0, 0)); outline-offset: 3px; outline-color: rgb(var(--now-color_alert--low-2, 117, 117, 129)); border-radius: 0; text-indent: 32px; font-size: clamp(16px, 2.4vw, 26px); font-weight: 700; line-height: 1.2; font-variant-numeric: tabular-nums; } div p::first-line { font-size: clamp(14px, 1.3vw, 15px); font-weight: 400; line-height: 24px; } div { position: relative; margin: 0 -.75rem; } @media (hover: hover) { div:hover p { outline-width: 3px; outline-offset: 1px; outline-color: rgb(var(--now-color_text--primary, 0, 0, 0)); } } div:active { translate: 0 1px; } div::before { content: 'F'; position: absolute; z-index: 1; left: 8px; top: 6px; box-sizing: border-box; width: 24px; height: 24px; border: 1px solid rgb(var(--now-color_alert--low-2, 117, 117, 129)); background-color: rgb(var(--now-color_background--primary, 255, 255, 255)); color: rgb(var(--now-color_text--primary, 0, 0, 0)); font-size: 14px; font-weight: 700; line-height: 22px; text-align: center; } div p::before { content: ''; position: absolute; right: 8px; bottom: 6px; width: 32px; height: 32px; background-color: rgb(var(--now-color_alert--low-2, 117, 117, 129)); -webkit-mask: url(\\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke='black' stroke-width='1.5'%3E%3Ccircle cx='9.5' cy='16.5' r='6'/%3E%3Ccircle cx='8.5' cy='16.5' r='1.5'/%3E%3Cpath d='M15.5 16.5H28.5V21.5M23.5 16.5V20.5'/%3E%3C/svg%3E\\") center / contain no-repeat; mask: url(\\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke='black' stroke-width='1.5'%3E%3Ccircle cx='9.5' cy='16.5' r='6'/%3E%3Ccircle cx='8.5' cy='16.5' r='1.5'/%3E%3Cpath d='M15.5 16.5H28.5V21.5M23.5 16.5V20.5'/%3E%3C/svg%3E\\") center / contain no-repeat; } @media (max-width: 760px) { div p { padding: 4px; text-indent: 0; font-size: clamp(11px, 3.2vw, 24px); } div p::first-line { font-size: clamp(11px, 2vw, 14px); font-weight: 400; line-height: 18px; } div::before { display: none; } div p::before { right: 4px; scale: .7; transform-origin: 100% 100%; } div p::after { left: 4px; font-size: 10px; } } @media (prefers-reduced-motion: reduce) { div { animation: none; } } @media (forced-colors: active) { div p::before { forced-color-adjust: none; background-color: CanvasText; } }",
+                            "text": "Sign-in",
+                            "name": "Sign-in, idle"
+                        },
+                        {
+                            "square": 8,
+                            "css": "p { position: relative; box-sizing: border-box; min-height: clamp(112px, 15vh, 124px); margin: 0; padding: 6px 8px; white-space: pre-line; background-color: rgb(var(--now-color_background--primary, 255, 255, 255)); box-shadow: 0 0 0 4px rgb(var(--now-color_background--primary, 255, 255, 255)); color: rgb(var(--now-color_text--primary, 0, 0, 0)); outline: 1px solid rgb(var(--now-color_text--primary, 0, 0, 0)); outline-offset: 3px; outline-color: rgb(var(--now-color_alert--low-2, 117, 117, 129)); border-radius: 0; text-indent: 32px; font-size: clamp(16px, 2.4vw, 26px); font-weight: 700; line-height: 1.2; font-variant-numeric: tabular-nums; } div p::first-line { font-size: clamp(14px, 1.3vw, 15px); font-weight: 400; line-height: 24px; } div { position: relative; margin: 0 -.75rem; } @media (hover: hover) { div:hover p { outline-width: 3px; outline-offset: 1px; outline-color: rgb(var(--now-color_text--primary, 0, 0, 0)); } } div:active { translate: 0 1px; } div::before { content: 'Z'; position: absolute; z-index: 1; left: 8px; top: 6px; box-sizing: border-box; width: 24px; height: 24px; border: 1px solid rgb(var(--now-color_alert--low-2, 117, 117, 129)); background-color: rgb(var(--now-color_background--primary, 255, 255, 255)); color: rgb(var(--now-color_text--primary, 0, 0, 0)); font-size: 14px; font-weight: 700; line-height: 22px; text-align: center; } div p::before { content: ''; position: absolute; right: 8px; bottom: 6px; width: 32px; height: 32px; background-color: rgb(var(--now-color_alert--low-2, 117, 117, 129)); -webkit-mask: url(\\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke='black' stroke-width='1.5'%3E%3Cpath d='M11.5 4V10.5M20.5 4V10.5'/%3E%3Cpath d='M7.5 10.5H24.5V15.5L20.5 20.5H11.5L7.5 15.5Z'/%3E%3Cpath d='M16.5 20.5V28.5'/%3E%3C/svg%3E\\") center / contain no-repeat; mask: url(\\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke='black' stroke-width='1.5'%3E%3Cpath d='M11.5 4V10.5M20.5 4V10.5'/%3E%3Cpath d='M7.5 10.5H24.5V15.5L20.5 20.5H11.5L7.5 15.5Z'/%3E%3Cpath d='M16.5 20.5V28.5'/%3E%3C/svg%3E\\") center / contain no-repeat; } @media (max-width: 760px) { div p { padding: 4px; text-indent: 0; font-size: clamp(11px, 3.2vw, 24px); } div p::first-line { font-size: clamp(11px, 2vw, 14px); font-weight: 400; line-height: 18px; } div::before { display: none; } div p::before { right: 4px; scale: .7; transform-origin: 100% 100%; } div p::after { left: 4px; font-size: 10px; } } @media (prefers-reduced-motion: reduce) { div { animation: none; } } @media (forced-colors: active) { div p::before { forced-color-adjust: none; background-color: CanvasText; } }",
+                            "text": "Power",
+                            "name": "Power, idle"
+                        },
+                        {
+                            "square": 9,
+                            "css": "p { position: relative; box-sizing: border-box; min-height: clamp(112px, 15vh, 124px); margin: 0; padding: 6px 8px; white-space: pre-line; background-color: rgb(var(--now-color_background--primary, 255, 255, 255)); box-shadow: 0 0 0 4px rgb(var(--now-color_background--primary, 255, 255, 255)); color: rgb(var(--now-color_text--primary, 0, 0, 0)); outline: 1px solid rgb(var(--now-color_text--primary, 0, 0, 0)); outline-offset: 3px; outline-color: rgb(var(--now-color_alert--low-2, 117, 117, 129)); border-radius: 0; text-indent: 32px; font-size: clamp(16px, 2.4vw, 26px); font-weight: 700; line-height: 1.2; font-variant-numeric: tabular-nums; } div p::first-line { font-size: clamp(14px, 1.3vw, 15px); font-weight: 400; line-height: 24px; } div { position: relative; margin: 0 -.75rem; } @media (hover: hover) { div:hover p { outline-width: 3px; outline-offset: 1px; outline-color: rgb(var(--now-color_text--primary, 0, 0, 0)); } } div:active { translate: 0 1px; } div::before { content: 'X'; position: absolute; z-index: 1; left: 8px; top: 6px; box-sizing: border-box; width: 24px; height: 24px; border: 1px solid rgb(var(--now-color_alert--low-2, 117, 117, 129)); background-color: rgb(var(--now-color_background--primary, 255, 255, 255)); color: rgb(var(--now-color_text--primary, 0, 0, 0)); font-size: 14px; font-weight: 700; line-height: 22px; text-align: center; } div p::before { content: ''; position: absolute; right: 8px; bottom: 6px; width: 32px; height: 32px; background-color: rgb(var(--now-color_alert--low-2, 117, 117, 129)); -webkit-mask: url(\\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke='black' stroke-width='1.5'%3E%3Crect x='12.5' y='4.5' width='7' height='7'/%3E%3Crect x='3.5' y='20.5' width='7' height='7'/%3E%3Crect x='21.5' y='20.5' width='7' height='7'/%3E%3Cpath d='M13.5 11.5L8.5 20.5M18.5 11.5L23.5 20.5M10.5 24.5H21.5'/%3E%3C/svg%3E\\") center / contain no-repeat; mask: url(\\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke='black' stroke-width='1.5'%3E%3Crect x='12.5' y='4.5' width='7' height='7'/%3E%3Crect x='3.5' y='20.5' width='7' height='7'/%3E%3Crect x='21.5' y='20.5' width='7' height='7'/%3E%3Cpath d='M13.5 11.5L8.5 20.5M18.5 11.5L23.5 20.5M10.5 24.5H21.5'/%3E%3C/svg%3E\\") center / contain no-repeat; } @media (max-width: 760px) { div p { padding: 4px; text-indent: 0; font-size: clamp(11px, 3.2vw, 24px); } div p::first-line { font-size: clamp(11px, 2vw, 14px); font-weight: 400; line-height: 18px; } div::before { display: none; } div p::before { right: 4px; scale: .7; transform-origin: 100% 100%; } div p::after { left: 4px; font-size: 10px; } } @media (prefers-reduced-motion: reduce) { div { animation: none; } } @media (forced-colors: active) { div p::before { forced-color-adjust: none; background-color: CanvasText; } }",
+                            "text": "Network",
+                            "name": "Network, idle"
+                        },
+                        {
+                            "square": 10,
+                            "css": "p { position: relative; box-sizing: border-box; min-height: clamp(112px, 15vh, 124px); margin: 0; padding: 6px 8px; white-space: pre-line; background-color: rgb(var(--now-color_background--primary, 255, 255, 255)); box-shadow: 0 0 0 4px rgb(var(--now-color_background--primary, 255, 255, 255)); color: rgb(var(--now-color_text--primary, 0, 0, 0)); outline: 1px solid rgb(var(--now-color_text--primary, 0, 0, 0)); outline-offset: 3px; outline-color: rgb(var(--now-color_alert--low-2, 117, 117, 129)); border-radius: 0; text-indent: 32px; font-size: clamp(16px, 2.4vw, 26px); font-weight: 700; line-height: 1.2; font-variant-numeric: tabular-nums; } div p::first-line { font-size: clamp(14px, 1.3vw, 15px); font-weight: 400; line-height: 24px; } div { position: relative; margin: 0 -.75rem; } @media (hover: hover) { div:hover p { outline-width: 3px; outline-offset: 1px; outline-color: rgb(var(--now-color_text--primary, 0, 0, 0)); } } div:active { translate: 0 1px; } div::before { content: 'C'; position: absolute; z-index: 1; left: 8px; top: 6px; box-sizing: border-box; width: 24px; height: 24px; border: 1px solid rgb(var(--now-color_alert--low-2, 117, 117, 129)); background-color: rgb(var(--now-color_background--primary, 255, 255, 255)); color: rgb(var(--now-color_text--primary, 0, 0, 0)); font-size: 14px; font-weight: 700; line-height: 22px; text-align: center; } div p::before { content: ''; position: absolute; right: 8px; bottom: 6px; width: 32px; height: 32px; background-color: rgb(var(--now-color_alert--low-2, 117, 117, 129)); -webkit-mask: url(\\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke='black' stroke-width='1.5'%3E%3Crect x='5.5' y='4.5' width='21' height='23'/%3E%3Cpath d='M5.5 12.5H26.5M5.5 20.5H26.5M13 8.5H19M13 16.5H19M13 24.5H19'/%3E%3C/svg%3E\\") center / contain no-repeat; mask: url(\\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke='black' stroke-width='1.5'%3E%3Crect x='5.5' y='4.5' width='21' height='23'/%3E%3Cpath d='M5.5 12.5H26.5M5.5 20.5H26.5M13 8.5H19M13 16.5H19M13 24.5H19'/%3E%3C/svg%3E\\") center / contain no-repeat; } @media (max-width: 760px) { div p { padding: 4px; text-indent: 0; font-size: clamp(11px, 3.2vw, 24px); } div p::first-line { font-size: clamp(11px, 2vw, 14px); font-weight: 400; line-height: 18px; } div::before { display: none; } div p::before { right: 4px; scale: .7; transform-origin: 100% 100%; } div p::after { left: 4px; font-size: 10px; } } @media (prefers-reduced-motion: reduce) { div { animation: none; } } @media (forced-colors: active) { div p::before { forced-color-adjust: none; background-color: CanvasText; } }",
+                            "text": "Storage",
+                            "name": "Storage, idle"
+                        },
+                        {
+                            "square": 11,
+                            "css": "p { position: relative; box-sizing: border-box; min-height: clamp(112px, 15vh, 124px); margin: 0; padding: 6px 8px; white-space: pre-line; background-color: rgb(var(--now-color_background--primary, 255, 255, 255)); box-shadow: 0 0 0 4px rgb(var(--now-color_background--primary, 255, 255, 255)); color: rgb(var(--now-color_text--primary, 0, 0, 0)); outline: 1px solid rgb(var(--now-color_text--primary, 0, 0, 0)); outline-offset: 3px; outline-color: rgb(var(--now-color_alert--low-2, 117, 117, 129)); border-radius: 0; text-indent: 32px; font-size: clamp(16px, 2.4vw, 26px); font-weight: 700; line-height: 1.2; font-variant-numeric: tabular-nums; } div p::first-line { font-size: clamp(14px, 1.3vw, 15px); font-weight: 400; line-height: 24px; } div { position: relative; margin: 0 -.75rem; } @media (hover: hover) { div:hover p { outline-width: 3px; outline-offset: 1px; outline-color: rgb(var(--now-color_text--primary, 0, 0, 0)); } } div:active { translate: 0 1px; } div::before { content: 'V'; position: absolute; z-index: 1; left: 8px; top: 6px; box-sizing: border-box; width: 24px; height: 24px; border: 1px solid rgb(var(--now-color_alert--low-2, 117, 117, 129)); background-color: rgb(var(--now-color_background--primary, 255, 255, 255)); color: rgb(var(--now-color_text--primary, 0, 0, 0)); font-size: 14px; font-weight: 700; line-height: 22px; text-align: center; } div p::before { content: ''; position: absolute; right: 8px; bottom: 6px; width: 32px; height: 32px; background-color: rgb(var(--now-color_alert--low-2, 117, 117, 129)); -webkit-mask: url(\\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke='black' stroke-width='1.5'%3E%3Cpath d='M16 8.5C12 5.5 7 5.5 3.5 6.5V25.5C7 24.5 12 24.5 16 27.5C20 24.5 25 24.5 28.5 25.5V6.5C25 5.5 20 5.5 16 8.5V27.5'/%3E%3Cpath d='M21.5 6V14.5L23.5 12.5L25.5 14.5V6'/%3E%3C/svg%3E\\") center / contain no-repeat; mask: url(\\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke='black' stroke-width='1.5'%3E%3Cpath d='M16 8.5C12 5.5 7 5.5 3.5 6.5V25.5C7 24.5 12 24.5 16 27.5C20 24.5 25 24.5 28.5 25.5V6.5C25 5.5 20 5.5 16 8.5V27.5'/%3E%3Cpath d='M21.5 6V14.5L23.5 12.5L25.5 14.5V6'/%3E%3C/svg%3E\\") center / contain no-repeat; } @media (max-width: 760px) { div p { padding: 4px; text-indent: 0; font-size: clamp(11px, 3.2vw, 24px); } div p::first-line { font-size: clamp(11px, 2vw, 14px); font-weight: 400; line-height: 18px; } div::before { display: none; } div p::before { right: 4px; scale: .7; transform-origin: 100% 100%; } div p::after { left: 4px; font-size: 10px; } } @media (prefers-reduced-motion: reduce) { div { animation: none; } } @media (forced-colors: active) { div p::before { forced-color-adjust: none; background-color: CanvasText; } }",
+                            "text": "Directory",
+                            "name": "Directory, idle"
+                        }
+                    ],
+                    "time": "p { visibility: hidden; height: 14px; margin: 0; }",
+                    "line": "Ready. Press Start the shift.",
+                    "step": "",
                     "count": "",
-                    "tone": []
+                    "tone": [],
+                    "alarm": []
                 }
             }
         },
@@ -6451,7 +7061,9 @@ Record({
                 "muted": false,
                 "say_steps": false,
                 "skip_notice": false,
-                "lit": "ink"
+                "lit": "column",
+                "knows_runbook": false,
+                "knows_live_queue": false
             }
         },
         "label": "settings",
@@ -6482,6 +7094,18 @@ Record({
         "name": "asking",
         "shape": "",
         "valueType": "boolean"
+    },
+    {
+        "description": null,
+        "fieldType": "string",
+        "initialValue": {
+            "type": "JSON_LITERAL",
+            "value": ""
+        },
+        "label": "go_used",
+        "name": "go_used",
+        "shape": "",
+        "valueType": "string"
     }
 ]`,
         style_config: `{}`,
@@ -6501,7 +7125,7 @@ Record({
     const shift = imports['x_906694_opsfloor.floor_shift'](api, helpers);
     const { name } = event.payload || {}; // a changed property comes with its name
     if (!name) shift.open();
-    else if (name === 'pace' || name === 'plan') shift.moved();
+    else if (['go', 'pace', 'plan'].includes(name)) shift.moved(name);
 }
 `,
         script_api_version: '2.0.0',
@@ -6519,9 +7143,9 @@ Record({
         name: 'shift_start',
         required_translations: `[]`,
         script: `function handler({ api, event, helpers, imports }) {
-    // Start, Play again, or the button of a sub-page.
+    // Start, Play again, or the button of a sub-page. Play again needs no count.
     const shift = imports['x_906694_opsfloor.floor_shift'](api, helpers);
-    shift.start();
+    shift.start({ again: event.elementId === 'again_button' || String(event.name).endsWith('PLAY_AGAIN_REQUESTED') });
 }
 `,
         script_api_version: '2.0.0',
@@ -6754,7 +7378,7 @@ Record({
         script: `function handler({ api, event, helpers, imports }) {
     // The run is over: saves the score and loads Handover beside the board.
     const shift = imports['x_906694_opsfloor.floor_shift'](api, helpers);
-    if (event.payload.round === api.state.game.round) shift.save();
+    if (event.payload.round === api.state.game.round) shift.over();
 }
 `,
         script_api_version: '2.0.0',
@@ -6984,7 +7608,7 @@ Record({
         name: 'shift_loaded',
         required_translations: `[]`,
         script: `function handler({ api, event, helpers, imports }) {
-    // The saved settings of the player are here: the sound, the steps in words, the practice notice and the look of a lit square.
+    // The settings of the player are here: the sound, the steps in words, the notices, the look of a lit square, and less motion.
     const shift = imports['x_906694_opsfloor.floor_shift'](api, helpers);
     shift.loaded();
 }
@@ -8033,6 +8657,56 @@ Record({
                                         "min-width": "0"
                                     }
                                 }
+                            },
+                            {
+                                "definition": {
+                                    "id": "4335ba6dca80378f7ba7a67cd6667bec",
+                                    "type": "MACROPONENT"
+                                },
+                                "elementId": "combo",
+                                "elementLabel": "Combo",
+                                "eventMappings": [],
+                                "isHidden": {
+                                    "type": "JSON_LITERAL",
+                                    "value": null
+                                },
+                                "preset": null,
+                                "propertyValues": {
+                                    "tag": {
+                                        "type": "JSON_LITERAL",
+                                        "value": "p"
+                                    },
+                                    "text": {
+                                        "type": "STATE_BINDING",
+                                        "binding": {
+                                            "address": [
+                                                "game",
+                                                "view",
+                                                "combo",
+                                                "text"
+                                            ]
+                                        }
+                                    },
+                                    "css": {
+                                        "type": "STATE_BINDING",
+                                        "binding": {
+                                            "address": [
+                                                "game",
+                                                "view",
+                                                "combo",
+                                                "css"
+                                            ]
+                                        }
+                                    }
+                                },
+                                "slot": null,
+                                "styles": {
+                                    "default": {
+                                        "flex": "0 0 auto",
+                                        "height": "44px",
+                                        "min-width": "132px"
+                                    }
+                                }
                             }
                         ],
                         "layout": {
@@ -8045,6 +8719,10 @@ Record({
                                     },
                                     {
                                         "element_id": "head",
+                                        "styles": {}
+                                    },
+                                    {
+                                        "element_id": "combo",
                                         "styles": {}
                                     }
                                 ],
@@ -8283,11 +8961,11 @@ Record({
                                                 "composition": [
                                                     {
                                                         "definition": {
-                                                            "id": "REPEATER",
-                                                            "type": "REPEATER"
+                                                            "id": "d356d14b6e293a3020a244b63d278d8f",
+                                                            "type": "MACROPONENT"
                                                         },
-                                                        "elementId": "board",
-                                                        "elementLabel": "Board",
+                                                        "elementId": "board_stage",
+                                                        "elementLabel": "Board stage",
                                                         "eventMappings": [],
                                                         "isHidden": {
                                                             "type": "JSON_LITERAL",
@@ -8295,96 +8973,36 @@ Record({
                                                         },
                                                         "preset": null,
                                                         "propertyValues": {},
-                                                        "repeatWith": {
-                                                            "type": "STATE_BINDING",
-                                                            "binding": {
-                                                                "address": [
-                                                                    "game",
-                                                                    "view",
-                                                                    "squares"
-                                                                ]
+                                                        "slot": null,
+                                                        "styles": {
+                                                            "default": {
+                                                                "position": "relative"
                                                             }
                                                         },
-                                                        "slot": null,
-                                                        "styles": null,
                                                         "overrides": {
                                                             "composition": [
                                                                 {
                                                                     "definition": {
-                                                                        "id": "e772e788e32ce32b8daa2ac7b092d2c6",
-                                                                        "type": "MACROPONENT"
+                                                                        "id": "REPEATER",
+                                                                        "type": "REPEATER"
                                                                     },
-                                                                    "elementId": "square",
-                                                                    "elementLabel": "Square",
-                                                                    "eventMappings": [
-                                                                        {
-                                                                            "eventMappingId": "square_clicked",
-                                                                            "isConfiguration": false,
-                                                                            "offRowStorageId": null,
-                                                                            "sourceEventApiName": "sn_card.NOW_CARD#CLICKED",
-                                                                            "sourceEventCorrelationId": null,
-                                                                            "sourceEventDefinition": {
-                                                                                "apiName": "sn_card.NOW_CARD#CLICKED",
-                                                                                "id": null,
-                                                                                "type": "UXEVENT"
-                                                                            },
-                                                                            "sourceEventSysId": null,
-                                                                            "targets": [
-                                                                                {
-                                                                                    "broker": null,
-                                                                                    "clientScript": {
-                                                                                        "payload": {
-                                                                                            "type": "JSON_LITERAL",
-                                                                                            "value": {}
-                                                                                        },
-                                                                                        "sysId": "26fca0bf043c3f2c2880e37a795f4678"
-                                                                                    },
-                                                                                    "conditional": null,
-                                                                                    "declarativeAction": null,
-                                                                                    "event": null,
-                                                                                    "operation": null,
-                                                                                    "targetId": "square_clicked_1",
-                                                                                    "type": "CLIENT_SCRIPT"
-                                                                                }
-                                                                            ]
-                                                                        }
-                                                                    ],
+                                                                    "elementId": "board",
+                                                                    "elementLabel": "Board",
+                                                                    "eventMappings": [],
                                                                     "isHidden": {
                                                                         "type": "JSON_LITERAL",
                                                                         "value": null
                                                                     },
                                                                     "preset": null,
-                                                                    "propertyValues": {
-                                                                        "size": {
-                                                                            "type": "JSON_LITERAL",
-                                                                            "value": "sm"
-                                                                        },
-                                                                        "interaction": {
-                                                                            "type": "JSON_LITERAL",
-                                                                            "value": "click"
-                                                                        },
-                                                                        "hideShadow": {
-                                                                            "type": "JSON_LITERAL",
-                                                                            "value": true
-                                                                        },
-                                                                        "configAria": {
-                                                                            "type": "MAP_CONTAINER",
-                                                                            "container": {
-                                                                                "button": {
-                                                                                    "type": "MAP_CONTAINER",
-                                                                                    "container": {
-                                                                                        "aria-label": {
-                                                                                            "type": "REPEATER_ITEM_BINDING",
-                                                                                            "binding": {
-                                                                                                "address": [
-                                                                                                    "name"
-                                                                                                ],
-                                                                                                "category": "value"
-                                                                                            }
-                                                                                        }
-                                                                                    }
-                                                                                }
-                                                                            }
+                                                                    "propertyValues": {},
+                                                                    "repeatWith": {
+                                                                        "type": "STATE_BINDING",
+                                                                        "binding": {
+                                                                            "address": [
+                                                                                "game",
+                                                                                "view",
+                                                                                "squares"
+                                                                            ]
                                                                         }
                                                                     },
                                                                     "slot": null,
@@ -8393,43 +9011,146 @@ Record({
                                                                         "composition": [
                                                                             {
                                                                                 "definition": {
-                                                                                    "id": "4335ba6dca80378f7ba7a67cd6667bec",
+                                                                                    "id": "e772e788e32ce32b8daa2ac7b092d2c6",
                                                                                     "type": "MACROPONENT"
                                                                                 },
-                                                                                "elementId": "square_text",
-                                                                                "elementLabel": "Square text",
-                                                                                "eventMappings": [],
+                                                                                "elementId": "square",
+                                                                                "elementLabel": "Square",
+                                                                                "eventMappings": [
+                                                                                    {
+                                                                                        "eventMappingId": "square_clicked",
+                                                                                        "isConfiguration": false,
+                                                                                        "offRowStorageId": null,
+                                                                                        "sourceEventApiName": "sn_card.NOW_CARD#CLICKED",
+                                                                                        "sourceEventCorrelationId": null,
+                                                                                        "sourceEventDefinition": {
+                                                                                            "apiName": "sn_card.NOW_CARD#CLICKED",
+                                                                                            "id": null,
+                                                                                            "type": "UXEVENT"
+                                                                                        },
+                                                                                        "sourceEventSysId": null,
+                                                                                        "targets": [
+                                                                                            {
+                                                                                                "broker": null,
+                                                                                                "clientScript": {
+                                                                                                    "payload": {
+                                                                                                        "type": "JSON_LITERAL",
+                                                                                                        "value": {}
+                                                                                                    },
+                                                                                                    "sysId": "26fca0bf043c3f2c2880e37a795f4678"
+                                                                                                },
+                                                                                                "conditional": null,
+                                                                                                "declarativeAction": null,
+                                                                                                "event": null,
+                                                                                                "operation": null,
+                                                                                                "targetId": "square_clicked_1",
+                                                                                                "type": "CLIENT_SCRIPT"
+                                                                                            }
+                                                                                        ]
+                                                                                    }
+                                                                                ],
                                                                                 "isHidden": {
                                                                                     "type": "JSON_LITERAL",
                                                                                     "value": null
                                                                                 },
                                                                                 "preset": null,
                                                                                 "propertyValues": {
-                                                                                    "tag": {
+                                                                                    "size": {
                                                                                         "type": "JSON_LITERAL",
-                                                                                        "value": "p"
+                                                                                        "value": "sm"
                                                                                     },
-                                                                                    "text": {
-                                                                                        "type": "REPEATER_ITEM_BINDING",
-                                                                                        "binding": {
-                                                                                            "address": [
-                                                                                                "text"
-                                                                                            ],
-                                                                                            "category": "value"
-                                                                                        }
+                                                                                    "interaction": {
+                                                                                        "type": "JSON_LITERAL",
+                                                                                        "value": "click"
                                                                                     },
-                                                                                    "css": {
-                                                                                        "type": "REPEATER_ITEM_BINDING",
-                                                                                        "binding": {
-                                                                                            "address": [
-                                                                                                "css"
-                                                                                            ],
-                                                                                            "category": "value"
+                                                                                    "hideShadow": {
+                                                                                        "type": "JSON_LITERAL",
+                                                                                        "value": true
+                                                                                    },
+                                                                                    "configAria": {
+                                                                                        "type": "MAP_CONTAINER",
+                                                                                        "container": {
+                                                                                            "button": {
+                                                                                                "type": "MAP_CONTAINER",
+                                                                                                "container": {
+                                                                                                    "aria-label": {
+                                                                                                        "type": "REPEATER_ITEM_BINDING",
+                                                                                                        "binding": {
+                                                                                                            "address": [
+                                                                                                                "name"
+                                                                                                            ],
+                                                                                                            "category": "value"
+                                                                                                        }
+                                                                                                    }
+                                                                                                }
+                                                                                            }
                                                                                         }
                                                                                     }
                                                                                 },
                                                                                 "slot": null,
-                                                                                "styles": null
+                                                                                "styles": null,
+                                                                                "overrides": {
+                                                                                    "composition": [
+                                                                                        {
+                                                                                            "definition": {
+                                                                                                "id": "4335ba6dca80378f7ba7a67cd6667bec",
+                                                                                                "type": "MACROPONENT"
+                                                                                            },
+                                                                                            "elementId": "square_text",
+                                                                                            "elementLabel": "Square text",
+                                                                                            "eventMappings": [],
+                                                                                            "isHidden": {
+                                                                                                "type": "JSON_LITERAL",
+                                                                                                "value": null
+                                                                                            },
+                                                                                            "preset": null,
+                                                                                            "propertyValues": {
+                                                                                                "tag": {
+                                                                                                    "type": "JSON_LITERAL",
+                                                                                                    "value": "p"
+                                                                                                },
+                                                                                                "text": {
+                                                                                                    "type": "REPEATER_ITEM_BINDING",
+                                                                                                    "binding": {
+                                                                                                        "address": [
+                                                                                                            "text"
+                                                                                                        ],
+                                                                                                        "category": "value"
+                                                                                                    }
+                                                                                                },
+                                                                                                "css": {
+                                                                                                    "type": "REPEATER_ITEM_BINDING",
+                                                                                                    "binding": {
+                                                                                                        "address": [
+                                                                                                            "css"
+                                                                                                        ],
+                                                                                                        "category": "value"
+                                                                                                    }
+                                                                                                }
+                                                                                            },
+                                                                                            "slot": null,
+                                                                                            "styles": null
+                                                                                        }
+                                                                                    ],
+                                                                                    "layout": {
+                                                                                        "default": {
+                                                                                            "children": null,
+                                                                                            "items": [
+                                                                                                {
+                                                                                                    "element_id": "square_text",
+                                                                                                    "styles": {}
+                                                                                                }
+                                                                                            ],
+                                                                                            "root": null,
+                                                                                            "rules": null,
+                                                                                            "styles": {
+                                                                                                "flex-direction": "column"
+                                                                                            },
+                                                                                            "type": "flex"
+                                                                                        },
+                                                                                        "version": "3.1.0"
+                                                                                    }
+                                                                                }
                                                                             }
                                                                         ],
                                                                         "layout": {
@@ -8437,18 +9158,70 @@ Record({
                                                                                 "children": null,
                                                                                 "items": [
                                                                                     {
-                                                                                        "element_id": "square_text",
+                                                                                        "element_id": "square",
                                                                                         "styles": {}
                                                                                     }
                                                                                 ],
                                                                                 "root": null,
                                                                                 "rules": null,
                                                                                 "styles": {
-                                                                                    "flex-direction": "column"
+                                                                                    "grid-template-columns": "repeat(4, minmax(0, 1fr))",
+                                                                                    "gap": "8px"
                                                                                 },
-                                                                                "type": "flex"
+                                                                                "type": "grid"
                                                                             },
                                                                             "version": "3.1.0"
+                                                                        }
+                                                                    }
+                                                                },
+                                                                {
+                                                                    "definition": {
+                                                                        "id": "4335ba6dca80378f7ba7a67cd6667bec",
+                                                                        "type": "MACROPONENT"
+                                                                    },
+                                                                    "elementId": "board_frame",
+                                                                    "elementLabel": "Board frame",
+                                                                    "eventMappings": [],
+                                                                    "isHidden": {
+                                                                        "type": "JSON_LITERAL",
+                                                                        "value": null
+                                                                    },
+                                                                    "preset": null,
+                                                                    "propertyValues": {
+                                                                        "tag": {
+                                                                            "type": "JSON_LITERAL",
+                                                                            "value": "p"
+                                                                        },
+                                                                        "text": {
+                                                                            "type": "STATE_BINDING",
+                                                                            "binding": {
+                                                                                "address": [
+                                                                                    "game",
+                                                                                    "view",
+                                                                                    "frame",
+                                                                                    "text"
+                                                                                ]
+                                                                            }
+                                                                        },
+                                                                        "css": {
+                                                                            "type": "STATE_BINDING",
+                                                                            "binding": {
+                                                                                "address": [
+                                                                                    "game",
+                                                                                    "view",
+                                                                                    "frame",
+                                                                                    "css"
+                                                                                ]
+                                                                            }
+                                                                        }
+                                                                    },
+                                                                    "slot": null,
+                                                                    "styles": {
+                                                                        "default": {
+                                                                            "position": "absolute",
+                                                                            "inset": "0",
+                                                                            "z-index": "1",
+                                                                            "pointer-events": "none"
                                                                         }
                                                                     }
                                                                 }
@@ -8458,17 +9231,21 @@ Record({
                                                                     "children": null,
                                                                     "items": [
                                                                         {
-                                                                            "element_id": "square",
+                                                                            "element_id": "board",
+                                                                            "styles": {}
+                                                                        },
+                                                                        {
+                                                                            "element_id": "board_frame",
                                                                             "styles": {}
                                                                         }
                                                                     ],
                                                                     "root": null,
                                                                     "rules": null,
                                                                     "styles": {
-                                                                        "grid-template-columns": "repeat(4, minmax(0, 1fr))",
-                                                                        "gap": "8px"
+                                                                        "flex-direction": "column",
+                                                                        "gap": "12px"
                                                                     },
-                                                                    "type": "grid"
+                                                                    "type": "flex"
                                                                 },
                                                                 "version": "3.1.0"
                                                             }
@@ -8480,7 +9257,7 @@ Record({
                                                         "children": null,
                                                         "items": [
                                                             {
-                                                                "element_id": "board",
+                                                                "element_id": "board_stage",
                                                                 "styles": {}
                                                             }
                                                         ],
@@ -8488,7 +9265,7 @@ Record({
                                                         "rules": null,
                                                         "styles": {
                                                             "flex-direction": "column",
-                                                            "gap": "12px"
+                                                            "gap": "8px"
                                                         },
                                                         "type": "flex"
                                                     },
@@ -9844,7 +10621,7 @@ Record({
                                                         "slot": null,
                                                         "styles": {
                                                             "default": {
-                                                                "flex": "1 1 300px",
+                                                                "flex": "1 1 160px",
                                                                 "max-width": "560px",
                                                                 "min-width": "0"
                                                             },
@@ -9945,6 +10722,228 @@ Record({
                                     "composition": [
                                         {
                                             "definition": {
+                                                "id": "d356d14b6e293a3020a244b63d278d8f",
+                                                "type": "MACROPONENT"
+                                            },
+                                            "elementId": "chase",
+                                            "elementLabel": "Chase",
+                                            "eventMappings": [],
+                                            "isHidden": {
+                                                "type": "BINARY",
+                                                "operation": {
+                                                    "left": {
+                                                        "type": "BINARY",
+                                                        "operation": {
+                                                            "left": {
+                                                                "type": "BINARY",
+                                                                "operation": {
+                                                                    "left": {
+                                                                        "type": "STATE_BINDING",
+                                                                        "binding": {
+                                                                            "address": [
+                                                                                "game",
+                                                                                "view",
+                                                                                "screen"
+                                                                            ]
+                                                                        }
+                                                                    },
+                                                                    "operator": "EQUAL",
+                                                                    "right": {
+                                                                        "type": "JSON_LITERAL",
+                                                                        "value": "ready"
+                                                                    }
+                                                                }
+                                                            },
+                                                            "operator": "OR",
+                                                            "right": {
+                                                                "type": "BINARY",
+                                                                "operation": {
+                                                                    "left": {
+                                                                        "type": "STATE_BINDING",
+                                                                        "binding": {
+                                                                            "address": [
+                                                                                "game",
+                                                                                "view",
+                                                                                "screen"
+                                                                            ]
+                                                                        }
+                                                                    },
+                                                                    "operator": "EQUAL",
+                                                                    "right": {
+                                                                        "type": "JSON_LITERAL",
+                                                                        "value": "fault"
+                                                                    }
+                                                                }
+                                                            }
+                                                        }
+                                                    },
+                                                    "operator": "OR",
+                                                    "right": {
+                                                        "type": "BINARY",
+                                                        "operation": {
+                                                            "left": {
+                                                                "type": "STATE_BINDING",
+                                                                "binding": {
+                                                                    "address": [
+                                                                        "game",
+                                                                        "view",
+                                                                        "screen"
+                                                                    ]
+                                                                }
+                                                            },
+                                                            "operator": "EQUAL",
+                                                            "right": {
+                                                                "type": "JSON_LITERAL",
+                                                                "value": "over"
+                                                            }
+                                                        }
+                                                    }
+                                                }
+                                            },
+                                            "preset": null,
+                                            "propertyValues": {},
+                                            "slot": null,
+                                            "styles": null,
+                                            "overrides": {
+                                                "composition": [
+                                                    {
+                                                        "definition": {
+                                                            "id": "4335ba6dca80378f7ba7a67cd6667bec",
+                                                            "type": "MACROPONENT"
+                                                        },
+                                                        "elementId": "chase_goal",
+                                                        "elementLabel": "Chase goal",
+                                                        "eventMappings": [],
+                                                        "isHidden": {
+                                                            "type": "JSON_LITERAL",
+                                                            "value": null
+                                                        },
+                                                        "preset": null,
+                                                        "propertyValues": {
+                                                            "tag": {
+                                                                "type": "JSON_LITERAL",
+                                                                "value": "p"
+                                                            },
+                                                            "text": {
+                                                                "type": "STATE_BINDING",
+                                                                "binding": {
+                                                                    "address": [
+                                                                        "game",
+                                                                        "view",
+                                                                        "chase",
+                                                                        "text"
+                                                                    ]
+                                                                }
+                                                            },
+                                                            "css": {
+                                                                "type": "JSON_LITERAL",
+                                                                "value": "p { margin: 0; font-size: 28px; line-height: 1.4; font-variant-numeric: tabular-nums; font-weight: 700; }"
+                                                            }
+                                                        },
+                                                        "slot": null,
+                                                        "styles": null
+                                                    },
+                                                    {
+                                                        "definition": {
+                                                            "id": "1e035d1ebdcb47612f5b00382e2c3474",
+                                                            "type": "MACROPONENT"
+                                                        },
+                                                        "elementId": "chase_bar",
+                                                        "elementLabel": "Chase bar",
+                                                        "eventMappings": [],
+                                                        "isHidden": {
+                                                            "type": "JSON_LITERAL",
+                                                            "value": null
+                                                        },
+                                                        "preset": null,
+                                                        "propertyValues": {
+                                                            "label": {
+                                                                "type": "TRANSLATION_LITERAL",
+                                                                "value": {
+                                                                    "code": null,
+                                                                    "comment": "",
+                                                                    "message": ""
+                                                                }
+                                                            },
+                                                            "value": {
+                                                                "type": "STATE_BINDING",
+                                                                "binding": {
+                                                                    "address": [
+                                                                        "game",
+                                                                        "view",
+                                                                        "chase",
+                                                                        "value"
+                                                                    ]
+                                                                }
+                                                            },
+                                                            "max": {
+                                                                "type": "STATE_BINDING",
+                                                                "binding": {
+                                                                    "address": [
+                                                                        "game",
+                                                                        "view",
+                                                                        "chase",
+                                                                        "max"
+                                                                    ]
+                                                                }
+                                                            },
+                                                            "size": {
+                                                                "type": "JSON_LITERAL",
+                                                                "value": "sm"
+                                                            },
+                                                            "configAria": {
+                                                                "type": "MAP_CONTAINER",
+                                                                "container": {
+                                                                    "progressbar": {
+                                                                        "type": "MAP_CONTAINER",
+                                                                        "container": {
+                                                                            "aria-label": {
+                                                                                "type": "STATE_BINDING",
+                                                                                "binding": {
+                                                                                    "address": [
+                                                                                        "game",
+                                                                                        "view",
+                                                                                        "chase",
+                                                                                        "name"
+                                                                                    ]
+                                                                                }
+                                                                            }
+                                                                        }
+                                                                    }
+                                                                }
+                                                            }
+                                                        },
+                                                        "slot": null,
+                                                        "styles": null
+                                                    }
+                                                ],
+                                                "layout": {
+                                                    "default": {
+                                                        "children": null,
+                                                        "items": [
+                                                            {
+                                                                "element_id": "chase_goal",
+                                                                "styles": {}
+                                                            },
+                                                            {
+                                                                "element_id": "chase_bar",
+                                                                "styles": {}
+                                                            }
+                                                        ],
+                                                        "root": null,
+                                                        "rules": null,
+                                                        "styles": {
+                                                            "flex-direction": "column",
+                                                            "gap": "8px"
+                                                        },
+                                                        "type": "flex"
+                                                    },
+                                                    "version": "3.1.0"
+                                                }
+                                            }
+                                        },
+                                        {
+                                            "definition": {
                                                 "id": "MACROPONENT_VIEWPORT_HEADLESS",
                                                 "type": "MACROPONENT_VIEWPORT_HEADLESS"
                                             },
@@ -9965,6 +10964,10 @@ Record({
                                         "default": {
                                             "children": null,
                                             "items": [
+                                                {
+                                                    "element_id": "chase",
+                                                    "styles": {}
+                                                },
                                                 {
                                                     "element_id": "side",
                                                     "styles": {}
@@ -10079,6 +11082,51 @@ Record({
                                 },
                                 "slot": null,
                                 "styles": null
+                            },
+                            {
+                                "definition": {
+                                    "id": "48058b886ca5dc3a5cb3f5de8bc2f40c",
+                                    "type": "MACROPONENT"
+                                },
+                                "elementId": "alert_player",
+                                "elementLabel": "Alert player",
+                                "eventMappings": [],
+                                "isHidden": {
+                                    "type": "JSON_LITERAL",
+                                    "value": null
+                                },
+                                "preset": null,
+                                "propertyValues": {
+                                    "sources": {
+                                        "type": "STATE_BINDING",
+                                        "binding": {
+                                            "address": [
+                                                "game",
+                                                "view",
+                                                "alarm"
+                                            ]
+                                        }
+                                    },
+                                    "muted": {
+                                        "type": "STATE_BINDING",
+                                        "binding": {
+                                            "address": [
+                                                "settings",
+                                                "muted"
+                                            ]
+                                        }
+                                    },
+                                    "autoplay": {
+                                        "type": "JSON_LITERAL",
+                                        "value": true
+                                    },
+                                    "loop": {
+                                        "type": "JSON_LITERAL",
+                                        "value": false
+                                    }
+                                },
+                                "slot": null,
+                                "styles": null
                             }
                         ],
                         "layout": {
@@ -10087,6 +11135,10 @@ Record({
                                 "items": [
                                     {
                                         "element_id": "tone_player",
+                                        "styles": {}
+                                    },
+                                    {
+                                        "element_id": "alert_player",
                                         "styles": {}
                                     }
                                 ],
@@ -10930,6 +11982,58 @@ Record({
                         "event": null,
                         "operation": null,
                         "targetId": "preferences_data_fetch_succeeded_1",
+                        "type": "CLIENT_SCRIPT"
+                    }
+                ]
+            }
+        ],
+        "readEvaluationMode": "EAGER"
+    },
+    {
+        "definition": {
+            "id": "83114bc453231010c495ddeeff7b12d9",
+            "type": "COMPOSITE"
+        },
+        "elementId": "motion",
+        "elementLabel": "motion",
+        "inputValues": {
+            "preferences": {
+                "type": "JSON_LITERAL",
+                "value": "glide.polaris.animation_disabled"
+            },
+            "includeRoles": {
+                "type": "JSON_LITERAL",
+                "value": false
+            }
+        },
+        "eventMappings": [
+            {
+                "eventMappingId": "motion_data_fetch_succeeded",
+                "isConfiguration": false,
+                "offRowStorageId": null,
+                "sourceEventApiName": "sn_uxf.DATA_FETCH_SUCCEEDED",
+                "sourceEventCorrelationId": null,
+                "sourceEventDefinition": {
+                    "apiName": "sn_uxf.DATA_FETCH_SUCCEEDED",
+                    "id": null,
+                    "type": "UXEVENT"
+                },
+                "sourceEventSysId": null,
+                "targets": [
+                    {
+                        "broker": null,
+                        "clientScript": {
+                            "payload": {
+                                "type": "JSON_LITERAL",
+                                "value": {}
+                            },
+                            "sysId": "9582f36a11ed29bc18e681b0f39aae15"
+                        },
+                        "conditional": null,
+                        "declarativeAction": null,
+                        "event": null,
+                        "operation": null,
+                        "targetId": "motion_data_fetch_succeeded_1",
                         "type": "CLIENT_SCRIPT"
                     }
                 ]
@@ -11789,6 +12893,18 @@ Record({
         "selectable": false
     },
     {
+        "name": "go",
+        "label": "go",
+        "fieldType": "string",
+        "typeMetadata": null,
+        "valueType": "string",
+        "mandatory": false,
+        "defaultValue": null,
+        "description": null,
+        "readOnly": false,
+        "selectable": false
+    },
+    {
         "name": "screen",
         "label": "screen",
         "fieldType": "json",
@@ -11802,6 +12918,10 @@ Record({
     }
 ]`,
         required_translations: `[
+    {
+        "message": "",
+        "comment": ""
+    },
     {
         "message": "Change mode",
         "comment": ""
@@ -11907,16 +13027,54 @@ Record({
                 "pace": "standard",
                 "plan": "",
                 "seed": null,
-                "lit": "ink",
+                "lit": "column",
+                "calm": false,
+                "best": null,
+                "goals": [
+                    {
+                        "kind": "grade",
+                        "name": "Analyst",
+                        "at": 3000
+                    },
+                    {
+                        "kind": "grade",
+                        "name": "Senior analyst",
+                        "at": 10000
+                    },
+                    {
+                        "kind": "grade",
+                        "name": "Shift lead",
+                        "at": 30000
+                    },
+                    {
+                        "kind": "grade",
+                        "name": "Major incident manager",
+                        "at": 70000
+                    }
+                ],
+                "again": false,
                 "screen": "ready",
                 "round": 0,
                 "seq": 0,
                 "timer": null,
                 "base": 0,
                 "pausedAt": null,
+                "shownFrom": 0,
                 "away": false,
                 "run": null,
                 "marks": [],
+                "frame": {
+                    "kind": "",
+                    "at": 0,
+                    "words": "",
+                    "wordsAt": 0,
+                    "rank": 0
+                },
+                "lossAt": -400,
+                "meter": {
+                    "kind": "",
+                    "at": 0
+                },
                 "turnAt": 0,
                 "line": "Ready. Press Start the shift.",
                 "urgent": false,
@@ -11925,6 +13083,7 @@ Record({
                 "step": "",
                 "count": "",
                 "tone": [],
+                "alarm": [],
                 "typed": 0,
                 "padLeft": 0,
                 "last": null,
@@ -11938,89 +13097,10 @@ Record({
                 "log": [],
                 "result": null,
                 "view": {
-                    "screen": "ready",
-                    "squares": [
-                        {
-                            "square": 0,
-                            "css": "p { box-sizing: border-box; min-height: clamp(112px, 15vh, 124px); margin: 0 -1rem; padding: 7px; white-space: pre-line; font-size: clamp(12px, 1.9vw, 16px); line-height: 1.25; font-weight: 400; font-variant-numeric: tabular-nums; border-radius: 0; background-color: rgb(var(--now-color_background--primary, 255, 255, 255)); color: rgb(var(--now-color_text--primary, 0, 0, 0)); border: 1px solid rgb(var(--now-color_text--primary, 0, 0, 0)); } p::first-line { font-size: clamp(12px, 3.3vw, 28px); font-weight: 700; line-height: 1.2; }",
-                            "text": "\\u00a0\\nQ Website",
-                            "name": "Website, idle"
-                        },
-                        {
-                            "square": 1,
-                            "css": "p { box-sizing: border-box; min-height: clamp(112px, 15vh, 124px); margin: 0 -1rem; padding: 7px; white-space: pre-line; font-size: clamp(12px, 1.9vw, 16px); line-height: 1.25; font-weight: 400; font-variant-numeric: tabular-nums; border-radius: 0; background-color: rgb(var(--now-color_background--primary, 255, 255, 255)); color: rgb(var(--now-color_text--primary, 0, 0, 0)); border: 1px solid rgb(var(--now-color_text--primary, 0, 0, 0)); } p::first-line { font-size: clamp(12px, 3.3vw, 28px); font-weight: 700; line-height: 1.2; }",
-                            "text": "\\u00a0\\nW Email",
-                            "name": "Email, idle"
-                        },
-                        {
-                            "square": 2,
-                            "css": "p { box-sizing: border-box; min-height: clamp(112px, 15vh, 124px); margin: 0 -1rem; padding: 7px; white-space: pre-line; font-size: clamp(12px, 1.9vw, 16px); line-height: 1.25; font-weight: 400; font-variant-numeric: tabular-nums; border-radius: 0; background-color: rgb(var(--now-color_background--primary, 255, 255, 255)); color: rgb(var(--now-color_text--primary, 0, 0, 0)); border: 1px solid rgb(var(--now-color_text--primary, 0, 0, 0)); } p::first-line { font-size: clamp(12px, 3.3vw, 28px); font-weight: 700; line-height: 1.2; }",
-                            "text": "\\u00a0\\nE Payroll",
-                            "name": "Payroll, idle"
-                        },
-                        {
-                            "square": 3,
-                            "css": "p { box-sizing: border-box; min-height: clamp(112px, 15vh, 124px); margin: 0 -1rem; padding: 7px; white-space: pre-line; font-size: clamp(12px, 1.9vw, 16px); line-height: 1.25; font-weight: 400; font-variant-numeric: tabular-nums; border-radius: 0; background-color: rgb(var(--now-color_background--primary, 255, 255, 255)); color: rgb(var(--now-color_text--primary, 0, 0, 0)); border: 1px solid rgb(var(--now-color_text--primary, 0, 0, 0)); } p::first-line { font-size: clamp(12px, 3.3vw, 28px); font-weight: 700; line-height: 1.2; }",
-                            "text": "\\u00a0\\nR Service Desk",
-                            "name": "Service Desk, idle"
-                        },
-                        {
-                            "square": 4,
-                            "css": "p { box-sizing: border-box; min-height: clamp(112px, 15vh, 124px); margin: 0 -1rem; padding: 7px; white-space: pre-line; font-size: clamp(12px, 1.9vw, 16px); line-height: 1.25; font-weight: 400; font-variant-numeric: tabular-nums; border-radius: 0; background-color: rgb(var(--now-color_background--primary, 255, 255, 255)); color: rgb(var(--now-color_text--primary, 0, 0, 0)); border: 1px solid rgb(var(--now-color_text--primary, 0, 0, 0)); } p::first-line { font-size: clamp(12px, 3.3vw, 28px); font-weight: 700; line-height: 1.2; }",
-                            "text": "\\u00a0\\nA Web Server",
-                            "name": "Web Server, idle"
-                        },
-                        {
-                            "square": 5,
-                            "css": "p { box-sizing: border-box; min-height: clamp(112px, 15vh, 124px); margin: 0 -1rem; padding: 7px; white-space: pre-line; font-size: clamp(12px, 1.9vw, 16px); line-height: 1.25; font-weight: 400; font-variant-numeric: tabular-nums; border-radius: 0; background-color: rgb(var(--now-color_background--primary, 255, 255, 255)); color: rgb(var(--now-color_text--primary, 0, 0, 0)); border: 1px solid rgb(var(--now-color_text--primary, 0, 0, 0)); } p::first-line { font-size: clamp(12px, 3.3vw, 28px); font-weight: 700; line-height: 1.2; }",
-                            "text": "\\u00a0\\nS DNS",
-                            "name": "DNS, idle"
-                        },
-                        {
-                            "square": 6,
-                            "css": "p { box-sizing: border-box; min-height: clamp(112px, 15vh, 124px); margin: 0 -1rem; padding: 7px; white-space: pre-line; font-size: clamp(12px, 1.9vw, 16px); line-height: 1.25; font-weight: 400; font-variant-numeric: tabular-nums; border-radius: 0; background-color: rgb(var(--now-color_background--primary, 255, 255, 255)); color: rgb(var(--now-color_text--primary, 0, 0, 0)); border: 1px solid rgb(var(--now-color_text--primary, 0, 0, 0)); } p::first-line { font-size: clamp(12px, 3.3vw, 28px); font-weight: 700; line-height: 1.2; }",
-                            "text": "\\u00a0\\nD Database",
-                            "name": "Database, idle"
-                        },
-                        {
-                            "square": 7,
-                            "css": "p { box-sizing: border-box; min-height: clamp(112px, 15vh, 124px); margin: 0 -1rem; padding: 7px; white-space: pre-line; font-size: clamp(12px, 1.9vw, 16px); line-height: 1.25; font-weight: 400; font-variant-numeric: tabular-nums; border-radius: 0; background-color: rgb(var(--now-color_background--primary, 255, 255, 255)); color: rgb(var(--now-color_text--primary, 0, 0, 0)); border: 1px solid rgb(var(--now-color_text--primary, 0, 0, 0)); } p::first-line { font-size: clamp(12px, 3.3vw, 28px); font-weight: 700; line-height: 1.2; }",
-                            "text": "\\u00a0\\nF Sign-in",
-                            "name": "Sign-in, idle"
-                        },
-                        {
-                            "square": 8,
-                            "css": "p { box-sizing: border-box; min-height: clamp(112px, 15vh, 124px); margin: 0 -1rem; padding: 7px; white-space: pre-line; font-size: clamp(12px, 1.9vw, 16px); line-height: 1.25; font-weight: 400; font-variant-numeric: tabular-nums; border-radius: 0; background-color: rgb(var(--now-color_background--primary, 255, 255, 255)); color: rgb(var(--now-color_text--primary, 0, 0, 0)); border: 1px solid rgb(var(--now-color_text--primary, 0, 0, 0)); } p::first-line { font-size: clamp(12px, 3.3vw, 28px); font-weight: 700; line-height: 1.2; }",
-                            "text": "\\u00a0\\nZ Power",
-                            "name": "Power, idle"
-                        },
-                        {
-                            "square": 9,
-                            "css": "p { box-sizing: border-box; min-height: clamp(112px, 15vh, 124px); margin: 0 -1rem; padding: 7px; white-space: pre-line; font-size: clamp(12px, 1.9vw, 16px); line-height: 1.25; font-weight: 400; font-variant-numeric: tabular-nums; border-radius: 0; background-color: rgb(var(--now-color_background--primary, 255, 255, 255)); color: rgb(var(--now-color_text--primary, 0, 0, 0)); border: 1px solid rgb(var(--now-color_text--primary, 0, 0, 0)); } p::first-line { font-size: clamp(12px, 3.3vw, 28px); font-weight: 700; line-height: 1.2; }",
-                            "text": "\\u00a0\\nX Network",
-                            "name": "Network, idle"
-                        },
-                        {
-                            "square": 10,
-                            "css": "p { box-sizing: border-box; min-height: clamp(112px, 15vh, 124px); margin: 0 -1rem; padding: 7px; white-space: pre-line; font-size: clamp(12px, 1.9vw, 16px); line-height: 1.25; font-weight: 400; font-variant-numeric: tabular-nums; border-radius: 0; background-color: rgb(var(--now-color_background--primary, 255, 255, 255)); color: rgb(var(--now-color_text--primary, 0, 0, 0)); border: 1px solid rgb(var(--now-color_text--primary, 0, 0, 0)); } p::first-line { font-size: clamp(12px, 3.3vw, 28px); font-weight: 700; line-height: 1.2; }",
-                            "text": "\\u00a0\\nC Storage",
-                            "name": "Storage, idle"
-                        },
-                        {
-                            "square": 11,
-                            "css": "p { box-sizing: border-box; min-height: clamp(112px, 15vh, 124px); margin: 0 -1rem; padding: 7px; white-space: pre-line; font-size: clamp(12px, 1.9vw, 16px); line-height: 1.25; font-weight: 400; font-variant-numeric: tabular-nums; border-radius: 0; background-color: rgb(var(--now-color_background--primary, 255, 255, 255)); color: rgb(var(--now-color_text--primary, 0, 0, 0)); border: 1px solid rgb(var(--now-color_text--primary, 0, 0, 0)); } p::first-line { font-size: clamp(12px, 3.3vw, 28px); font-weight: 700; line-height: 1.2; }",
-                            "text": "\\u00a0\\nV Directory",
-                            "name": "Directory, idle"
-                        }
-                    ],
                     "head": [
                         {
                             "label": "Error budget",
                             "value": "5 of 5"
-                        },
-                        {
-                            "label": "Streak",
-                            "value": "0, x1"
                         },
                         {
                             "label": "Score",
@@ -12032,16 +13112,119 @@ Record({
                         "value": 1,
                         "max": 8
                     },
-                    "time": "",
-                    "line": "Ready. Press Start the shift.",
-                    "step": "",
+                    "frame": {
+                        "text": "",
+                        "css": "p { display: none; }"
+                    },
+                    "combo": {
+                        "text": "x1\\nStreak 0",
+                        "css": "p { position: relative; box-sizing: border-box; min-width: 132px; height: 44px; margin: 0; padding: 2px 8px 8px; white-space: pre-line; background-color: rgb(var(--now-color_alert--low-0, 219, 219, 222)); color: rgb(var(--now-color_text--primary, 0, 0, 0)); outline: 1px solid rgb(var(--now-color_text--primary, 0, 0, 0)); outline-offset: -1px; font-size: 12px; line-height: 14px; font-variant-numeric: tabular-nums; } div p::first-line { font-size: 20px; font-weight: 700; line-height: 20px; } div p::before { content: ''; position: absolute; left: 1px; right: 1px; bottom: 1px; height: 6px; background-color: rgb(var(--now-color_text--primary, 0, 0, 0)); transform-origin: 0 50%; transform: scaleX(0); transition: transform 180ms ease-out; } @media (prefers-reduced-motion: reduce) { div p { animation: none; } div p::before { transition: none; } } @media (forced-colors: active) { div p::before { forced-color-adjust: none; background-color: CanvasText; } }"
+                    },
                     "choice": {
                         "open": false,
-                        "keep": "",
-                        "next": ""
+                        "keep": {
+                            "text": "",
+                            "css": "p { margin: 0; }"
+                        },
+                        "next": {
+                            "text": "",
+                            "css": "p { margin: 0; }"
+                        },
+                        "keepName": "",
+                        "nextName": ""
                     },
+                    "chase": {
+                        "text": "3,000 to Analyst",
+                        "value": 0,
+                        "max": 3000,
+                        "name": "Points on the way to Analyst"
+                    },
+                    "caller": [
+                        {
+                            "label": ""
+                        }
+                    ],
+                    "screen": "ready",
+                    "squares": [
+                        {
+                            "square": 0,
+                            "css": "p { position: relative; box-sizing: border-box; min-height: clamp(112px, 15vh, 124px); margin: 0; padding: 6px 8px; white-space: pre-line; background-color: rgb(var(--now-color_background--primary, 255, 255, 255)); box-shadow: 0 0 0 4px rgb(var(--now-color_background--primary, 255, 255, 255)); color: rgb(var(--now-color_text--primary, 0, 0, 0)); outline: 1px solid rgb(var(--now-color_text--primary, 0, 0, 0)); outline-offset: 3px; outline-color: rgb(var(--now-color_alert--low-2, 117, 117, 129)); border-radius: 0; text-indent: 32px; font-size: clamp(16px, 2.4vw, 26px); font-weight: 700; line-height: 1.2; font-variant-numeric: tabular-nums; } div p::first-line { font-size: clamp(14px, 1.3vw, 15px); font-weight: 400; line-height: 24px; } div { position: relative; margin: 0 -.75rem; } @media (hover: hover) { div:hover p { outline-width: 3px; outline-offset: 1px; outline-color: rgb(var(--now-color_text--primary, 0, 0, 0)); } } div:active { translate: 0 1px; } div::before { content: 'Q'; position: absolute; z-index: 1; left: 8px; top: 6px; box-sizing: border-box; width: 24px; height: 24px; border: 1px solid rgb(var(--now-color_alert--low-2, 117, 117, 129)); background-color: rgb(var(--now-color_background--primary, 255, 255, 255)); color: rgb(var(--now-color_text--primary, 0, 0, 0)); font-size: 14px; font-weight: 700; line-height: 22px; text-align: center; } div p::before { content: ''; position: absolute; right: 8px; bottom: 6px; width: 32px; height: 32px; background-color: rgb(var(--now-color_alert--low-2, 117, 117, 129)); -webkit-mask: url(\\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke='black' stroke-width='1.5'%3E%3Crect x='3.5' y='5.5' width='25' height='21'/%3E%3Cpath d='M3.5 11.5H28.5M6 8.5H8M10 8.5H12M8 18.5H24'/%3E%3C/svg%3E\\") center / contain no-repeat; mask: url(\\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke='black' stroke-width='1.5'%3E%3Crect x='3.5' y='5.5' width='25' height='21'/%3E%3Cpath d='M3.5 11.5H28.5M6 8.5H8M10 8.5H12M8 18.5H24'/%3E%3C/svg%3E\\") center / contain no-repeat; } @media (max-width: 760px) { div p { padding: 4px; text-indent: 0; font-size: clamp(11px, 3.2vw, 24px); } div p::first-line { font-size: clamp(11px, 2vw, 14px); font-weight: 400; line-height: 18px; } div::before { display: none; } div p::before { right: 4px; scale: .7; transform-origin: 100% 100%; } div p::after { left: 4px; font-size: 10px; } } @media (prefers-reduced-motion: reduce) { div { animation: none; } } @media (forced-colors: active) { div p::before { forced-color-adjust: none; background-color: CanvasText; } }",
+                            "text": "Website",
+                            "name": "Website, idle"
+                        },
+                        {
+                            "square": 1,
+                            "css": "p { position: relative; box-sizing: border-box; min-height: clamp(112px, 15vh, 124px); margin: 0; padding: 6px 8px; white-space: pre-line; background-color: rgb(var(--now-color_background--primary, 255, 255, 255)); box-shadow: 0 0 0 4px rgb(var(--now-color_background--primary, 255, 255, 255)); color: rgb(var(--now-color_text--primary, 0, 0, 0)); outline: 1px solid rgb(var(--now-color_text--primary, 0, 0, 0)); outline-offset: 3px; outline-color: rgb(var(--now-color_alert--low-2, 117, 117, 129)); border-radius: 0; text-indent: 32px; font-size: clamp(16px, 2.4vw, 26px); font-weight: 700; line-height: 1.2; font-variant-numeric: tabular-nums; } div p::first-line { font-size: clamp(14px, 1.3vw, 15px); font-weight: 400; line-height: 24px; } div { position: relative; margin: 0 -.75rem; } @media (hover: hover) { div:hover p { outline-width: 3px; outline-offset: 1px; outline-color: rgb(var(--now-color_text--primary, 0, 0, 0)); } } div:active { translate: 0 1px; } div::before { content: 'W'; position: absolute; z-index: 1; left: 8px; top: 6px; box-sizing: border-box; width: 24px; height: 24px; border: 1px solid rgb(var(--now-color_alert--low-2, 117, 117, 129)); background-color: rgb(var(--now-color_background--primary, 255, 255, 255)); color: rgb(var(--now-color_text--primary, 0, 0, 0)); font-size: 14px; font-weight: 700; line-height: 22px; text-align: center; } div p::before { content: ''; position: absolute; right: 8px; bottom: 6px; width: 32px; height: 32px; background-color: rgb(var(--now-color_alert--low-2, 117, 117, 129)); -webkit-mask: url(\\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke='black' stroke-width='1.5'%3E%3Crect x='3.5' y='7.5' width='25' height='17'/%3E%3Cpath d='M3.5 7.5L16 18.5L28.5 7.5'/%3E%3C/svg%3E\\") center / contain no-repeat; mask: url(\\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke='black' stroke-width='1.5'%3E%3Crect x='3.5' y='7.5' width='25' height='17'/%3E%3Cpath d='M3.5 7.5L16 18.5L28.5 7.5'/%3E%3C/svg%3E\\") center / contain no-repeat; } @media (max-width: 760px) { div p { padding: 4px; text-indent: 0; font-size: clamp(11px, 3.2vw, 24px); } div p::first-line { font-size: clamp(11px, 2vw, 14px); font-weight: 400; line-height: 18px; } div::before { display: none; } div p::before { right: 4px; scale: .7; transform-origin: 100% 100%; } div p::after { left: 4px; font-size: 10px; } } @media (prefers-reduced-motion: reduce) { div { animation: none; } } @media (forced-colors: active) { div p::before { forced-color-adjust: none; background-color: CanvasText; } }",
+                            "text": "Email",
+                            "name": "Email, idle"
+                        },
+                        {
+                            "square": 2,
+                            "css": "p { position: relative; box-sizing: border-box; min-height: clamp(112px, 15vh, 124px); margin: 0; padding: 6px 8px; white-space: pre-line; background-color: rgb(var(--now-color_background--primary, 255, 255, 255)); box-shadow: 0 0 0 4px rgb(var(--now-color_background--primary, 255, 255, 255)); color: rgb(var(--now-color_text--primary, 0, 0, 0)); outline: 1px solid rgb(var(--now-color_text--primary, 0, 0, 0)); outline-offset: 3px; outline-color: rgb(var(--now-color_alert--low-2, 117, 117, 129)); border-radius: 0; text-indent: 32px; font-size: clamp(16px, 2.4vw, 26px); font-weight: 700; line-height: 1.2; font-variant-numeric: tabular-nums; } div p::first-line { font-size: clamp(14px, 1.3vw, 15px); font-weight: 400; line-height: 24px; } div { position: relative; margin: 0 -.75rem; } @media (hover: hover) { div:hover p { outline-width: 3px; outline-offset: 1px; outline-color: rgb(var(--now-color_text--primary, 0, 0, 0)); } } div:active { translate: 0 1px; } div::before { content: 'E'; position: absolute; z-index: 1; left: 8px; top: 6px; box-sizing: border-box; width: 24px; height: 24px; border: 1px solid rgb(var(--now-color_alert--low-2, 117, 117, 129)); background-color: rgb(var(--now-color_background--primary, 255, 255, 255)); color: rgb(var(--now-color_text--primary, 0, 0, 0)); font-size: 14px; font-weight: 700; line-height: 22px; text-align: center; } div p::before { content: ''; position: absolute; right: 8px; bottom: 6px; width: 32px; height: 32px; background-color: rgb(var(--now-color_alert--low-2, 117, 117, 129)); -webkit-mask: url(\\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke='black' stroke-width='1.5'%3E%3Crect x='6.5' y='3.5' width='19' height='25'/%3E%3Cpath d='M9 9.5H15M18 9.5H23M9 13.5H15M18 13.5H23M9 17.5H15M18 17.5H23M17 20.5H24M18 24.5H23'/%3E%3C/svg%3E\\") center / contain no-repeat; mask: url(\\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke='black' stroke-width='1.5'%3E%3Crect x='6.5' y='3.5' width='19' height='25'/%3E%3Cpath d='M9 9.5H15M18 9.5H23M9 13.5H15M18 13.5H23M9 17.5H15M18 17.5H23M17 20.5H24M18 24.5H23'/%3E%3C/svg%3E\\") center / contain no-repeat; } @media (max-width: 760px) { div p { padding: 4px; text-indent: 0; font-size: clamp(11px, 3.2vw, 24px); } div p::first-line { font-size: clamp(11px, 2vw, 14px); font-weight: 400; line-height: 18px; } div::before { display: none; } div p::before { right: 4px; scale: .7; transform-origin: 100% 100%; } div p::after { left: 4px; font-size: 10px; } } @media (prefers-reduced-motion: reduce) { div { animation: none; } } @media (forced-colors: active) { div p::before { forced-color-adjust: none; background-color: CanvasText; } }",
+                            "text": "Payroll",
+                            "name": "Payroll, idle"
+                        },
+                        {
+                            "square": 3,
+                            "css": "p { position: relative; box-sizing: border-box; min-height: clamp(112px, 15vh, 124px); margin: 0; padding: 6px 8px; white-space: pre-line; background-color: rgb(var(--now-color_background--primary, 255, 255, 255)); box-shadow: 0 0 0 4px rgb(var(--now-color_background--primary, 255, 255, 255)); color: rgb(var(--now-color_text--primary, 0, 0, 0)); outline: 1px solid rgb(var(--now-color_text--primary, 0, 0, 0)); outline-offset: 3px; outline-color: rgb(var(--now-color_alert--low-2, 117, 117, 129)); border-radius: 0; text-indent: 32px; font-size: clamp(16px, 2.4vw, 26px); font-weight: 700; line-height: 1.2; font-variant-numeric: tabular-nums; } div p::first-line { font-size: clamp(14px, 1.3vw, 15px); font-weight: 400; line-height: 24px; } div { position: relative; margin: 0 -.75rem; } @media (hover: hover) { div:hover p { outline-width: 3px; outline-offset: 1px; outline-color: rgb(var(--now-color_text--primary, 0, 0, 0)); } } div:active { translate: 0 1px; } div::before { content: 'R'; position: absolute; z-index: 1; left: 8px; top: 6px; box-sizing: border-box; width: 24px; height: 24px; border: 1px solid rgb(var(--now-color_alert--low-2, 117, 117, 129)); background-color: rgb(var(--now-color_background--primary, 255, 255, 255)); color: rgb(var(--now-color_text--primary, 0, 0, 0)); font-size: 14px; font-weight: 700; line-height: 22px; text-align: center; } div p::before { content: ''; position: absolute; right: 8px; bottom: 6px; width: 32px; height: 32px; background-color: rgb(var(--now-color_alert--low-2, 117, 117, 129)); -webkit-mask: url(\\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke='black' stroke-width='1.5'%3E%3Cpath d='M6.5 17V14A9.5 9.5 0 0 1 25.5 14V17M25.5 23V24.5L22.5 27.5H18'/%3E%3Crect x='4.5' y='16.5' width='5' height='7'/%3E%3Crect x='22.5' y='16.5' width='5' height='7'/%3E%3Crect x='14.5' y='25.5' width='4' height='3'/%3E%3C/svg%3E\\") center / contain no-repeat; mask: url(\\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke='black' stroke-width='1.5'%3E%3Cpath d='M6.5 17V14A9.5 9.5 0 0 1 25.5 14V17M25.5 23V24.5L22.5 27.5H18'/%3E%3Crect x='4.5' y='16.5' width='5' height='7'/%3E%3Crect x='22.5' y='16.5' width='5' height='7'/%3E%3Crect x='14.5' y='25.5' width='4' height='3'/%3E%3C/svg%3E\\") center / contain no-repeat; } @media (max-width: 760px) { div p { padding: 4px; text-indent: 0; font-size: clamp(11px, 3.2vw, 24px); } div p::first-line { font-size: clamp(11px, 2vw, 14px); font-weight: 400; line-height: 18px; } div::before { display: none; } div p::before { right: 4px; scale: .7; transform-origin: 100% 100%; } div p::after { left: 4px; font-size: 10px; } } @media (prefers-reduced-motion: reduce) { div { animation: none; } } @media (forced-colors: active) { div p::before { forced-color-adjust: none; background-color: CanvasText; } }",
+                            "text": "Service Desk",
+                            "name": "Service Desk, idle"
+                        },
+                        {
+                            "square": 4,
+                            "css": "p { position: relative; box-sizing: border-box; min-height: clamp(112px, 15vh, 124px); margin: 0; padding: 6px 8px; white-space: pre-line; background-color: rgb(var(--now-color_background--primary, 255, 255, 255)); box-shadow: 0 0 0 4px rgb(var(--now-color_background--primary, 255, 255, 255)); color: rgb(var(--now-color_text--primary, 0, 0, 0)); outline: 1px solid rgb(var(--now-color_text--primary, 0, 0, 0)); outline-offset: 3px; outline-color: rgb(var(--now-color_alert--low-2, 117, 117, 129)); border-radius: 0; text-indent: 32px; font-size: clamp(16px, 2.4vw, 26px); font-weight: 700; line-height: 1.2; font-variant-numeric: tabular-nums; } div p::first-line { font-size: clamp(14px, 1.3vw, 15px); font-weight: 400; line-height: 24px; } div { position: relative; margin: 0 -.75rem; } @media (hover: hover) { div:hover p { outline-width: 3px; outline-offset: 1px; outline-color: rgb(var(--now-color_text--primary, 0, 0, 0)); } } div:active { translate: 0 1px; } div::before { content: 'A'; position: absolute; z-index: 1; left: 8px; top: 6px; box-sizing: border-box; width: 24px; height: 24px; border: 1px solid rgb(var(--now-color_alert--low-2, 117, 117, 129)); background-color: rgb(var(--now-color_background--primary, 255, 255, 255)); color: rgb(var(--now-color_text--primary, 0, 0, 0)); font-size: 14px; font-weight: 700; line-height: 22px; text-align: center; } div p::before { content: ''; position: absolute; right: 8px; bottom: 6px; width: 32px; height: 32px; background-color: rgb(var(--now-color_alert--low-2, 117, 117, 129)); -webkit-mask: url(\\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke='black' stroke-width='1.5'%3E%3Crect x='3.5' y='6.5' width='25' height='19'/%3E%3Cpath d='M3.5 16.5H28.5M7 11.5H18M7 21.5H18M23 11.5H25M23 21.5H25'/%3E%3C/svg%3E\\") center / contain no-repeat; mask: url(\\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke='black' stroke-width='1.5'%3E%3Crect x='3.5' y='6.5' width='25' height='19'/%3E%3Cpath d='M3.5 16.5H28.5M7 11.5H18M7 21.5H18M23 11.5H25M23 21.5H25'/%3E%3C/svg%3E\\") center / contain no-repeat; } @media (max-width: 760px) { div p { padding: 4px; text-indent: 0; font-size: clamp(11px, 3.2vw, 24px); } div p::first-line { font-size: clamp(11px, 2vw, 14px); font-weight: 400; line-height: 18px; } div::before { display: none; } div p::before { right: 4px; scale: .7; transform-origin: 100% 100%; } div p::after { left: 4px; font-size: 10px; } } @media (prefers-reduced-motion: reduce) { div { animation: none; } } @media (forced-colors: active) { div p::before { forced-color-adjust: none; background-color: CanvasText; } }",
+                            "text": "Web Server",
+                            "name": "Web Server, idle"
+                        },
+                        {
+                            "square": 5,
+                            "css": "p { position: relative; box-sizing: border-box; min-height: clamp(112px, 15vh, 124px); margin: 0; padding: 6px 8px; white-space: pre-line; background-color: rgb(var(--now-color_background--primary, 255, 255, 255)); box-shadow: 0 0 0 4px rgb(var(--now-color_background--primary, 255, 255, 255)); color: rgb(var(--now-color_text--primary, 0, 0, 0)); outline: 1px solid rgb(var(--now-color_text--primary, 0, 0, 0)); outline-offset: 3px; outline-color: rgb(var(--now-color_alert--low-2, 117, 117, 129)); border-radius: 0; text-indent: 32px; font-size: clamp(16px, 2.4vw, 26px); font-weight: 700; line-height: 1.2; font-variant-numeric: tabular-nums; } div p::first-line { font-size: clamp(14px, 1.3vw, 15px); font-weight: 400; line-height: 24px; } div { position: relative; margin: 0 -.75rem; } @media (hover: hover) { div:hover p { outline-width: 3px; outline-offset: 1px; outline-color: rgb(var(--now-color_text--primary, 0, 0, 0)); } } div:active { translate: 0 1px; } div::before { content: 'S'; position: absolute; z-index: 1; left: 8px; top: 6px; box-sizing: border-box; width: 24px; height: 24px; border: 1px solid rgb(var(--now-color_alert--low-2, 117, 117, 129)); background-color: rgb(var(--now-color_background--primary, 255, 255, 255)); color: rgb(var(--now-color_text--primary, 0, 0, 0)); font-size: 14px; font-weight: 700; line-height: 22px; text-align: center; } div p::before { content: ''; position: absolute; right: 8px; bottom: 6px; width: 32px; height: 32px; background-color: rgb(var(--now-color_alert--low-2, 117, 117, 129)); -webkit-mask: url(\\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke='black' stroke-width='1.5'%3E%3Cpath d='M16.5 3V6M16.5 12V15M16.5 21V29M12 28.5H21'/%3E%3Cpath d='M8.5 6.5H23.5L27.5 9.5L23.5 12.5H8.5Z'/%3E%3Cpath d='M23.5 15.5H8.5L4.5 18.5L8.5 21.5H23.5Z'/%3E%3C/svg%3E\\") center / contain no-repeat; mask: url(\\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke='black' stroke-width='1.5'%3E%3Cpath d='M16.5 3V6M16.5 12V15M16.5 21V29M12 28.5H21'/%3E%3Cpath d='M8.5 6.5H23.5L27.5 9.5L23.5 12.5H8.5Z'/%3E%3Cpath d='M23.5 15.5H8.5L4.5 18.5L8.5 21.5H23.5Z'/%3E%3C/svg%3E\\") center / contain no-repeat; } @media (max-width: 760px) { div p { padding: 4px; text-indent: 0; font-size: clamp(11px, 3.2vw, 24px); } div p::first-line { font-size: clamp(11px, 2vw, 14px); font-weight: 400; line-height: 18px; } div::before { display: none; } div p::before { right: 4px; scale: .7; transform-origin: 100% 100%; } div p::after { left: 4px; font-size: 10px; } } @media (prefers-reduced-motion: reduce) { div { animation: none; } } @media (forced-colors: active) { div p::before { forced-color-adjust: none; background-color: CanvasText; } }",
+                            "text": "DNS",
+                            "name": "DNS, idle"
+                        },
+                        {
+                            "square": 6,
+                            "css": "p { position: relative; box-sizing: border-box; min-height: clamp(112px, 15vh, 124px); margin: 0; padding: 6px 8px; white-space: pre-line; background-color: rgb(var(--now-color_background--primary, 255, 255, 255)); box-shadow: 0 0 0 4px rgb(var(--now-color_background--primary, 255, 255, 255)); color: rgb(var(--now-color_text--primary, 0, 0, 0)); outline: 1px solid rgb(var(--now-color_text--primary, 0, 0, 0)); outline-offset: 3px; outline-color: rgb(var(--now-color_alert--low-2, 117, 117, 129)); border-radius: 0; text-indent: 32px; font-size: clamp(16px, 2.4vw, 26px); font-weight: 700; line-height: 1.2; font-variant-numeric: tabular-nums; } div p::first-line { font-size: clamp(14px, 1.3vw, 15px); font-weight: 400; line-height: 24px; } div { position: relative; margin: 0 -.75rem; } @media (hover: hover) { div:hover p { outline-width: 3px; outline-offset: 1px; outline-color: rgb(var(--now-color_text--primary, 0, 0, 0)); } } div:active { translate: 0 1px; } div::before { content: 'D'; position: absolute; z-index: 1; left: 8px; top: 6px; box-sizing: border-box; width: 24px; height: 24px; border: 1px solid rgb(var(--now-color_alert--low-2, 117, 117, 129)); background-color: rgb(var(--now-color_background--primary, 255, 255, 255)); color: rgb(var(--now-color_text--primary, 0, 0, 0)); font-size: 14px; font-weight: 700; line-height: 22px; text-align: center; } div p::before { content: ''; position: absolute; right: 8px; bottom: 6px; width: 32px; height: 32px; background-color: rgb(var(--now-color_alert--low-2, 117, 117, 129)); -webkit-mask: url(\\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke='black' stroke-width='1.5'%3E%3Cellipse cx='16' cy='7.5' rx='10.5' ry='4'/%3E%3Cpath d='M5.5 7.5V24.5A10.5 4 0 0 0 26.5 24.5V7.5'/%3E%3Cpath d='M5.5 13.5A10.5 4 0 0 0 26.5 13.5M5.5 19A10.5 4 0 0 0 26.5 19'/%3E%3C/svg%3E\\") center / contain no-repeat; mask: url(\\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke='black' stroke-width='1.5'%3E%3Cellipse cx='16' cy='7.5' rx='10.5' ry='4'/%3E%3Cpath d='M5.5 7.5V24.5A10.5 4 0 0 0 26.5 24.5V7.5'/%3E%3Cpath d='M5.5 13.5A10.5 4 0 0 0 26.5 13.5M5.5 19A10.5 4 0 0 0 26.5 19'/%3E%3C/svg%3E\\") center / contain no-repeat; } @media (max-width: 760px) { div p { padding: 4px; text-indent: 0; font-size: clamp(11px, 3.2vw, 24px); } div p::first-line { font-size: clamp(11px, 2vw, 14px); font-weight: 400; line-height: 18px; } div::before { display: none; } div p::before { right: 4px; scale: .7; transform-origin: 100% 100%; } div p::after { left: 4px; font-size: 10px; } } @media (prefers-reduced-motion: reduce) { div { animation: none; } } @media (forced-colors: active) { div p::before { forced-color-adjust: none; background-color: CanvasText; } }",
+                            "text": "Database",
+                            "name": "Database, idle"
+                        },
+                        {
+                            "square": 7,
+                            "css": "p { position: relative; box-sizing: border-box; min-height: clamp(112px, 15vh, 124px); margin: 0; padding: 6px 8px; white-space: pre-line; background-color: rgb(var(--now-color_background--primary, 255, 255, 255)); box-shadow: 0 0 0 4px rgb(var(--now-color_background--primary, 255, 255, 255)); color: rgb(var(--now-color_text--primary, 0, 0, 0)); outline: 1px solid rgb(var(--now-color_text--primary, 0, 0, 0)); outline-offset: 3px; outline-color: rgb(var(--now-color_alert--low-2, 117, 117, 129)); border-radius: 0; text-indent: 32px; font-size: clamp(16px, 2.4vw, 26px); font-weight: 700; line-height: 1.2; font-variant-numeric: tabular-nums; } div p::first-line { font-size: clamp(14px, 1.3vw, 15px); font-weight: 400; line-height: 24px; } div { position: relative; margin: 0 -.75rem; } @media (hover: hover) { div:hover p { outline-width: 3px; outline-offset: 1px; outline-color: rgb(var(--now-color_text--primary, 0, 0, 0)); } } div:active { translate: 0 1px; } div::before { content: 'F'; position: absolute; z-index: 1; left: 8px; top: 6px; box-sizing: border-box; width: 24px; height: 24px; border: 1px solid rgb(var(--now-color_alert--low-2, 117, 117, 129)); background-color: rgb(var(--now-color_background--primary, 255, 255, 255)); color: rgb(var(--now-color_text--primary, 0, 0, 0)); font-size: 14px; font-weight: 700; line-height: 22px; text-align: center; } div p::before { content: ''; position: absolute; right: 8px; bottom: 6px; width: 32px; height: 32px; background-color: rgb(var(--now-color_alert--low-2, 117, 117, 129)); -webkit-mask: url(\\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke='black' stroke-width='1.5'%3E%3Ccircle cx='9.5' cy='16.5' r='6'/%3E%3Ccircle cx='8.5' cy='16.5' r='1.5'/%3E%3Cpath d='M15.5 16.5H28.5V21.5M23.5 16.5V20.5'/%3E%3C/svg%3E\\") center / contain no-repeat; mask: url(\\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke='black' stroke-width='1.5'%3E%3Ccircle cx='9.5' cy='16.5' r='6'/%3E%3Ccircle cx='8.5' cy='16.5' r='1.5'/%3E%3Cpath d='M15.5 16.5H28.5V21.5M23.5 16.5V20.5'/%3E%3C/svg%3E\\") center / contain no-repeat; } @media (max-width: 760px) { div p { padding: 4px; text-indent: 0; font-size: clamp(11px, 3.2vw, 24px); } div p::first-line { font-size: clamp(11px, 2vw, 14px); font-weight: 400; line-height: 18px; } div::before { display: none; } div p::before { right: 4px; scale: .7; transform-origin: 100% 100%; } div p::after { left: 4px; font-size: 10px; } } @media (prefers-reduced-motion: reduce) { div { animation: none; } } @media (forced-colors: active) { div p::before { forced-color-adjust: none; background-color: CanvasText; } }",
+                            "text": "Sign-in",
+                            "name": "Sign-in, idle"
+                        },
+                        {
+                            "square": 8,
+                            "css": "p { position: relative; box-sizing: border-box; min-height: clamp(112px, 15vh, 124px); margin: 0; padding: 6px 8px; white-space: pre-line; background-color: rgb(var(--now-color_background--primary, 255, 255, 255)); box-shadow: 0 0 0 4px rgb(var(--now-color_background--primary, 255, 255, 255)); color: rgb(var(--now-color_text--primary, 0, 0, 0)); outline: 1px solid rgb(var(--now-color_text--primary, 0, 0, 0)); outline-offset: 3px; outline-color: rgb(var(--now-color_alert--low-2, 117, 117, 129)); border-radius: 0; text-indent: 32px; font-size: clamp(16px, 2.4vw, 26px); font-weight: 700; line-height: 1.2; font-variant-numeric: tabular-nums; } div p::first-line { font-size: clamp(14px, 1.3vw, 15px); font-weight: 400; line-height: 24px; } div { position: relative; margin: 0 -.75rem; } @media (hover: hover) { div:hover p { outline-width: 3px; outline-offset: 1px; outline-color: rgb(var(--now-color_text--primary, 0, 0, 0)); } } div:active { translate: 0 1px; } div::before { content: 'Z'; position: absolute; z-index: 1; left: 8px; top: 6px; box-sizing: border-box; width: 24px; height: 24px; border: 1px solid rgb(var(--now-color_alert--low-2, 117, 117, 129)); background-color: rgb(var(--now-color_background--primary, 255, 255, 255)); color: rgb(var(--now-color_text--primary, 0, 0, 0)); font-size: 14px; font-weight: 700; line-height: 22px; text-align: center; } div p::before { content: ''; position: absolute; right: 8px; bottom: 6px; width: 32px; height: 32px; background-color: rgb(var(--now-color_alert--low-2, 117, 117, 129)); -webkit-mask: url(\\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke='black' stroke-width='1.5'%3E%3Cpath d='M11.5 4V10.5M20.5 4V10.5'/%3E%3Cpath d='M7.5 10.5H24.5V15.5L20.5 20.5H11.5L7.5 15.5Z'/%3E%3Cpath d='M16.5 20.5V28.5'/%3E%3C/svg%3E\\") center / contain no-repeat; mask: url(\\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke='black' stroke-width='1.5'%3E%3Cpath d='M11.5 4V10.5M20.5 4V10.5'/%3E%3Cpath d='M7.5 10.5H24.5V15.5L20.5 20.5H11.5L7.5 15.5Z'/%3E%3Cpath d='M16.5 20.5V28.5'/%3E%3C/svg%3E\\") center / contain no-repeat; } @media (max-width: 760px) { div p { padding: 4px; text-indent: 0; font-size: clamp(11px, 3.2vw, 24px); } div p::first-line { font-size: clamp(11px, 2vw, 14px); font-weight: 400; line-height: 18px; } div::before { display: none; } div p::before { right: 4px; scale: .7; transform-origin: 100% 100%; } div p::after { left: 4px; font-size: 10px; } } @media (prefers-reduced-motion: reduce) { div { animation: none; } } @media (forced-colors: active) { div p::before { forced-color-adjust: none; background-color: CanvasText; } }",
+                            "text": "Power",
+                            "name": "Power, idle"
+                        },
+                        {
+                            "square": 9,
+                            "css": "p { position: relative; box-sizing: border-box; min-height: clamp(112px, 15vh, 124px); margin: 0; padding: 6px 8px; white-space: pre-line; background-color: rgb(var(--now-color_background--primary, 255, 255, 255)); box-shadow: 0 0 0 4px rgb(var(--now-color_background--primary, 255, 255, 255)); color: rgb(var(--now-color_text--primary, 0, 0, 0)); outline: 1px solid rgb(var(--now-color_text--primary, 0, 0, 0)); outline-offset: 3px; outline-color: rgb(var(--now-color_alert--low-2, 117, 117, 129)); border-radius: 0; text-indent: 32px; font-size: clamp(16px, 2.4vw, 26px); font-weight: 700; line-height: 1.2; font-variant-numeric: tabular-nums; } div p::first-line { font-size: clamp(14px, 1.3vw, 15px); font-weight: 400; line-height: 24px; } div { position: relative; margin: 0 -.75rem; } @media (hover: hover) { div:hover p { outline-width: 3px; outline-offset: 1px; outline-color: rgb(var(--now-color_text--primary, 0, 0, 0)); } } div:active { translate: 0 1px; } div::before { content: 'X'; position: absolute; z-index: 1; left: 8px; top: 6px; box-sizing: border-box; width: 24px; height: 24px; border: 1px solid rgb(var(--now-color_alert--low-2, 117, 117, 129)); background-color: rgb(var(--now-color_background--primary, 255, 255, 255)); color: rgb(var(--now-color_text--primary, 0, 0, 0)); font-size: 14px; font-weight: 700; line-height: 22px; text-align: center; } div p::before { content: ''; position: absolute; right: 8px; bottom: 6px; width: 32px; height: 32px; background-color: rgb(var(--now-color_alert--low-2, 117, 117, 129)); -webkit-mask: url(\\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke='black' stroke-width='1.5'%3E%3Crect x='12.5' y='4.5' width='7' height='7'/%3E%3Crect x='3.5' y='20.5' width='7' height='7'/%3E%3Crect x='21.5' y='20.5' width='7' height='7'/%3E%3Cpath d='M13.5 11.5L8.5 20.5M18.5 11.5L23.5 20.5M10.5 24.5H21.5'/%3E%3C/svg%3E\\") center / contain no-repeat; mask: url(\\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke='black' stroke-width='1.5'%3E%3Crect x='12.5' y='4.5' width='7' height='7'/%3E%3Crect x='3.5' y='20.5' width='7' height='7'/%3E%3Crect x='21.5' y='20.5' width='7' height='7'/%3E%3Cpath d='M13.5 11.5L8.5 20.5M18.5 11.5L23.5 20.5M10.5 24.5H21.5'/%3E%3C/svg%3E\\") center / contain no-repeat; } @media (max-width: 760px) { div p { padding: 4px; text-indent: 0; font-size: clamp(11px, 3.2vw, 24px); } div p::first-line { font-size: clamp(11px, 2vw, 14px); font-weight: 400; line-height: 18px; } div::before { display: none; } div p::before { right: 4px; scale: .7; transform-origin: 100% 100%; } div p::after { left: 4px; font-size: 10px; } } @media (prefers-reduced-motion: reduce) { div { animation: none; } } @media (forced-colors: active) { div p::before { forced-color-adjust: none; background-color: CanvasText; } }",
+                            "text": "Network",
+                            "name": "Network, idle"
+                        },
+                        {
+                            "square": 10,
+                            "css": "p { position: relative; box-sizing: border-box; min-height: clamp(112px, 15vh, 124px); margin: 0; padding: 6px 8px; white-space: pre-line; background-color: rgb(var(--now-color_background--primary, 255, 255, 255)); box-shadow: 0 0 0 4px rgb(var(--now-color_background--primary, 255, 255, 255)); color: rgb(var(--now-color_text--primary, 0, 0, 0)); outline: 1px solid rgb(var(--now-color_text--primary, 0, 0, 0)); outline-offset: 3px; outline-color: rgb(var(--now-color_alert--low-2, 117, 117, 129)); border-radius: 0; text-indent: 32px; font-size: clamp(16px, 2.4vw, 26px); font-weight: 700; line-height: 1.2; font-variant-numeric: tabular-nums; } div p::first-line { font-size: clamp(14px, 1.3vw, 15px); font-weight: 400; line-height: 24px; } div { position: relative; margin: 0 -.75rem; } @media (hover: hover) { div:hover p { outline-width: 3px; outline-offset: 1px; outline-color: rgb(var(--now-color_text--primary, 0, 0, 0)); } } div:active { translate: 0 1px; } div::before { content: 'C'; position: absolute; z-index: 1; left: 8px; top: 6px; box-sizing: border-box; width: 24px; height: 24px; border: 1px solid rgb(var(--now-color_alert--low-2, 117, 117, 129)); background-color: rgb(var(--now-color_background--primary, 255, 255, 255)); color: rgb(var(--now-color_text--primary, 0, 0, 0)); font-size: 14px; font-weight: 700; line-height: 22px; text-align: center; } div p::before { content: ''; position: absolute; right: 8px; bottom: 6px; width: 32px; height: 32px; background-color: rgb(var(--now-color_alert--low-2, 117, 117, 129)); -webkit-mask: url(\\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke='black' stroke-width='1.5'%3E%3Crect x='5.5' y='4.5' width='21' height='23'/%3E%3Cpath d='M5.5 12.5H26.5M5.5 20.5H26.5M13 8.5H19M13 16.5H19M13 24.5H19'/%3E%3C/svg%3E\\") center / contain no-repeat; mask: url(\\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke='black' stroke-width='1.5'%3E%3Crect x='5.5' y='4.5' width='21' height='23'/%3E%3Cpath d='M5.5 12.5H26.5M5.5 20.5H26.5M13 8.5H19M13 16.5H19M13 24.5H19'/%3E%3C/svg%3E\\") center / contain no-repeat; } @media (max-width: 760px) { div p { padding: 4px; text-indent: 0; font-size: clamp(11px, 3.2vw, 24px); } div p::first-line { font-size: clamp(11px, 2vw, 14px); font-weight: 400; line-height: 18px; } div::before { display: none; } div p::before { right: 4px; scale: .7; transform-origin: 100% 100%; } div p::after { left: 4px; font-size: 10px; } } @media (prefers-reduced-motion: reduce) { div { animation: none; } } @media (forced-colors: active) { div p::before { forced-color-adjust: none; background-color: CanvasText; } }",
+                            "text": "Storage",
+                            "name": "Storage, idle"
+                        },
+                        {
+                            "square": 11,
+                            "css": "p { position: relative; box-sizing: border-box; min-height: clamp(112px, 15vh, 124px); margin: 0; padding: 6px 8px; white-space: pre-line; background-color: rgb(var(--now-color_background--primary, 255, 255, 255)); box-shadow: 0 0 0 4px rgb(var(--now-color_background--primary, 255, 255, 255)); color: rgb(var(--now-color_text--primary, 0, 0, 0)); outline: 1px solid rgb(var(--now-color_text--primary, 0, 0, 0)); outline-offset: 3px; outline-color: rgb(var(--now-color_alert--low-2, 117, 117, 129)); border-radius: 0; text-indent: 32px; font-size: clamp(16px, 2.4vw, 26px); font-weight: 700; line-height: 1.2; font-variant-numeric: tabular-nums; } div p::first-line { font-size: clamp(14px, 1.3vw, 15px); font-weight: 400; line-height: 24px; } div { position: relative; margin: 0 -.75rem; } @media (hover: hover) { div:hover p { outline-width: 3px; outline-offset: 1px; outline-color: rgb(var(--now-color_text--primary, 0, 0, 0)); } } div:active { translate: 0 1px; } div::before { content: 'V'; position: absolute; z-index: 1; left: 8px; top: 6px; box-sizing: border-box; width: 24px; height: 24px; border: 1px solid rgb(var(--now-color_alert--low-2, 117, 117, 129)); background-color: rgb(var(--now-color_background--primary, 255, 255, 255)); color: rgb(var(--now-color_text--primary, 0, 0, 0)); font-size: 14px; font-weight: 700; line-height: 22px; text-align: center; } div p::before { content: ''; position: absolute; right: 8px; bottom: 6px; width: 32px; height: 32px; background-color: rgb(var(--now-color_alert--low-2, 117, 117, 129)); -webkit-mask: url(\\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke='black' stroke-width='1.5'%3E%3Cpath d='M16 8.5C12 5.5 7 5.5 3.5 6.5V25.5C7 24.5 12 24.5 16 27.5C20 24.5 25 24.5 28.5 25.5V6.5C25 5.5 20 5.5 16 8.5V27.5'/%3E%3Cpath d='M21.5 6V14.5L23.5 12.5L25.5 14.5V6'/%3E%3C/svg%3E\\") center / contain no-repeat; mask: url(\\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke='black' stroke-width='1.5'%3E%3Cpath d='M16 8.5C12 5.5 7 5.5 3.5 6.5V25.5C7 24.5 12 24.5 16 27.5C20 24.5 25 24.5 28.5 25.5V6.5C25 5.5 20 5.5 16 8.5V27.5'/%3E%3Cpath d='M21.5 6V14.5L23.5 12.5L25.5 14.5V6'/%3E%3C/svg%3E\\") center / contain no-repeat; } @media (max-width: 760px) { div p { padding: 4px; text-indent: 0; font-size: clamp(11px, 3.2vw, 24px); } div p::first-line { font-size: clamp(11px, 2vw, 14px); font-weight: 400; line-height: 18px; } div::before { display: none; } div p::before { right: 4px; scale: .7; transform-origin: 100% 100%; } div p::after { left: 4px; font-size: 10px; } } @media (prefers-reduced-motion: reduce) { div { animation: none; } } @media (forced-colors: active) { div p::before { forced-color-adjust: none; background-color: CanvasText; } }",
+                            "text": "Directory",
+                            "name": "Directory, idle"
+                        }
+                    ],
+                    "time": "p { visibility: hidden; height: 14px; margin: 0; }",
+                    "line": "Ready. Press Start the shift.",
+                    "step": "",
                     "count": "",
-                    "tone": []
+                    "tone": [],
+                    "alarm": []
                 }
             }
         },
@@ -12098,7 +13281,9 @@ Record({
                 "muted": false,
                 "say_steps": false,
                 "skip_notice": false,
-                "lit": "ink"
+                "lit": "column",
+                "knows_runbook": false,
+                "knows_live_queue": false
             }
         },
         "label": "settings",
@@ -12129,6 +13314,18 @@ Record({
         "name": "asking",
         "shape": "",
         "valueType": "boolean"
+    },
+    {
+        "description": null,
+        "fieldType": "string",
+        "initialValue": {
+            "type": "JSON_LITERAL",
+            "value": ""
+        },
+        "label": "go_used",
+        "name": "go_used",
+        "shape": "",
+        "valueType": "string"
     }
 ]`,
         style_config: `{}`,
@@ -12148,7 +13345,7 @@ Record({
     const shift = imports['x_906694_opsfloor.floor_shift'](api, helpers);
     const { name } = event.payload || {}; // a changed property comes with its name
     if (!name) shift.open();
-    else if (name === 'pace' || name === 'plan') shift.moved();
+    else if (['go', 'pace', 'plan'].includes(name)) shift.moved(name);
 }
 `,
         script_api_version: '2.0.0',
@@ -12166,9 +13363,9 @@ Record({
         name: 'shift_start',
         required_translations: `[]`,
         script: `function handler({ api, event, helpers, imports }) {
-    // Start, Play again, or the button of a sub-page.
+    // Start, Play again, or the button of a sub-page. Play again needs no count.
     const shift = imports['x_906694_opsfloor.floor_shift'](api, helpers);
-    shift.start();
+    shift.start({ again: event.elementId === 'again_button' || String(event.name).endsWith('PLAY_AGAIN_REQUESTED') });
 }
 `,
         script_api_version: '2.0.0',
@@ -12401,7 +13598,7 @@ Record({
         script: `function handler({ api, event, helpers, imports }) {
     // The run is over: saves the score and loads Handover beside the board.
     const shift = imports['x_906694_opsfloor.floor_shift'](api, helpers);
-    if (event.payload.round === api.state.game.round) shift.save();
+    if (event.payload.round === api.state.game.round) shift.over();
 }
 `,
         script_api_version: '2.0.0',
@@ -12631,7 +13828,7 @@ Record({
         name: 'shift_loaded',
         required_translations: `[]`,
         script: `function handler({ api, event, helpers, imports }) {
-    // The saved settings of the player are here: the sound, the steps in words, the practice notice and the look of a lit square.
+    // The settings of the player are here: the sound, the steps in words, the notices, the look of a lit square, and less motion.
     const shift = imports['x_906694_opsfloor.floor_shift'](api, helpers);
     shift.loaded();
 }
@@ -13414,6 +14611,18 @@ Record({
     {
         "name": "plan",
         "label": "plan",
+        "fieldType": "string",
+        "typeMetadata": null,
+        "valueType": "string",
+        "mandatory": false,
+        "defaultValue": null,
+        "description": null,
+        "readOnly": false,
+        "selectable": false
+    },
+    {
+        "name": "go",
+        "label": "go",
         "fieldType": "string",
         "typeMetadata": null,
         "valueType": "string",
