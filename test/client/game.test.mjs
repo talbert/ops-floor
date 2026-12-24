@@ -16,7 +16,7 @@ test('Runbook: watch, repeat, close, fail and save', async () => {
   game.run(1100);
   assert.equal(game.status(), 'Clean run. Keep 30, or try for 110.');
   assert.match(game.button('1  KEEP 30').textContent, /The points are yours\.$/);
-  assert.match(game.button('2  TRY FOR 110').textContent, /Backwards saves 15\.$/);
+  assert.match(game.button('2  TRY FOR 110').textContent, /If you fail, you can save 15\.$/);
   game.key('Digit1');
   game.run(50);
   assert.match(game.stats(), /Kept30/);

@@ -9,6 +9,7 @@ function include({ imports }, api, helpers) {
     const NO_MOTION = 'glide.polaris.animation_disabled';
     const LIMIT_MS = 10000; // no answer in this time counts as no answer
     const GO_MS = 15000; // a press on Play in the Lobby starts a run for this long, so a reload or an old link starts none
+    const LAST_PRESS_MS = 600; // Play again comes in the place of the choices, so the second press of a double click must not start a run
     const LOOKS = ['column', 'plain', 'blue', 'green'];
     const MAX_SEED = 2147483646;
     const TABS = { runbook: { title: 'Runbook', icon: 'change-outline' }, live_queue: { title: 'Live Queue', icon: 'headset-outline' } };
@@ -273,6 +274,7 @@ function include({ imports }, api, helpers) {
     /** `again` is a press on Play again. It needs no count, unless the address has changed. */
     function start({ again = false } = {}) {
         const { game, save: last } = api.state;
+        if (again && game.screen === 'over' && Date.now() - game.base - game.run.t < LAST_PRESS_MS) return;
         // The server drops the last run at a new start, so the start waits for the save. The limit of the save ends the wait.
         if (last.state === 'saving') {
             const message = `${TEXT.saving} Then the next shift starts.`;
@@ -340,6 +342,14 @@ function include({ imports }, api, helpers) {
         // The end of the run is still being read out, so this waits a moment.
         const words = `${TEXT.score} ${num(api.state.game.result.score)}. ${save.message}`;
         if (save.state !== 'saving') helpers.timing.setTimeout(() => say(words), 1000);
+        // The focus goes to the main button under the board. It waits too, because the last press on the board may still be on
+        // its way, and it must not start a new run.
+        if (save.state !== 'saving' && !goesOn) {
+            helpers.timing.setTimeout(() => api.setState('save', ({ currentValue: old }) => {
+                if (old.round === save.round && old.state === save.state) focusSoon(save.state === 'failed' ? 'save_again_button' : 'again_button', 0);
+                return old;
+            }), 1000);
+        }
         if (save.state === 'failed') notify('opsfloor_save', 'critical', 'circle-exclamation-outline', save.message, { action: { type: 'acknowledge', label: 'Save again' } });
         if (save.state === 'saved' && save.sys_id && !goesOn) {
             notify('opsfloor_saved', 'positive', 'circle-check-outline', `${save.message} Number ${save.number}.`,

@@ -281,6 +281,54 @@ test('Lobby: a new player gets the welcome, and a known one gets a number', () =
     assert.equal(page.read('shift_badge', 'value'), 7);
 });
 
+test('Lobby: one loud button at a time: a normal game for a new player, the shift of the day for a known one, then the chosen game', () => {
+    const PLAY = ['play_first', 'play_daily', 'play_daily_quiet', 'play_runbook', 'play_live_queue'];
+    const answers = (page, shifts, mine) => {
+        page.answer('daily', daily({ mine }));
+        page.answer('my_numbers', { output: { result: { shifts, modes: {} } } });
+    };
+    for (const name of ['Ops Floor Lobby', 'Ops Floor Lobby lead']) {
+        const page = open(name);
+        const loud = () => PLAY.filter((id) => page.shows(id) && page.shows({ play_first: 'welcome_part', play_daily: 'daily_part', play_daily_quiet: 'daily_quiet' }[id] ?? id) && page.read(id, 'variant') === 'primary');
+        page.answer('daily', daily());
+        assert.equal(page.shows('daily_part'), false, 'the big card waits, or it would show for a moment to a new player');
+        answers(page, 0, { state: 'none' });
+        assert.deepEqual(loud(), ['play_first']);
+        assert.deepEqual([page.shows('daily_part'), page.shows('daily_quiet')], [false, true]);
+        assert.equal(page.read('play_daily_quiet', 'variant'), 'tertiary');
+        assert.match(page.read('daily_quiet_line', 'text'), /^Shift of the day: It Was DNS\. You get one ranked try a day/);
+        page.fire('play_first');
+        const { fields, params } = page.seen.shell.at(-1);
+        assert.deepEqual([fields, params.plan, /^\d{13}$/.test(params.go)], [{ mode: 'runbook' }, undefined, true]);
+        page.fire('play_daily_quiet');
+        assert.equal(page.seen.shell.at(-1).params.plan, 'daily-2026-12-17');
+
+        // After one shift.
+        answers(page, 1, { state: 'none' });
+        assert.deepEqual(loud(), ['play_daily']);
+        assert.deepEqual([page.shows('daily_part'), page.shows('daily_quiet'), page.shows('welcome_part'), page.shows('daily_once')], [true, false, false, true]);
+        assert.equal(page.read('daily_once', 'text'), 'This is your one ranked try of today, at the pace Standard.');
+        const all = page.nodes.map((n) => n.elementId);
+        assert.ok(all.indexOf('daily_part') < all.indexOf('play_runbook') && all.indexOf('play_runbook') < all.indexOf('daily_quiet'));
+
+        // The try is used: the chosen game is the loud one.
+        answers(page, 1, { state: 'saved', pace: 'standard', points: 1, place: 1, of: 1 });
+        assert.deepEqual(loud(), ['play_runbook']);
+        assert.equal(page.shows('daily_once'), false);
+        page.fire('live_queue_card', { value: true });
+        assert.deepEqual(loud(), ['play_live_queue']);
+    }
+    // A new player who opened the ranked try sees the card with the way to end it.
+    const page = open('Ops Floor Lobby');
+    answers(page, 0, { state: 'open', pace: 'standard', started: '9:14 AM' });
+    assert.deepEqual([page.shows('daily_part'), page.shows('ask_end_daily'), page.shows('daily_quiet')], [true, true, false]);
+    // No number of shifts: the page does not wait for ever.
+    const lost = open('Ops Floor Lobby');
+    lost.answer('daily', daily());
+    lost.answer('my_numbers', {}, { event: 'DATA_FETCH_FAILED' });
+    assert.deepEqual([lost.shows('daily_part'), lost.shows('welcome_part')], [true, false]);
+});
+
 test('Lobby: settings are read, checked and saved', () => {
     const page = open('Ops Floor Lobby');
     const NAME = 'x_906694_opsfloor.settings';
@@ -743,6 +791,7 @@ for (const name of ['Ops Floor Lobby', 'Ops Floor Lobby lead']) {
         const page = open(name);
         assert.equal(page.shows('daily_part'), false, 'nothing shows before the answer');
         page.answer('daily', daily());
+        page.answer('my_numbers', { output: { result: { shifts: 7, modes: {} } } });
         assert.equal(page.shows('daily_part'), true);
         assert.deepEqual([page.read('daily_name', 'label'), page.read('play_daily', 'label')], ['It Was DNS', 'Play It Was DNS']);
         assert.equal(page.read('daily_played', 'text'), 'Nobody has a score yet. You can be the first.');

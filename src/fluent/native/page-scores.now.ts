@@ -11570,6 +11570,7 @@ Record({
                 "plan": "",
                 "mode": "runbook",
                 "is_open": false,
+                "is_ranked": false,
                 "name": "",
                 "line": "",
                 "game": "",
@@ -11973,7 +11974,7 @@ Record({
     }, 30000);
 
     const shown = {
-        timer, is_known: true, plan: day.plan, mode: day.mode, is_open: mine.state === 'open', name: day.name, line: day.line,
+        timer, is_known: true, plan: day.plan, mode: day.mode, is_open: mine.state === 'open', is_ranked: mine.state === 'none', name: day.name, line: day.line,
         game: \`Today: \${MODES[day.mode]}. Everybody gets the same board.\`, own, streak,
         button: mine.state === 'none' ? \`Play \${day.name}\` : 'Practice this board',
         standard: rows('standard'), relaxed: rows('relaxed'),

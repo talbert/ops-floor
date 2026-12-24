@@ -19,4 +19,6 @@ function handler({ api, event, helpers, imports }) {
     helpers.screen.updateStatus({ title: 'Play' });
     helpers.timing.setTimeout(() => helpers.screen.updateStatus({ title: 'Play' }), 100);
     load({ mode, pace });
+    // The shift of the day waits for the number of shifts, but not for ever.
+    helpers.timing.setTimeout(() => api.setState('numbers', ({ currentValue: old }) => (old.is_settled ? old : { ...old, is_settled: true })), 3000);
 }

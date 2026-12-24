@@ -140,8 +140,8 @@ export function choiceText(r) {
     keep: { title: `1  KEEP ${keep}`, note: 'Close. The points are yours.', name: `Close the change and keep ${keep} points. Key 1.` },
     next: {
       title: `2  TRY FOR ${more}`,
-      note: r.saves > 0 ? `Miss? Backwards saves ${saves}.` : 'Miss? You lose it all.',
-      name: `Add a step and try for ${more} points. ${r.saves > 0 ? `After a miss, press the older steps backwards to save ${saves}.` : 'A miss loses them all.'} Key 2.`,
+      note: r.saves > 0 ? `If you fail, you can save ${saves}.` : 'If you fail, you lose it all.',
+      name: `Add a step and try for ${more} points. ${r.saves > 0 ? `If you fail, you can still save ${saves}, and the game tells you how.` : 'If you fail, you lose them all.'} Key 2.`,
     },
   };
 }

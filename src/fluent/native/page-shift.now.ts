@@ -339,6 +339,7 @@ Record({
     const NO_MOTION = 'glide.polaris.animation_disabled';
     const LIMIT_MS = 10000; // no answer in this time counts as no answer
     const GO_MS = 15000; // a press on Play in the Lobby starts a run for this long, so a reload or an old link starts none
+    const LAST_PRESS_MS = 600; // Play again comes in the place of the choices, so the second press of a double click must not start a run
     const LOOKS = ['column', 'plain', 'blue', 'green'];
     const MAX_SEED = 2147483646;
     const TABS = { runbook: { title: 'Runbook', icon: 'change-outline' }, live_queue: { title: 'Live Queue', icon: 'headset-outline' } };
@@ -603,6 +604,7 @@ Record({
     /** \`again\` is a press on Play again. It needs no count, unless the address has changed. */
     function start({ again = false } = {}) {
         const { game, save: last } = api.state;
+        if (again && game.screen === 'over' && Date.now() - game.base - game.run.t < LAST_PRESS_MS) return;
         // The server drops the last run at a new start, so the start waits for the save. The limit of the save ends the wait.
         if (last.state === 'saving') {
             const message = \`\${TEXT.saving} Then the next shift starts.\`;
@@ -670,6 +672,14 @@ Record({
         // The end of the run is still being read out, so this waits a moment.
         const words = \`\${TEXT.score} \${num(api.state.game.result.score)}. \${save.message}\`;
         if (save.state !== 'saving') helpers.timing.setTimeout(() => say(words), 1000);
+        // The focus goes to the main button under the board. It waits too, because the last press on the board may still be on
+        // its way, and it must not start a new run.
+        if (save.state !== 'saving' && !goesOn) {
+            helpers.timing.setTimeout(() => api.setState('save', ({ currentValue: old }) => {
+                if (old.round === save.round && old.state === save.state) focusSoon(save.state === 'failed' ? 'save_again_button' : 'again_button', 0);
+                return old;
+            }), 1000);
+        }
         if (save.state === 'failed') notify('opsfloor_save', 'critical', 'circle-exclamation-outline', save.message, { action: { type: 'acknowledge', label: 'Save again' } });
         if (save.state === 'saved' && save.sys_id && !goesOn) {
             notify('opsfloor_saved', 'positive', 'circle-check-outline', \`\${save.message} Number \${save.number}.\`,
@@ -1794,8 +1804,10 @@ Record({
                                 "slot": null,
                                 "styles": {
                                     "default": {
-                                        "flex": "0 1 360px",
-                                        "min-width": "280px"
+                                        "flex": "2 1 300px",
+                                        "min-width": "280px",
+                                        "max-width": "480px",
+                                        "position": "relative"
                                     }
                                 },
                                 "overrides": {
@@ -1855,6 +1867,57 @@ Record({
                                             },
                                             "slot": null,
                                             "styles": null
+                                        },
+                                        {
+                                            "definition": {
+                                                "id": "4335ba6dca80378f7ba7a67cd6667bec",
+                                                "type": "MACROPONENT"
+                                            },
+                                            "elementId": "banner",
+                                            "elementLabel": "Banner",
+                                            "eventMappings": [],
+                                            "isHidden": {
+                                                "type": "JSON_LITERAL",
+                                                "value": null
+                                            },
+                                            "preset": null,
+                                            "propertyValues": {
+                                                "tag": {
+                                                    "type": "JSON_LITERAL",
+                                                    "value": "p"
+                                                },
+                                                "text": {
+                                                    "type": "STATE_BINDING",
+                                                    "binding": {
+                                                        "address": [
+                                                            "game",
+                                                            "view",
+                                                            "banner",
+                                                            "text"
+                                                        ]
+                                                    }
+                                                },
+                                                "css": {
+                                                    "type": "STATE_BINDING",
+                                                    "binding": {
+                                                        "address": [
+                                                            "game",
+                                                            "view",
+                                                            "banner",
+                                                            "css"
+                                                        ]
+                                                    }
+                                                }
+                                            },
+                                            "slot": null,
+                                            "styles": {
+                                                "default": {
+                                                    "position": "absolute",
+                                                    "inset": "0",
+                                                    "z-index": "1",
+                                                    "pointer-events": "none"
+                                                }
+                                            }
                                         }
                                     ],
                                     "layout": {
@@ -1863,6 +1926,10 @@ Record({
                                             "items": [
                                                 {
                                                     "element_id": "changes_done",
+                                                    "styles": {}
+                                                },
+                                                {
+                                                    "element_id": "banner",
                                                     "styles": {}
                                                 }
                                             ],
@@ -1874,6 +1941,56 @@ Record({
                                             "type": "flex"
                                         },
                                         "version": "3.1.0"
+                                    }
+                                }
+                            },
+                            {
+                                "definition": {
+                                    "id": "4335ba6dca80378f7ba7a67cd6667bec",
+                                    "type": "MACROPONENT"
+                                },
+                                "elementId": "lives",
+                                "elementLabel": "Lives",
+                                "eventMappings": [],
+                                "isHidden": {
+                                    "type": "JSON_LITERAL",
+                                    "value": null
+                                },
+                                "preset": null,
+                                "propertyValues": {
+                                    "tag": {
+                                        "type": "JSON_LITERAL",
+                                        "value": "p"
+                                    },
+                                    "text": {
+                                        "type": "STATE_BINDING",
+                                        "binding": {
+                                            "address": [
+                                                "game",
+                                                "view",
+                                                "lives",
+                                                "text"
+                                            ]
+                                        }
+                                    },
+                                    "css": {
+                                        "type": "STATE_BINDING",
+                                        "binding": {
+                                            "address": [
+                                                "game",
+                                                "view",
+                                                "lives",
+                                                "css"
+                                            ]
+                                        }
+                                    }
+                                },
+                                "slot": null,
+                                "styles": {
+                                    "default": {
+                                        "flex": "0 0 auto",
+                                        "height": "44px",
+                                        "min-width": "148px"
                                     }
                                 }
                             },
@@ -1913,7 +2030,7 @@ Record({
                                 "slot": null,
                                 "styles": {
                                     "default": {
-                                        "flex": "1 1 320px",
+                                        "flex": "1 1 230px",
                                         "min-width": "0"
                                     }
                                 }
@@ -1925,6 +2042,10 @@ Record({
                                 "items": [
                                     {
                                         "element_id": "progress_part",
+                                        "styles": {}
+                                    },
+                                    {
+                                        "element_id": "lives",
                                         "styles": {}
                                     },
                                     {
@@ -3728,103 +3849,6 @@ Record({
                                                             "composition": [
                                                                 {
                                                                     "definition": {
-                                                                        "id": "4335ba6dca80378f7ba7a67cd6667bec",
-                                                                        "type": "MACROPONENT"
-                                                                    },
-                                                                    "elementId": "save_line",
-                                                                    "elementLabel": "Save line",
-                                                                    "eventMappings": [],
-                                                                    "isHidden": {
-                                                                        "type": "JSON_LITERAL",
-                                                                        "value": null
-                                                                    },
-                                                                    "preset": null,
-                                                                    "propertyValues": {
-                                                                        "tag": {
-                                                                            "type": "JSON_LITERAL",
-                                                                            "value": "p"
-                                                                        },
-                                                                        "text": {
-                                                                            "type": "STATE_BINDING",
-                                                                            "binding": {
-                                                                                "address": [
-                                                                                    "save",
-                                                                                    "message"
-                                                                                ]
-                                                                            }
-                                                                        },
-                                                                        "css": {
-                                                                            "type": "JSON_LITERAL",
-                                                                            "value": "p { margin: 0; font-size: 16px; line-height: 1.4; font-variant-numeric: tabular-nums; font-weight: 700; }"
-                                                                        }
-                                                                    },
-                                                                    "slot": null,
-                                                                    "styles": null
-                                                                },
-                                                                {
-                                                                    "definition": {
-                                                                        "id": "d37ce8abca89d02905fed903c8e34d8e",
-                                                                        "type": "MACROPONENT"
-                                                                    },
-                                                                    "elementId": "again_button",
-                                                                    "elementLabel": "Again button",
-                                                                    "eventMappings": [
-                                                                        {
-                                                                            "eventMappingId": "again_button_clicked",
-                                                                            "isConfiguration": false,
-                                                                            "offRowStorageId": null,
-                                                                            "sourceEventApiName": "sn_button.NOW_BUTTON#CLICKED",
-                                                                            "sourceEventCorrelationId": null,
-                                                                            "sourceEventDefinition": {
-                                                                                "apiName": "sn_button.NOW_BUTTON#CLICKED",
-                                                                                "id": null,
-                                                                                "type": "UXEVENT"
-                                                                            },
-                                                                            "sourceEventSysId": null,
-                                                                            "targets": [
-                                                                                {
-                                                                                    "broker": null,
-                                                                                    "clientScript": {
-                                                                                        "payload": {
-                                                                                            "type": "JSON_LITERAL",
-                                                                                            "value": {}
-                                                                                        },
-                                                                                        "sysId": "1691f5ef1a68ce9fe0bbaf605f002c24"
-                                                                                    },
-                                                                                    "conditional": null,
-                                                                                    "declarativeAction": null,
-                                                                                    "event": null,
-                                                                                    "operation": null,
-                                                                                    "targetId": "again_button_clicked_1",
-                                                                                    "type": "CLIENT_SCRIPT"
-                                                                                }
-                                                                            ]
-                                                                        }
-                                                                    ],
-                                                                    "isHidden": {
-                                                                        "type": "JSON_LITERAL",
-                                                                        "value": null
-                                                                    },
-                                                                    "preset": null,
-                                                                    "propertyValues": {
-                                                                        "label": {
-                                                                            "type": "TRANSLATION_LITERAL",
-                                                                            "value": {
-                                                                                "code": null,
-                                                                                "comment": "",
-                                                                                "message": "Play again"
-                                                                            }
-                                                                        },
-                                                                        "variant": {
-                                                                            "type": "JSON_LITERAL",
-                                                                            "value": "primary"
-                                                                        }
-                                                                    },
-                                                                    "slot": null,
-                                                                    "styles": null
-                                                                },
-                                                                {
-                                                                    "definition": {
                                                                         "id": "d37ce8abca89d02905fed903c8e34d8e",
                                                                         "type": "MACROPONENT"
                                                                     },
@@ -3900,7 +3924,7 @@ Record({
                                                                         },
                                                                         "variant": {
                                                                             "type": "JSON_LITERAL",
-                                                                            "value": "secondary"
+                                                                            "value": "primary"
                                                                         }
                                                                     },
                                                                     "slot": null,
@@ -3911,11 +3935,11 @@ Record({
                                                                         "id": "d37ce8abca89d02905fed903c8e34d8e",
                                                                         "type": "MACROPONENT"
                                                                     },
-                                                                    "elementId": "change_mode_button",
-                                                                    "elementLabel": "Change mode button",
+                                                                    "elementId": "again_button",
+                                                                    "elementLabel": "Again button",
                                                                     "eventMappings": [
                                                                         {
-                                                                            "eventMappingId": "change_mode_button_clicked",
+                                                                            "eventMappingId": "again_button_clicked",
                                                                             "isConfiguration": false,
                                                                             "offRowStorageId": null,
                                                                             "sourceEventApiName": "sn_button.NOW_BUTTON#CLICKED",
@@ -3929,31 +3953,19 @@ Record({
                                                                             "targets": [
                                                                                 {
                                                                                     "broker": null,
-                                                                                    "clientScript": null,
-                                                                                    "conditional": null,
-                                                                                    "declarativeAction": null,
-                                                                                    "event": {
-                                                                                        "apiName": "x_906694_opsfloor.NAV_ITEM_SELECTED_RELAY_9d1f85ea3f8cffdad04ecc5bfe005390",
-                                                                                        "sysId": "37c85b97ea045e68bd1549f88d70e3a4",
+                                                                                    "clientScript": {
                                                                                         "payload": {
                                                                                             "type": "JSON_LITERAL",
-                                                                                            "value": {
-                                                                                                "external": null,
-                                                                                                "fields": null,
-                                                                                                "multiInstField": null,
-                                                                                                "navigationOptions": null,
-                                                                                                "params": null,
-                                                                                                "passiveNavigation": null,
-                                                                                                "redirect": null,
-                                                                                                "route": "floor",
-                                                                                                "targetRoute": null,
-                                                                                                "title": null
-                                                                                            }
-                                                                                        }
+                                                                                            "value": {}
+                                                                                        },
+                                                                                        "sysId": "1691f5ef1a68ce9fe0bbaf605f002c24"
                                                                                     },
+                                                                                    "conditional": null,
+                                                                                    "declarativeAction": null,
+                                                                                    "event": null,
                                                                                     "operation": null,
-                                                                                    "targetId": "change_mode_button_clicked_1",
-                                                                                    "type": "EVENT"
+                                                                                    "targetId": "again_button_clicked_1",
+                                                                                    "type": "CLIENT_SCRIPT"
                                                                                 }
                                                                             ]
                                                                         }
@@ -3969,12 +3981,102 @@ Record({
                                                                             "value": {
                                                                                 "code": null,
                                                                                 "comment": "",
-                                                                                "message": "Change mode"
+                                                                                "message": "Play again"
                                                                             }
                                                                         },
                                                                         "variant": {
+                                                                            "type": "CLIENT_TRANSFORM",
+                                                                            "transform": {
+                                                                                "operator": "IF",
+                                                                                "operands": {
+                                                                                    "type": "LIST_CONTAINER",
+                                                                                    "container": [
+                                                                                        {
+                                                                                            "type": "BINARY",
+                                                                                            "operation": {
+                                                                                                "left": {
+                                                                                                    "type": "STATE_BINDING",
+                                                                                                    "binding": {
+                                                                                                        "address": [
+                                                                                                            "save",
+                                                                                                            "state"
+                                                                                                        ]
+                                                                                                    }
+                                                                                                },
+                                                                                                "operator": "EQUAL",
+                                                                                                "right": {
+                                                                                                    "type": "JSON_LITERAL",
+                                                                                                    "value": "failed"
+                                                                                                }
+                                                                                            }
+                                                                                        },
+                                                                                        {
+                                                                                            "type": "JSON_LITERAL",
+                                                                                            "value": "secondary"
+                                                                                        },
+                                                                                        {
+                                                                                            "type": "JSON_LITERAL",
+                                                                                            "value": "primary"
+                                                                                        }
+                                                                                    ]
+                                                                                }
+                                                                            }
+                                                                        }
+                                                                    },
+                                                                    "slot": null,
+                                                                    "styles": null
+                                                                },
+                                                                {
+                                                                    "definition": {
+                                                                        "id": "4335ba6dca80378f7ba7a67cd6667bec",
+                                                                        "type": "MACROPONENT"
+                                                                    },
+                                                                    "elementId": "save_line",
+                                                                    "elementLabel": "Save line",
+                                                                    "eventMappings": [],
+                                                                    "isHidden": {
+                                                                        "type": "JSON_LITERAL",
+                                                                        "value": null
+                                                                    },
+                                                                    "preset": null,
+                                                                    "propertyValues": {
+                                                                        "tag": {
                                                                             "type": "JSON_LITERAL",
-                                                                            "value": "secondary"
+                                                                            "value": "p"
+                                                                        },
+                                                                        "text": {
+                                                                            "type": "CLIENT_TRANSFORM",
+                                                                            "transform": {
+                                                                                "operator": "CONCAT",
+                                                                                "operands": {
+                                                                                    "type": "LIST_CONTAINER",
+                                                                                    "container": [
+                                                                                        {
+                                                                                            "type": "STATE_BINDING",
+                                                                                            "binding": {
+                                                                                                "address": [
+                                                                                                    "game",
+                                                                                                    "view",
+                                                                                                    "total"
+                                                                                                ]
+                                                                                            }
+                                                                                        },
+                                                                                        {
+                                                                                            "type": "STATE_BINDING",
+                                                                                            "binding": {
+                                                                                                "address": [
+                                                                                                    "save",
+                                                                                                    "message"
+                                                                                                ]
+                                                                                            }
+                                                                                        }
+                                                                                    ]
+                                                                                }
+                                                                            }
+                                                                        },
+                                                                        "css": {
+                                                                            "type": "JSON_LITERAL",
+                                                                            "value": "p { margin: 0; font-size: 16px; line-height: 1.4; font-variant-numeric: tabular-nums; font-weight: 700; }"
                                                                         }
                                                                     },
                                                                     "slot": null,
@@ -3986,7 +4088,7 @@ Record({
                                                                     "children": null,
                                                                     "items": [
                                                                         {
-                                                                            "element_id": "save_line",
+                                                                            "element_id": "save_again_button",
                                                                             "styles": {}
                                                                         },
                                                                         {
@@ -3994,11 +4096,7 @@ Record({
                                                                             "styles": {}
                                                                         },
                                                                         {
-                                                                            "element_id": "save_again_button",
-                                                                            "styles": {}
-                                                                        },
-                                                                        {
-                                                                            "element_id": "change_mode_button",
+                                                                            "element_id": "save_line",
                                                                             "styles": {}
                                                                         }
                                                                     ],
@@ -4743,6 +4841,75 @@ Record({
                                 },
                                 "slot": null,
                                 "styles": null
+                            },
+                            {
+                                "definition": {
+                                    "id": "48058b886ca5dc3a5cb3f5de8bc2f40c",
+                                    "type": "MACROPONENT"
+                                },
+                                "elementId": "pulse_player",
+                                "elementLabel": "Pulse player",
+                                "eventMappings": [],
+                                "isHidden": {
+                                    "type": "JSON_LITERAL",
+                                    "value": null
+                                },
+                                "preset": null,
+                                "propertyValues": {
+                                    "sources": {
+                                        "type": "STATE_BINDING",
+                                        "binding": {
+                                            "address": [
+                                                "game",
+                                                "view",
+                                                "pulse",
+                                                "sources"
+                                            ]
+                                        }
+                                    },
+                                    "muted": {
+                                        "type": "STATE_BINDING",
+                                        "binding": {
+                                            "address": [
+                                                "settings",
+                                                "muted"
+                                            ]
+                                        }
+                                    },
+                                    "autoplay": {
+                                        "type": "JSON_LITERAL",
+                                        "value": true
+                                    },
+                                    "loop": {
+                                        "type": "UNARY",
+                                        "operation": {
+                                            "operand": {
+                                                "type": "BINARY",
+                                                "operation": {
+                                                    "left": {
+                                                        "type": "STATE_BINDING",
+                                                        "binding": {
+                                                            "address": [
+                                                                "game",
+                                                                "view",
+                                                                "pulse",
+                                                                "level"
+                                                            ]
+                                                        }
+                                                    },
+                                                    "operator": "EQUAL",
+                                                    "right": {
+                                                        "type": "JSON_LITERAL",
+                                                        "value": 0
+                                                    }
+                                                }
+                                            },
+                                            "operator": "NOT"
+                                        }
+                                    }
+                                },
+                                "slot": null,
+                                "styles": null
                             }
                         ],
                         "layout": {
@@ -4755,6 +4922,10 @@ Record({
                                     },
                                     {
                                         "element_id": "alert_player",
+                                        "styles": {}
+                                    },
+                                    {
+                                        "element_id": "pulse_player",
                                         "styles": {}
                                     }
                                 ],
@@ -6704,10 +6875,6 @@ Record({
         "comment": ""
     },
     {
-        "message": "Change mode",
-        "comment": ""
-    },
-    {
         "message": "Changes",
         "comment": ""
     },
@@ -6897,10 +7064,6 @@ Record({
                 "view": {
                     "head": [
                         {
-                            "label": "Failed",
-                            "value": "0 of 3"
-                        },
-                        {
                             "label": "Steps",
                             "value": "0 of 3"
                         },
@@ -6956,6 +7119,17 @@ Record({
                         "text": "",
                         "css": "p { display: none; }"
                     },
+                    "banner": {
+                        "text": "",
+                        "css": "p { display: none; }"
+                    },
+                    "lives": {
+                        "text": "Failed 0 of 3",
+                        "css": "p { position: relative; box-sizing: border-box; width: 148px; height: 44px; margin: 0; padding: 4px 8px 0; background-color: color-mix(in srgb, rgb(var(--now-color_text--primary, 0, 0, 0)) 6%, rgb(var(--now-color_background--primary, 255, 255, 255))); color: rgb(var(--now-color_text--primary, 0, 0, 0)); outline: 1px solid rgb(var(--now-color_alert--low-2, 117, 117, 129)); outline-offset: 0px; font-size: 12px; font-weight: 400; line-height: 14px; white-space: nowrap; font-variant-numeric: tabular-nums; } div { position: relative; } div p::before { content: ''; position: absolute; left: 143.99px; bottom: 6px; width: 0px; height: 4px; -webkit-mask: repeating-linear-gradient(90deg, #000 0 41.33px, transparent 0 45.33px); mask: repeating-linear-gradient(90deg, #000 0 41.33px, transparent 0 45.33px); background-color: rgb(var(--now-color_text--primary, 0, 0, 0)); } div p::after { content: ''; position: absolute; left: 8px; bottom: 6px; width: 131.99px; height: 18px; -webkit-mask: repeating-linear-gradient(90deg, #000 0 41.33px, transparent 0 45.33px); mask: repeating-linear-gradient(90deg, #000 0 41.33px, transparent 0 45.33px); background-color: rgb(var(--now-color_text--primary, 0, 0, 0)); } @media (prefers-reduced-motion: reduce) { div p, div::after { animation: none !important; } } @media (forced-colors: active) { div p::before, div p::after { forced-color-adjust: none; background-color: CanvasText; } }",
+                        "left": 3,
+                        "was": 3,
+                        "at": 0
+                    },
                     "combo": {
                         "text": "",
                         "css": "p { display: none; }"
@@ -6984,84 +7158,89 @@ Record({
                             "label": ""
                         }
                     ],
+                    "pulse": {
+                        "level": 0,
+                        "sources": []
+                    },
                     "screen": "ready",
                     "hidden": false,
                     "squares": [
                         {
                             "square": 0,
-                            "css": "p { position: relative; box-sizing: border-box; min-height: clamp(112px, 15vh, 124px); margin: 0; padding: 6px 8px; white-space: pre-line; background-color: rgb(var(--now-color_background--primary, 255, 255, 255)); box-shadow: 0 0 0 4px rgb(var(--now-color_background--primary, 255, 255, 255)); color: rgb(var(--now-color_text--primary, 0, 0, 0)); outline: 1px solid rgb(var(--now-color_text--primary, 0, 0, 0)); outline-offset: 3px; outline-color: rgb(var(--now-color_alert--low-2, 117, 117, 129)); border-radius: 0; text-indent: 32px; font-size: clamp(16px, 2.4vw, 26px); font-weight: 700; line-height: 1.2; font-variant-numeric: tabular-nums; } div p::first-line { font-size: clamp(14px, 1.3vw, 15px); font-weight: 400; line-height: 24px; } div { position: relative; margin: 0 -.75rem; } @media (hover: hover) { div:hover p { outline-width: 2px; outline-offset: 2px; } } div:active { translate: 0 1px; } div::before { content: 'Q'; position: absolute; z-index: 1; left: 8px; top: 6px; box-sizing: border-box; width: 24px; height: 24px; border: 1px solid rgb(var(--now-color_alert--low-2, 117, 117, 129)); background-color: rgb(var(--now-color_background--primary, 255, 255, 255)); color: rgb(var(--now-color_text--primary, 0, 0, 0)); font-size: 14px; font-weight: 700; line-height: 22px; text-align: center; } div p::before { content: ''; position: absolute; right: 8px; bottom: 6px; width: 32px; height: 32px; background-color: rgb(var(--now-color_alert--low-2, 117, 117, 129)); -webkit-mask: url(\\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke='black' stroke-width='1.5'%3E%3Crect x='3.5' y='5.5' width='25' height='21'/%3E%3Cpath d='M3.5 11.5H28.5M6 8.5H8M10 8.5H12M8 18.5H24'/%3E%3C/svg%3E\\") center / contain no-repeat; mask: url(\\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke='black' stroke-width='1.5'%3E%3Crect x='3.5' y='5.5' width='25' height='21'/%3E%3Cpath d='M3.5 11.5H28.5M6 8.5H8M10 8.5H12M8 18.5H24'/%3E%3C/svg%3E\\") center / contain no-repeat; } @media (max-width: 760px) { div p { padding: 4px; text-indent: 0; font-size: clamp(11px, 3.2vw, 24px); } div p::first-line { font-size: clamp(11px, 2vw, 14px); font-weight: 400; line-height: 18px; } div::before { display: none; } div p::before { right: 4px; scale: .7; transform-origin: 100% 100%; } div p::after { left: 4px; font-size: 10px; } } @media (prefers-reduced-motion: reduce) { div { animation: none; } } @media (forced-colors: active) { div p::before { forced-color-adjust: none; background-color: CanvasText; } }",
+                            "css": "p { position: relative; box-sizing: border-box; min-height: clamp(112px, 15vh, 124px); margin: 0; padding: 6px 8px; white-space: pre-line; background-color: color-mix(in srgb, rgb(var(--now-color_text--primary, 0, 0, 0)) 6%, rgb(var(--now-color_background--primary, 255, 255, 255))); box-shadow: 0 0 0 4px color-mix(in srgb, rgb(var(--now-color_text--primary, 0, 0, 0)) 6%, rgb(var(--now-color_background--primary, 255, 255, 255))); color: rgb(var(--now-color_text--primary, 0, 0, 0)); outline: 1px solid rgb(var(--now-color_text--primary, 0, 0, 0)); outline-offset: 3px; box-shadow: 0 0 0 4px color-mix(in srgb, rgb(var(--now-color_text--primary, 0, 0, 0)) 6%, rgb(var(--now-color_background--primary, 255, 255, 255))), 0 3px 0 4px rgb(var(--now-color_alert--low-2, 117, 117, 129)); outline-color: transparent; border-radius: 0; text-indent: 32px; font-size: clamp(16px, 2.4vw, 26px); font-weight: 700; line-height: 1.2; font-variant-numeric: tabular-nums; } div p::first-line { font-size: clamp(14px, 1.3vw, 15px); font-weight: 400; line-height: 24px; } div { position: relative; margin: 0 -.75rem; } @media (hover: hover) { div:hover p { outline-width: 2px; outline-offset: 2px; outline-color: rgb(var(--now-color_alert--low-2, 117, 117, 129)); } } div:active { translate: 0 1px; } div::before { content: 'Q'; position: absolute; z-index: 1; left: 8px; top: 6px; box-sizing: border-box; width: 24px; height: 24px; border: 1px solid rgb(var(--now-color_alert--low-2, 117, 117, 129)); background-color: rgb(var(--now-color_background--primary, 255, 255, 255)); color: rgb(var(--now-color_text--primary, 0, 0, 0)); font-size: 14px; font-weight: 700; line-height: 22px; text-align: center; } div p::before { content: ''; position: absolute; right: 8px; bottom: 6px; width: 44px; height: 44px; background-color: color-mix(in srgb, rgb(var(--now-color_alert--info-1, 94, 171, 223)) 45%, rgb(var(--now-color_text--primary, 0, 0, 0))); -webkit-mask: url(\\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke='black' stroke-width='1.5'%3E%3Crect x='3.5' y='5.5' width='25' height='21'/%3E%3Cpath d='M3.5 11.5H28.5M6 8.5H8M10 8.5H12M8 18.5H24'/%3E%3C/svg%3E\\") center / contain no-repeat; mask: url(\\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke='black' stroke-width='1.5'%3E%3Crect x='3.5' y='5.5' width='25' height='21'/%3E%3Cpath d='M3.5 11.5H28.5M6 8.5H8M10 8.5H12M8 18.5H24'/%3E%3C/svg%3E\\") center / contain no-repeat; } div p { animation: wake0 480ms ease-out 0ms; } @media (max-width: 760px) { div p { padding: 4px; text-indent: 0; font-size: clamp(11px, 3.2vw, 24px); } div p::first-line { font-size: clamp(11px, 2vw, 14px); font-weight: 400; line-height: 18px; } div::before { display: none; } div p::before { right: 4px; scale: .7; transform-origin: 100% 100%; } div p::after { left: 4px; font-size: 10px; } } @media (prefers-reduced-motion: reduce) { div { animation: none; } div p { animation: none; } } @media (forced-colors: active) { div p::before { forced-color-adjust: none; background-color: CanvasText; } } @keyframes wake0 { 0%, 30% { background-color: color-mix(in srgb, rgb(var(--now-color_alert--info-1, 94, 171, 223)) 55%, rgb(var(--now-color_background--primary, 255, 255, 255))); box-shadow: 0 0 0 4px color-mix(in srgb, rgb(var(--now-color_alert--info-1, 94, 171, 223)) 55%, rgb(var(--now-color_background--primary, 255, 255, 255))), 0 3px 0 4px rgb(var(--now-color_alert--low-2, 117, 117, 129)); } }",
                             "text": "Website",
                             "name": "Website, idle"
                         },
                         {
                             "square": 1,
-                            "css": "p { position: relative; box-sizing: border-box; min-height: clamp(112px, 15vh, 124px); margin: 0; padding: 6px 8px; white-space: pre-line; background-color: rgb(var(--now-color_background--primary, 255, 255, 255)); box-shadow: 0 0 0 4px rgb(var(--now-color_background--primary, 255, 255, 255)); color: rgb(var(--now-color_text--primary, 0, 0, 0)); outline: 1px solid rgb(var(--now-color_text--primary, 0, 0, 0)); outline-offset: 3px; outline-color: rgb(var(--now-color_alert--low-2, 117, 117, 129)); border-radius: 0; text-indent: 32px; font-size: clamp(16px, 2.4vw, 26px); font-weight: 700; line-height: 1.2; font-variant-numeric: tabular-nums; } div p::first-line { font-size: clamp(14px, 1.3vw, 15px); font-weight: 400; line-height: 24px; } div { position: relative; margin: 0 -.75rem; } @media (hover: hover) { div:hover p { outline-width: 2px; outline-offset: 2px; } } div:active { translate: 0 1px; } div::before { content: 'W'; position: absolute; z-index: 1; left: 8px; top: 6px; box-sizing: border-box; width: 24px; height: 24px; border: 1px solid rgb(var(--now-color_alert--low-2, 117, 117, 129)); background-color: rgb(var(--now-color_background--primary, 255, 255, 255)); color: rgb(var(--now-color_text--primary, 0, 0, 0)); font-size: 14px; font-weight: 700; line-height: 22px; text-align: center; } div p::before { content: ''; position: absolute; right: 8px; bottom: 6px; width: 32px; height: 32px; background-color: rgb(var(--now-color_alert--low-2, 117, 117, 129)); -webkit-mask: url(\\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke='black' stroke-width='1.5'%3E%3Crect x='3.5' y='7.5' width='25' height='17'/%3E%3Cpath d='M3.5 7.5L16 18.5L28.5 7.5'/%3E%3C/svg%3E\\") center / contain no-repeat; mask: url(\\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke='black' stroke-width='1.5'%3E%3Crect x='3.5' y='7.5' width='25' height='17'/%3E%3Cpath d='M3.5 7.5L16 18.5L28.5 7.5'/%3E%3C/svg%3E\\") center / contain no-repeat; } @media (max-width: 760px) { div p { padding: 4px; text-indent: 0; font-size: clamp(11px, 3.2vw, 24px); } div p::first-line { font-size: clamp(11px, 2vw, 14px); font-weight: 400; line-height: 18px; } div::before { display: none; } div p::before { right: 4px; scale: .7; transform-origin: 100% 100%; } div p::after { left: 4px; font-size: 10px; } } @media (prefers-reduced-motion: reduce) { div { animation: none; } } @media (forced-colors: active) { div p::before { forced-color-adjust: none; background-color: CanvasText; } }",
+                            "css": "p { position: relative; box-sizing: border-box; min-height: clamp(112px, 15vh, 124px); margin: 0; padding: 6px 8px; white-space: pre-line; background-color: color-mix(in srgb, rgb(var(--now-color_text--primary, 0, 0, 0)) 6%, rgb(var(--now-color_background--primary, 255, 255, 255))); box-shadow: 0 0 0 4px color-mix(in srgb, rgb(var(--now-color_text--primary, 0, 0, 0)) 6%, rgb(var(--now-color_background--primary, 255, 255, 255))); color: rgb(var(--now-color_text--primary, 0, 0, 0)); outline: 1px solid rgb(var(--now-color_text--primary, 0, 0, 0)); outline-offset: 3px; box-shadow: 0 0 0 4px color-mix(in srgb, rgb(var(--now-color_text--primary, 0, 0, 0)) 6%, rgb(var(--now-color_background--primary, 255, 255, 255))), 0 3px 0 4px rgb(var(--now-color_alert--low-2, 117, 117, 129)); outline-color: transparent; border-radius: 0; text-indent: 32px; font-size: clamp(16px, 2.4vw, 26px); font-weight: 700; line-height: 1.2; font-variant-numeric: tabular-nums; } div p::first-line { font-size: clamp(14px, 1.3vw, 15px); font-weight: 400; line-height: 24px; } div { position: relative; margin: 0 -.75rem; } @media (hover: hover) { div:hover p { outline-width: 2px; outline-offset: 2px; outline-color: rgb(var(--now-color_alert--low-2, 117, 117, 129)); } } div:active { translate: 0 1px; } div::before { content: 'W'; position: absolute; z-index: 1; left: 8px; top: 6px; box-sizing: border-box; width: 24px; height: 24px; border: 1px solid rgb(var(--now-color_alert--low-2, 117, 117, 129)); background-color: rgb(var(--now-color_background--primary, 255, 255, 255)); color: rgb(var(--now-color_text--primary, 0, 0, 0)); font-size: 14px; font-weight: 700; line-height: 22px; text-align: center; } div p::before { content: ''; position: absolute; right: 8px; bottom: 6px; width: 44px; height: 44px; background-color: color-mix(in srgb, rgb(var(--now-color_alert--positive-1, 126, 177, 101)) 45%, rgb(var(--now-color_text--primary, 0, 0, 0))); -webkit-mask: url(\\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke='black' stroke-width='1.5'%3E%3Crect x='3.5' y='7.5' width='25' height='17'/%3E%3Cpath d='M3.5 7.5L16 18.5L28.5 7.5'/%3E%3C/svg%3E\\") center / contain no-repeat; mask: url(\\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke='black' stroke-width='1.5'%3E%3Crect x='3.5' y='7.5' width='25' height='17'/%3E%3Cpath d='M3.5 7.5L16 18.5L28.5 7.5'/%3E%3C/svg%3E\\") center / contain no-repeat; } div p { animation: wake0 480ms ease-out 45ms; } @media (max-width: 760px) { div p { padding: 4px; text-indent: 0; font-size: clamp(11px, 3.2vw, 24px); } div p::first-line { font-size: clamp(11px, 2vw, 14px); font-weight: 400; line-height: 18px; } div::before { display: none; } div p::before { right: 4px; scale: .7; transform-origin: 100% 100%; } div p::after { left: 4px; font-size: 10px; } } @media (prefers-reduced-motion: reduce) { div { animation: none; } div p { animation: none; } } @media (forced-colors: active) { div p::before { forced-color-adjust: none; background-color: CanvasText; } } @keyframes wake0 { 0%, 30% { background-color: color-mix(in srgb, rgb(var(--now-color_alert--positive-1, 126, 177, 101)) 55%, rgb(var(--now-color_background--primary, 255, 255, 255))); box-shadow: 0 0 0 4px color-mix(in srgb, rgb(var(--now-color_alert--positive-1, 126, 177, 101)) 55%, rgb(var(--now-color_background--primary, 255, 255, 255))), 0 3px 0 4px rgb(var(--now-color_alert--low-2, 117, 117, 129)); } }",
                             "text": "Email",
                             "name": "Email, idle"
                         },
                         {
                             "square": 2,
-                            "css": "p { position: relative; box-sizing: border-box; min-height: clamp(112px, 15vh, 124px); margin: 0; padding: 6px 8px; white-space: pre-line; background-color: rgb(var(--now-color_background--primary, 255, 255, 255)); box-shadow: 0 0 0 4px rgb(var(--now-color_background--primary, 255, 255, 255)); color: rgb(var(--now-color_text--primary, 0, 0, 0)); outline: 1px solid rgb(var(--now-color_text--primary, 0, 0, 0)); outline-offset: 3px; outline-color: rgb(var(--now-color_alert--low-2, 117, 117, 129)); border-radius: 0; text-indent: 32px; font-size: clamp(16px, 2.4vw, 26px); font-weight: 700; line-height: 1.2; font-variant-numeric: tabular-nums; } div p::first-line { font-size: clamp(14px, 1.3vw, 15px); font-weight: 400; line-height: 24px; } div { position: relative; margin: 0 -.75rem; } @media (hover: hover) { div:hover p { outline-width: 2px; outline-offset: 2px; } } div:active { translate: 0 1px; } div::before { content: 'E'; position: absolute; z-index: 1; left: 8px; top: 6px; box-sizing: border-box; width: 24px; height: 24px; border: 1px solid rgb(var(--now-color_alert--low-2, 117, 117, 129)); background-color: rgb(var(--now-color_background--primary, 255, 255, 255)); color: rgb(var(--now-color_text--primary, 0, 0, 0)); font-size: 14px; font-weight: 700; line-height: 22px; text-align: center; } div p::before { content: ''; position: absolute; right: 8px; bottom: 6px; width: 32px; height: 32px; background-color: rgb(var(--now-color_alert--low-2, 117, 117, 129)); -webkit-mask: url(\\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke='black' stroke-width='1.5'%3E%3Crect x='6.5' y='3.5' width='19' height='25'/%3E%3Cpath d='M9 9.5H15M18 9.5H23M9 13.5H15M18 13.5H23M9 17.5H15M18 17.5H23M17 20.5H24M18 24.5H23'/%3E%3C/svg%3E\\") center / contain no-repeat; mask: url(\\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke='black' stroke-width='1.5'%3E%3Crect x='6.5' y='3.5' width='19' height='25'/%3E%3Cpath d='M9 9.5H15M18 9.5H23M9 13.5H15M18 13.5H23M9 17.5H15M18 17.5H23M17 20.5H24M18 24.5H23'/%3E%3C/svg%3E\\") center / contain no-repeat; } @media (max-width: 760px) { div p { padding: 4px; text-indent: 0; font-size: clamp(11px, 3.2vw, 24px); } div p::first-line { font-size: clamp(11px, 2vw, 14px); font-weight: 400; line-height: 18px; } div::before { display: none; } div p::before { right: 4px; scale: .7; transform-origin: 100% 100%; } div p::after { left: 4px; font-size: 10px; } } @media (prefers-reduced-motion: reduce) { div { animation: none; } } @media (forced-colors: active) { div p::before { forced-color-adjust: none; background-color: CanvasText; } }",
+                            "css": "p { position: relative; box-sizing: border-box; min-height: clamp(112px, 15vh, 124px); margin: 0; padding: 6px 8px; white-space: pre-line; background-color: color-mix(in srgb, rgb(var(--now-color_text--primary, 0, 0, 0)) 6%, rgb(var(--now-color_background--primary, 255, 255, 255))); box-shadow: 0 0 0 4px color-mix(in srgb, rgb(var(--now-color_text--primary, 0, 0, 0)) 6%, rgb(var(--now-color_background--primary, 255, 255, 255))); color: rgb(var(--now-color_text--primary, 0, 0, 0)); outline: 1px solid rgb(var(--now-color_text--primary, 0, 0, 0)); outline-offset: 3px; box-shadow: 0 0 0 4px color-mix(in srgb, rgb(var(--now-color_text--primary, 0, 0, 0)) 6%, rgb(var(--now-color_background--primary, 255, 255, 255))), 0 3px 0 4px rgb(var(--now-color_alert--low-2, 117, 117, 129)); outline-color: transparent; border-radius: 0; text-indent: 32px; font-size: clamp(16px, 2.4vw, 26px); font-weight: 700; line-height: 1.2; font-variant-numeric: tabular-nums; } div p::first-line { font-size: clamp(14px, 1.3vw, 15px); font-weight: 400; line-height: 24px; } div { position: relative; margin: 0 -.75rem; } @media (hover: hover) { div:hover p { outline-width: 2px; outline-offset: 2px; outline-color: rgb(var(--now-color_alert--low-2, 117, 117, 129)); } } div:active { translate: 0 1px; } div::before { content: 'E'; position: absolute; z-index: 1; left: 8px; top: 6px; box-sizing: border-box; width: 24px; height: 24px; border: 1px solid rgb(var(--now-color_alert--low-2, 117, 117, 129)); background-color: rgb(var(--now-color_background--primary, 255, 255, 255)); color: rgb(var(--now-color_text--primary, 0, 0, 0)); font-size: 14px; font-weight: 700; line-height: 22px; text-align: center; } div p::before { content: ''; position: absolute; right: 8px; bottom: 6px; width: 44px; height: 44px; background-color: color-mix(in srgb, rgb(var(--now-color_alert--high-1, 254, 190, 96)) 45%, rgb(var(--now-color_text--primary, 0, 0, 0))); -webkit-mask: url(\\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke='black' stroke-width='1.5'%3E%3Crect x='6.5' y='3.5' width='19' height='25'/%3E%3Cpath d='M9 9.5H15M18 9.5H23M9 13.5H15M18 13.5H23M9 17.5H15M18 17.5H23M17 20.5H24M18 24.5H23'/%3E%3C/svg%3E\\") center / contain no-repeat; mask: url(\\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke='black' stroke-width='1.5'%3E%3Crect x='6.5' y='3.5' width='19' height='25'/%3E%3Cpath d='M9 9.5H15M18 9.5H23M9 13.5H15M18 13.5H23M9 17.5H15M18 17.5H23M17 20.5H24M18 24.5H23'/%3E%3C/svg%3E\\") center / contain no-repeat; } div p { animation: wake0 480ms ease-out 90ms; } @media (max-width: 760px) { div p { padding: 4px; text-indent: 0; font-size: clamp(11px, 3.2vw, 24px); } div p::first-line { font-size: clamp(11px, 2vw, 14px); font-weight: 400; line-height: 18px; } div::before { display: none; } div p::before { right: 4px; scale: .7; transform-origin: 100% 100%; } div p::after { left: 4px; font-size: 10px; } } @media (prefers-reduced-motion: reduce) { div { animation: none; } div p { animation: none; } } @media (forced-colors: active) { div p::before { forced-color-adjust: none; background-color: CanvasText; } } @keyframes wake0 { 0%, 30% { background-color: color-mix(in srgb, rgb(var(--now-color_alert--high-1, 254, 190, 96)) 55%, rgb(var(--now-color_background--primary, 255, 255, 255))); box-shadow: 0 0 0 4px color-mix(in srgb, rgb(var(--now-color_alert--high-1, 254, 190, 96)) 55%, rgb(var(--now-color_background--primary, 255, 255, 255))), 0 3px 0 4px rgb(var(--now-color_alert--low-2, 117, 117, 129)); } }",
                             "text": "Payroll",
                             "name": "Payroll, idle"
                         },
                         {
                             "square": 3,
-                            "css": "p { position: relative; box-sizing: border-box; min-height: clamp(112px, 15vh, 124px); margin: 0; padding: 6px 8px; white-space: pre-line; background-color: rgb(var(--now-color_background--primary, 255, 255, 255)); box-shadow: 0 0 0 4px rgb(var(--now-color_background--primary, 255, 255, 255)); color: rgb(var(--now-color_text--primary, 0, 0, 0)); outline: 1px solid rgb(var(--now-color_text--primary, 0, 0, 0)); outline-offset: 3px; outline-color: rgb(var(--now-color_alert--low-2, 117, 117, 129)); border-radius: 0; text-indent: 32px; font-size: clamp(16px, 2.4vw, 26px); font-weight: 700; line-height: 1.2; font-variant-numeric: tabular-nums; } div p::first-line { font-size: clamp(14px, 1.3vw, 15px); font-weight: 400; line-height: 24px; } div { position: relative; margin: 0 -.75rem; } @media (hover: hover) { div:hover p { outline-width: 2px; outline-offset: 2px; } } div:active { translate: 0 1px; } div::before { content: 'R'; position: absolute; z-index: 1; left: 8px; top: 6px; box-sizing: border-box; width: 24px; height: 24px; border: 1px solid rgb(var(--now-color_alert--low-2, 117, 117, 129)); background-color: rgb(var(--now-color_background--primary, 255, 255, 255)); color: rgb(var(--now-color_text--primary, 0, 0, 0)); font-size: 14px; font-weight: 700; line-height: 22px; text-align: center; } div p::before { content: ''; position: absolute; right: 8px; bottom: 6px; width: 32px; height: 32px; background-color: rgb(var(--now-color_alert--low-2, 117, 117, 129)); -webkit-mask: url(\\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke='black' stroke-width='1.5'%3E%3Cpath d='M6.5 17V14A9.5 9.5 0 0 1 25.5 14V17M25.5 23V24.5L22.5 27.5H18'/%3E%3Crect x='4.5' y='16.5' width='5' height='7'/%3E%3Crect x='22.5' y='16.5' width='5' height='7'/%3E%3Crect x='14.5' y='25.5' width='4' height='3'/%3E%3C/svg%3E\\") center / contain no-repeat; mask: url(\\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke='black' stroke-width='1.5'%3E%3Cpath d='M6.5 17V14A9.5 9.5 0 0 1 25.5 14V17M25.5 23V24.5L22.5 27.5H18'/%3E%3Crect x='4.5' y='16.5' width='5' height='7'/%3E%3Crect x='22.5' y='16.5' width='5' height='7'/%3E%3Crect x='14.5' y='25.5' width='4' height='3'/%3E%3C/svg%3E\\") center / contain no-repeat; } @media (max-width: 760px) { div p { padding: 4px; text-indent: 0; font-size: clamp(11px, 3.2vw, 24px); } div p::first-line { font-size: clamp(11px, 2vw, 14px); font-weight: 400; line-height: 18px; } div::before { display: none; } div p::before { right: 4px; scale: .7; transform-origin: 100% 100%; } div p::after { left: 4px; font-size: 10px; } } @media (prefers-reduced-motion: reduce) { div { animation: none; } } @media (forced-colors: active) { div p::before { forced-color-adjust: none; background-color: CanvasText; } }",
+                            "css": "p { position: relative; box-sizing: border-box; min-height: clamp(112px, 15vh, 124px); margin: 0; padding: 6px 8px; white-space: pre-line; background-color: color-mix(in srgb, rgb(var(--now-color_text--primary, 0, 0, 0)) 6%, rgb(var(--now-color_background--primary, 255, 255, 255))); box-shadow: 0 0 0 4px color-mix(in srgb, rgb(var(--now-color_text--primary, 0, 0, 0)) 6%, rgb(var(--now-color_background--primary, 255, 255, 255))); color: rgb(var(--now-color_text--primary, 0, 0, 0)); outline: 1px solid rgb(var(--now-color_text--primary, 0, 0, 0)); outline-offset: 3px; box-shadow: 0 0 0 4px color-mix(in srgb, rgb(var(--now-color_text--primary, 0, 0, 0)) 6%, rgb(var(--now-color_background--primary, 255, 255, 255))), 0 3px 0 4px rgb(var(--now-color_alert--low-2, 117, 117, 129)); outline-color: transparent; border-radius: 0; text-indent: 32px; font-size: clamp(16px, 2.4vw, 26px); font-weight: 700; line-height: 1.2; font-variant-numeric: tabular-nums; } div p::first-line { font-size: clamp(14px, 1.3vw, 15px); font-weight: 400; line-height: 24px; } div { position: relative; margin: 0 -.75rem; } @media (hover: hover) { div:hover p { outline-width: 2px; outline-offset: 2px; outline-color: rgb(var(--now-color_alert--low-2, 117, 117, 129)); } } div:active { translate: 0 1px; } div::before { content: 'R'; position: absolute; z-index: 1; left: 8px; top: 6px; box-sizing: border-box; width: 24px; height: 24px; border: 1px solid rgb(var(--now-color_alert--low-2, 117, 117, 129)); background-color: rgb(var(--now-color_background--primary, 255, 255, 255)); color: rgb(var(--now-color_text--primary, 0, 0, 0)); font-size: 14px; font-weight: 700; line-height: 22px; text-align: center; } div p::before { content: ''; position: absolute; right: 8px; bottom: 6px; width: 44px; height: 44px; background-color: color-mix(in srgb, rgb(var(--now-color_alert--moderate-1, 172, 152, 246)) 45%, rgb(var(--now-color_text--primary, 0, 0, 0))); -webkit-mask: url(\\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke='black' stroke-width='1.5'%3E%3Cpath d='M6.5 17V14A9.5 9.5 0 0 1 25.5 14V17M25.5 23V24.5L22.5 27.5H18'/%3E%3Crect x='4.5' y='16.5' width='5' height='7'/%3E%3Crect x='22.5' y='16.5' width='5' height='7'/%3E%3Crect x='14.5' y='25.5' width='4' height='3'/%3E%3C/svg%3E\\") center / contain no-repeat; mask: url(\\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke='black' stroke-width='1.5'%3E%3Cpath d='M6.5 17V14A9.5 9.5 0 0 1 25.5 14V17M25.5 23V24.5L22.5 27.5H18'/%3E%3Crect x='4.5' y='16.5' width='5' height='7'/%3E%3Crect x='22.5' y='16.5' width='5' height='7'/%3E%3Crect x='14.5' y='25.5' width='4' height='3'/%3E%3C/svg%3E\\") center / contain no-repeat; } div p { animation: wake0 480ms ease-out 135ms; } @media (max-width: 760px) { div p { padding: 4px; text-indent: 0; font-size: clamp(11px, 3.2vw, 24px); } div p::first-line { font-size: clamp(11px, 2vw, 14px); font-weight: 400; line-height: 18px; } div::before { display: none; } div p::before { right: 4px; scale: .7; transform-origin: 100% 100%; } div p::after { left: 4px; font-size: 10px; } } @media (prefers-reduced-motion: reduce) { div { animation: none; } div p { animation: none; } } @media (forced-colors: active) { div p::before { forced-color-adjust: none; background-color: CanvasText; } } @keyframes wake0 { 0%, 30% { background-color: color-mix(in srgb, rgb(var(--now-color_alert--moderate-1, 172, 152, 246)) 55%, rgb(var(--now-color_background--primary, 255, 255, 255))); box-shadow: 0 0 0 4px color-mix(in srgb, rgb(var(--now-color_alert--moderate-1, 172, 152, 246)) 55%, rgb(var(--now-color_background--primary, 255, 255, 255))), 0 3px 0 4px rgb(var(--now-color_alert--low-2, 117, 117, 129)); } }",
                             "text": "Service Desk",
                             "name": "Service Desk, idle"
                         },
                         {
                             "square": 4,
-                            "css": "p { position: relative; box-sizing: border-box; min-height: clamp(112px, 15vh, 124px); margin: 0; padding: 6px 8px; white-space: pre-line; background-color: rgb(var(--now-color_background--primary, 255, 255, 255)); box-shadow: 0 0 0 4px rgb(var(--now-color_background--primary, 255, 255, 255)); color: rgb(var(--now-color_text--primary, 0, 0, 0)); outline: 1px solid rgb(var(--now-color_text--primary, 0, 0, 0)); outline-offset: 3px; outline-color: rgb(var(--now-color_alert--low-2, 117, 117, 129)); border-radius: 0; text-indent: 32px; font-size: clamp(16px, 2.4vw, 26px); font-weight: 700; line-height: 1.2; font-variant-numeric: tabular-nums; } div p::first-line { font-size: clamp(14px, 1.3vw, 15px); font-weight: 400; line-height: 24px; } div { position: relative; margin: 0 -.75rem; } @media (hover: hover) { div:hover p { outline-width: 2px; outline-offset: 2px; } } div:active { translate: 0 1px; } div::before { content: 'A'; position: absolute; z-index: 1; left: 8px; top: 6px; box-sizing: border-box; width: 24px; height: 24px; border: 1px solid rgb(var(--now-color_alert--low-2, 117, 117, 129)); background-color: rgb(var(--now-color_background--primary, 255, 255, 255)); color: rgb(var(--now-color_text--primary, 0, 0, 0)); font-size: 14px; font-weight: 700; line-height: 22px; text-align: center; } div p::before { content: ''; position: absolute; right: 8px; bottom: 6px; width: 32px; height: 32px; background-color: rgb(var(--now-color_alert--low-2, 117, 117, 129)); -webkit-mask: url(\\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke='black' stroke-width='1.5'%3E%3Crect x='3.5' y='6.5' width='25' height='19'/%3E%3Cpath d='M3.5 16.5H28.5M7 11.5H18M7 21.5H18M23 11.5H25M23 21.5H25'/%3E%3C/svg%3E\\") center / contain no-repeat; mask: url(\\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke='black' stroke-width='1.5'%3E%3Crect x='3.5' y='6.5' width='25' height='19'/%3E%3Cpath d='M3.5 16.5H28.5M7 11.5H18M7 21.5H18M23 11.5H25M23 21.5H25'/%3E%3C/svg%3E\\") center / contain no-repeat; } @media (max-width: 760px) { div p { padding: 4px; text-indent: 0; font-size: clamp(11px, 3.2vw, 24px); } div p::first-line { font-size: clamp(11px, 2vw, 14px); font-weight: 400; line-height: 18px; } div::before { display: none; } div p::before { right: 4px; scale: .7; transform-origin: 100% 100%; } div p::after { left: 4px; font-size: 10px; } } @media (prefers-reduced-motion: reduce) { div { animation: none; } } @media (forced-colors: active) { div p::before { forced-color-adjust: none; background-color: CanvasText; } }",
+                            "css": "p { position: relative; box-sizing: border-box; min-height: clamp(112px, 15vh, 124px); margin: 0; padding: 6px 8px; white-space: pre-line; background-color: color-mix(in srgb, rgb(var(--now-color_text--primary, 0, 0, 0)) 6%, rgb(var(--now-color_background--primary, 255, 255, 255))); box-shadow: 0 0 0 4px color-mix(in srgb, rgb(var(--now-color_text--primary, 0, 0, 0)) 6%, rgb(var(--now-color_background--primary, 255, 255, 255))); color: rgb(var(--now-color_text--primary, 0, 0, 0)); outline: 1px solid rgb(var(--now-color_text--primary, 0, 0, 0)); outline-offset: 3px; box-shadow: 0 0 0 4px color-mix(in srgb, rgb(var(--now-color_text--primary, 0, 0, 0)) 6%, rgb(var(--now-color_background--primary, 255, 255, 255))), 0 3px 0 4px rgb(var(--now-color_alert--low-2, 117, 117, 129)); outline-color: transparent; border-radius: 0; text-indent: 32px; font-size: clamp(16px, 2.4vw, 26px); font-weight: 700; line-height: 1.2; font-variant-numeric: tabular-nums; } div p::first-line { font-size: clamp(14px, 1.3vw, 15px); font-weight: 400; line-height: 24px; } div { position: relative; margin: 0 -.75rem; } @media (hover: hover) { div:hover p { outline-width: 2px; outline-offset: 2px; outline-color: rgb(var(--now-color_alert--low-2, 117, 117, 129)); } } div:active { translate: 0 1px; } div::before { content: 'A'; position: absolute; z-index: 1; left: 8px; top: 6px; box-sizing: border-box; width: 24px; height: 24px; border: 1px solid rgb(var(--now-color_alert--low-2, 117, 117, 129)); background-color: rgb(var(--now-color_background--primary, 255, 255, 255)); color: rgb(var(--now-color_text--primary, 0, 0, 0)); font-size: 14px; font-weight: 700; line-height: 22px; text-align: center; } div p::before { content: ''; position: absolute; right: 8px; bottom: 6px; width: 44px; height: 44px; background-color: color-mix(in srgb, rgb(var(--now-color_alert--info-1, 94, 171, 223)) 45%, rgb(var(--now-color_text--primary, 0, 0, 0))); -webkit-mask: url(\\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke='black' stroke-width='1.5'%3E%3Crect x='3.5' y='6.5' width='25' height='19'/%3E%3Cpath d='M3.5 16.5H28.5M7 11.5H18M7 21.5H18M23 11.5H25M23 21.5H25'/%3E%3C/svg%3E\\") center / contain no-repeat; mask: url(\\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke='black' stroke-width='1.5'%3E%3Crect x='3.5' y='6.5' width='25' height='19'/%3E%3Cpath d='M3.5 16.5H28.5M7 11.5H18M7 21.5H18M23 11.5H25M23 21.5H25'/%3E%3C/svg%3E\\") center / contain no-repeat; } div p { animation: wake0 480ms ease-out 180ms; } @media (max-width: 760px) { div p { padding: 4px; text-indent: 0; font-size: clamp(11px, 3.2vw, 24px); } div p::first-line { font-size: clamp(11px, 2vw, 14px); font-weight: 400; line-height: 18px; } div::before { display: none; } div p::before { right: 4px; scale: .7; transform-origin: 100% 100%; } div p::after { left: 4px; font-size: 10px; } } @media (prefers-reduced-motion: reduce) { div { animation: none; } div p { animation: none; } } @media (forced-colors: active) { div p::before { forced-color-adjust: none; background-color: CanvasText; } } @keyframes wake0 { 0%, 30% { background-color: color-mix(in srgb, rgb(var(--now-color_alert--info-1, 94, 171, 223)) 55%, rgb(var(--now-color_background--primary, 255, 255, 255))); box-shadow: 0 0 0 4px color-mix(in srgb, rgb(var(--now-color_alert--info-1, 94, 171, 223)) 55%, rgb(var(--now-color_background--primary, 255, 255, 255))), 0 3px 0 4px rgb(var(--now-color_alert--low-2, 117, 117, 129)); } }",
                             "text": "Web Server",
                             "name": "Web Server, idle"
                         },
                         {
                             "square": 5,
-                            "css": "p { position: relative; box-sizing: border-box; min-height: clamp(112px, 15vh, 124px); margin: 0; padding: 6px 8px; white-space: pre-line; background-color: rgb(var(--now-color_background--primary, 255, 255, 255)); box-shadow: 0 0 0 4px rgb(var(--now-color_background--primary, 255, 255, 255)); color: rgb(var(--now-color_text--primary, 0, 0, 0)); outline: 1px solid rgb(var(--now-color_text--primary, 0, 0, 0)); outline-offset: 3px; outline-color: rgb(var(--now-color_alert--low-2, 117, 117, 129)); border-radius: 0; text-indent: 32px; font-size: clamp(16px, 2.4vw, 26px); font-weight: 700; line-height: 1.2; font-variant-numeric: tabular-nums; } div p::first-line { font-size: clamp(14px, 1.3vw, 15px); font-weight: 400; line-height: 24px; } div { position: relative; margin: 0 -.75rem; } @media (hover: hover) { div:hover p { outline-width: 2px; outline-offset: 2px; } } div:active { translate: 0 1px; } div::before { content: 'S'; position: absolute; z-index: 1; left: 8px; top: 6px; box-sizing: border-box; width: 24px; height: 24px; border: 1px solid rgb(var(--now-color_alert--low-2, 117, 117, 129)); background-color: rgb(var(--now-color_background--primary, 255, 255, 255)); color: rgb(var(--now-color_text--primary, 0, 0, 0)); font-size: 14px; font-weight: 700; line-height: 22px; text-align: center; } div p::before { content: ''; position: absolute; right: 8px; bottom: 6px; width: 32px; height: 32px; background-color: rgb(var(--now-color_alert--low-2, 117, 117, 129)); -webkit-mask: url(\\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke='black' stroke-width='1.5'%3E%3Cpath d='M16.5 3V6M16.5 12V15M16.5 21V29M12 28.5H21'/%3E%3Cpath d='M8.5 6.5H23.5L27.5 9.5L23.5 12.5H8.5Z'/%3E%3Cpath d='M23.5 15.5H8.5L4.5 18.5L8.5 21.5H23.5Z'/%3E%3C/svg%3E\\") center / contain no-repeat; mask: url(\\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke='black' stroke-width='1.5'%3E%3Cpath d='M16.5 3V6M16.5 12V15M16.5 21V29M12 28.5H21'/%3E%3Cpath d='M8.5 6.5H23.5L27.5 9.5L23.5 12.5H8.5Z'/%3E%3Cpath d='M23.5 15.5H8.5L4.5 18.5L8.5 21.5H23.5Z'/%3E%3C/svg%3E\\") center / contain no-repeat; } @media (max-width: 760px) { div p { padding: 4px; text-indent: 0; font-size: clamp(11px, 3.2vw, 24px); } div p::first-line { font-size: clamp(11px, 2vw, 14px); font-weight: 400; line-height: 18px; } div::before { display: none; } div p::before { right: 4px; scale: .7; transform-origin: 100% 100%; } div p::after { left: 4px; font-size: 10px; } } @media (prefers-reduced-motion: reduce) { div { animation: none; } } @media (forced-colors: active) { div p::before { forced-color-adjust: none; background-color: CanvasText; } }",
+                            "css": "p { position: relative; box-sizing: border-box; min-height: clamp(112px, 15vh, 124px); margin: 0; padding: 6px 8px; white-space: pre-line; background-color: color-mix(in srgb, rgb(var(--now-color_text--primary, 0, 0, 0)) 6%, rgb(var(--now-color_background--primary, 255, 255, 255))); box-shadow: 0 0 0 4px color-mix(in srgb, rgb(var(--now-color_text--primary, 0, 0, 0)) 6%, rgb(var(--now-color_background--primary, 255, 255, 255))); color: rgb(var(--now-color_text--primary, 0, 0, 0)); outline: 1px solid rgb(var(--now-color_text--primary, 0, 0, 0)); outline-offset: 3px; box-shadow: 0 0 0 4px color-mix(in srgb, rgb(var(--now-color_text--primary, 0, 0, 0)) 6%, rgb(var(--now-color_background--primary, 255, 255, 255))), 0 3px 0 4px rgb(var(--now-color_alert--low-2, 117, 117, 129)); outline-color: transparent; border-radius: 0; text-indent: 32px; font-size: clamp(16px, 2.4vw, 26px); font-weight: 700; line-height: 1.2; font-variant-numeric: tabular-nums; } div p::first-line { font-size: clamp(14px, 1.3vw, 15px); font-weight: 400; line-height: 24px; } div { position: relative; margin: 0 -.75rem; } @media (hover: hover) { div:hover p { outline-width: 2px; outline-offset: 2px; outline-color: rgb(var(--now-color_alert--low-2, 117, 117, 129)); } } div:active { translate: 0 1px; } div::before { content: 'S'; position: absolute; z-index: 1; left: 8px; top: 6px; box-sizing: border-box; width: 24px; height: 24px; border: 1px solid rgb(var(--now-color_alert--low-2, 117, 117, 129)); background-color: rgb(var(--now-color_background--primary, 255, 255, 255)); color: rgb(var(--now-color_text--primary, 0, 0, 0)); font-size: 14px; font-weight: 700; line-height: 22px; text-align: center; } div p::before { content: ''; position: absolute; right: 8px; bottom: 6px; width: 44px; height: 44px; background-color: color-mix(in srgb, rgb(var(--now-color_alert--positive-1, 126, 177, 101)) 45%, rgb(var(--now-color_text--primary, 0, 0, 0))); -webkit-mask: url(\\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke='black' stroke-width='1.5'%3E%3Cpath d='M16.5 3V6M16.5 12V15M16.5 21V29M12 28.5H21'/%3E%3Cpath d='M8.5 6.5H23.5L27.5 9.5L23.5 12.5H8.5Z'/%3E%3Cpath d='M23.5 15.5H8.5L4.5 18.5L8.5 21.5H23.5Z'/%3E%3C/svg%3E\\") center / contain no-repeat; mask: url(\\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke='black' stroke-width='1.5'%3E%3Cpath d='M16.5 3V6M16.5 12V15M16.5 21V29M12 28.5H21'/%3E%3Cpath d='M8.5 6.5H23.5L27.5 9.5L23.5 12.5H8.5Z'/%3E%3Cpath d='M23.5 15.5H8.5L4.5 18.5L8.5 21.5H23.5Z'/%3E%3C/svg%3E\\") center / contain no-repeat; } div p { animation: wake0 480ms ease-out 225ms; } @media (max-width: 760px) { div p { padding: 4px; text-indent: 0; font-size: clamp(11px, 3.2vw, 24px); } div p::first-line { font-size: clamp(11px, 2vw, 14px); font-weight: 400; line-height: 18px; } div::before { display: none; } div p::before { right: 4px; scale: .7; transform-origin: 100% 100%; } div p::after { left: 4px; font-size: 10px; } } @media (prefers-reduced-motion: reduce) { div { animation: none; } div p { animation: none; } } @media (forced-colors: active) { div p::before { forced-color-adjust: none; background-color: CanvasText; } } @keyframes wake0 { 0%, 30% { background-color: color-mix(in srgb, rgb(var(--now-color_alert--positive-1, 126, 177, 101)) 55%, rgb(var(--now-color_background--primary, 255, 255, 255))); box-shadow: 0 0 0 4px color-mix(in srgb, rgb(var(--now-color_alert--positive-1, 126, 177, 101)) 55%, rgb(var(--now-color_background--primary, 255, 255, 255))), 0 3px 0 4px rgb(var(--now-color_alert--low-2, 117, 117, 129)); } }",
                             "text": "DNS",
                             "name": "DNS, idle"
                         },
                         {
                             "square": 6,
-                            "css": "p { position: relative; box-sizing: border-box; min-height: clamp(112px, 15vh, 124px); margin: 0; padding: 6px 8px; white-space: pre-line; background-color: rgb(var(--now-color_background--primary, 255, 255, 255)); box-shadow: 0 0 0 4px rgb(var(--now-color_background--primary, 255, 255, 255)); color: rgb(var(--now-color_text--primary, 0, 0, 0)); outline: 1px solid rgb(var(--now-color_text--primary, 0, 0, 0)); outline-offset: 3px; outline-color: rgb(var(--now-color_alert--low-2, 117, 117, 129)); border-radius: 0; text-indent: 32px; font-size: clamp(16px, 2.4vw, 26px); font-weight: 700; line-height: 1.2; font-variant-numeric: tabular-nums; } div p::first-line { font-size: clamp(14px, 1.3vw, 15px); font-weight: 400; line-height: 24px; } div { position: relative; margin: 0 -.75rem; } @media (hover: hover) { div:hover p { outline-width: 2px; outline-offset: 2px; } } div:active { translate: 0 1px; } div::before { content: 'D'; position: absolute; z-index: 1; left: 8px; top: 6px; box-sizing: border-box; width: 24px; height: 24px; border: 1px solid rgb(var(--now-color_alert--low-2, 117, 117, 129)); background-color: rgb(var(--now-color_background--primary, 255, 255, 255)); color: rgb(var(--now-color_text--primary, 0, 0, 0)); font-size: 14px; font-weight: 700; line-height: 22px; text-align: center; } div p::before { content: ''; position: absolute; right: 8px; bottom: 6px; width: 32px; height: 32px; background-color: rgb(var(--now-color_alert--low-2, 117, 117, 129)); -webkit-mask: url(\\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke='black' stroke-width='1.5'%3E%3Cellipse cx='16' cy='7.5' rx='10.5' ry='4'/%3E%3Cpath d='M5.5 7.5V24.5A10.5 4 0 0 0 26.5 24.5V7.5'/%3E%3Cpath d='M5.5 13.5A10.5 4 0 0 0 26.5 13.5M5.5 19A10.5 4 0 0 0 26.5 19'/%3E%3C/svg%3E\\") center / contain no-repeat; mask: url(\\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke='black' stroke-width='1.5'%3E%3Cellipse cx='16' cy='7.5' rx='10.5' ry='4'/%3E%3Cpath d='M5.5 7.5V24.5A10.5 4 0 0 0 26.5 24.5V7.5'/%3E%3Cpath d='M5.5 13.5A10.5 4 0 0 0 26.5 13.5M5.5 19A10.5 4 0 0 0 26.5 19'/%3E%3C/svg%3E\\") center / contain no-repeat; } @media (max-width: 760px) { div p { padding: 4px; text-indent: 0; font-size: clamp(11px, 3.2vw, 24px); } div p::first-line { font-size: clamp(11px, 2vw, 14px); font-weight: 400; line-height: 18px; } div::before { display: none; } div p::before { right: 4px; scale: .7; transform-origin: 100% 100%; } div p::after { left: 4px; font-size: 10px; } } @media (prefers-reduced-motion: reduce) { div { animation: none; } } @media (forced-colors: active) { div p::before { forced-color-adjust: none; background-color: CanvasText; } }",
+                            "css": "p { position: relative; box-sizing: border-box; min-height: clamp(112px, 15vh, 124px); margin: 0; padding: 6px 8px; white-space: pre-line; background-color: color-mix(in srgb, rgb(var(--now-color_text--primary, 0, 0, 0)) 6%, rgb(var(--now-color_background--primary, 255, 255, 255))); box-shadow: 0 0 0 4px color-mix(in srgb, rgb(var(--now-color_text--primary, 0, 0, 0)) 6%, rgb(var(--now-color_background--primary, 255, 255, 255))); color: rgb(var(--now-color_text--primary, 0, 0, 0)); outline: 1px solid rgb(var(--now-color_text--primary, 0, 0, 0)); outline-offset: 3px; box-shadow: 0 0 0 4px color-mix(in srgb, rgb(var(--now-color_text--primary, 0, 0, 0)) 6%, rgb(var(--now-color_background--primary, 255, 255, 255))), 0 3px 0 4px rgb(var(--now-color_alert--low-2, 117, 117, 129)); outline-color: transparent; border-radius: 0; text-indent: 32px; font-size: clamp(16px, 2.4vw, 26px); font-weight: 700; line-height: 1.2; font-variant-numeric: tabular-nums; } div p::first-line { font-size: clamp(14px, 1.3vw, 15px); font-weight: 400; line-height: 24px; } div { position: relative; margin: 0 -.75rem; } @media (hover: hover) { div:hover p { outline-width: 2px; outline-offset: 2px; outline-color: rgb(var(--now-color_alert--low-2, 117, 117, 129)); } } div:active { translate: 0 1px; } div::before { content: 'D'; position: absolute; z-index: 1; left: 8px; top: 6px; box-sizing: border-box; width: 24px; height: 24px; border: 1px solid rgb(var(--now-color_alert--low-2, 117, 117, 129)); background-color: rgb(var(--now-color_background--primary, 255, 255, 255)); color: rgb(var(--now-color_text--primary, 0, 0, 0)); font-size: 14px; font-weight: 700; line-height: 22px; text-align: center; } div p::before { content: ''; position: absolute; right: 8px; bottom: 6px; width: 44px; height: 44px; background-color: color-mix(in srgb, rgb(var(--now-color_alert--high-1, 254, 190, 96)) 45%, rgb(var(--now-color_text--primary, 0, 0, 0))); -webkit-mask: url(\\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke='black' stroke-width='1.5'%3E%3Cellipse cx='16' cy='7.5' rx='10.5' ry='4'/%3E%3Cpath d='M5.5 7.5V24.5A10.5 4 0 0 0 26.5 24.5V7.5'/%3E%3Cpath d='M5.5 13.5A10.5 4 0 0 0 26.5 13.5M5.5 19A10.5 4 0 0 0 26.5 19'/%3E%3C/svg%3E\\") center / contain no-repeat; mask: url(\\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke='black' stroke-width='1.5'%3E%3Cellipse cx='16' cy='7.5' rx='10.5' ry='4'/%3E%3Cpath d='M5.5 7.5V24.5A10.5 4 0 0 0 26.5 24.5V7.5'/%3E%3Cpath d='M5.5 13.5A10.5 4 0 0 0 26.5 13.5M5.5 19A10.5 4 0 0 0 26.5 19'/%3E%3C/svg%3E\\") center / contain no-repeat; } div p { animation: wake0 480ms ease-out 270ms; } @media (max-width: 760px) { div p { padding: 4px; text-indent: 0; font-size: clamp(11px, 3.2vw, 24px); } div p::first-line { font-size: clamp(11px, 2vw, 14px); font-weight: 400; line-height: 18px; } div::before { display: none; } div p::before { right: 4px; scale: .7; transform-origin: 100% 100%; } div p::after { left: 4px; font-size: 10px; } } @media (prefers-reduced-motion: reduce) { div { animation: none; } div p { animation: none; } } @media (forced-colors: active) { div p::before { forced-color-adjust: none; background-color: CanvasText; } } @keyframes wake0 { 0%, 30% { background-color: color-mix(in srgb, rgb(var(--now-color_alert--high-1, 254, 190, 96)) 55%, rgb(var(--now-color_background--primary, 255, 255, 255))); box-shadow: 0 0 0 4px color-mix(in srgb, rgb(var(--now-color_alert--high-1, 254, 190, 96)) 55%, rgb(var(--now-color_background--primary, 255, 255, 255))), 0 3px 0 4px rgb(var(--now-color_alert--low-2, 117, 117, 129)); } }",
                             "text": "Database",
                             "name": "Database, idle"
                         },
                         {
                             "square": 7,
-                            "css": "p { position: relative; box-sizing: border-box; min-height: clamp(112px, 15vh, 124px); margin: 0; padding: 6px 8px; white-space: pre-line; background-color: rgb(var(--now-color_background--primary, 255, 255, 255)); box-shadow: 0 0 0 4px rgb(var(--now-color_background--primary, 255, 255, 255)); color: rgb(var(--now-color_text--primary, 0, 0, 0)); outline: 1px solid rgb(var(--now-color_text--primary, 0, 0, 0)); outline-offset: 3px; outline-color: rgb(var(--now-color_alert--low-2, 117, 117, 129)); border-radius: 0; text-indent: 32px; font-size: clamp(16px, 2.4vw, 26px); font-weight: 700; line-height: 1.2; font-variant-numeric: tabular-nums; } div p::first-line { font-size: clamp(14px, 1.3vw, 15px); font-weight: 400; line-height: 24px; } div { position: relative; margin: 0 -.75rem; } @media (hover: hover) { div:hover p { outline-width: 2px; outline-offset: 2px; } } div:active { translate: 0 1px; } div::before { content: 'F'; position: absolute; z-index: 1; left: 8px; top: 6px; box-sizing: border-box; width: 24px; height: 24px; border: 1px solid rgb(var(--now-color_alert--low-2, 117, 117, 129)); background-color: rgb(var(--now-color_background--primary, 255, 255, 255)); color: rgb(var(--now-color_text--primary, 0, 0, 0)); font-size: 14px; font-weight: 700; line-height: 22px; text-align: center; } div p::before { content: ''; position: absolute; right: 8px; bottom: 6px; width: 32px; height: 32px; background-color: rgb(var(--now-color_alert--low-2, 117, 117, 129)); -webkit-mask: url(\\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke='black' stroke-width='1.5'%3E%3Ccircle cx='9.5' cy='16.5' r='6'/%3E%3Ccircle cx='8.5' cy='16.5' r='1.5'/%3E%3Cpath d='M15.5 16.5H28.5V21.5M23.5 16.5V20.5'/%3E%3C/svg%3E\\") center / contain no-repeat; mask: url(\\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke='black' stroke-width='1.5'%3E%3Ccircle cx='9.5' cy='16.5' r='6'/%3E%3Ccircle cx='8.5' cy='16.5' r='1.5'/%3E%3Cpath d='M15.5 16.5H28.5V21.5M23.5 16.5V20.5'/%3E%3C/svg%3E\\") center / contain no-repeat; } @media (max-width: 760px) { div p { padding: 4px; text-indent: 0; font-size: clamp(11px, 3.2vw, 24px); } div p::first-line { font-size: clamp(11px, 2vw, 14px); font-weight: 400; line-height: 18px; } div::before { display: none; } div p::before { right: 4px; scale: .7; transform-origin: 100% 100%; } div p::after { left: 4px; font-size: 10px; } } @media (prefers-reduced-motion: reduce) { div { animation: none; } } @media (forced-colors: active) { div p::before { forced-color-adjust: none; background-color: CanvasText; } }",
+                            "css": "p { position: relative; box-sizing: border-box; min-height: clamp(112px, 15vh, 124px); margin: 0; padding: 6px 8px; white-space: pre-line; background-color: color-mix(in srgb, rgb(var(--now-color_text--primary, 0, 0, 0)) 6%, rgb(var(--now-color_background--primary, 255, 255, 255))); box-shadow: 0 0 0 4px color-mix(in srgb, rgb(var(--now-color_text--primary, 0, 0, 0)) 6%, rgb(var(--now-color_background--primary, 255, 255, 255))); color: rgb(var(--now-color_text--primary, 0, 0, 0)); outline: 1px solid rgb(var(--now-color_text--primary, 0, 0, 0)); outline-offset: 3px; box-shadow: 0 0 0 4px color-mix(in srgb, rgb(var(--now-color_text--primary, 0, 0, 0)) 6%, rgb(var(--now-color_background--primary, 255, 255, 255))), 0 3px 0 4px rgb(var(--now-color_alert--low-2, 117, 117, 129)); outline-color: transparent; border-radius: 0; text-indent: 32px; font-size: clamp(16px, 2.4vw, 26px); font-weight: 700; line-height: 1.2; font-variant-numeric: tabular-nums; } div p::first-line { font-size: clamp(14px, 1.3vw, 15px); font-weight: 400; line-height: 24px; } div { position: relative; margin: 0 -.75rem; } @media (hover: hover) { div:hover p { outline-width: 2px; outline-offset: 2px; outline-color: rgb(var(--now-color_alert--low-2, 117, 117, 129)); } } div:active { translate: 0 1px; } div::before { content: 'F'; position: absolute; z-index: 1; left: 8px; top: 6px; box-sizing: border-box; width: 24px; height: 24px; border: 1px solid rgb(var(--now-color_alert--low-2, 117, 117, 129)); background-color: rgb(var(--now-color_background--primary, 255, 255, 255)); color: rgb(var(--now-color_text--primary, 0, 0, 0)); font-size: 14px; font-weight: 700; line-height: 22px; text-align: center; } div p::before { content: ''; position: absolute; right: 8px; bottom: 6px; width: 44px; height: 44px; background-color: color-mix(in srgb, rgb(var(--now-color_alert--moderate-1, 172, 152, 246)) 45%, rgb(var(--now-color_text--primary, 0, 0, 0))); -webkit-mask: url(\\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke='black' stroke-width='1.5'%3E%3Ccircle cx='9.5' cy='16.5' r='6'/%3E%3Ccircle cx='8.5' cy='16.5' r='1.5'/%3E%3Cpath d='M15.5 16.5H28.5V21.5M23.5 16.5V20.5'/%3E%3C/svg%3E\\") center / contain no-repeat; mask: url(\\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke='black' stroke-width='1.5'%3E%3Ccircle cx='9.5' cy='16.5' r='6'/%3E%3Ccircle cx='8.5' cy='16.5' r='1.5'/%3E%3Cpath d='M15.5 16.5H28.5V21.5M23.5 16.5V20.5'/%3E%3C/svg%3E\\") center / contain no-repeat; } div p { animation: wake0 480ms ease-out 315ms; } @media (max-width: 760px) { div p { padding: 4px; text-indent: 0; font-size: clamp(11px, 3.2vw, 24px); } div p::first-line { font-size: clamp(11px, 2vw, 14px); font-weight: 400; line-height: 18px; } div::before { display: none; } div p::before { right: 4px; scale: .7; transform-origin: 100% 100%; } div p::after { left: 4px; font-size: 10px; } } @media (prefers-reduced-motion: reduce) { div { animation: none; } div p { animation: none; } } @media (forced-colors: active) { div p::before { forced-color-adjust: none; background-color: CanvasText; } } @keyframes wake0 { 0%, 30% { background-color: color-mix(in srgb, rgb(var(--now-color_alert--moderate-1, 172, 152, 246)) 55%, rgb(var(--now-color_background--primary, 255, 255, 255))); box-shadow: 0 0 0 4px color-mix(in srgb, rgb(var(--now-color_alert--moderate-1, 172, 152, 246)) 55%, rgb(var(--now-color_background--primary, 255, 255, 255))), 0 3px 0 4px rgb(var(--now-color_alert--low-2, 117, 117, 129)); } }",
                             "text": "Sign-in",
                             "name": "Sign-in, idle"
                         },
                         {
                             "square": 8,
-                            "css": "p { position: relative; box-sizing: border-box; min-height: clamp(112px, 15vh, 124px); margin: 0; padding: 6px 8px; white-space: pre-line; background-color: rgb(var(--now-color_background--primary, 255, 255, 255)); box-shadow: 0 0 0 4px rgb(var(--now-color_background--primary, 255, 255, 255)); color: rgb(var(--now-color_text--primary, 0, 0, 0)); outline: 1px solid rgb(var(--now-color_text--primary, 0, 0, 0)); outline-offset: 3px; outline-color: rgb(var(--now-color_alert--low-2, 117, 117, 129)); border-radius: 0; text-indent: 32px; font-size: clamp(16px, 2.4vw, 26px); font-weight: 700; line-height: 1.2; font-variant-numeric: tabular-nums; } div p::first-line { font-size: clamp(14px, 1.3vw, 15px); font-weight: 400; line-height: 24px; } div { position: relative; margin: 0 -.75rem; } @media (hover: hover) { div:hover p { outline-width: 2px; outline-offset: 2px; } } div:active { translate: 0 1px; } div::before { content: 'Z'; position: absolute; z-index: 1; left: 8px; top: 6px; box-sizing: border-box; width: 24px; height: 24px; border: 1px solid rgb(var(--now-color_alert--low-2, 117, 117, 129)); background-color: rgb(var(--now-color_background--primary, 255, 255, 255)); color: rgb(var(--now-color_text--primary, 0, 0, 0)); font-size: 14px; font-weight: 700; line-height: 22px; text-align: center; } div p::before { content: ''; position: absolute; right: 8px; bottom: 6px; width: 32px; height: 32px; background-color: rgb(var(--now-color_alert--low-2, 117, 117, 129)); -webkit-mask: url(\\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke='black' stroke-width='1.5'%3E%3Cpath d='M11.5 4V10.5M20.5 4V10.5'/%3E%3Cpath d='M7.5 10.5H24.5V15.5L20.5 20.5H11.5L7.5 15.5Z'/%3E%3Cpath d='M16.5 20.5V28.5'/%3E%3C/svg%3E\\") center / contain no-repeat; mask: url(\\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke='black' stroke-width='1.5'%3E%3Cpath d='M11.5 4V10.5M20.5 4V10.5'/%3E%3Cpath d='M7.5 10.5H24.5V15.5L20.5 20.5H11.5L7.5 15.5Z'/%3E%3Cpath d='M16.5 20.5V28.5'/%3E%3C/svg%3E\\") center / contain no-repeat; } @media (max-width: 760px) { div p { padding: 4px; text-indent: 0; font-size: clamp(11px, 3.2vw, 24px); } div p::first-line { font-size: clamp(11px, 2vw, 14px); font-weight: 400; line-height: 18px; } div::before { display: none; } div p::before { right: 4px; scale: .7; transform-origin: 100% 100%; } div p::after { left: 4px; font-size: 10px; } } @media (prefers-reduced-motion: reduce) { div { animation: none; } } @media (forced-colors: active) { div p::before { forced-color-adjust: none; background-color: CanvasText; } }",
+                            "css": "p { position: relative; box-sizing: border-box; min-height: clamp(112px, 15vh, 124px); margin: 0; padding: 6px 8px; white-space: pre-line; background-color: color-mix(in srgb, rgb(var(--now-color_text--primary, 0, 0, 0)) 6%, rgb(var(--now-color_background--primary, 255, 255, 255))); box-shadow: 0 0 0 4px color-mix(in srgb, rgb(var(--now-color_text--primary, 0, 0, 0)) 6%, rgb(var(--now-color_background--primary, 255, 255, 255))); color: rgb(var(--now-color_text--primary, 0, 0, 0)); outline: 1px solid rgb(var(--now-color_text--primary, 0, 0, 0)); outline-offset: 3px; box-shadow: 0 0 0 4px color-mix(in srgb, rgb(var(--now-color_text--primary, 0, 0, 0)) 6%, rgb(var(--now-color_background--primary, 255, 255, 255))), 0 3px 0 4px rgb(var(--now-color_alert--low-2, 117, 117, 129)); outline-color: transparent; border-radius: 0; text-indent: 32px; font-size: clamp(16px, 2.4vw, 26px); font-weight: 700; line-height: 1.2; font-variant-numeric: tabular-nums; } div p::first-line { font-size: clamp(14px, 1.3vw, 15px); font-weight: 400; line-height: 24px; } div { position: relative; margin: 0 -.75rem; } @media (hover: hover) { div:hover p { outline-width: 2px; outline-offset: 2px; outline-color: rgb(var(--now-color_alert--low-2, 117, 117, 129)); } } div:active { translate: 0 1px; } div::before { content: 'Z'; position: absolute; z-index: 1; left: 8px; top: 6px; box-sizing: border-box; width: 24px; height: 24px; border: 1px solid rgb(var(--now-color_alert--low-2, 117, 117, 129)); background-color: rgb(var(--now-color_background--primary, 255, 255, 255)); color: rgb(var(--now-color_text--primary, 0, 0, 0)); font-size: 14px; font-weight: 700; line-height: 22px; text-align: center; } div p::before { content: ''; position: absolute; right: 8px; bottom: 6px; width: 44px; height: 44px; background-color: color-mix(in srgb, rgb(var(--now-color_alert--info-1, 94, 171, 223)) 45%, rgb(var(--now-color_text--primary, 0, 0, 0))); -webkit-mask: url(\\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke='black' stroke-width='1.5'%3E%3Cpath d='M11.5 4V10.5M20.5 4V10.5'/%3E%3Cpath d='M7.5 10.5H24.5V15.5L20.5 20.5H11.5L7.5 15.5Z'/%3E%3Cpath d='M16.5 20.5V28.5'/%3E%3C/svg%3E\\") center / contain no-repeat; mask: url(\\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke='black' stroke-width='1.5'%3E%3Cpath d='M11.5 4V10.5M20.5 4V10.5'/%3E%3Cpath d='M7.5 10.5H24.5V15.5L20.5 20.5H11.5L7.5 15.5Z'/%3E%3Cpath d='M16.5 20.5V28.5'/%3E%3C/svg%3E\\") center / contain no-repeat; } div p { animation: wake0 480ms ease-out 360ms; } @media (max-width: 760px) { div p { padding: 4px; text-indent: 0; font-size: clamp(11px, 3.2vw, 24px); } div p::first-line { font-size: clamp(11px, 2vw, 14px); font-weight: 400; line-height: 18px; } div::before { display: none; } div p::before { right: 4px; scale: .7; transform-origin: 100% 100%; } div p::after { left: 4px; font-size: 10px; } } @media (prefers-reduced-motion: reduce) { div { animation: none; } div p { animation: none; } } @media (forced-colors: active) { div p::before { forced-color-adjust: none; background-color: CanvasText; } } @keyframes wake0 { 0%, 30% { background-color: color-mix(in srgb, rgb(var(--now-color_alert--info-1, 94, 171, 223)) 55%, rgb(var(--now-color_background--primary, 255, 255, 255))); box-shadow: 0 0 0 4px color-mix(in srgb, rgb(var(--now-color_alert--info-1, 94, 171, 223)) 55%, rgb(var(--now-color_background--primary, 255, 255, 255))), 0 3px 0 4px rgb(var(--now-color_alert--low-2, 117, 117, 129)); } }",
                             "text": "Power",
                             "name": "Power, idle"
                         },
                         {
                             "square": 9,
-                            "css": "p { position: relative; box-sizing: border-box; min-height: clamp(112px, 15vh, 124px); margin: 0; padding: 6px 8px; white-space: pre-line; background-color: rgb(var(--now-color_background--primary, 255, 255, 255)); box-shadow: 0 0 0 4px rgb(var(--now-color_background--primary, 255, 255, 255)); color: rgb(var(--now-color_text--primary, 0, 0, 0)); outline: 1px solid rgb(var(--now-color_text--primary, 0, 0, 0)); outline-offset: 3px; outline-color: rgb(var(--now-color_alert--low-2, 117, 117, 129)); border-radius: 0; text-indent: 32px; font-size: clamp(16px, 2.4vw, 26px); font-weight: 700; line-height: 1.2; font-variant-numeric: tabular-nums; } div p::first-line { font-size: clamp(14px, 1.3vw, 15px); font-weight: 400; line-height: 24px; } div { position: relative; margin: 0 -.75rem; } @media (hover: hover) { div:hover p { outline-width: 2px; outline-offset: 2px; } } div:active { translate: 0 1px; } div::before { content: 'X'; position: absolute; z-index: 1; left: 8px; top: 6px; box-sizing: border-box; width: 24px; height: 24px; border: 1px solid rgb(var(--now-color_alert--low-2, 117, 117, 129)); background-color: rgb(var(--now-color_background--primary, 255, 255, 255)); color: rgb(var(--now-color_text--primary, 0, 0, 0)); font-size: 14px; font-weight: 700; line-height: 22px; text-align: center; } div p::before { content: ''; position: absolute; right: 8px; bottom: 6px; width: 32px; height: 32px; background-color: rgb(var(--now-color_alert--low-2, 117, 117, 129)); -webkit-mask: url(\\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke='black' stroke-width='1.5'%3E%3Crect x='12.5' y='4.5' width='7' height='7'/%3E%3Crect x='3.5' y='20.5' width='7' height='7'/%3E%3Crect x='21.5' y='20.5' width='7' height='7'/%3E%3Cpath d='M13.5 11.5L8.5 20.5M18.5 11.5L23.5 20.5M10.5 24.5H21.5'/%3E%3C/svg%3E\\") center / contain no-repeat; mask: url(\\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke='black' stroke-width='1.5'%3E%3Crect x='12.5' y='4.5' width='7' height='7'/%3E%3Crect x='3.5' y='20.5' width='7' height='7'/%3E%3Crect x='21.5' y='20.5' width='7' height='7'/%3E%3Cpath d='M13.5 11.5L8.5 20.5M18.5 11.5L23.5 20.5M10.5 24.5H21.5'/%3E%3C/svg%3E\\") center / contain no-repeat; } @media (max-width: 760px) { div p { padding: 4px; text-indent: 0; font-size: clamp(11px, 3.2vw, 24px); } div p::first-line { font-size: clamp(11px, 2vw, 14px); font-weight: 400; line-height: 18px; } div::before { display: none; } div p::before { right: 4px; scale: .7; transform-origin: 100% 100%; } div p::after { left: 4px; font-size: 10px; } } @media (prefers-reduced-motion: reduce) { div { animation: none; } } @media (forced-colors: active) { div p::before { forced-color-adjust: none; background-color: CanvasText; } }",
+                            "css": "p { position: relative; box-sizing: border-box; min-height: clamp(112px, 15vh, 124px); margin: 0; padding: 6px 8px; white-space: pre-line; background-color: color-mix(in srgb, rgb(var(--now-color_text--primary, 0, 0, 0)) 6%, rgb(var(--now-color_background--primary, 255, 255, 255))); box-shadow: 0 0 0 4px color-mix(in srgb, rgb(var(--now-color_text--primary, 0, 0, 0)) 6%, rgb(var(--now-color_background--primary, 255, 255, 255))); color: rgb(var(--now-color_text--primary, 0, 0, 0)); outline: 1px solid rgb(var(--now-color_text--primary, 0, 0, 0)); outline-offset: 3px; box-shadow: 0 0 0 4px color-mix(in srgb, rgb(var(--now-color_text--primary, 0, 0, 0)) 6%, rgb(var(--now-color_background--primary, 255, 255, 255))), 0 3px 0 4px rgb(var(--now-color_alert--low-2, 117, 117, 129)); outline-color: transparent; border-radius: 0; text-indent: 32px; font-size: clamp(16px, 2.4vw, 26px); font-weight: 700; line-height: 1.2; font-variant-numeric: tabular-nums; } div p::first-line { font-size: clamp(14px, 1.3vw, 15px); font-weight: 400; line-height: 24px; } div { position: relative; margin: 0 -.75rem; } @media (hover: hover) { div:hover p { outline-width: 2px; outline-offset: 2px; outline-color: rgb(var(--now-color_alert--low-2, 117, 117, 129)); } } div:active { translate: 0 1px; } div::before { content: 'X'; position: absolute; z-index: 1; left: 8px; top: 6px; box-sizing: border-box; width: 24px; height: 24px; border: 1px solid rgb(var(--now-color_alert--low-2, 117, 117, 129)); background-color: rgb(var(--now-color_background--primary, 255, 255, 255)); color: rgb(var(--now-color_text--primary, 0, 0, 0)); font-size: 14px; font-weight: 700; line-height: 22px; text-align: center; } div p::before { content: ''; position: absolute; right: 8px; bottom: 6px; width: 44px; height: 44px; background-color: color-mix(in srgb, rgb(var(--now-color_alert--positive-1, 126, 177, 101)) 45%, rgb(var(--now-color_text--primary, 0, 0, 0))); -webkit-mask: url(\\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke='black' stroke-width='1.5'%3E%3Crect x='12.5' y='4.5' width='7' height='7'/%3E%3Crect x='3.5' y='20.5' width='7' height='7'/%3E%3Crect x='21.5' y='20.5' width='7' height='7'/%3E%3Cpath d='M13.5 11.5L8.5 20.5M18.5 11.5L23.5 20.5M10.5 24.5H21.5'/%3E%3C/svg%3E\\") center / contain no-repeat; mask: url(\\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke='black' stroke-width='1.5'%3E%3Crect x='12.5' y='4.5' width='7' height='7'/%3E%3Crect x='3.5' y='20.5' width='7' height='7'/%3E%3Crect x='21.5' y='20.5' width='7' height='7'/%3E%3Cpath d='M13.5 11.5L8.5 20.5M18.5 11.5L23.5 20.5M10.5 24.5H21.5'/%3E%3C/svg%3E\\") center / contain no-repeat; } div p { animation: wake0 480ms ease-out 405ms; } @media (max-width: 760px) { div p { padding: 4px; text-indent: 0; font-size: clamp(11px, 3.2vw, 24px); } div p::first-line { font-size: clamp(11px, 2vw, 14px); font-weight: 400; line-height: 18px; } div::before { display: none; } div p::before { right: 4px; scale: .7; transform-origin: 100% 100%; } div p::after { left: 4px; font-size: 10px; } } @media (prefers-reduced-motion: reduce) { div { animation: none; } div p { animation: none; } } @media (forced-colors: active) { div p::before { forced-color-adjust: none; background-color: CanvasText; } } @keyframes wake0 { 0%, 30% { background-color: color-mix(in srgb, rgb(var(--now-color_alert--positive-1, 126, 177, 101)) 55%, rgb(var(--now-color_background--primary, 255, 255, 255))); box-shadow: 0 0 0 4px color-mix(in srgb, rgb(var(--now-color_alert--positive-1, 126, 177, 101)) 55%, rgb(var(--now-color_background--primary, 255, 255, 255))), 0 3px 0 4px rgb(var(--now-color_alert--low-2, 117, 117, 129)); } }",
                             "text": "Network",
                             "name": "Network, idle"
                         },
                         {
                             "square": 10,
-                            "css": "p { position: relative; box-sizing: border-box; min-height: clamp(112px, 15vh, 124px); margin: 0; padding: 6px 8px; white-space: pre-line; background-color: rgb(var(--now-color_background--primary, 255, 255, 255)); box-shadow: 0 0 0 4px rgb(var(--now-color_background--primary, 255, 255, 255)); color: rgb(var(--now-color_text--primary, 0, 0, 0)); outline: 1px solid rgb(var(--now-color_text--primary, 0, 0, 0)); outline-offset: 3px; outline-color: rgb(var(--now-color_alert--low-2, 117, 117, 129)); border-radius: 0; text-indent: 32px; font-size: clamp(16px, 2.4vw, 26px); font-weight: 700; line-height: 1.2; font-variant-numeric: tabular-nums; } div p::first-line { font-size: clamp(14px, 1.3vw, 15px); font-weight: 400; line-height: 24px; } div { position: relative; margin: 0 -.75rem; } @media (hover: hover) { div:hover p { outline-width: 2px; outline-offset: 2px; } } div:active { translate: 0 1px; } div::before { content: 'C'; position: absolute; z-index: 1; left: 8px; top: 6px; box-sizing: border-box; width: 24px; height: 24px; border: 1px solid rgb(var(--now-color_alert--low-2, 117, 117, 129)); background-color: rgb(var(--now-color_background--primary, 255, 255, 255)); color: rgb(var(--now-color_text--primary, 0, 0, 0)); font-size: 14px; font-weight: 700; line-height: 22px; text-align: center; } div p::before { content: ''; position: absolute; right: 8px; bottom: 6px; width: 32px; height: 32px; background-color: rgb(var(--now-color_alert--low-2, 117, 117, 129)); -webkit-mask: url(\\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke='black' stroke-width='1.5'%3E%3Crect x='5.5' y='4.5' width='21' height='23'/%3E%3Cpath d='M5.5 12.5H26.5M5.5 20.5H26.5M13 8.5H19M13 16.5H19M13 24.5H19'/%3E%3C/svg%3E\\") center / contain no-repeat; mask: url(\\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke='black' stroke-width='1.5'%3E%3Crect x='5.5' y='4.5' width='21' height='23'/%3E%3Cpath d='M5.5 12.5H26.5M5.5 20.5H26.5M13 8.5H19M13 16.5H19M13 24.5H19'/%3E%3C/svg%3E\\") center / contain no-repeat; } @media (max-width: 760px) { div p { padding: 4px; text-indent: 0; font-size: clamp(11px, 3.2vw, 24px); } div p::first-line { font-size: clamp(11px, 2vw, 14px); font-weight: 400; line-height: 18px; } div::before { display: none; } div p::before { right: 4px; scale: .7; transform-origin: 100% 100%; } div p::after { left: 4px; font-size: 10px; } } @media (prefers-reduced-motion: reduce) { div { animation: none; } } @media (forced-colors: active) { div p::before { forced-color-adjust: none; background-color: CanvasText; } }",
+                            "css": "p { position: relative; box-sizing: border-box; min-height: clamp(112px, 15vh, 124px); margin: 0; padding: 6px 8px; white-space: pre-line; background-color: color-mix(in srgb, rgb(var(--now-color_text--primary, 0, 0, 0)) 6%, rgb(var(--now-color_background--primary, 255, 255, 255))); box-shadow: 0 0 0 4px color-mix(in srgb, rgb(var(--now-color_text--primary, 0, 0, 0)) 6%, rgb(var(--now-color_background--primary, 255, 255, 255))); color: rgb(var(--now-color_text--primary, 0, 0, 0)); outline: 1px solid rgb(var(--now-color_text--primary, 0, 0, 0)); outline-offset: 3px; box-shadow: 0 0 0 4px color-mix(in srgb, rgb(var(--now-color_text--primary, 0, 0, 0)) 6%, rgb(var(--now-color_background--primary, 255, 255, 255))), 0 3px 0 4px rgb(var(--now-color_alert--low-2, 117, 117, 129)); outline-color: transparent; border-radius: 0; text-indent: 32px; font-size: clamp(16px, 2.4vw, 26px); font-weight: 700; line-height: 1.2; font-variant-numeric: tabular-nums; } div p::first-line { font-size: clamp(14px, 1.3vw, 15px); font-weight: 400; line-height: 24px; } div { position: relative; margin: 0 -.75rem; } @media (hover: hover) { div:hover p { outline-width: 2px; outline-offset: 2px; outline-color: rgb(var(--now-color_alert--low-2, 117, 117, 129)); } } div:active { translate: 0 1px; } div::before { content: 'C'; position: absolute; z-index: 1; left: 8px; top: 6px; box-sizing: border-box; width: 24px; height: 24px; border: 1px solid rgb(var(--now-color_alert--low-2, 117, 117, 129)); background-color: rgb(var(--now-color_background--primary, 255, 255, 255)); color: rgb(var(--now-color_text--primary, 0, 0, 0)); font-size: 14px; font-weight: 700; line-height: 22px; text-align: center; } div p::before { content: ''; position: absolute; right: 8px; bottom: 6px; width: 44px; height: 44px; background-color: color-mix(in srgb, rgb(var(--now-color_alert--high-1, 254, 190, 96)) 45%, rgb(var(--now-color_text--primary, 0, 0, 0))); -webkit-mask: url(\\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke='black' stroke-width='1.5'%3E%3Crect x='5.5' y='4.5' width='21' height='23'/%3E%3Cpath d='M5.5 12.5H26.5M5.5 20.5H26.5M13 8.5H19M13 16.5H19M13 24.5H19'/%3E%3C/svg%3E\\") center / contain no-repeat; mask: url(\\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke='black' stroke-width='1.5'%3E%3Crect x='5.5' y='4.5' width='21' height='23'/%3E%3Cpath d='M5.5 12.5H26.5M5.5 20.5H26.5M13 8.5H19M13 16.5H19M13 24.5H19'/%3E%3C/svg%3E\\") center / contain no-repeat; } div p { animation: wake0 480ms ease-out 450ms; } @media (max-width: 760px) { div p { padding: 4px; text-indent: 0; font-size: clamp(11px, 3.2vw, 24px); } div p::first-line { font-size: clamp(11px, 2vw, 14px); font-weight: 400; line-height: 18px; } div::before { display: none; } div p::before { right: 4px; scale: .7; transform-origin: 100% 100%; } div p::after { left: 4px; font-size: 10px; } } @media (prefers-reduced-motion: reduce) { div { animation: none; } div p { animation: none; } } @media (forced-colors: active) { div p::before { forced-color-adjust: none; background-color: CanvasText; } } @keyframes wake0 { 0%, 30% { background-color: color-mix(in srgb, rgb(var(--now-color_alert--high-1, 254, 190, 96)) 55%, rgb(var(--now-color_background--primary, 255, 255, 255))); box-shadow: 0 0 0 4px color-mix(in srgb, rgb(var(--now-color_alert--high-1, 254, 190, 96)) 55%, rgb(var(--now-color_background--primary, 255, 255, 255))), 0 3px 0 4px rgb(var(--now-color_alert--low-2, 117, 117, 129)); } }",
                             "text": "Storage",
                             "name": "Storage, idle"
                         },
                         {
                             "square": 11,
-                            "css": "p { position: relative; box-sizing: border-box; min-height: clamp(112px, 15vh, 124px); margin: 0; padding: 6px 8px; white-space: pre-line; background-color: rgb(var(--now-color_background--primary, 255, 255, 255)); box-shadow: 0 0 0 4px rgb(var(--now-color_background--primary, 255, 255, 255)); color: rgb(var(--now-color_text--primary, 0, 0, 0)); outline: 1px solid rgb(var(--now-color_text--primary, 0, 0, 0)); outline-offset: 3px; outline-color: rgb(var(--now-color_alert--low-2, 117, 117, 129)); border-radius: 0; text-indent: 32px; font-size: clamp(16px, 2.4vw, 26px); font-weight: 700; line-height: 1.2; font-variant-numeric: tabular-nums; } div p::first-line { font-size: clamp(14px, 1.3vw, 15px); font-weight: 400; line-height: 24px; } div { position: relative; margin: 0 -.75rem; } @media (hover: hover) { div:hover p { outline-width: 2px; outline-offset: 2px; } } div:active { translate: 0 1px; } div::before { content: 'V'; position: absolute; z-index: 1; left: 8px; top: 6px; box-sizing: border-box; width: 24px; height: 24px; border: 1px solid rgb(var(--now-color_alert--low-2, 117, 117, 129)); background-color: rgb(var(--now-color_background--primary, 255, 255, 255)); color: rgb(var(--now-color_text--primary, 0, 0, 0)); font-size: 14px; font-weight: 700; line-height: 22px; text-align: center; } div p::before { content: ''; position: absolute; right: 8px; bottom: 6px; width: 32px; height: 32px; background-color: rgb(var(--now-color_alert--low-2, 117, 117, 129)); -webkit-mask: url(\\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke='black' stroke-width='1.5'%3E%3Cpath d='M16 8.5C12 5.5 7 5.5 3.5 6.5V25.5C7 24.5 12 24.5 16 27.5C20 24.5 25 24.5 28.5 25.5V6.5C25 5.5 20 5.5 16 8.5V27.5'/%3E%3Cpath d='M21.5 6V14.5L23.5 12.5L25.5 14.5V6'/%3E%3C/svg%3E\\") center / contain no-repeat; mask: url(\\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke='black' stroke-width='1.5'%3E%3Cpath d='M16 8.5C12 5.5 7 5.5 3.5 6.5V25.5C7 24.5 12 24.5 16 27.5C20 24.5 25 24.5 28.5 25.5V6.5C25 5.5 20 5.5 16 8.5V27.5'/%3E%3Cpath d='M21.5 6V14.5L23.5 12.5L25.5 14.5V6'/%3E%3C/svg%3E\\") center / contain no-repeat; } @media (max-width: 760px) { div p { padding: 4px; text-indent: 0; font-size: clamp(11px, 3.2vw, 24px); } div p::first-line { font-size: clamp(11px, 2vw, 14px); font-weight: 400; line-height: 18px; } div::before { display: none; } div p::before { right: 4px; scale: .7; transform-origin: 100% 100%; } div p::after { left: 4px; font-size: 10px; } } @media (prefers-reduced-motion: reduce) { div { animation: none; } } @media (forced-colors: active) { div p::before { forced-color-adjust: none; background-color: CanvasText; } }",
+                            "css": "p { position: relative; box-sizing: border-box; min-height: clamp(112px, 15vh, 124px); margin: 0; padding: 6px 8px; white-space: pre-line; background-color: color-mix(in srgb, rgb(var(--now-color_text--primary, 0, 0, 0)) 6%, rgb(var(--now-color_background--primary, 255, 255, 255))); box-shadow: 0 0 0 4px color-mix(in srgb, rgb(var(--now-color_text--primary, 0, 0, 0)) 6%, rgb(var(--now-color_background--primary, 255, 255, 255))); color: rgb(var(--now-color_text--primary, 0, 0, 0)); outline: 1px solid rgb(var(--now-color_text--primary, 0, 0, 0)); outline-offset: 3px; box-shadow: 0 0 0 4px color-mix(in srgb, rgb(var(--now-color_text--primary, 0, 0, 0)) 6%, rgb(var(--now-color_background--primary, 255, 255, 255))), 0 3px 0 4px rgb(var(--now-color_alert--low-2, 117, 117, 129)); outline-color: transparent; border-radius: 0; text-indent: 32px; font-size: clamp(16px, 2.4vw, 26px); font-weight: 700; line-height: 1.2; font-variant-numeric: tabular-nums; } div p::first-line { font-size: clamp(14px, 1.3vw, 15px); font-weight: 400; line-height: 24px; } div { position: relative; margin: 0 -.75rem; } @media (hover: hover) { div:hover p { outline-width: 2px; outline-offset: 2px; outline-color: rgb(var(--now-color_alert--low-2, 117, 117, 129)); } } div:active { translate: 0 1px; } div::before { content: 'V'; position: absolute; z-index: 1; left: 8px; top: 6px; box-sizing: border-box; width: 24px; height: 24px; border: 1px solid rgb(var(--now-color_alert--low-2, 117, 117, 129)); background-color: rgb(var(--now-color_background--primary, 255, 255, 255)); color: rgb(var(--now-color_text--primary, 0, 0, 0)); font-size: 14px; font-weight: 700; line-height: 22px; text-align: center; } div p::before { content: ''; position: absolute; right: 8px; bottom: 6px; width: 44px; height: 44px; background-color: color-mix(in srgb, rgb(var(--now-color_alert--moderate-1, 172, 152, 246)) 45%, rgb(var(--now-color_text--primary, 0, 0, 0))); -webkit-mask: url(\\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke='black' stroke-width='1.5'%3E%3Cpath d='M16 8.5C12 5.5 7 5.5 3.5 6.5V25.5C7 24.5 12 24.5 16 27.5C20 24.5 25 24.5 28.5 25.5V6.5C25 5.5 20 5.5 16 8.5V27.5'/%3E%3Cpath d='M21.5 6V14.5L23.5 12.5L25.5 14.5V6'/%3E%3C/svg%3E\\") center / contain no-repeat; mask: url(\\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke='black' stroke-width='1.5'%3E%3Cpath d='M16 8.5C12 5.5 7 5.5 3.5 6.5V25.5C7 24.5 12 24.5 16 27.5C20 24.5 25 24.5 28.5 25.5V6.5C25 5.5 20 5.5 16 8.5V27.5'/%3E%3Cpath d='M21.5 6V14.5L23.5 12.5L25.5 14.5V6'/%3E%3C/svg%3E\\") center / contain no-repeat; } div p { animation: wake0 480ms ease-out 495ms; } @media (max-width: 760px) { div p { padding: 4px; text-indent: 0; font-size: clamp(11px, 3.2vw, 24px); } div p::first-line { font-size: clamp(11px, 2vw, 14px); font-weight: 400; line-height: 18px; } div::before { display: none; } div p::before { right: 4px; scale: .7; transform-origin: 100% 100%; } div p::after { left: 4px; font-size: 10px; } } @media (prefers-reduced-motion: reduce) { div { animation: none; } div p { animation: none; } } @media (forced-colors: active) { div p::before { forced-color-adjust: none; background-color: CanvasText; } } @keyframes wake0 { 0%, 30% { background-color: color-mix(in srgb, rgb(var(--now-color_alert--moderate-1, 172, 152, 246)) 55%, rgb(var(--now-color_background--primary, 255, 255, 255))); box-shadow: 0 0 0 4px color-mix(in srgb, rgb(var(--now-color_alert--moderate-1, 172, 152, 246)) 55%, rgb(var(--now-color_background--primary, 255, 255, 255))), 0 3px 0 4px rgb(var(--now-color_alert--low-2, 117, 117, 129)); } }",
                             "text": "Directory",
                             "name": "Directory, idle"
                         }
                     ],
                     "time": "p { visibility: hidden; height: 14px; margin: 0; }",
                     "line": "Ready. Press Start the shift.",
+                    "total": "",
                     "step": "",
                     "count": "",
                     "tone": [],
@@ -8615,8 +8794,10 @@ Record({
                                 "slot": null,
                                 "styles": {
                                     "default": {
-                                        "flex": "0 1 360px",
-                                        "min-width": "160px"
+                                        "flex": "1 1 280px",
+                                        "min-width": "280px",
+                                        "max-width": "360px",
+                                        "position": "relative"
                                     }
                                 },
                                 "overrides": {
@@ -8679,6 +8860,57 @@ Record({
                                             },
                                             "slot": null,
                                             "styles": null
+                                        },
+                                        {
+                                            "definition": {
+                                                "id": "4335ba6dca80378f7ba7a67cd6667bec",
+                                                "type": "MACROPONENT"
+                                            },
+                                            "elementId": "banner",
+                                            "elementLabel": "Banner",
+                                            "eventMappings": [],
+                                            "isHidden": {
+                                                "type": "JSON_LITERAL",
+                                                "value": null
+                                            },
+                                            "preset": null,
+                                            "propertyValues": {
+                                                "tag": {
+                                                    "type": "JSON_LITERAL",
+                                                    "value": "p"
+                                                },
+                                                "text": {
+                                                    "type": "STATE_BINDING",
+                                                    "binding": {
+                                                        "address": [
+                                                            "game",
+                                                            "view",
+                                                            "banner",
+                                                            "text"
+                                                        ]
+                                                    }
+                                                },
+                                                "css": {
+                                                    "type": "STATE_BINDING",
+                                                    "binding": {
+                                                        "address": [
+                                                            "game",
+                                                            "view",
+                                                            "banner",
+                                                            "css"
+                                                        ]
+                                                    }
+                                                }
+                                            },
+                                            "slot": null,
+                                            "styles": {
+                                                "default": {
+                                                    "position": "absolute",
+                                                    "inset": "0",
+                                                    "z-index": "1",
+                                                    "pointer-events": "none"
+                                                }
+                                            }
                                         }
                                     ],
                                     "layout": {
@@ -8687,6 +8919,10 @@ Record({
                                             "items": [
                                                 {
                                                     "element_id": "hours_done",
+                                                    "styles": {}
+                                                },
+                                                {
+                                                    "element_id": "banner",
                                                     "styles": {}
                                                 }
                                             ],
@@ -8698,6 +8934,56 @@ Record({
                                             "type": "flex"
                                         },
                                         "version": "3.1.0"
+                                    }
+                                }
+                            },
+                            {
+                                "definition": {
+                                    "id": "4335ba6dca80378f7ba7a67cd6667bec",
+                                    "type": "MACROPONENT"
+                                },
+                                "elementId": "lives",
+                                "elementLabel": "Lives",
+                                "eventMappings": [],
+                                "isHidden": {
+                                    "type": "JSON_LITERAL",
+                                    "value": null
+                                },
+                                "preset": null,
+                                "propertyValues": {
+                                    "tag": {
+                                        "type": "JSON_LITERAL",
+                                        "value": "p"
+                                    },
+                                    "text": {
+                                        "type": "STATE_BINDING",
+                                        "binding": {
+                                            "address": [
+                                                "game",
+                                                "view",
+                                                "lives",
+                                                "text"
+                                            ]
+                                        }
+                                    },
+                                    "css": {
+                                        "type": "STATE_BINDING",
+                                        "binding": {
+                                            "address": [
+                                                "game",
+                                                "view",
+                                                "lives",
+                                                "css"
+                                            ]
+                                        }
+                                    }
+                                },
+                                "slot": null,
+                                "styles": {
+                                    "default": {
+                                        "flex": "0 0 auto",
+                                        "height": "44px",
+                                        "min-width": "148px"
                                     }
                                 }
                             },
@@ -8737,7 +9023,7 @@ Record({
                                 "slot": null,
                                 "styles": {
                                     "default": {
-                                        "flex": "1 1 320px",
+                                        "flex": "1 1 160px",
                                         "min-width": "0"
                                     }
                                 }
@@ -8799,6 +9085,10 @@ Record({
                                 "items": [
                                     {
                                         "element_id": "progress_part",
+                                        "styles": {}
+                                    },
+                                    {
+                                        "element_id": "lives",
                                         "styles": {}
                                     },
                                     {
@@ -10116,103 +10406,6 @@ Record({
                                                             "composition": [
                                                                 {
                                                                     "definition": {
-                                                                        "id": "4335ba6dca80378f7ba7a67cd6667bec",
-                                                                        "type": "MACROPONENT"
-                                                                    },
-                                                                    "elementId": "save_line",
-                                                                    "elementLabel": "Save line",
-                                                                    "eventMappings": [],
-                                                                    "isHidden": {
-                                                                        "type": "JSON_LITERAL",
-                                                                        "value": null
-                                                                    },
-                                                                    "preset": null,
-                                                                    "propertyValues": {
-                                                                        "tag": {
-                                                                            "type": "JSON_LITERAL",
-                                                                            "value": "p"
-                                                                        },
-                                                                        "text": {
-                                                                            "type": "STATE_BINDING",
-                                                                            "binding": {
-                                                                                "address": [
-                                                                                    "save",
-                                                                                    "message"
-                                                                                ]
-                                                                            }
-                                                                        },
-                                                                        "css": {
-                                                                            "type": "JSON_LITERAL",
-                                                                            "value": "p { margin: 0; font-size: 16px; line-height: 1.4; font-variant-numeric: tabular-nums; font-weight: 700; }"
-                                                                        }
-                                                                    },
-                                                                    "slot": null,
-                                                                    "styles": null
-                                                                },
-                                                                {
-                                                                    "definition": {
-                                                                        "id": "d37ce8abca89d02905fed903c8e34d8e",
-                                                                        "type": "MACROPONENT"
-                                                                    },
-                                                                    "elementId": "again_button",
-                                                                    "elementLabel": "Again button",
-                                                                    "eventMappings": [
-                                                                        {
-                                                                            "eventMappingId": "again_button_clicked",
-                                                                            "isConfiguration": false,
-                                                                            "offRowStorageId": null,
-                                                                            "sourceEventApiName": "sn_button.NOW_BUTTON#CLICKED",
-                                                                            "sourceEventCorrelationId": null,
-                                                                            "sourceEventDefinition": {
-                                                                                "apiName": "sn_button.NOW_BUTTON#CLICKED",
-                                                                                "id": null,
-                                                                                "type": "UXEVENT"
-                                                                            },
-                                                                            "sourceEventSysId": null,
-                                                                            "targets": [
-                                                                                {
-                                                                                    "broker": null,
-                                                                                    "clientScript": {
-                                                                                        "payload": {
-                                                                                            "type": "JSON_LITERAL",
-                                                                                            "value": {}
-                                                                                        },
-                                                                                        "sysId": "506511bdabd4a1e22e79f5286ee7de39"
-                                                                                    },
-                                                                                    "conditional": null,
-                                                                                    "declarativeAction": null,
-                                                                                    "event": null,
-                                                                                    "operation": null,
-                                                                                    "targetId": "again_button_clicked_1",
-                                                                                    "type": "CLIENT_SCRIPT"
-                                                                                }
-                                                                            ]
-                                                                        }
-                                                                    ],
-                                                                    "isHidden": {
-                                                                        "type": "JSON_LITERAL",
-                                                                        "value": null
-                                                                    },
-                                                                    "preset": null,
-                                                                    "propertyValues": {
-                                                                        "label": {
-                                                                            "type": "TRANSLATION_LITERAL",
-                                                                            "value": {
-                                                                                "code": null,
-                                                                                "comment": "",
-                                                                                "message": "Play again"
-                                                                            }
-                                                                        },
-                                                                        "variant": {
-                                                                            "type": "JSON_LITERAL",
-                                                                            "value": "primary"
-                                                                        }
-                                                                    },
-                                                                    "slot": null,
-                                                                    "styles": null
-                                                                },
-                                                                {
-                                                                    "definition": {
                                                                         "id": "d37ce8abca89d02905fed903c8e34d8e",
                                                                         "type": "MACROPONENT"
                                                                     },
@@ -10288,7 +10481,7 @@ Record({
                                                                         },
                                                                         "variant": {
                                                                             "type": "JSON_LITERAL",
-                                                                            "value": "secondary"
+                                                                            "value": "primary"
                                                                         }
                                                                     },
                                                                     "slot": null,
@@ -10299,11 +10492,11 @@ Record({
                                                                         "id": "d37ce8abca89d02905fed903c8e34d8e",
                                                                         "type": "MACROPONENT"
                                                                     },
-                                                                    "elementId": "change_mode_button",
-                                                                    "elementLabel": "Change mode button",
+                                                                    "elementId": "again_button",
+                                                                    "elementLabel": "Again button",
                                                                     "eventMappings": [
                                                                         {
-                                                                            "eventMappingId": "change_mode_button_clicked",
+                                                                            "eventMappingId": "again_button_clicked",
                                                                             "isConfiguration": false,
                                                                             "offRowStorageId": null,
                                                                             "sourceEventApiName": "sn_button.NOW_BUTTON#CLICKED",
@@ -10317,31 +10510,19 @@ Record({
                                                                             "targets": [
                                                                                 {
                                                                                     "broker": null,
-                                                                                    "clientScript": null,
-                                                                                    "conditional": null,
-                                                                                    "declarativeAction": null,
-                                                                                    "event": {
-                                                                                        "apiName": "x_906694_opsfloor.NAV_ITEM_SELECTED_RELAY_09f10976dfc97bbcd6d1e376cb4be0bd",
-                                                                                        "sysId": "5624109bc024967872b9012d6ca79507",
+                                                                                    "clientScript": {
                                                                                         "payload": {
                                                                                             "type": "JSON_LITERAL",
-                                                                                            "value": {
-                                                                                                "external": null,
-                                                                                                "fields": null,
-                                                                                                "multiInstField": null,
-                                                                                                "navigationOptions": null,
-                                                                                                "params": null,
-                                                                                                "passiveNavigation": null,
-                                                                                                "redirect": null,
-                                                                                                "route": "floor",
-                                                                                                "targetRoute": null,
-                                                                                                "title": null
-                                                                                            }
-                                                                                        }
+                                                                                            "value": {}
+                                                                                        },
+                                                                                        "sysId": "506511bdabd4a1e22e79f5286ee7de39"
                                                                                     },
+                                                                                    "conditional": null,
+                                                                                    "declarativeAction": null,
+                                                                                    "event": null,
                                                                                     "operation": null,
-                                                                                    "targetId": "change_mode_button_clicked_1",
-                                                                                    "type": "EVENT"
+                                                                                    "targetId": "again_button_clicked_1",
+                                                                                    "type": "CLIENT_SCRIPT"
                                                                                 }
                                                                             ]
                                                                         }
@@ -10357,12 +10538,102 @@ Record({
                                                                             "value": {
                                                                                 "code": null,
                                                                                 "comment": "",
-                                                                                "message": "Change mode"
+                                                                                "message": "Play again"
                                                                             }
                                                                         },
                                                                         "variant": {
+                                                                            "type": "CLIENT_TRANSFORM",
+                                                                            "transform": {
+                                                                                "operator": "IF",
+                                                                                "operands": {
+                                                                                    "type": "LIST_CONTAINER",
+                                                                                    "container": [
+                                                                                        {
+                                                                                            "type": "BINARY",
+                                                                                            "operation": {
+                                                                                                "left": {
+                                                                                                    "type": "STATE_BINDING",
+                                                                                                    "binding": {
+                                                                                                        "address": [
+                                                                                                            "save",
+                                                                                                            "state"
+                                                                                                        ]
+                                                                                                    }
+                                                                                                },
+                                                                                                "operator": "EQUAL",
+                                                                                                "right": {
+                                                                                                    "type": "JSON_LITERAL",
+                                                                                                    "value": "failed"
+                                                                                                }
+                                                                                            }
+                                                                                        },
+                                                                                        {
+                                                                                            "type": "JSON_LITERAL",
+                                                                                            "value": "secondary"
+                                                                                        },
+                                                                                        {
+                                                                                            "type": "JSON_LITERAL",
+                                                                                            "value": "primary"
+                                                                                        }
+                                                                                    ]
+                                                                                }
+                                                                            }
+                                                                        }
+                                                                    },
+                                                                    "slot": null,
+                                                                    "styles": null
+                                                                },
+                                                                {
+                                                                    "definition": {
+                                                                        "id": "4335ba6dca80378f7ba7a67cd6667bec",
+                                                                        "type": "MACROPONENT"
+                                                                    },
+                                                                    "elementId": "save_line",
+                                                                    "elementLabel": "Save line",
+                                                                    "eventMappings": [],
+                                                                    "isHidden": {
+                                                                        "type": "JSON_LITERAL",
+                                                                        "value": null
+                                                                    },
+                                                                    "preset": null,
+                                                                    "propertyValues": {
+                                                                        "tag": {
                                                                             "type": "JSON_LITERAL",
-                                                                            "value": "secondary"
+                                                                            "value": "p"
+                                                                        },
+                                                                        "text": {
+                                                                            "type": "CLIENT_TRANSFORM",
+                                                                            "transform": {
+                                                                                "operator": "CONCAT",
+                                                                                "operands": {
+                                                                                    "type": "LIST_CONTAINER",
+                                                                                    "container": [
+                                                                                        {
+                                                                                            "type": "STATE_BINDING",
+                                                                                            "binding": {
+                                                                                                "address": [
+                                                                                                    "game",
+                                                                                                    "view",
+                                                                                                    "total"
+                                                                                                ]
+                                                                                            }
+                                                                                        },
+                                                                                        {
+                                                                                            "type": "STATE_BINDING",
+                                                                                            "binding": {
+                                                                                                "address": [
+                                                                                                    "save",
+                                                                                                    "message"
+                                                                                                ]
+                                                                                            }
+                                                                                        }
+                                                                                    ]
+                                                                                }
+                                                                            }
+                                                                        },
+                                                                        "css": {
+                                                                            "type": "JSON_LITERAL",
+                                                                            "value": "p { margin: 0; font-size: 16px; line-height: 1.4; font-variant-numeric: tabular-nums; font-weight: 700; }"
                                                                         }
                                                                     },
                                                                     "slot": null,
@@ -10374,7 +10645,7 @@ Record({
                                                                     "children": null,
                                                                     "items": [
                                                                         {
-                                                                            "element_id": "save_line",
+                                                                            "element_id": "save_again_button",
                                                                             "styles": {}
                                                                         },
                                                                         {
@@ -10382,11 +10653,7 @@ Record({
                                                                             "styles": {}
                                                                         },
                                                                         {
-                                                                            "element_id": "save_again_button",
-                                                                            "styles": {}
-                                                                        },
-                                                                        {
-                                                                            "element_id": "change_mode_button",
+                                                                            "element_id": "save_line",
                                                                             "styles": {}
                                                                         }
                                                                     ],
@@ -11087,6 +11354,75 @@ Record({
                                 },
                                 "slot": null,
                                 "styles": null
+                            },
+                            {
+                                "definition": {
+                                    "id": "48058b886ca5dc3a5cb3f5de8bc2f40c",
+                                    "type": "MACROPONENT"
+                                },
+                                "elementId": "pulse_player",
+                                "elementLabel": "Pulse player",
+                                "eventMappings": [],
+                                "isHidden": {
+                                    "type": "JSON_LITERAL",
+                                    "value": null
+                                },
+                                "preset": null,
+                                "propertyValues": {
+                                    "sources": {
+                                        "type": "STATE_BINDING",
+                                        "binding": {
+                                            "address": [
+                                                "game",
+                                                "view",
+                                                "pulse",
+                                                "sources"
+                                            ]
+                                        }
+                                    },
+                                    "muted": {
+                                        "type": "STATE_BINDING",
+                                        "binding": {
+                                            "address": [
+                                                "settings",
+                                                "muted"
+                                            ]
+                                        }
+                                    },
+                                    "autoplay": {
+                                        "type": "JSON_LITERAL",
+                                        "value": true
+                                    },
+                                    "loop": {
+                                        "type": "UNARY",
+                                        "operation": {
+                                            "operand": {
+                                                "type": "BINARY",
+                                                "operation": {
+                                                    "left": {
+                                                        "type": "STATE_BINDING",
+                                                        "binding": {
+                                                            "address": [
+                                                                "game",
+                                                                "view",
+                                                                "pulse",
+                                                                "level"
+                                                            ]
+                                                        }
+                                                    },
+                                                    "operator": "EQUAL",
+                                                    "right": {
+                                                        "type": "JSON_LITERAL",
+                                                        "value": 0
+                                                    }
+                                                }
+                                            },
+                                            "operator": "NOT"
+                                        }
+                                    }
+                                },
+                                "slot": null,
+                                "styles": null
                             }
                         ],
                         "layout": {
@@ -11099,6 +11435,10 @@ Record({
                                     },
                                     {
                                         "element_id": "alert_player",
+                                        "styles": {}
+                                    },
+                                    {
+                                        "element_id": "pulse_player",
                                         "styles": {}
                                     }
                                 ],
@@ -12988,10 +13328,6 @@ Record({
         "comment": ""
     },
     {
-        "message": "Change mode",
-        "comment": ""
-    },
-    {
         "message": "Hours",
         "comment": ""
     },
@@ -13169,10 +13505,6 @@ Record({
                 "view": {
                     "head": [
                         {
-                            "label": "Error budget",
-                            "value": "5 of 5"
-                        },
-                        {
                             "label": "Score",
                             "value": "0"
                         }
@@ -13186,9 +13518,20 @@ Record({
                         "text": "",
                         "css": "p { display: none; }"
                     },
+                    "banner": {
+                        "text": "",
+                        "css": "p { display: none; }"
+                    },
+                    "lives": {
+                        "text": "Error budget 5 of 5",
+                        "css": "p { position: relative; box-sizing: border-box; width: 148px; height: 44px; margin: 0; padding: 4px 8px 0; background-color: color-mix(in srgb, rgb(var(--now-color_text--primary, 0, 0, 0)) 6%, rgb(var(--now-color_background--primary, 255, 255, 255))); color: rgb(var(--now-color_text--primary, 0, 0, 0)); outline: 1px solid rgb(var(--now-color_alert--low-2, 117, 117, 129)); outline-offset: 0px; font-size: 12px; font-weight: 400; line-height: 14px; white-space: nowrap; font-variant-numeric: tabular-nums; } div { position: relative; } div p::before { content: ''; position: absolute; left: 144px; bottom: 6px; width: 0px; height: 4px; -webkit-mask: repeating-linear-gradient(90deg, #000 0 23.2px, transparent 0 27.2px); mask: repeating-linear-gradient(90deg, #000 0 23.2px, transparent 0 27.2px); background-color: rgb(var(--now-color_text--primary, 0, 0, 0)); } div p::after { content: ''; position: absolute; left: 8px; bottom: 6px; width: 132px; height: 18px; -webkit-mask: repeating-linear-gradient(90deg, #000 0 23.2px, transparent 0 27.2px); mask: repeating-linear-gradient(90deg, #000 0 23.2px, transparent 0 27.2px); background-color: rgb(var(--now-color_text--primary, 0, 0, 0)); } @media (prefers-reduced-motion: reduce) { div p, div::after { animation: none !important; } } @media (forced-colors: active) { div p::before, div p::after { forced-color-adjust: none; background-color: CanvasText; } }",
+                        "left": 5,
+                        "was": 5,
+                        "at": 0
+                    },
                     "combo": {
                         "text": "x1\\nStreak 0",
-                        "css": "p { position: relative; box-sizing: border-box; min-width: 132px; height: 44px; margin: 0; padding: 2px 8px 8px; white-space: pre-line; background-color: rgb(var(--now-color_alert--low-0, 219, 219, 222)); color: rgb(var(--now-color_text--primary, 0, 0, 0)); outline: 1px solid rgb(var(--now-color_text--primary, 0, 0, 0)); outline-offset: -1px; font-size: 12px; line-height: 14px; font-variant-numeric: tabular-nums; } div p::first-line { font-size: 20px; font-weight: 700; line-height: 20px; } div p::before { content: ''; position: absolute; left: 1px; right: 1px; bottom: 1px; height: 6px; background-color: rgb(var(--now-color_text--primary, 0, 0, 0)); transform-origin: 0 50%; transform: scaleX(0); transition: transform 180ms ease-out; } @media (prefers-reduced-motion: reduce) { div p { animation: none; } div p::before { transition: none; } } @media (forced-colors: active) { div p::before { forced-color-adjust: none; background-color: CanvasText; } }"
+                        "css": "p { position: relative; box-sizing: border-box; min-width: 132px; height: 44px; margin: 0; padding: 2px 8px 8px; white-space: pre-line; background-color: rgb(var(--now-color_alert--low-0, 219, 219, 222)); color: rgb(var(--now-color_text--primary, 0, 0, 0)); outline: 1px solid rgb(var(--now-color_text--primary, 0, 0, 0)); outline-offset: -1px; font-size: 12px; line-height: 14px; font-variant-numeric: tabular-nums; } div p::first-line { font-size: 20px; font-weight: 700; line-height: 20px; } div p::before { content: ''; position: absolute; left: 1px; right: 1px; bottom: 1px; height: 6px; background-color: rgb(var(--now-color_text--primary, 0, 0, 0)); transform-origin: 0 50%; transform: scaleX(0); transition: transform 180ms ease-out; } @media (prefers-reduced-motion: reduce) { div p { animation: none !important; } div p::before { transition: none; } } @media (forced-colors: active) { div p::before { forced-color-adjust: none; background-color: CanvasText; } }"
                     },
                     "choice": {
                         "open": false,
@@ -13214,84 +13557,89 @@ Record({
                             "label": ""
                         }
                     ],
+                    "pulse": {
+                        "level": 0,
+                        "sources": []
+                    },
                     "screen": "ready",
                     "hidden": false,
                     "squares": [
                         {
                             "square": 0,
-                            "css": "p { position: relative; box-sizing: border-box; min-height: clamp(112px, 15vh, 124px); margin: 0; padding: 6px 8px; white-space: pre-line; background-color: rgb(var(--now-color_background--primary, 255, 255, 255)); box-shadow: 0 0 0 4px rgb(var(--now-color_background--primary, 255, 255, 255)); color: rgb(var(--now-color_text--primary, 0, 0, 0)); outline: 1px solid rgb(var(--now-color_text--primary, 0, 0, 0)); outline-offset: 3px; outline-color: rgb(var(--now-color_alert--low-2, 117, 117, 129)); border-radius: 0; text-indent: 32px; font-size: clamp(16px, 2.4vw, 26px); font-weight: 700; line-height: 1.2; font-variant-numeric: tabular-nums; } div p::first-line { font-size: clamp(14px, 1.3vw, 15px); font-weight: 400; line-height: 24px; } div { position: relative; margin: 0 -.75rem; } @media (hover: hover) { div:hover p { outline-width: 2px; outline-offset: 2px; } } div:active { translate: 0 1px; } div::before { content: 'Q'; position: absolute; z-index: 1; left: 8px; top: 6px; box-sizing: border-box; width: 24px; height: 24px; border: 1px solid rgb(var(--now-color_alert--low-2, 117, 117, 129)); background-color: rgb(var(--now-color_background--primary, 255, 255, 255)); color: rgb(var(--now-color_text--primary, 0, 0, 0)); font-size: 14px; font-weight: 700; line-height: 22px; text-align: center; } div p::before { content: ''; position: absolute; right: 8px; bottom: 6px; width: 32px; height: 32px; background-color: rgb(var(--now-color_alert--low-2, 117, 117, 129)); -webkit-mask: url(\\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke='black' stroke-width='1.5'%3E%3Crect x='3.5' y='5.5' width='25' height='21'/%3E%3Cpath d='M3.5 11.5H28.5M6 8.5H8M10 8.5H12M8 18.5H24'/%3E%3C/svg%3E\\") center / contain no-repeat; mask: url(\\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke='black' stroke-width='1.5'%3E%3Crect x='3.5' y='5.5' width='25' height='21'/%3E%3Cpath d='M3.5 11.5H28.5M6 8.5H8M10 8.5H12M8 18.5H24'/%3E%3C/svg%3E\\") center / contain no-repeat; } @media (max-width: 760px) { div p { padding: 4px; text-indent: 0; font-size: clamp(11px, 3.2vw, 24px); } div p::first-line { font-size: clamp(11px, 2vw, 14px); font-weight: 400; line-height: 18px; } div::before { display: none; } div p::before { right: 4px; scale: .7; transform-origin: 100% 100%; } div p::after { left: 4px; font-size: 10px; } } @media (prefers-reduced-motion: reduce) { div { animation: none; } } @media (forced-colors: active) { div p::before { forced-color-adjust: none; background-color: CanvasText; } }",
+                            "css": "p { position: relative; box-sizing: border-box; min-height: clamp(112px, 15vh, 124px); margin: 0; padding: 6px 8px; white-space: pre-line; background-color: color-mix(in srgb, rgb(var(--now-color_text--primary, 0, 0, 0)) 6%, rgb(var(--now-color_background--primary, 255, 255, 255))); box-shadow: 0 0 0 4px color-mix(in srgb, rgb(var(--now-color_text--primary, 0, 0, 0)) 6%, rgb(var(--now-color_background--primary, 255, 255, 255))); color: rgb(var(--now-color_text--primary, 0, 0, 0)); outline: 1px solid rgb(var(--now-color_text--primary, 0, 0, 0)); outline-offset: 3px; box-shadow: 0 0 0 4px color-mix(in srgb, rgb(var(--now-color_text--primary, 0, 0, 0)) 6%, rgb(var(--now-color_background--primary, 255, 255, 255))), 0 3px 0 4px rgb(var(--now-color_alert--low-2, 117, 117, 129)); outline-color: transparent; border-radius: 0; text-indent: 32px; font-size: clamp(16px, 2.4vw, 26px); font-weight: 700; line-height: 1.2; font-variant-numeric: tabular-nums; } div p::first-line { font-size: clamp(14px, 1.3vw, 15px); font-weight: 400; line-height: 24px; } div { position: relative; margin: 0 -.75rem; } @media (hover: hover) { div:hover p { outline-width: 2px; outline-offset: 2px; outline-color: rgb(var(--now-color_alert--low-2, 117, 117, 129)); } } div:active { translate: 0 1px; } div::before { content: 'Q'; position: absolute; z-index: 1; left: 8px; top: 6px; box-sizing: border-box; width: 24px; height: 24px; border: 1px solid rgb(var(--now-color_alert--low-2, 117, 117, 129)); background-color: rgb(var(--now-color_background--primary, 255, 255, 255)); color: rgb(var(--now-color_text--primary, 0, 0, 0)); font-size: 14px; font-weight: 700; line-height: 22px; text-align: center; } div p::before { content: ''; position: absolute; right: 8px; bottom: 6px; width: 44px; height: 44px; background-color: color-mix(in srgb, rgb(var(--now-color_alert--info-1, 94, 171, 223)) 45%, rgb(var(--now-color_text--primary, 0, 0, 0))); -webkit-mask: url(\\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke='black' stroke-width='1.5'%3E%3Crect x='3.5' y='5.5' width='25' height='21'/%3E%3Cpath d='M3.5 11.5H28.5M6 8.5H8M10 8.5H12M8 18.5H24'/%3E%3C/svg%3E\\") center / contain no-repeat; mask: url(\\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke='black' stroke-width='1.5'%3E%3Crect x='3.5' y='5.5' width='25' height='21'/%3E%3Cpath d='M3.5 11.5H28.5M6 8.5H8M10 8.5H12M8 18.5H24'/%3E%3C/svg%3E\\") center / contain no-repeat; } div p { animation: wake0 480ms ease-out 0ms; } @media (max-width: 760px) { div p { padding: 4px; text-indent: 0; font-size: clamp(11px, 3.2vw, 24px); } div p::first-line { font-size: clamp(11px, 2vw, 14px); font-weight: 400; line-height: 18px; } div::before { display: none; } div p::before { right: 4px; scale: .7; transform-origin: 100% 100%; } div p::after { left: 4px; font-size: 10px; } } @media (prefers-reduced-motion: reduce) { div { animation: none; } div p { animation: none; } } @media (forced-colors: active) { div p::before { forced-color-adjust: none; background-color: CanvasText; } } @keyframes wake0 { 0%, 30% { background-color: color-mix(in srgb, rgb(var(--now-color_alert--info-1, 94, 171, 223)) 55%, rgb(var(--now-color_background--primary, 255, 255, 255))); box-shadow: 0 0 0 4px color-mix(in srgb, rgb(var(--now-color_alert--info-1, 94, 171, 223)) 55%, rgb(var(--now-color_background--primary, 255, 255, 255))), 0 3px 0 4px rgb(var(--now-color_alert--low-2, 117, 117, 129)); } }",
                             "text": "Website",
                             "name": "Website, idle"
                         },
                         {
                             "square": 1,
-                            "css": "p { position: relative; box-sizing: border-box; min-height: clamp(112px, 15vh, 124px); margin: 0; padding: 6px 8px; white-space: pre-line; background-color: rgb(var(--now-color_background--primary, 255, 255, 255)); box-shadow: 0 0 0 4px rgb(var(--now-color_background--primary, 255, 255, 255)); color: rgb(var(--now-color_text--primary, 0, 0, 0)); outline: 1px solid rgb(var(--now-color_text--primary, 0, 0, 0)); outline-offset: 3px; outline-color: rgb(var(--now-color_alert--low-2, 117, 117, 129)); border-radius: 0; text-indent: 32px; font-size: clamp(16px, 2.4vw, 26px); font-weight: 700; line-height: 1.2; font-variant-numeric: tabular-nums; } div p::first-line { font-size: clamp(14px, 1.3vw, 15px); font-weight: 400; line-height: 24px; } div { position: relative; margin: 0 -.75rem; } @media (hover: hover) { div:hover p { outline-width: 2px; outline-offset: 2px; } } div:active { translate: 0 1px; } div::before { content: 'W'; position: absolute; z-index: 1; left: 8px; top: 6px; box-sizing: border-box; width: 24px; height: 24px; border: 1px solid rgb(var(--now-color_alert--low-2, 117, 117, 129)); background-color: rgb(var(--now-color_background--primary, 255, 255, 255)); color: rgb(var(--now-color_text--primary, 0, 0, 0)); font-size: 14px; font-weight: 700; line-height: 22px; text-align: center; } div p::before { content: ''; position: absolute; right: 8px; bottom: 6px; width: 32px; height: 32px; background-color: rgb(var(--now-color_alert--low-2, 117, 117, 129)); -webkit-mask: url(\\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke='black' stroke-width='1.5'%3E%3Crect x='3.5' y='7.5' width='25' height='17'/%3E%3Cpath d='M3.5 7.5L16 18.5L28.5 7.5'/%3E%3C/svg%3E\\") center / contain no-repeat; mask: url(\\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke='black' stroke-width='1.5'%3E%3Crect x='3.5' y='7.5' width='25' height='17'/%3E%3Cpath d='M3.5 7.5L16 18.5L28.5 7.5'/%3E%3C/svg%3E\\") center / contain no-repeat; } @media (max-width: 760px) { div p { padding: 4px; text-indent: 0; font-size: clamp(11px, 3.2vw, 24px); } div p::first-line { font-size: clamp(11px, 2vw, 14px); font-weight: 400; line-height: 18px; } div::before { display: none; } div p::before { right: 4px; scale: .7; transform-origin: 100% 100%; } div p::after { left: 4px; font-size: 10px; } } @media (prefers-reduced-motion: reduce) { div { animation: none; } } @media (forced-colors: active) { div p::before { forced-color-adjust: none; background-color: CanvasText; } }",
+                            "css": "p { position: relative; box-sizing: border-box; min-height: clamp(112px, 15vh, 124px); margin: 0; padding: 6px 8px; white-space: pre-line; background-color: color-mix(in srgb, rgb(var(--now-color_text--primary, 0, 0, 0)) 6%, rgb(var(--now-color_background--primary, 255, 255, 255))); box-shadow: 0 0 0 4px color-mix(in srgb, rgb(var(--now-color_text--primary, 0, 0, 0)) 6%, rgb(var(--now-color_background--primary, 255, 255, 255))); color: rgb(var(--now-color_text--primary, 0, 0, 0)); outline: 1px solid rgb(var(--now-color_text--primary, 0, 0, 0)); outline-offset: 3px; box-shadow: 0 0 0 4px color-mix(in srgb, rgb(var(--now-color_text--primary, 0, 0, 0)) 6%, rgb(var(--now-color_background--primary, 255, 255, 255))), 0 3px 0 4px rgb(var(--now-color_alert--low-2, 117, 117, 129)); outline-color: transparent; border-radius: 0; text-indent: 32px; font-size: clamp(16px, 2.4vw, 26px); font-weight: 700; line-height: 1.2; font-variant-numeric: tabular-nums; } div p::first-line { font-size: clamp(14px, 1.3vw, 15px); font-weight: 400; line-height: 24px; } div { position: relative; margin: 0 -.75rem; } @media (hover: hover) { div:hover p { outline-width: 2px; outline-offset: 2px; outline-color: rgb(var(--now-color_alert--low-2, 117, 117, 129)); } } div:active { translate: 0 1px; } div::before { content: 'W'; position: absolute; z-index: 1; left: 8px; top: 6px; box-sizing: border-box; width: 24px; height: 24px; border: 1px solid rgb(var(--now-color_alert--low-2, 117, 117, 129)); background-color: rgb(var(--now-color_background--primary, 255, 255, 255)); color: rgb(var(--now-color_text--primary, 0, 0, 0)); font-size: 14px; font-weight: 700; line-height: 22px; text-align: center; } div p::before { content: ''; position: absolute; right: 8px; bottom: 6px; width: 44px; height: 44px; background-color: color-mix(in srgb, rgb(var(--now-color_alert--positive-1, 126, 177, 101)) 45%, rgb(var(--now-color_text--primary, 0, 0, 0))); -webkit-mask: url(\\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke='black' stroke-width='1.5'%3E%3Crect x='3.5' y='7.5' width='25' height='17'/%3E%3Cpath d='M3.5 7.5L16 18.5L28.5 7.5'/%3E%3C/svg%3E\\") center / contain no-repeat; mask: url(\\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke='black' stroke-width='1.5'%3E%3Crect x='3.5' y='7.5' width='25' height='17'/%3E%3Cpath d='M3.5 7.5L16 18.5L28.5 7.5'/%3E%3C/svg%3E\\") center / contain no-repeat; } div p { animation: wake0 480ms ease-out 45ms; } @media (max-width: 760px) { div p { padding: 4px; text-indent: 0; font-size: clamp(11px, 3.2vw, 24px); } div p::first-line { font-size: clamp(11px, 2vw, 14px); font-weight: 400; line-height: 18px; } div::before { display: none; } div p::before { right: 4px; scale: .7; transform-origin: 100% 100%; } div p::after { left: 4px; font-size: 10px; } } @media (prefers-reduced-motion: reduce) { div { animation: none; } div p { animation: none; } } @media (forced-colors: active) { div p::before { forced-color-adjust: none; background-color: CanvasText; } } @keyframes wake0 { 0%, 30% { background-color: color-mix(in srgb, rgb(var(--now-color_alert--positive-1, 126, 177, 101)) 55%, rgb(var(--now-color_background--primary, 255, 255, 255))); box-shadow: 0 0 0 4px color-mix(in srgb, rgb(var(--now-color_alert--positive-1, 126, 177, 101)) 55%, rgb(var(--now-color_background--primary, 255, 255, 255))), 0 3px 0 4px rgb(var(--now-color_alert--low-2, 117, 117, 129)); } }",
                             "text": "Email",
                             "name": "Email, idle"
                         },
                         {
                             "square": 2,
-                            "css": "p { position: relative; box-sizing: border-box; min-height: clamp(112px, 15vh, 124px); margin: 0; padding: 6px 8px; white-space: pre-line; background-color: rgb(var(--now-color_background--primary, 255, 255, 255)); box-shadow: 0 0 0 4px rgb(var(--now-color_background--primary, 255, 255, 255)); color: rgb(var(--now-color_text--primary, 0, 0, 0)); outline: 1px solid rgb(var(--now-color_text--primary, 0, 0, 0)); outline-offset: 3px; outline-color: rgb(var(--now-color_alert--low-2, 117, 117, 129)); border-radius: 0; text-indent: 32px; font-size: clamp(16px, 2.4vw, 26px); font-weight: 700; line-height: 1.2; font-variant-numeric: tabular-nums; } div p::first-line { font-size: clamp(14px, 1.3vw, 15px); font-weight: 400; line-height: 24px; } div { position: relative; margin: 0 -.75rem; } @media (hover: hover) { div:hover p { outline-width: 2px; outline-offset: 2px; } } div:active { translate: 0 1px; } div::before { content: 'E'; position: absolute; z-index: 1; left: 8px; top: 6px; box-sizing: border-box; width: 24px; height: 24px; border: 1px solid rgb(var(--now-color_alert--low-2, 117, 117, 129)); background-color: rgb(var(--now-color_background--primary, 255, 255, 255)); color: rgb(var(--now-color_text--primary, 0, 0, 0)); font-size: 14px; font-weight: 700; line-height: 22px; text-align: center; } div p::before { content: ''; position: absolute; right: 8px; bottom: 6px; width: 32px; height: 32px; background-color: rgb(var(--now-color_alert--low-2, 117, 117, 129)); -webkit-mask: url(\\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke='black' stroke-width='1.5'%3E%3Crect x='6.5' y='3.5' width='19' height='25'/%3E%3Cpath d='M9 9.5H15M18 9.5H23M9 13.5H15M18 13.5H23M9 17.5H15M18 17.5H23M17 20.5H24M18 24.5H23'/%3E%3C/svg%3E\\") center / contain no-repeat; mask: url(\\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke='black' stroke-width='1.5'%3E%3Crect x='6.5' y='3.5' width='19' height='25'/%3E%3Cpath d='M9 9.5H15M18 9.5H23M9 13.5H15M18 13.5H23M9 17.5H15M18 17.5H23M17 20.5H24M18 24.5H23'/%3E%3C/svg%3E\\") center / contain no-repeat; } @media (max-width: 760px) { div p { padding: 4px; text-indent: 0; font-size: clamp(11px, 3.2vw, 24px); } div p::first-line { font-size: clamp(11px, 2vw, 14px); font-weight: 400; line-height: 18px; } div::before { display: none; } div p::before { right: 4px; scale: .7; transform-origin: 100% 100%; } div p::after { left: 4px; font-size: 10px; } } @media (prefers-reduced-motion: reduce) { div { animation: none; } } @media (forced-colors: active) { div p::before { forced-color-adjust: none; background-color: CanvasText; } }",
+                            "css": "p { position: relative; box-sizing: border-box; min-height: clamp(112px, 15vh, 124px); margin: 0; padding: 6px 8px; white-space: pre-line; background-color: color-mix(in srgb, rgb(var(--now-color_text--primary, 0, 0, 0)) 6%, rgb(var(--now-color_background--primary, 255, 255, 255))); box-shadow: 0 0 0 4px color-mix(in srgb, rgb(var(--now-color_text--primary, 0, 0, 0)) 6%, rgb(var(--now-color_background--primary, 255, 255, 255))); color: rgb(var(--now-color_text--primary, 0, 0, 0)); outline: 1px solid rgb(var(--now-color_text--primary, 0, 0, 0)); outline-offset: 3px; box-shadow: 0 0 0 4px color-mix(in srgb, rgb(var(--now-color_text--primary, 0, 0, 0)) 6%, rgb(var(--now-color_background--primary, 255, 255, 255))), 0 3px 0 4px rgb(var(--now-color_alert--low-2, 117, 117, 129)); outline-color: transparent; border-radius: 0; text-indent: 32px; font-size: clamp(16px, 2.4vw, 26px); font-weight: 700; line-height: 1.2; font-variant-numeric: tabular-nums; } div p::first-line { font-size: clamp(14px, 1.3vw, 15px); font-weight: 400; line-height: 24px; } div { position: relative; margin: 0 -.75rem; } @media (hover: hover) { div:hover p { outline-width: 2px; outline-offset: 2px; outline-color: rgb(var(--now-color_alert--low-2, 117, 117, 129)); } } div:active { translate: 0 1px; } div::before { content: 'E'; position: absolute; z-index: 1; left: 8px; top: 6px; box-sizing: border-box; width: 24px; height: 24px; border: 1px solid rgb(var(--now-color_alert--low-2, 117, 117, 129)); background-color: rgb(var(--now-color_background--primary, 255, 255, 255)); color: rgb(var(--now-color_text--primary, 0, 0, 0)); font-size: 14px; font-weight: 700; line-height: 22px; text-align: center; } div p::before { content: ''; position: absolute; right: 8px; bottom: 6px; width: 44px; height: 44px; background-color: color-mix(in srgb, rgb(var(--now-color_alert--high-1, 254, 190, 96)) 45%, rgb(var(--now-color_text--primary, 0, 0, 0))); -webkit-mask: url(\\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke='black' stroke-width='1.5'%3E%3Crect x='6.5' y='3.5' width='19' height='25'/%3E%3Cpath d='M9 9.5H15M18 9.5H23M9 13.5H15M18 13.5H23M9 17.5H15M18 17.5H23M17 20.5H24M18 24.5H23'/%3E%3C/svg%3E\\") center / contain no-repeat; mask: url(\\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke='black' stroke-width='1.5'%3E%3Crect x='6.5' y='3.5' width='19' height='25'/%3E%3Cpath d='M9 9.5H15M18 9.5H23M9 13.5H15M18 13.5H23M9 17.5H15M18 17.5H23M17 20.5H24M18 24.5H23'/%3E%3C/svg%3E\\") center / contain no-repeat; } div p { animation: wake0 480ms ease-out 90ms; } @media (max-width: 760px) { div p { padding: 4px; text-indent: 0; font-size: clamp(11px, 3.2vw, 24px); } div p::first-line { font-size: clamp(11px, 2vw, 14px); font-weight: 400; line-height: 18px; } div::before { display: none; } div p::before { right: 4px; scale: .7; transform-origin: 100% 100%; } div p::after { left: 4px; font-size: 10px; } } @media (prefers-reduced-motion: reduce) { div { animation: none; } div p { animation: none; } } @media (forced-colors: active) { div p::before { forced-color-adjust: none; background-color: CanvasText; } } @keyframes wake0 { 0%, 30% { background-color: color-mix(in srgb, rgb(var(--now-color_alert--high-1, 254, 190, 96)) 55%, rgb(var(--now-color_background--primary, 255, 255, 255))); box-shadow: 0 0 0 4px color-mix(in srgb, rgb(var(--now-color_alert--high-1, 254, 190, 96)) 55%, rgb(var(--now-color_background--primary, 255, 255, 255))), 0 3px 0 4px rgb(var(--now-color_alert--low-2, 117, 117, 129)); } }",
                             "text": "Payroll",
                             "name": "Payroll, idle"
                         },
                         {
                             "square": 3,
-                            "css": "p { position: relative; box-sizing: border-box; min-height: clamp(112px, 15vh, 124px); margin: 0; padding: 6px 8px; white-space: pre-line; background-color: rgb(var(--now-color_background--primary, 255, 255, 255)); box-shadow: 0 0 0 4px rgb(var(--now-color_background--primary, 255, 255, 255)); color: rgb(var(--now-color_text--primary, 0, 0, 0)); outline: 1px solid rgb(var(--now-color_text--primary, 0, 0, 0)); outline-offset: 3px; outline-color: rgb(var(--now-color_alert--low-2, 117, 117, 129)); border-radius: 0; text-indent: 32px; font-size: clamp(16px, 2.4vw, 26px); font-weight: 700; line-height: 1.2; font-variant-numeric: tabular-nums; } div p::first-line { font-size: clamp(14px, 1.3vw, 15px); font-weight: 400; line-height: 24px; } div { position: relative; margin: 0 -.75rem; } @media (hover: hover) { div:hover p { outline-width: 2px; outline-offset: 2px; } } div:active { translate: 0 1px; } div::before { content: 'R'; position: absolute; z-index: 1; left: 8px; top: 6px; box-sizing: border-box; width: 24px; height: 24px; border: 1px solid rgb(var(--now-color_alert--low-2, 117, 117, 129)); background-color: rgb(var(--now-color_background--primary, 255, 255, 255)); color: rgb(var(--now-color_text--primary, 0, 0, 0)); font-size: 14px; font-weight: 700; line-height: 22px; text-align: center; } div p::before { content: ''; position: absolute; right: 8px; bottom: 6px; width: 32px; height: 32px; background-color: rgb(var(--now-color_alert--low-2, 117, 117, 129)); -webkit-mask: url(\\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke='black' stroke-width='1.5'%3E%3Cpath d='M6.5 17V14A9.5 9.5 0 0 1 25.5 14V17M25.5 23V24.5L22.5 27.5H18'/%3E%3Crect x='4.5' y='16.5' width='5' height='7'/%3E%3Crect x='22.5' y='16.5' width='5' height='7'/%3E%3Crect x='14.5' y='25.5' width='4' height='3'/%3E%3C/svg%3E\\") center / contain no-repeat; mask: url(\\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke='black' stroke-width='1.5'%3E%3Cpath d='M6.5 17V14A9.5 9.5 0 0 1 25.5 14V17M25.5 23V24.5L22.5 27.5H18'/%3E%3Crect x='4.5' y='16.5' width='5' height='7'/%3E%3Crect x='22.5' y='16.5' width='5' height='7'/%3E%3Crect x='14.5' y='25.5' width='4' height='3'/%3E%3C/svg%3E\\") center / contain no-repeat; } @media (max-width: 760px) { div p { padding: 4px; text-indent: 0; font-size: clamp(11px, 3.2vw, 24px); } div p::first-line { font-size: clamp(11px, 2vw, 14px); font-weight: 400; line-height: 18px; } div::before { display: none; } div p::before { right: 4px; scale: .7; transform-origin: 100% 100%; } div p::after { left: 4px; font-size: 10px; } } @media (prefers-reduced-motion: reduce) { div { animation: none; } } @media (forced-colors: active) { div p::before { forced-color-adjust: none; background-color: CanvasText; } }",
+                            "css": "p { position: relative; box-sizing: border-box; min-height: clamp(112px, 15vh, 124px); margin: 0; padding: 6px 8px; white-space: pre-line; background-color: color-mix(in srgb, rgb(var(--now-color_text--primary, 0, 0, 0)) 6%, rgb(var(--now-color_background--primary, 255, 255, 255))); box-shadow: 0 0 0 4px color-mix(in srgb, rgb(var(--now-color_text--primary, 0, 0, 0)) 6%, rgb(var(--now-color_background--primary, 255, 255, 255))); color: rgb(var(--now-color_text--primary, 0, 0, 0)); outline: 1px solid rgb(var(--now-color_text--primary, 0, 0, 0)); outline-offset: 3px; box-shadow: 0 0 0 4px color-mix(in srgb, rgb(var(--now-color_text--primary, 0, 0, 0)) 6%, rgb(var(--now-color_background--primary, 255, 255, 255))), 0 3px 0 4px rgb(var(--now-color_alert--low-2, 117, 117, 129)); outline-color: transparent; border-radius: 0; text-indent: 32px; font-size: clamp(16px, 2.4vw, 26px); font-weight: 700; line-height: 1.2; font-variant-numeric: tabular-nums; } div p::first-line { font-size: clamp(14px, 1.3vw, 15px); font-weight: 400; line-height: 24px; } div { position: relative; margin: 0 -.75rem; } @media (hover: hover) { div:hover p { outline-width: 2px; outline-offset: 2px; outline-color: rgb(var(--now-color_alert--low-2, 117, 117, 129)); } } div:active { translate: 0 1px; } div::before { content: 'R'; position: absolute; z-index: 1; left: 8px; top: 6px; box-sizing: border-box; width: 24px; height: 24px; border: 1px solid rgb(var(--now-color_alert--low-2, 117, 117, 129)); background-color: rgb(var(--now-color_background--primary, 255, 255, 255)); color: rgb(var(--now-color_text--primary, 0, 0, 0)); font-size: 14px; font-weight: 700; line-height: 22px; text-align: center; } div p::before { content: ''; position: absolute; right: 8px; bottom: 6px; width: 44px; height: 44px; background-color: color-mix(in srgb, rgb(var(--now-color_alert--moderate-1, 172, 152, 246)) 45%, rgb(var(--now-color_text--primary, 0, 0, 0))); -webkit-mask: url(\\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke='black' stroke-width='1.5'%3E%3Cpath d='M6.5 17V14A9.5 9.5 0 0 1 25.5 14V17M25.5 23V24.5L22.5 27.5H18'/%3E%3Crect x='4.5' y='16.5' width='5' height='7'/%3E%3Crect x='22.5' y='16.5' width='5' height='7'/%3E%3Crect x='14.5' y='25.5' width='4' height='3'/%3E%3C/svg%3E\\") center / contain no-repeat; mask: url(\\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke='black' stroke-width='1.5'%3E%3Cpath d='M6.5 17V14A9.5 9.5 0 0 1 25.5 14V17M25.5 23V24.5L22.5 27.5H18'/%3E%3Crect x='4.5' y='16.5' width='5' height='7'/%3E%3Crect x='22.5' y='16.5' width='5' height='7'/%3E%3Crect x='14.5' y='25.5' width='4' height='3'/%3E%3C/svg%3E\\") center / contain no-repeat; } div p { animation: wake0 480ms ease-out 135ms; } @media (max-width: 760px) { div p { padding: 4px; text-indent: 0; font-size: clamp(11px, 3.2vw, 24px); } div p::first-line { font-size: clamp(11px, 2vw, 14px); font-weight: 400; line-height: 18px; } div::before { display: none; } div p::before { right: 4px; scale: .7; transform-origin: 100% 100%; } div p::after { left: 4px; font-size: 10px; } } @media (prefers-reduced-motion: reduce) { div { animation: none; } div p { animation: none; } } @media (forced-colors: active) { div p::before { forced-color-adjust: none; background-color: CanvasText; } } @keyframes wake0 { 0%, 30% { background-color: color-mix(in srgb, rgb(var(--now-color_alert--moderate-1, 172, 152, 246)) 55%, rgb(var(--now-color_background--primary, 255, 255, 255))); box-shadow: 0 0 0 4px color-mix(in srgb, rgb(var(--now-color_alert--moderate-1, 172, 152, 246)) 55%, rgb(var(--now-color_background--primary, 255, 255, 255))), 0 3px 0 4px rgb(var(--now-color_alert--low-2, 117, 117, 129)); } }",
                             "text": "Service Desk",
                             "name": "Service Desk, idle"
                         },
                         {
                             "square": 4,
-                            "css": "p { position: relative; box-sizing: border-box; min-height: clamp(112px, 15vh, 124px); margin: 0; padding: 6px 8px; white-space: pre-line; background-color: rgb(var(--now-color_background--primary, 255, 255, 255)); box-shadow: 0 0 0 4px rgb(var(--now-color_background--primary, 255, 255, 255)); color: rgb(var(--now-color_text--primary, 0, 0, 0)); outline: 1px solid rgb(var(--now-color_text--primary, 0, 0, 0)); outline-offset: 3px; outline-color: rgb(var(--now-color_alert--low-2, 117, 117, 129)); border-radius: 0; text-indent: 32px; font-size: clamp(16px, 2.4vw, 26px); font-weight: 700; line-height: 1.2; font-variant-numeric: tabular-nums; } div p::first-line { font-size: clamp(14px, 1.3vw, 15px); font-weight: 400; line-height: 24px; } div { position: relative; margin: 0 -.75rem; } @media (hover: hover) { div:hover p { outline-width: 2px; outline-offset: 2px; } } div:active { translate: 0 1px; } div::before { content: 'A'; position: absolute; z-index: 1; left: 8px; top: 6px; box-sizing: border-box; width: 24px; height: 24px; border: 1px solid rgb(var(--now-color_alert--low-2, 117, 117, 129)); background-color: rgb(var(--now-color_background--primary, 255, 255, 255)); color: rgb(var(--now-color_text--primary, 0, 0, 0)); font-size: 14px; font-weight: 700; line-height: 22px; text-align: center; } div p::before { content: ''; position: absolute; right: 8px; bottom: 6px; width: 32px; height: 32px; background-color: rgb(var(--now-color_alert--low-2, 117, 117, 129)); -webkit-mask: url(\\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke='black' stroke-width='1.5'%3E%3Crect x='3.5' y='6.5' width='25' height='19'/%3E%3Cpath d='M3.5 16.5H28.5M7 11.5H18M7 21.5H18M23 11.5H25M23 21.5H25'/%3E%3C/svg%3E\\") center / contain no-repeat; mask: url(\\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke='black' stroke-width='1.5'%3E%3Crect x='3.5' y='6.5' width='25' height='19'/%3E%3Cpath d='M3.5 16.5H28.5M7 11.5H18M7 21.5H18M23 11.5H25M23 21.5H25'/%3E%3C/svg%3E\\") center / contain no-repeat; } @media (max-width: 760px) { div p { padding: 4px; text-indent: 0; font-size: clamp(11px, 3.2vw, 24px); } div p::first-line { font-size: clamp(11px, 2vw, 14px); font-weight: 400; line-height: 18px; } div::before { display: none; } div p::before { right: 4px; scale: .7; transform-origin: 100% 100%; } div p::after { left: 4px; font-size: 10px; } } @media (prefers-reduced-motion: reduce) { div { animation: none; } } @media (forced-colors: active) { div p::before { forced-color-adjust: none; background-color: CanvasText; } }",
+                            "css": "p { position: relative; box-sizing: border-box; min-height: clamp(112px, 15vh, 124px); margin: 0; padding: 6px 8px; white-space: pre-line; background-color: color-mix(in srgb, rgb(var(--now-color_text--primary, 0, 0, 0)) 6%, rgb(var(--now-color_background--primary, 255, 255, 255))); box-shadow: 0 0 0 4px color-mix(in srgb, rgb(var(--now-color_text--primary, 0, 0, 0)) 6%, rgb(var(--now-color_background--primary, 255, 255, 255))); color: rgb(var(--now-color_text--primary, 0, 0, 0)); outline: 1px solid rgb(var(--now-color_text--primary, 0, 0, 0)); outline-offset: 3px; box-shadow: 0 0 0 4px color-mix(in srgb, rgb(var(--now-color_text--primary, 0, 0, 0)) 6%, rgb(var(--now-color_background--primary, 255, 255, 255))), 0 3px 0 4px rgb(var(--now-color_alert--low-2, 117, 117, 129)); outline-color: transparent; border-radius: 0; text-indent: 32px; font-size: clamp(16px, 2.4vw, 26px); font-weight: 700; line-height: 1.2; font-variant-numeric: tabular-nums; } div p::first-line { font-size: clamp(14px, 1.3vw, 15px); font-weight: 400; line-height: 24px; } div { position: relative; margin: 0 -.75rem; } @media (hover: hover) { div:hover p { outline-width: 2px; outline-offset: 2px; outline-color: rgb(var(--now-color_alert--low-2, 117, 117, 129)); } } div:active { translate: 0 1px; } div::before { content: 'A'; position: absolute; z-index: 1; left: 8px; top: 6px; box-sizing: border-box; width: 24px; height: 24px; border: 1px solid rgb(var(--now-color_alert--low-2, 117, 117, 129)); background-color: rgb(var(--now-color_background--primary, 255, 255, 255)); color: rgb(var(--now-color_text--primary, 0, 0, 0)); font-size: 14px; font-weight: 700; line-height: 22px; text-align: center; } div p::before { content: ''; position: absolute; right: 8px; bottom: 6px; width: 44px; height: 44px; background-color: color-mix(in srgb, rgb(var(--now-color_alert--info-1, 94, 171, 223)) 45%, rgb(var(--now-color_text--primary, 0, 0, 0))); -webkit-mask: url(\\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke='black' stroke-width='1.5'%3E%3Crect x='3.5' y='6.5' width='25' height='19'/%3E%3Cpath d='M3.5 16.5H28.5M7 11.5H18M7 21.5H18M23 11.5H25M23 21.5H25'/%3E%3C/svg%3E\\") center / contain no-repeat; mask: url(\\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke='black' stroke-width='1.5'%3E%3Crect x='3.5' y='6.5' width='25' height='19'/%3E%3Cpath d='M3.5 16.5H28.5M7 11.5H18M7 21.5H18M23 11.5H25M23 21.5H25'/%3E%3C/svg%3E\\") center / contain no-repeat; } div p { animation: wake0 480ms ease-out 180ms; } @media (max-width: 760px) { div p { padding: 4px; text-indent: 0; font-size: clamp(11px, 3.2vw, 24px); } div p::first-line { font-size: clamp(11px, 2vw, 14px); font-weight: 400; line-height: 18px; } div::before { display: none; } div p::before { right: 4px; scale: .7; transform-origin: 100% 100%; } div p::after { left: 4px; font-size: 10px; } } @media (prefers-reduced-motion: reduce) { div { animation: none; } div p { animation: none; } } @media (forced-colors: active) { div p::before { forced-color-adjust: none; background-color: CanvasText; } } @keyframes wake0 { 0%, 30% { background-color: color-mix(in srgb, rgb(var(--now-color_alert--info-1, 94, 171, 223)) 55%, rgb(var(--now-color_background--primary, 255, 255, 255))); box-shadow: 0 0 0 4px color-mix(in srgb, rgb(var(--now-color_alert--info-1, 94, 171, 223)) 55%, rgb(var(--now-color_background--primary, 255, 255, 255))), 0 3px 0 4px rgb(var(--now-color_alert--low-2, 117, 117, 129)); } }",
                             "text": "Web Server",
                             "name": "Web Server, idle"
                         },
                         {
                             "square": 5,
-                            "css": "p { position: relative; box-sizing: border-box; min-height: clamp(112px, 15vh, 124px); margin: 0; padding: 6px 8px; white-space: pre-line; background-color: rgb(var(--now-color_background--primary, 255, 255, 255)); box-shadow: 0 0 0 4px rgb(var(--now-color_background--primary, 255, 255, 255)); color: rgb(var(--now-color_text--primary, 0, 0, 0)); outline: 1px solid rgb(var(--now-color_text--primary, 0, 0, 0)); outline-offset: 3px; outline-color: rgb(var(--now-color_alert--low-2, 117, 117, 129)); border-radius: 0; text-indent: 32px; font-size: clamp(16px, 2.4vw, 26px); font-weight: 700; line-height: 1.2; font-variant-numeric: tabular-nums; } div p::first-line { font-size: clamp(14px, 1.3vw, 15px); font-weight: 400; line-height: 24px; } div { position: relative; margin: 0 -.75rem; } @media (hover: hover) { div:hover p { outline-width: 2px; outline-offset: 2px; } } div:active { translate: 0 1px; } div::before { content: 'S'; position: absolute; z-index: 1; left: 8px; top: 6px; box-sizing: border-box; width: 24px; height: 24px; border: 1px solid rgb(var(--now-color_alert--low-2, 117, 117, 129)); background-color: rgb(var(--now-color_background--primary, 255, 255, 255)); color: rgb(var(--now-color_text--primary, 0, 0, 0)); font-size: 14px; font-weight: 700; line-height: 22px; text-align: center; } div p::before { content: ''; position: absolute; right: 8px; bottom: 6px; width: 32px; height: 32px; background-color: rgb(var(--now-color_alert--low-2, 117, 117, 129)); -webkit-mask: url(\\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke='black' stroke-width='1.5'%3E%3Cpath d='M16.5 3V6M16.5 12V15M16.5 21V29M12 28.5H21'/%3E%3Cpath d='M8.5 6.5H23.5L27.5 9.5L23.5 12.5H8.5Z'/%3E%3Cpath d='M23.5 15.5H8.5L4.5 18.5L8.5 21.5H23.5Z'/%3E%3C/svg%3E\\") center / contain no-repeat; mask: url(\\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke='black' stroke-width='1.5'%3E%3Cpath d='M16.5 3V6M16.5 12V15M16.5 21V29M12 28.5H21'/%3E%3Cpath d='M8.5 6.5H23.5L27.5 9.5L23.5 12.5H8.5Z'/%3E%3Cpath d='M23.5 15.5H8.5L4.5 18.5L8.5 21.5H23.5Z'/%3E%3C/svg%3E\\") center / contain no-repeat; } @media (max-width: 760px) { div p { padding: 4px; text-indent: 0; font-size: clamp(11px, 3.2vw, 24px); } div p::first-line { font-size: clamp(11px, 2vw, 14px); font-weight: 400; line-height: 18px; } div::before { display: none; } div p::before { right: 4px; scale: .7; transform-origin: 100% 100%; } div p::after { left: 4px; font-size: 10px; } } @media (prefers-reduced-motion: reduce) { div { animation: none; } } @media (forced-colors: active) { div p::before { forced-color-adjust: none; background-color: CanvasText; } }",
+                            "css": "p { position: relative; box-sizing: border-box; min-height: clamp(112px, 15vh, 124px); margin: 0; padding: 6px 8px; white-space: pre-line; background-color: color-mix(in srgb, rgb(var(--now-color_text--primary, 0, 0, 0)) 6%, rgb(var(--now-color_background--primary, 255, 255, 255))); box-shadow: 0 0 0 4px color-mix(in srgb, rgb(var(--now-color_text--primary, 0, 0, 0)) 6%, rgb(var(--now-color_background--primary, 255, 255, 255))); color: rgb(var(--now-color_text--primary, 0, 0, 0)); outline: 1px solid rgb(var(--now-color_text--primary, 0, 0, 0)); outline-offset: 3px; box-shadow: 0 0 0 4px color-mix(in srgb, rgb(var(--now-color_text--primary, 0, 0, 0)) 6%, rgb(var(--now-color_background--primary, 255, 255, 255))), 0 3px 0 4px rgb(var(--now-color_alert--low-2, 117, 117, 129)); outline-color: transparent; border-radius: 0; text-indent: 32px; font-size: clamp(16px, 2.4vw, 26px); font-weight: 700; line-height: 1.2; font-variant-numeric: tabular-nums; } div p::first-line { font-size: clamp(14px, 1.3vw, 15px); font-weight: 400; line-height: 24px; } div { position: relative; margin: 0 -.75rem; } @media (hover: hover) { div:hover p { outline-width: 2px; outline-offset: 2px; outline-color: rgb(var(--now-color_alert--low-2, 117, 117, 129)); } } div:active { translate: 0 1px; } div::before { content: 'S'; position: absolute; z-index: 1; left: 8px; top: 6px; box-sizing: border-box; width: 24px; height: 24px; border: 1px solid rgb(var(--now-color_alert--low-2, 117, 117, 129)); background-color: rgb(var(--now-color_background--primary, 255, 255, 255)); color: rgb(var(--now-color_text--primary, 0, 0, 0)); font-size: 14px; font-weight: 700; line-height: 22px; text-align: center; } div p::before { content: ''; position: absolute; right: 8px; bottom: 6px; width: 44px; height: 44px; background-color: color-mix(in srgb, rgb(var(--now-color_alert--positive-1, 126, 177, 101)) 45%, rgb(var(--now-color_text--primary, 0, 0, 0))); -webkit-mask: url(\\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke='black' stroke-width='1.5'%3E%3Cpath d='M16.5 3V6M16.5 12V15M16.5 21V29M12 28.5H21'/%3E%3Cpath d='M8.5 6.5H23.5L27.5 9.5L23.5 12.5H8.5Z'/%3E%3Cpath d='M23.5 15.5H8.5L4.5 18.5L8.5 21.5H23.5Z'/%3E%3C/svg%3E\\") center / contain no-repeat; mask: url(\\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke='black' stroke-width='1.5'%3E%3Cpath d='M16.5 3V6M16.5 12V15M16.5 21V29M12 28.5H21'/%3E%3Cpath d='M8.5 6.5H23.5L27.5 9.5L23.5 12.5H8.5Z'/%3E%3Cpath d='M23.5 15.5H8.5L4.5 18.5L8.5 21.5H23.5Z'/%3E%3C/svg%3E\\") center / contain no-repeat; } div p { animation: wake0 480ms ease-out 225ms; } @media (max-width: 760px) { div p { padding: 4px; text-indent: 0; font-size: clamp(11px, 3.2vw, 24px); } div p::first-line { font-size: clamp(11px, 2vw, 14px); font-weight: 400; line-height: 18px; } div::before { display: none; } div p::before { right: 4px; scale: .7; transform-origin: 100% 100%; } div p::after { left: 4px; font-size: 10px; } } @media (prefers-reduced-motion: reduce) { div { animation: none; } div p { animation: none; } } @media (forced-colors: active) { div p::before { forced-color-adjust: none; background-color: CanvasText; } } @keyframes wake0 { 0%, 30% { background-color: color-mix(in srgb, rgb(var(--now-color_alert--positive-1, 126, 177, 101)) 55%, rgb(var(--now-color_background--primary, 255, 255, 255))); box-shadow: 0 0 0 4px color-mix(in srgb, rgb(var(--now-color_alert--positive-1, 126, 177, 101)) 55%, rgb(var(--now-color_background--primary, 255, 255, 255))), 0 3px 0 4px rgb(var(--now-color_alert--low-2, 117, 117, 129)); } }",
                             "text": "DNS",
                             "name": "DNS, idle"
                         },
                         {
                             "square": 6,
-                            "css": "p { position: relative; box-sizing: border-box; min-height: clamp(112px, 15vh, 124px); margin: 0; padding: 6px 8px; white-space: pre-line; background-color: rgb(var(--now-color_background--primary, 255, 255, 255)); box-shadow: 0 0 0 4px rgb(var(--now-color_background--primary, 255, 255, 255)); color: rgb(var(--now-color_text--primary, 0, 0, 0)); outline: 1px solid rgb(var(--now-color_text--primary, 0, 0, 0)); outline-offset: 3px; outline-color: rgb(var(--now-color_alert--low-2, 117, 117, 129)); border-radius: 0; text-indent: 32px; font-size: clamp(16px, 2.4vw, 26px); font-weight: 700; line-height: 1.2; font-variant-numeric: tabular-nums; } div p::first-line { font-size: clamp(14px, 1.3vw, 15px); font-weight: 400; line-height: 24px; } div { position: relative; margin: 0 -.75rem; } @media (hover: hover) { div:hover p { outline-width: 2px; outline-offset: 2px; } } div:active { translate: 0 1px; } div::before { content: 'D'; position: absolute; z-index: 1; left: 8px; top: 6px; box-sizing: border-box; width: 24px; height: 24px; border: 1px solid rgb(var(--now-color_alert--low-2, 117, 117, 129)); background-color: rgb(var(--now-color_background--primary, 255, 255, 255)); color: rgb(var(--now-color_text--primary, 0, 0, 0)); font-size: 14px; font-weight: 700; line-height: 22px; text-align: center; } div p::before { content: ''; position: absolute; right: 8px; bottom: 6px; width: 32px; height: 32px; background-color: rgb(var(--now-color_alert--low-2, 117, 117, 129)); -webkit-mask: url(\\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke='black' stroke-width='1.5'%3E%3Cellipse cx='16' cy='7.5' rx='10.5' ry='4'/%3E%3Cpath d='M5.5 7.5V24.5A10.5 4 0 0 0 26.5 24.5V7.5'/%3E%3Cpath d='M5.5 13.5A10.5 4 0 0 0 26.5 13.5M5.5 19A10.5 4 0 0 0 26.5 19'/%3E%3C/svg%3E\\") center / contain no-repeat; mask: url(\\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke='black' stroke-width='1.5'%3E%3Cellipse cx='16' cy='7.5' rx='10.5' ry='4'/%3E%3Cpath d='M5.5 7.5V24.5A10.5 4 0 0 0 26.5 24.5V7.5'/%3E%3Cpath d='M5.5 13.5A10.5 4 0 0 0 26.5 13.5M5.5 19A10.5 4 0 0 0 26.5 19'/%3E%3C/svg%3E\\") center / contain no-repeat; } @media (max-width: 760px) { div p { padding: 4px; text-indent: 0; font-size: clamp(11px, 3.2vw, 24px); } div p::first-line { font-size: clamp(11px, 2vw, 14px); font-weight: 400; line-height: 18px; } div::before { display: none; } div p::before { right: 4px; scale: .7; transform-origin: 100% 100%; } div p::after { left: 4px; font-size: 10px; } } @media (prefers-reduced-motion: reduce) { div { animation: none; } } @media (forced-colors: active) { div p::before { forced-color-adjust: none; background-color: CanvasText; } }",
+                            "css": "p { position: relative; box-sizing: border-box; min-height: clamp(112px, 15vh, 124px); margin: 0; padding: 6px 8px; white-space: pre-line; background-color: color-mix(in srgb, rgb(var(--now-color_text--primary, 0, 0, 0)) 6%, rgb(var(--now-color_background--primary, 255, 255, 255))); box-shadow: 0 0 0 4px color-mix(in srgb, rgb(var(--now-color_text--primary, 0, 0, 0)) 6%, rgb(var(--now-color_background--primary, 255, 255, 255))); color: rgb(var(--now-color_text--primary, 0, 0, 0)); outline: 1px solid rgb(var(--now-color_text--primary, 0, 0, 0)); outline-offset: 3px; box-shadow: 0 0 0 4px color-mix(in srgb, rgb(var(--now-color_text--primary, 0, 0, 0)) 6%, rgb(var(--now-color_background--primary, 255, 255, 255))), 0 3px 0 4px rgb(var(--now-color_alert--low-2, 117, 117, 129)); outline-color: transparent; border-radius: 0; text-indent: 32px; font-size: clamp(16px, 2.4vw, 26px); font-weight: 700; line-height: 1.2; font-variant-numeric: tabular-nums; } div p::first-line { font-size: clamp(14px, 1.3vw, 15px); font-weight: 400; line-height: 24px; } div { position: relative; margin: 0 -.75rem; } @media (hover: hover) { div:hover p { outline-width: 2px; outline-offset: 2px; outline-color: rgb(var(--now-color_alert--low-2, 117, 117, 129)); } } div:active { translate: 0 1px; } div::before { content: 'D'; position: absolute; z-index: 1; left: 8px; top: 6px; box-sizing: border-box; width: 24px; height: 24px; border: 1px solid rgb(var(--now-color_alert--low-2, 117, 117, 129)); background-color: rgb(var(--now-color_background--primary, 255, 255, 255)); color: rgb(var(--now-color_text--primary, 0, 0, 0)); font-size: 14px; font-weight: 700; line-height: 22px; text-align: center; } div p::before { content: ''; position: absolute; right: 8px; bottom: 6px; width: 44px; height: 44px; background-color: color-mix(in srgb, rgb(var(--now-color_alert--high-1, 254, 190, 96)) 45%, rgb(var(--now-color_text--primary, 0, 0, 0))); -webkit-mask: url(\\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke='black' stroke-width='1.5'%3E%3Cellipse cx='16' cy='7.5' rx='10.5' ry='4'/%3E%3Cpath d='M5.5 7.5V24.5A10.5 4 0 0 0 26.5 24.5V7.5'/%3E%3Cpath d='M5.5 13.5A10.5 4 0 0 0 26.5 13.5M5.5 19A10.5 4 0 0 0 26.5 19'/%3E%3C/svg%3E\\") center / contain no-repeat; mask: url(\\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke='black' stroke-width='1.5'%3E%3Cellipse cx='16' cy='7.5' rx='10.5' ry='4'/%3E%3Cpath d='M5.5 7.5V24.5A10.5 4 0 0 0 26.5 24.5V7.5'/%3E%3Cpath d='M5.5 13.5A10.5 4 0 0 0 26.5 13.5M5.5 19A10.5 4 0 0 0 26.5 19'/%3E%3C/svg%3E\\") center / contain no-repeat; } div p { animation: wake0 480ms ease-out 270ms; } @media (max-width: 760px) { div p { padding: 4px; text-indent: 0; font-size: clamp(11px, 3.2vw, 24px); } div p::first-line { font-size: clamp(11px, 2vw, 14px); font-weight: 400; line-height: 18px; } div::before { display: none; } div p::before { right: 4px; scale: .7; transform-origin: 100% 100%; } div p::after { left: 4px; font-size: 10px; } } @media (prefers-reduced-motion: reduce) { div { animation: none; } div p { animation: none; } } @media (forced-colors: active) { div p::before { forced-color-adjust: none; background-color: CanvasText; } } @keyframes wake0 { 0%, 30% { background-color: color-mix(in srgb, rgb(var(--now-color_alert--high-1, 254, 190, 96)) 55%, rgb(var(--now-color_background--primary, 255, 255, 255))); box-shadow: 0 0 0 4px color-mix(in srgb, rgb(var(--now-color_alert--high-1, 254, 190, 96)) 55%, rgb(var(--now-color_background--primary, 255, 255, 255))), 0 3px 0 4px rgb(var(--now-color_alert--low-2, 117, 117, 129)); } }",
                             "text": "Database",
                             "name": "Database, idle"
                         },
                         {
                             "square": 7,
-                            "css": "p { position: relative; box-sizing: border-box; min-height: clamp(112px, 15vh, 124px); margin: 0; padding: 6px 8px; white-space: pre-line; background-color: rgb(var(--now-color_background--primary, 255, 255, 255)); box-shadow: 0 0 0 4px rgb(var(--now-color_background--primary, 255, 255, 255)); color: rgb(var(--now-color_text--primary, 0, 0, 0)); outline: 1px solid rgb(var(--now-color_text--primary, 0, 0, 0)); outline-offset: 3px; outline-color: rgb(var(--now-color_alert--low-2, 117, 117, 129)); border-radius: 0; text-indent: 32px; font-size: clamp(16px, 2.4vw, 26px); font-weight: 700; line-height: 1.2; font-variant-numeric: tabular-nums; } div p::first-line { font-size: clamp(14px, 1.3vw, 15px); font-weight: 400; line-height: 24px; } div { position: relative; margin: 0 -.75rem; } @media (hover: hover) { div:hover p { outline-width: 2px; outline-offset: 2px; } } div:active { translate: 0 1px; } div::before { content: 'F'; position: absolute; z-index: 1; left: 8px; top: 6px; box-sizing: border-box; width: 24px; height: 24px; border: 1px solid rgb(var(--now-color_alert--low-2, 117, 117, 129)); background-color: rgb(var(--now-color_background--primary, 255, 255, 255)); color: rgb(var(--now-color_text--primary, 0, 0, 0)); font-size: 14px; font-weight: 700; line-height: 22px; text-align: center; } div p::before { content: ''; position: absolute; right: 8px; bottom: 6px; width: 32px; height: 32px; background-color: rgb(var(--now-color_alert--low-2, 117, 117, 129)); -webkit-mask: url(\\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke='black' stroke-width='1.5'%3E%3Ccircle cx='9.5' cy='16.5' r='6'/%3E%3Ccircle cx='8.5' cy='16.5' r='1.5'/%3E%3Cpath d='M15.5 16.5H28.5V21.5M23.5 16.5V20.5'/%3E%3C/svg%3E\\") center / contain no-repeat; mask: url(\\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke='black' stroke-width='1.5'%3E%3Ccircle cx='9.5' cy='16.5' r='6'/%3E%3Ccircle cx='8.5' cy='16.5' r='1.5'/%3E%3Cpath d='M15.5 16.5H28.5V21.5M23.5 16.5V20.5'/%3E%3C/svg%3E\\") center / contain no-repeat; } @media (max-width: 760px) { div p { padding: 4px; text-indent: 0; font-size: clamp(11px, 3.2vw, 24px); } div p::first-line { font-size: clamp(11px, 2vw, 14px); font-weight: 400; line-height: 18px; } div::before { display: none; } div p::before { right: 4px; scale: .7; transform-origin: 100% 100%; } div p::after { left: 4px; font-size: 10px; } } @media (prefers-reduced-motion: reduce) { div { animation: none; } } @media (forced-colors: active) { div p::before { forced-color-adjust: none; background-color: CanvasText; } }",
+                            "css": "p { position: relative; box-sizing: border-box; min-height: clamp(112px, 15vh, 124px); margin: 0; padding: 6px 8px; white-space: pre-line; background-color: color-mix(in srgb, rgb(var(--now-color_text--primary, 0, 0, 0)) 6%, rgb(var(--now-color_background--primary, 255, 255, 255))); box-shadow: 0 0 0 4px color-mix(in srgb, rgb(var(--now-color_text--primary, 0, 0, 0)) 6%, rgb(var(--now-color_background--primary, 255, 255, 255))); color: rgb(var(--now-color_text--primary, 0, 0, 0)); outline: 1px solid rgb(var(--now-color_text--primary, 0, 0, 0)); outline-offset: 3px; box-shadow: 0 0 0 4px color-mix(in srgb, rgb(var(--now-color_text--primary, 0, 0, 0)) 6%, rgb(var(--now-color_background--primary, 255, 255, 255))), 0 3px 0 4px rgb(var(--now-color_alert--low-2, 117, 117, 129)); outline-color: transparent; border-radius: 0; text-indent: 32px; font-size: clamp(16px, 2.4vw, 26px); font-weight: 700; line-height: 1.2; font-variant-numeric: tabular-nums; } div p::first-line { font-size: clamp(14px, 1.3vw, 15px); font-weight: 400; line-height: 24px; } div { position: relative; margin: 0 -.75rem; } @media (hover: hover) { div:hover p { outline-width: 2px; outline-offset: 2px; outline-color: rgb(var(--now-color_alert--low-2, 117, 117, 129)); } } div:active { translate: 0 1px; } div::before { content: 'F'; position: absolute; z-index: 1; left: 8px; top: 6px; box-sizing: border-box; width: 24px; height: 24px; border: 1px solid rgb(var(--now-color_alert--low-2, 117, 117, 129)); background-color: rgb(var(--now-color_background--primary, 255, 255, 255)); color: rgb(var(--now-color_text--primary, 0, 0, 0)); font-size: 14px; font-weight: 700; line-height: 22px; text-align: center; } div p::before { content: ''; position: absolute; right: 8px; bottom: 6px; width: 44px; height: 44px; background-color: color-mix(in srgb, rgb(var(--now-color_alert--moderate-1, 172, 152, 246)) 45%, rgb(var(--now-color_text--primary, 0, 0, 0))); -webkit-mask: url(\\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke='black' stroke-width='1.5'%3E%3Ccircle cx='9.5' cy='16.5' r='6'/%3E%3Ccircle cx='8.5' cy='16.5' r='1.5'/%3E%3Cpath d='M15.5 16.5H28.5V21.5M23.5 16.5V20.5'/%3E%3C/svg%3E\\") center / contain no-repeat; mask: url(\\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke='black' stroke-width='1.5'%3E%3Ccircle cx='9.5' cy='16.5' r='6'/%3E%3Ccircle cx='8.5' cy='16.5' r='1.5'/%3E%3Cpath d='M15.5 16.5H28.5V21.5M23.5 16.5V20.5'/%3E%3C/svg%3E\\") center / contain no-repeat; } div p { animation: wake0 480ms ease-out 315ms; } @media (max-width: 760px) { div p { padding: 4px; text-indent: 0; font-size: clamp(11px, 3.2vw, 24px); } div p::first-line { font-size: clamp(11px, 2vw, 14px); font-weight: 400; line-height: 18px; } div::before { display: none; } div p::before { right: 4px; scale: .7; transform-origin: 100% 100%; } div p::after { left: 4px; font-size: 10px; } } @media (prefers-reduced-motion: reduce) { div { animation: none; } div p { animation: none; } } @media (forced-colors: active) { div p::before { forced-color-adjust: none; background-color: CanvasText; } } @keyframes wake0 { 0%, 30% { background-color: color-mix(in srgb, rgb(var(--now-color_alert--moderate-1, 172, 152, 246)) 55%, rgb(var(--now-color_background--primary, 255, 255, 255))); box-shadow: 0 0 0 4px color-mix(in srgb, rgb(var(--now-color_alert--moderate-1, 172, 152, 246)) 55%, rgb(var(--now-color_background--primary, 255, 255, 255))), 0 3px 0 4px rgb(var(--now-color_alert--low-2, 117, 117, 129)); } }",
                             "text": "Sign-in",
                             "name": "Sign-in, idle"
                         },
                         {
                             "square": 8,
-                            "css": "p { position: relative; box-sizing: border-box; min-height: clamp(112px, 15vh, 124px); margin: 0; padding: 6px 8px; white-space: pre-line; background-color: rgb(var(--now-color_background--primary, 255, 255, 255)); box-shadow: 0 0 0 4px rgb(var(--now-color_background--primary, 255, 255, 255)); color: rgb(var(--now-color_text--primary, 0, 0, 0)); outline: 1px solid rgb(var(--now-color_text--primary, 0, 0, 0)); outline-offset: 3px; outline-color: rgb(var(--now-color_alert--low-2, 117, 117, 129)); border-radius: 0; text-indent: 32px; font-size: clamp(16px, 2.4vw, 26px); font-weight: 700; line-height: 1.2; font-variant-numeric: tabular-nums; } div p::first-line { font-size: clamp(14px, 1.3vw, 15px); font-weight: 400; line-height: 24px; } div { position: relative; margin: 0 -.75rem; } @media (hover: hover) { div:hover p { outline-width: 2px; outline-offset: 2px; } } div:active { translate: 0 1px; } div::before { content: 'Z'; position: absolute; z-index: 1; left: 8px; top: 6px; box-sizing: border-box; width: 24px; height: 24px; border: 1px solid rgb(var(--now-color_alert--low-2, 117, 117, 129)); background-color: rgb(var(--now-color_background--primary, 255, 255, 255)); color: rgb(var(--now-color_text--primary, 0, 0, 0)); font-size: 14px; font-weight: 700; line-height: 22px; text-align: center; } div p::before { content: ''; position: absolute; right: 8px; bottom: 6px; width: 32px; height: 32px; background-color: rgb(var(--now-color_alert--low-2, 117, 117, 129)); -webkit-mask: url(\\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke='black' stroke-width='1.5'%3E%3Cpath d='M11.5 4V10.5M20.5 4V10.5'/%3E%3Cpath d='M7.5 10.5H24.5V15.5L20.5 20.5H11.5L7.5 15.5Z'/%3E%3Cpath d='M16.5 20.5V28.5'/%3E%3C/svg%3E\\") center / contain no-repeat; mask: url(\\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke='black' stroke-width='1.5'%3E%3Cpath d='M11.5 4V10.5M20.5 4V10.5'/%3E%3Cpath d='M7.5 10.5H24.5V15.5L20.5 20.5H11.5L7.5 15.5Z'/%3E%3Cpath d='M16.5 20.5V28.5'/%3E%3C/svg%3E\\") center / contain no-repeat; } @media (max-width: 760px) { div p { padding: 4px; text-indent: 0; font-size: clamp(11px, 3.2vw, 24px); } div p::first-line { font-size: clamp(11px, 2vw, 14px); font-weight: 400; line-height: 18px; } div::before { display: none; } div p::before { right: 4px; scale: .7; transform-origin: 100% 100%; } div p::after { left: 4px; font-size: 10px; } } @media (prefers-reduced-motion: reduce) { div { animation: none; } } @media (forced-colors: active) { div p::before { forced-color-adjust: none; background-color: CanvasText; } }",
+                            "css": "p { position: relative; box-sizing: border-box; min-height: clamp(112px, 15vh, 124px); margin: 0; padding: 6px 8px; white-space: pre-line; background-color: color-mix(in srgb, rgb(var(--now-color_text--primary, 0, 0, 0)) 6%, rgb(var(--now-color_background--primary, 255, 255, 255))); box-shadow: 0 0 0 4px color-mix(in srgb, rgb(var(--now-color_text--primary, 0, 0, 0)) 6%, rgb(var(--now-color_background--primary, 255, 255, 255))); color: rgb(var(--now-color_text--primary, 0, 0, 0)); outline: 1px solid rgb(var(--now-color_text--primary, 0, 0, 0)); outline-offset: 3px; box-shadow: 0 0 0 4px color-mix(in srgb, rgb(var(--now-color_text--primary, 0, 0, 0)) 6%, rgb(var(--now-color_background--primary, 255, 255, 255))), 0 3px 0 4px rgb(var(--now-color_alert--low-2, 117, 117, 129)); outline-color: transparent; border-radius: 0; text-indent: 32px; font-size: clamp(16px, 2.4vw, 26px); font-weight: 700; line-height: 1.2; font-variant-numeric: tabular-nums; } div p::first-line { font-size: clamp(14px, 1.3vw, 15px); font-weight: 400; line-height: 24px; } div { position: relative; margin: 0 -.75rem; } @media (hover: hover) { div:hover p { outline-width: 2px; outline-offset: 2px; outline-color: rgb(var(--now-color_alert--low-2, 117, 117, 129)); } } div:active { translate: 0 1px; } div::before { content: 'Z'; position: absolute; z-index: 1; left: 8px; top: 6px; box-sizing: border-box; width: 24px; height: 24px; border: 1px solid rgb(var(--now-color_alert--low-2, 117, 117, 129)); background-color: rgb(var(--now-color_background--primary, 255, 255, 255)); color: rgb(var(--now-color_text--primary, 0, 0, 0)); font-size: 14px; font-weight: 700; line-height: 22px; text-align: center; } div p::before { content: ''; position: absolute; right: 8px; bottom: 6px; width: 44px; height: 44px; background-color: color-mix(in srgb, rgb(var(--now-color_alert--info-1, 94, 171, 223)) 45%, rgb(var(--now-color_text--primary, 0, 0, 0))); -webkit-mask: url(\\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke='black' stroke-width='1.5'%3E%3Cpath d='M11.5 4V10.5M20.5 4V10.5'/%3E%3Cpath d='M7.5 10.5H24.5V15.5L20.5 20.5H11.5L7.5 15.5Z'/%3E%3Cpath d='M16.5 20.5V28.5'/%3E%3C/svg%3E\\") center / contain no-repeat; mask: url(\\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke='black' stroke-width='1.5'%3E%3Cpath d='M11.5 4V10.5M20.5 4V10.5'/%3E%3Cpath d='M7.5 10.5H24.5V15.5L20.5 20.5H11.5L7.5 15.5Z'/%3E%3Cpath d='M16.5 20.5V28.5'/%3E%3C/svg%3E\\") center / contain no-repeat; } div p { animation: wake0 480ms ease-out 360ms; } @media (max-width: 760px) { div p { padding: 4px; text-indent: 0; font-size: clamp(11px, 3.2vw, 24px); } div p::first-line { font-size: clamp(11px, 2vw, 14px); font-weight: 400; line-height: 18px; } div::before { display: none; } div p::before { right: 4px; scale: .7; transform-origin: 100% 100%; } div p::after { left: 4px; font-size: 10px; } } @media (prefers-reduced-motion: reduce) { div { animation: none; } div p { animation: none; } } @media (forced-colors: active) { div p::before { forced-color-adjust: none; background-color: CanvasText; } } @keyframes wake0 { 0%, 30% { background-color: color-mix(in srgb, rgb(var(--now-color_alert--info-1, 94, 171, 223)) 55%, rgb(var(--now-color_background--primary, 255, 255, 255))); box-shadow: 0 0 0 4px color-mix(in srgb, rgb(var(--now-color_alert--info-1, 94, 171, 223)) 55%, rgb(var(--now-color_background--primary, 255, 255, 255))), 0 3px 0 4px rgb(var(--now-color_alert--low-2, 117, 117, 129)); } }",
                             "text": "Power",
                             "name": "Power, idle"
                         },
                         {
                             "square": 9,
-                            "css": "p { position: relative; box-sizing: border-box; min-height: clamp(112px, 15vh, 124px); margin: 0; padding: 6px 8px; white-space: pre-line; background-color: rgb(var(--now-color_background--primary, 255, 255, 255)); box-shadow: 0 0 0 4px rgb(var(--now-color_background--primary, 255, 255, 255)); color: rgb(var(--now-color_text--primary, 0, 0, 0)); outline: 1px solid rgb(var(--now-color_text--primary, 0, 0, 0)); outline-offset: 3px; outline-color: rgb(var(--now-color_alert--low-2, 117, 117, 129)); border-radius: 0; text-indent: 32px; font-size: clamp(16px, 2.4vw, 26px); font-weight: 700; line-height: 1.2; font-variant-numeric: tabular-nums; } div p::first-line { font-size: clamp(14px, 1.3vw, 15px); font-weight: 400; line-height: 24px; } div { position: relative; margin: 0 -.75rem; } @media (hover: hover) { div:hover p { outline-width: 2px; outline-offset: 2px; } } div:active { translate: 0 1px; } div::before { content: 'X'; position: absolute; z-index: 1; left: 8px; top: 6px; box-sizing: border-box; width: 24px; height: 24px; border: 1px solid rgb(var(--now-color_alert--low-2, 117, 117, 129)); background-color: rgb(var(--now-color_background--primary, 255, 255, 255)); color: rgb(var(--now-color_text--primary, 0, 0, 0)); font-size: 14px; font-weight: 700; line-height: 22px; text-align: center; } div p::before { content: ''; position: absolute; right: 8px; bottom: 6px; width: 32px; height: 32px; background-color: rgb(var(--now-color_alert--low-2, 117, 117, 129)); -webkit-mask: url(\\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke='black' stroke-width='1.5'%3E%3Crect x='12.5' y='4.5' width='7' height='7'/%3E%3Crect x='3.5' y='20.5' width='7' height='7'/%3E%3Crect x='21.5' y='20.5' width='7' height='7'/%3E%3Cpath d='M13.5 11.5L8.5 20.5M18.5 11.5L23.5 20.5M10.5 24.5H21.5'/%3E%3C/svg%3E\\") center / contain no-repeat; mask: url(\\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke='black' stroke-width='1.5'%3E%3Crect x='12.5' y='4.5' width='7' height='7'/%3E%3Crect x='3.5' y='20.5' width='7' height='7'/%3E%3Crect x='21.5' y='20.5' width='7' height='7'/%3E%3Cpath d='M13.5 11.5L8.5 20.5M18.5 11.5L23.5 20.5M10.5 24.5H21.5'/%3E%3C/svg%3E\\") center / contain no-repeat; } @media (max-width: 760px) { div p { padding: 4px; text-indent: 0; font-size: clamp(11px, 3.2vw, 24px); } div p::first-line { font-size: clamp(11px, 2vw, 14px); font-weight: 400; line-height: 18px; } div::before { display: none; } div p::before { right: 4px; scale: .7; transform-origin: 100% 100%; } div p::after { left: 4px; font-size: 10px; } } @media (prefers-reduced-motion: reduce) { div { animation: none; } } @media (forced-colors: active) { div p::before { forced-color-adjust: none; background-color: CanvasText; } }",
+                            "css": "p { position: relative; box-sizing: border-box; min-height: clamp(112px, 15vh, 124px); margin: 0; padding: 6px 8px; white-space: pre-line; background-color: color-mix(in srgb, rgb(var(--now-color_text--primary, 0, 0, 0)) 6%, rgb(var(--now-color_background--primary, 255, 255, 255))); box-shadow: 0 0 0 4px color-mix(in srgb, rgb(var(--now-color_text--primary, 0, 0, 0)) 6%, rgb(var(--now-color_background--primary, 255, 255, 255))); color: rgb(var(--now-color_text--primary, 0, 0, 0)); outline: 1px solid rgb(var(--now-color_text--primary, 0, 0, 0)); outline-offset: 3px; box-shadow: 0 0 0 4px color-mix(in srgb, rgb(var(--now-color_text--primary, 0, 0, 0)) 6%, rgb(var(--now-color_background--primary, 255, 255, 255))), 0 3px 0 4px rgb(var(--now-color_alert--low-2, 117, 117, 129)); outline-color: transparent; border-radius: 0; text-indent: 32px; font-size: clamp(16px, 2.4vw, 26px); font-weight: 700; line-height: 1.2; font-variant-numeric: tabular-nums; } div p::first-line { font-size: clamp(14px, 1.3vw, 15px); font-weight: 400; line-height: 24px; } div { position: relative; margin: 0 -.75rem; } @media (hover: hover) { div:hover p { outline-width: 2px; outline-offset: 2px; outline-color: rgb(var(--now-color_alert--low-2, 117, 117, 129)); } } div:active { translate: 0 1px; } div::before { content: 'X'; position: absolute; z-index: 1; left: 8px; top: 6px; box-sizing: border-box; width: 24px; height: 24px; border: 1px solid rgb(var(--now-color_alert--low-2, 117, 117, 129)); background-color: rgb(var(--now-color_background--primary, 255, 255, 255)); color: rgb(var(--now-color_text--primary, 0, 0, 0)); font-size: 14px; font-weight: 700; line-height: 22px; text-align: center; } div p::before { content: ''; position: absolute; right: 8px; bottom: 6px; width: 44px; height: 44px; background-color: color-mix(in srgb, rgb(var(--now-color_alert--positive-1, 126, 177, 101)) 45%, rgb(var(--now-color_text--primary, 0, 0, 0))); -webkit-mask: url(\\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke='black' stroke-width='1.5'%3E%3Crect x='12.5' y='4.5' width='7' height='7'/%3E%3Crect x='3.5' y='20.5' width='7' height='7'/%3E%3Crect x='21.5' y='20.5' width='7' height='7'/%3E%3Cpath d='M13.5 11.5L8.5 20.5M18.5 11.5L23.5 20.5M10.5 24.5H21.5'/%3E%3C/svg%3E\\") center / contain no-repeat; mask: url(\\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke='black' stroke-width='1.5'%3E%3Crect x='12.5' y='4.5' width='7' height='7'/%3E%3Crect x='3.5' y='20.5' width='7' height='7'/%3E%3Crect x='21.5' y='20.5' width='7' height='7'/%3E%3Cpath d='M13.5 11.5L8.5 20.5M18.5 11.5L23.5 20.5M10.5 24.5H21.5'/%3E%3C/svg%3E\\") center / contain no-repeat; } div p { animation: wake0 480ms ease-out 405ms; } @media (max-width: 760px) { div p { padding: 4px; text-indent: 0; font-size: clamp(11px, 3.2vw, 24px); } div p::first-line { font-size: clamp(11px, 2vw, 14px); font-weight: 400; line-height: 18px; } div::before { display: none; } div p::before { right: 4px; scale: .7; transform-origin: 100% 100%; } div p::after { left: 4px; font-size: 10px; } } @media (prefers-reduced-motion: reduce) { div { animation: none; } div p { animation: none; } } @media (forced-colors: active) { div p::before { forced-color-adjust: none; background-color: CanvasText; } } @keyframes wake0 { 0%, 30% { background-color: color-mix(in srgb, rgb(var(--now-color_alert--positive-1, 126, 177, 101)) 55%, rgb(var(--now-color_background--primary, 255, 255, 255))); box-shadow: 0 0 0 4px color-mix(in srgb, rgb(var(--now-color_alert--positive-1, 126, 177, 101)) 55%, rgb(var(--now-color_background--primary, 255, 255, 255))), 0 3px 0 4px rgb(var(--now-color_alert--low-2, 117, 117, 129)); } }",
                             "text": "Network",
                             "name": "Network, idle"
                         },
                         {
                             "square": 10,
-                            "css": "p { position: relative; box-sizing: border-box; min-height: clamp(112px, 15vh, 124px); margin: 0; padding: 6px 8px; white-space: pre-line; background-color: rgb(var(--now-color_background--primary, 255, 255, 255)); box-shadow: 0 0 0 4px rgb(var(--now-color_background--primary, 255, 255, 255)); color: rgb(var(--now-color_text--primary, 0, 0, 0)); outline: 1px solid rgb(var(--now-color_text--primary, 0, 0, 0)); outline-offset: 3px; outline-color: rgb(var(--now-color_alert--low-2, 117, 117, 129)); border-radius: 0; text-indent: 32px; font-size: clamp(16px, 2.4vw, 26px); font-weight: 700; line-height: 1.2; font-variant-numeric: tabular-nums; } div p::first-line { font-size: clamp(14px, 1.3vw, 15px); font-weight: 400; line-height: 24px; } div { position: relative; margin: 0 -.75rem; } @media (hover: hover) { div:hover p { outline-width: 2px; outline-offset: 2px; } } div:active { translate: 0 1px; } div::before { content: 'C'; position: absolute; z-index: 1; left: 8px; top: 6px; box-sizing: border-box; width: 24px; height: 24px; border: 1px solid rgb(var(--now-color_alert--low-2, 117, 117, 129)); background-color: rgb(var(--now-color_background--primary, 255, 255, 255)); color: rgb(var(--now-color_text--primary, 0, 0, 0)); font-size: 14px; font-weight: 700; line-height: 22px; text-align: center; } div p::before { content: ''; position: absolute; right: 8px; bottom: 6px; width: 32px; height: 32px; background-color: rgb(var(--now-color_alert--low-2, 117, 117, 129)); -webkit-mask: url(\\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke='black' stroke-width='1.5'%3E%3Crect x='5.5' y='4.5' width='21' height='23'/%3E%3Cpath d='M5.5 12.5H26.5M5.5 20.5H26.5M13 8.5H19M13 16.5H19M13 24.5H19'/%3E%3C/svg%3E\\") center / contain no-repeat; mask: url(\\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke='black' stroke-width='1.5'%3E%3Crect x='5.5' y='4.5' width='21' height='23'/%3E%3Cpath d='M5.5 12.5H26.5M5.5 20.5H26.5M13 8.5H19M13 16.5H19M13 24.5H19'/%3E%3C/svg%3E\\") center / contain no-repeat; } @media (max-width: 760px) { div p { padding: 4px; text-indent: 0; font-size: clamp(11px, 3.2vw, 24px); } div p::first-line { font-size: clamp(11px, 2vw, 14px); font-weight: 400; line-height: 18px; } div::before { display: none; } div p::before { right: 4px; scale: .7; transform-origin: 100% 100%; } div p::after { left: 4px; font-size: 10px; } } @media (prefers-reduced-motion: reduce) { div { animation: none; } } @media (forced-colors: active) { div p::before { forced-color-adjust: none; background-color: CanvasText; } }",
+                            "css": "p { position: relative; box-sizing: border-box; min-height: clamp(112px, 15vh, 124px); margin: 0; padding: 6px 8px; white-space: pre-line; background-color: color-mix(in srgb, rgb(var(--now-color_text--primary, 0, 0, 0)) 6%, rgb(var(--now-color_background--primary, 255, 255, 255))); box-shadow: 0 0 0 4px color-mix(in srgb, rgb(var(--now-color_text--primary, 0, 0, 0)) 6%, rgb(var(--now-color_background--primary, 255, 255, 255))); color: rgb(var(--now-color_text--primary, 0, 0, 0)); outline: 1px solid rgb(var(--now-color_text--primary, 0, 0, 0)); outline-offset: 3px; box-shadow: 0 0 0 4px color-mix(in srgb, rgb(var(--now-color_text--primary, 0, 0, 0)) 6%, rgb(var(--now-color_background--primary, 255, 255, 255))), 0 3px 0 4px rgb(var(--now-color_alert--low-2, 117, 117, 129)); outline-color: transparent; border-radius: 0; text-indent: 32px; font-size: clamp(16px, 2.4vw, 26px); font-weight: 700; line-height: 1.2; font-variant-numeric: tabular-nums; } div p::first-line { font-size: clamp(14px, 1.3vw, 15px); font-weight: 400; line-height: 24px; } div { position: relative; margin: 0 -.75rem; } @media (hover: hover) { div:hover p { outline-width: 2px; outline-offset: 2px; outline-color: rgb(var(--now-color_alert--low-2, 117, 117, 129)); } } div:active { translate: 0 1px; } div::before { content: 'C'; position: absolute; z-index: 1; left: 8px; top: 6px; box-sizing: border-box; width: 24px; height: 24px; border: 1px solid rgb(var(--now-color_alert--low-2, 117, 117, 129)); background-color: rgb(var(--now-color_background--primary, 255, 255, 255)); color: rgb(var(--now-color_text--primary, 0, 0, 0)); font-size: 14px; font-weight: 700; line-height: 22px; text-align: center; } div p::before { content: ''; position: absolute; right: 8px; bottom: 6px; width: 44px; height: 44px; background-color: color-mix(in srgb, rgb(var(--now-color_alert--high-1, 254, 190, 96)) 45%, rgb(var(--now-color_text--primary, 0, 0, 0))); -webkit-mask: url(\\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke='black' stroke-width='1.5'%3E%3Crect x='5.5' y='4.5' width='21' height='23'/%3E%3Cpath d='M5.5 12.5H26.5M5.5 20.5H26.5M13 8.5H19M13 16.5H19M13 24.5H19'/%3E%3C/svg%3E\\") center / contain no-repeat; mask: url(\\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke='black' stroke-width='1.5'%3E%3Crect x='5.5' y='4.5' width='21' height='23'/%3E%3Cpath d='M5.5 12.5H26.5M5.5 20.5H26.5M13 8.5H19M13 16.5H19M13 24.5H19'/%3E%3C/svg%3E\\") center / contain no-repeat; } div p { animation: wake0 480ms ease-out 450ms; } @media (max-width: 760px) { div p { padding: 4px; text-indent: 0; font-size: clamp(11px, 3.2vw, 24px); } div p::first-line { font-size: clamp(11px, 2vw, 14px); font-weight: 400; line-height: 18px; } div::before { display: none; } div p::before { right: 4px; scale: .7; transform-origin: 100% 100%; } div p::after { left: 4px; font-size: 10px; } } @media (prefers-reduced-motion: reduce) { div { animation: none; } div p { animation: none; } } @media (forced-colors: active) { div p::before { forced-color-adjust: none; background-color: CanvasText; } } @keyframes wake0 { 0%, 30% { background-color: color-mix(in srgb, rgb(var(--now-color_alert--high-1, 254, 190, 96)) 55%, rgb(var(--now-color_background--primary, 255, 255, 255))); box-shadow: 0 0 0 4px color-mix(in srgb, rgb(var(--now-color_alert--high-1, 254, 190, 96)) 55%, rgb(var(--now-color_background--primary, 255, 255, 255))), 0 3px 0 4px rgb(var(--now-color_alert--low-2, 117, 117, 129)); } }",
                             "text": "Storage",
                             "name": "Storage, idle"
                         },
                         {
                             "square": 11,
-                            "css": "p { position: relative; box-sizing: border-box; min-height: clamp(112px, 15vh, 124px); margin: 0; padding: 6px 8px; white-space: pre-line; background-color: rgb(var(--now-color_background--primary, 255, 255, 255)); box-shadow: 0 0 0 4px rgb(var(--now-color_background--primary, 255, 255, 255)); color: rgb(var(--now-color_text--primary, 0, 0, 0)); outline: 1px solid rgb(var(--now-color_text--primary, 0, 0, 0)); outline-offset: 3px; outline-color: rgb(var(--now-color_alert--low-2, 117, 117, 129)); border-radius: 0; text-indent: 32px; font-size: clamp(16px, 2.4vw, 26px); font-weight: 700; line-height: 1.2; font-variant-numeric: tabular-nums; } div p::first-line { font-size: clamp(14px, 1.3vw, 15px); font-weight: 400; line-height: 24px; } div { position: relative; margin: 0 -.75rem; } @media (hover: hover) { div:hover p { outline-width: 2px; outline-offset: 2px; } } div:active { translate: 0 1px; } div::before { content: 'V'; position: absolute; z-index: 1; left: 8px; top: 6px; box-sizing: border-box; width: 24px; height: 24px; border: 1px solid rgb(var(--now-color_alert--low-2, 117, 117, 129)); background-color: rgb(var(--now-color_background--primary, 255, 255, 255)); color: rgb(var(--now-color_text--primary, 0, 0, 0)); font-size: 14px; font-weight: 700; line-height: 22px; text-align: center; } div p::before { content: ''; position: absolute; right: 8px; bottom: 6px; width: 32px; height: 32px; background-color: rgb(var(--now-color_alert--low-2, 117, 117, 129)); -webkit-mask: url(\\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke='black' stroke-width='1.5'%3E%3Cpath d='M16 8.5C12 5.5 7 5.5 3.5 6.5V25.5C7 24.5 12 24.5 16 27.5C20 24.5 25 24.5 28.5 25.5V6.5C25 5.5 20 5.5 16 8.5V27.5'/%3E%3Cpath d='M21.5 6V14.5L23.5 12.5L25.5 14.5V6'/%3E%3C/svg%3E\\") center / contain no-repeat; mask: url(\\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke='black' stroke-width='1.5'%3E%3Cpath d='M16 8.5C12 5.5 7 5.5 3.5 6.5V25.5C7 24.5 12 24.5 16 27.5C20 24.5 25 24.5 28.5 25.5V6.5C25 5.5 20 5.5 16 8.5V27.5'/%3E%3Cpath d='M21.5 6V14.5L23.5 12.5L25.5 14.5V6'/%3E%3C/svg%3E\\") center / contain no-repeat; } @media (max-width: 760px) { div p { padding: 4px; text-indent: 0; font-size: clamp(11px, 3.2vw, 24px); } div p::first-line { font-size: clamp(11px, 2vw, 14px); font-weight: 400; line-height: 18px; } div::before { display: none; } div p::before { right: 4px; scale: .7; transform-origin: 100% 100%; } div p::after { left: 4px; font-size: 10px; } } @media (prefers-reduced-motion: reduce) { div { animation: none; } } @media (forced-colors: active) { div p::before { forced-color-adjust: none; background-color: CanvasText; } }",
+                            "css": "p { position: relative; box-sizing: border-box; min-height: clamp(112px, 15vh, 124px); margin: 0; padding: 6px 8px; white-space: pre-line; background-color: color-mix(in srgb, rgb(var(--now-color_text--primary, 0, 0, 0)) 6%, rgb(var(--now-color_background--primary, 255, 255, 255))); box-shadow: 0 0 0 4px color-mix(in srgb, rgb(var(--now-color_text--primary, 0, 0, 0)) 6%, rgb(var(--now-color_background--primary, 255, 255, 255))); color: rgb(var(--now-color_text--primary, 0, 0, 0)); outline: 1px solid rgb(var(--now-color_text--primary, 0, 0, 0)); outline-offset: 3px; box-shadow: 0 0 0 4px color-mix(in srgb, rgb(var(--now-color_text--primary, 0, 0, 0)) 6%, rgb(var(--now-color_background--primary, 255, 255, 255))), 0 3px 0 4px rgb(var(--now-color_alert--low-2, 117, 117, 129)); outline-color: transparent; border-radius: 0; text-indent: 32px; font-size: clamp(16px, 2.4vw, 26px); font-weight: 700; line-height: 1.2; font-variant-numeric: tabular-nums; } div p::first-line { font-size: clamp(14px, 1.3vw, 15px); font-weight: 400; line-height: 24px; } div { position: relative; margin: 0 -.75rem; } @media (hover: hover) { div:hover p { outline-width: 2px; outline-offset: 2px; outline-color: rgb(var(--now-color_alert--low-2, 117, 117, 129)); } } div:active { translate: 0 1px; } div::before { content: 'V'; position: absolute; z-index: 1; left: 8px; top: 6px; box-sizing: border-box; width: 24px; height: 24px; border: 1px solid rgb(var(--now-color_alert--low-2, 117, 117, 129)); background-color: rgb(var(--now-color_background--primary, 255, 255, 255)); color: rgb(var(--now-color_text--primary, 0, 0, 0)); font-size: 14px; font-weight: 700; line-height: 22px; text-align: center; } div p::before { content: ''; position: absolute; right: 8px; bottom: 6px; width: 44px; height: 44px; background-color: color-mix(in srgb, rgb(var(--now-color_alert--moderate-1, 172, 152, 246)) 45%, rgb(var(--now-color_text--primary, 0, 0, 0))); -webkit-mask: url(\\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke='black' stroke-width='1.5'%3E%3Cpath d='M16 8.5C12 5.5 7 5.5 3.5 6.5V25.5C7 24.5 12 24.5 16 27.5C20 24.5 25 24.5 28.5 25.5V6.5C25 5.5 20 5.5 16 8.5V27.5'/%3E%3Cpath d='M21.5 6V14.5L23.5 12.5L25.5 14.5V6'/%3E%3C/svg%3E\\") center / contain no-repeat; mask: url(\\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke='black' stroke-width='1.5'%3E%3Cpath d='M16 8.5C12 5.5 7 5.5 3.5 6.5V25.5C7 24.5 12 24.5 16 27.5C20 24.5 25 24.5 28.5 25.5V6.5C25 5.5 20 5.5 16 8.5V27.5'/%3E%3Cpath d='M21.5 6V14.5L23.5 12.5L25.5 14.5V6'/%3E%3C/svg%3E\\") center / contain no-repeat; } div p { animation: wake0 480ms ease-out 495ms; } @media (max-width: 760px) { div p { padding: 4px; text-indent: 0; font-size: clamp(11px, 3.2vw, 24px); } div p::first-line { font-size: clamp(11px, 2vw, 14px); font-weight: 400; line-height: 18px; } div::before { display: none; } div p::before { right: 4px; scale: .7; transform-origin: 100% 100%; } div p::after { left: 4px; font-size: 10px; } } @media (prefers-reduced-motion: reduce) { div { animation: none; } div p { animation: none; } } @media (forced-colors: active) { div p::before { forced-color-adjust: none; background-color: CanvasText; } } @keyframes wake0 { 0%, 30% { background-color: color-mix(in srgb, rgb(var(--now-color_alert--moderate-1, 172, 152, 246)) 55%, rgb(var(--now-color_background--primary, 255, 255, 255))); box-shadow: 0 0 0 4px color-mix(in srgb, rgb(var(--now-color_alert--moderate-1, 172, 152, 246)) 55%, rgb(var(--now-color_background--primary, 255, 255, 255))), 0 3px 0 4px rgb(var(--now-color_alert--low-2, 117, 117, 129)); } }",
                             "text": "Directory",
                             "name": "Directory, idle"
                         }
                     ],
                     "time": "p { visibility: hidden; height: 14px; margin: 0; }",
                     "line": "Ready. Press Start the shift.",
+                    "total": "",
                     "step": "",
                     "count": "",
                     "tone": [],

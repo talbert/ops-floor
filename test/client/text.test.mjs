@@ -88,9 +88,9 @@ test('twelve squares, each with its own code, key, tone and picture', () => {
 test('the two cards of a choice', () => {
   const { keep, next } = choiceText({ atRisk: 1380, nextPoints: 320, saves: 690 });
   assert.deepEqual([keep.title, keep.note], ['1  KEEP 1,380', 'Close. The points are yours.']);
-  assert.deepEqual([next.title, next.note], ['2  TRY FOR 1,700', 'Miss? Backwards saves 690.']);
+  assert.deepEqual([next.title, next.note], ['2  TRY FOR 1,700', 'If you fail, you can save 690.']);
   assert.match(keep.name, /keep 1,380 points\. Key 1\.$/);
-  assert.match(next.name, /try for 1,700 points\..* save 690\. Key 2\.$/);
+  assert.match(next.name, /try for 1,700 points\. If you fail, you can still save 690, and .* Key 2\.$/);
   const status = statusFor([{ type: 'choice_open', atRisk: 380, nextLength: 5, nextPoints: 320 }]);
   assert.deepEqual(status, { text: 'Clean run. Keep 380, or try for 700.', rank: 1 });
   assert.equal(nowStatus({ phase: 'choice', runbook: { atRisk: 380, nextPoints: 320 } }), status.text, 'the same after a pause');

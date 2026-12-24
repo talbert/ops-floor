@@ -38,7 +38,7 @@ function handler({ api, event, helpers, imports }) {
     }, 30000);
 
     const shown = {
-        timer, is_known: true, plan: day.plan, mode: day.mode, is_open: mine.state === 'open', name: day.name, line: day.line,
+        timer, is_known: true, plan: day.plan, mode: day.mode, is_open: mine.state === 'open', is_ranked: mine.state === 'none', name: day.name, line: day.line,
         game: `Today: ${MODES[day.mode]}. Everybody gets the same board.`, own, streak,
         button: mine.state === 'none' ? `Play ${day.name}` : 'Practice this board',
         standard: rows('standard'), relaxed: rows('relaxed'),

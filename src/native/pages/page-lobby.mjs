@@ -8,7 +8,7 @@ import {
 import { cheerPart } from '../cheer.js';
 import { DAY, dailyCard, dailyNote, dailyRead, dailyScript, day, keepDay } from '../daily-parts.js';
 import { RULES } from '../rules-text.js';
-import { motion, navigation, not, relayed } from '../shift-page.js';
+import { either, motion, navigation, not, relayed } from '../shift-page.js';
 
 const ROUTE = 'Ops Floor Lobby';
 const GUIDE = '/x/906694/ops-floor/guide-next';
@@ -31,8 +31,15 @@ function lobby(name, { lead, from, daily, screen }) {
     const press = (elementId, label, script, more, ...also) => button(elementId, label, more, run(script), ...also);
     const setting = (elementId, component, event, props) => change(elementId, component, event, props, run('lobby_settings'));
     const at = (key) => state('settings', key);
-    const chosen = concat(when(equal(state('mode'), lit('runbook')), words(MODES.runbook), words(MODES.live_queue)), lit(', '),
-        when(equal(state('pace'), lit('relaxed')), words(PACES.relaxed), words(PACES.standard)));
+    const paceName = when(equal(state('pace'), lit('relaxed')), words(PACES.relaxed), words(PACES.standard));
+    const chosen = concat(when(equal(state('mode'), lit('runbook')), words(MODES.runbook), words(MODES.live_queue)), lit(', '), paceName);
+
+    // One loud button on the page. A player with no saved shift gets a normal game, and the shift of the day waits in a quiet
+    // line. Later the shift of the day is the loud one until its one try is used, and then the chosen game.
+    const isNew = state('numbers', 'is_new');
+    const ranked = day('is_ranked');
+    const notQuiet = either(not(isNew), not(ranked));
+    const loud = (key) => when(either(isNew, ranked), lit('secondary'), when(equal(state('mode'), lit(key)), lit('primary'), lit('secondary')));
 
     /** A card, and one press to play under it. The card alone only chooses the mode for the plans and for Top three. */
     const mode = (key, icon) => column(`${key}_part`, [node(`${key}_card`, 'Template card', {
@@ -40,7 +47,7 @@ function lobby(name, { lead, from, daily, screen }) {
         content: lit([{ label: 'What you do', value: { type: 'string', value: MODE_LINE[key] } }]), contentItemMinWidth: lit('200px'),
         manageSelected: lit(true), selected: equal(state('mode'), lit(key)),
     }, { eventMappings: [on(`${key}_card`, 'sn_template_card.NOW_TEMPLATE_CARD_ASSIST#SELECTED_SET', run('lobby_pick'))] }),
-    line(`${key}_play`, [press(`play_${key}`, `Play ${MODES[key]}`, 'lobby_go', { variant: 'primary', props: { size: lit('lg') } })]),
+    line(`${key}_play`, [press(`play_${key}`, `Play ${MODES[key]}`, 'lobby_go', { props: { variant: loud(key), size: when(isNew, lit('md'), lit('lg')) } })]),
     ], { css: { flex: '1 1 320px', 'min-width': '0' }, gap: '8px' });
 
     const number = (elementId, label, value) => column(elementId, [note(`${elementId}_label`, label), strong(`${elementId}_value`, value)], { gap: '0' });
@@ -52,16 +59,23 @@ function lobby(name, { lead, from, daily, screen }) {
 
     /** One ranked try for each day. While it is open, the card has a button to end it in the place of Play. */
     const daily_ = dailyCard([
-        note('daily_new', 'New here? Play one normal shift first. This one counts only once a day.', { isHidden: not(state('numbers', 'is_new')) }),
         line('daily_buttons', [
-            press('play_daily', '', 'lobby_go', { variant: 'primary', props: { label: day('button'), size: lit('lg') }, isHidden: day('is_open') }),
+            press('play_daily', '', 'lobby_go', { props: { label: day('button'), size: lit('lg'), variant: when(ranked, lit('primary'), lit('secondary')) }, isHidden: day('is_open') }),
             button('ask_end_daily', 'End my ranked try', { variant: 'secondary', isHidden: not(day('is_open')) }, keepDay(), windows.open('end_daily', 'End your ranked try?')),
         ]),
-    ], FRAME, [cheerPart('daily_cheer', 96)]);
+        strong('daily_once', concat(words('This is your one ranked try of today, at the pace '), paceName, lit('.')), { isHidden: not(ranked) }),
+    // It waits for the number of shifts, or it would show for a moment to a new player and then move the page.
+    ], FRAME, [cheerPart('daily_cheer', 96)], either(either(not(day('is_known')), not(state('numbers', 'is_settled'))), not(notQuiet)));
+    const dailyQuiet = line('daily_quiet', [
+        note('daily_quiet_line', concat(words('Shift of the day: '), day('name'), words('. You get one ranked try a day, so play a normal shift first.'))),
+        press('play_daily_quiet', 'Use my ranked try now', 'lobby_go', { variant: 'tertiary' }),
+    ], { isHidden: notQuiet });
 
-    const welcome = node('welcome_part', 'Message', { alignment: lit('horizontal') }, { isHidden: not(state('numbers', 'is_new')), ...slotted([
+    const welcome = node('welcome_part', 'Message', { alignment: lit('horizontal') }, { isHidden: not(isNew), ...slotted([
         column('welcome_words', [heading('welcome_heading', 'Welcome to your first shift', '2'),
-            paragraph('welcome_text', 'You look after twelve services. Runbook trains your memory. Live Queue tests your speed. Not sure? Start with Runbook.')],
+            paragraph('welcome_text', 'You look after twelve services. Watch the squares light up, then press them in the same order. The game tells you the rest as you play.'),
+            line('welcome_actions', [press('play_first', 'Play your first shift', 'lobby_go', { variant: 'primary', props: { size: lit('lg') } })]),
+            note('welcome_note', 'This is a normal game of Runbook. You can play it as often as you like.')],
         { slot: 'message', css: { padding: '8px' } })]) });
 
     /** Each card has the same buttons, so the spoken name of a button holds the name of its plan. */
@@ -115,6 +129,7 @@ function lobby(name, { lead, from, daily, screen }) {
             change('pace_choice', 'Radio buttons', 'sn_radio_buttons.NOW_RADIO_BUTTONS#VALUE_SET',
                 { name: lit('pace'), label: words('Pace of both games'), layout: lit('horizontal'), options: lit(choices(PACES)), value: state('pace') }, run('lobby_pick')),
         ]),
+        dailyQuiet,
         line('lobby_name', [
             note('name_line', concat(words('Your score will carry your name. You are signed in as '), session('user', 'fullName'), lit('.'))),
             node('shift_badge', 'Badge', { value: state('numbers', 'shifts'), status: lit('low'), variant: lit('secondary') }, { isHidden: not(state('numbers', 'is_known')) }),
@@ -158,11 +173,11 @@ function lobby(name, { lead, from, daily, screen }) {
             collection: ROUTE, props: [SCREEN], body, overlays, scripts: [...scripts.rows, ...dayScript.rows], dispatched: links.dispatched,
             first: {
                 mode: 'runbook', pace: 'standard', settings: { muted: false, say_steps: false, skip_notice: false, lit: 'column', knows_runbook: false, knows_live_queue: false }, lit_now: { type: 'id', value: 'column' },
-                numbers: { is_known: false, is_new: false, shifts: 0 }, bests: {}, short_lines: SHORT, taglines: SHORT, plans: [], no_plans: false, plan_name: '', plan_note: '', plan_id: '', plan_gone: '',
+                numbers: { is_known: false, is_settled: false, is_new: false, shifts: 0 }, bests: {}, short_lines: SHORT, taglines: SHORT, plans: [], no_plans: false, plan_name: '', plan_note: '', plan_id: '', plan_gone: '',
                 seen: 0, was_away: false, plans_again: false, daily: DAY, ending: '', cheer: [],
             },
             resources: [
-                myNumbers({ [READ]: [run('lobby_numbers')] }), preferences({ [READ]: [run('lobby_loaded')] }),
+                myNumbers({ [READ]: [run('lobby_numbers')], [UNREAD]: [run('lobby_numbers')] }), preferences({ [READ]: [run('lobby_loaded')] }),
                 // A draft in this answer always belongs to the player. The look-up steps in when our own broker gives no list.
                 planCards(OPEN_PLANS, state('mode'), state('pace'), { [READ]: [run('lobby_plans')], [UNREAD]: [run('lobby_plans')] }),
                 rows('ready_plans', PLANS, OPEN_PLANS, 'name,number,mode,pace,seed,state', { eager: false, targets: { [READ]: [run('lobby_plans')] } }),

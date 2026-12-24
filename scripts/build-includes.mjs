@@ -31,7 +31,7 @@ export function includes() {
         floor_engine: [fromModule('src/client/game/engine/index.js'), []],
         floor_text: [fromModule('src/native/includes/floor-text.js'), []],
         floor_sound: [fromModule('src/native/includes/floor-sound.js', withoutPlayer), []],
-        floor_view: [read('src/native/includes/floor-view.js'), ['floor_engine', 'floor_text']],
+        floor_view: [read('src/native/includes/floor-view.js'), ['floor_engine', 'floor_text', 'floor_sound']],
         floor_control: [read('src/native/includes/floor-control.js'), ['floor_engine', 'floor_text', 'floor_sound', 'floor_view']],
     };
 }

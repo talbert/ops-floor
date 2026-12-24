@@ -145,6 +145,35 @@ test('every sound of a run is a good file, and never louder than full', () => {
     assert.ok(kinds.size > 15);
 });
 
+test('the pulse: far under each ticket tone in loudness and in pitch, mostly silent, and faster at each level', () => {
+    const { pulseOf, sourcesFor } = include('floor_sound');
+    const strength = (samples) => Math.sqrt(samples.reduce((sum, x) => sum + x * x, 0) / samples.length);
+    const pitch = (samples) => samples.filter((x, i) => i > 0 && samples[i - 1] < 0 && x >= 0).length / (samples.length / 8000);
+    const tones = [...Array(12).keys()].map((square) => wave(sourcesFor([{ type: 'step_lit', square, ms: 600 }])[0]));
+    const quietest = Math.min(...tones.map((tone) => Math.max(...tone.map(Math.abs))));
+    const lowest = Math.min(...tones.map(pitch));
+    let before = null;
+    for (const level of [1, 2, 3, 4]) {
+        const [address] = pulseOf(level);
+        const samples = wave(address);
+        const top = Math.max(...samples.map(Math.abs));
+        assert.ok(top > 0.02 && 20 * Math.log10(quietest / top) >= 11.9, `level ${level}: ${(20 * Math.log10(quietest / top)).toFixed(1)} dB under a tone`);
+        const knock = samples.slice(0, 720); // 90 ms
+        assert.ok(pitch(knock) < lowest / 1.25, `level ${level}: ${pitch(knock)} Hz, the lowest square has ${lowest} Hz`);
+        assert.ok(strength(knock) < 0.25 * strength(tones[0]) * 1.5);
+        const quiet = samples.filter((x) => Math.abs(x) < 0.0005).length / samples.length;
+        assert.ok(quiet > 0.66, `level ${level}: ${quiet} of the time is silent`);
+        assert.ok(Math.abs(samples[0]) < 0.01 && Math.abs(samples.at(-1)) < 0.001, 'no click where it starts again');
+        const every = samples.length / 8;
+        assert.ok(every >= 600 && every <= 1200, `${every} ms from beat to beat`);
+        if (before) assert.ok(every < before.every && pitch(knock) >= before.pitch);
+        before = { every, pitch: pitch(knock) };
+        assert.equal(pulseOf(level)[0], address);
+    }
+    const [silent] = pulseOf(0);
+    assert.ok(wave(silent).every((x) => x === 0) && wave(silent).length > 0);
+});
+
 test('no sound gives null, and the same tone twice has two addresses', () => {
     const { sourcesFor } = include('floor_sound');
     const hit = [{ type: 'press_ok', square: 1 }];
@@ -165,8 +194,9 @@ test('the first value of the page is plain data and has no sound', () => {
         assert.equal(game.view.squares.length, 12);
         assert.deepEqual(game.view.squares.map((s) => s.square), [...Array(12).keys()]);
         assert.deepEqual(game.view.tone, []);
-        assert.deepEqual(Object.keys(game.view).sort(), ['alarm', 'caller', 'chase', 'choice', 'combo', 'count', 'frame',
-            'head', 'hidden', 'line', 'progress', 'screen', 'squares', 'step', 'time', 'tone']);
+        assert.deepEqual(Object.keys(game.view).sort(), ['alarm', 'banner', 'caller', 'chase', 'choice', 'combo', 'count', 'frame',
+            'head', 'hidden', 'line', 'lives', 'progress', 'pulse', 'screen', 'squares', 'step', 'time', 'tone', 'total']);
+        assert.deepEqual(game.view.pulse, { level: 0, sources: [] });
         JSON.stringify(game, (key, value) => { assert.notEqual(value, undefined, key); return value; });
     }
 });
