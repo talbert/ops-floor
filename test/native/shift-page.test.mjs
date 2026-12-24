@@ -408,6 +408,8 @@ test('the page also plays when each state update comes a moment later', () => {
         page.wait(2000);
         assert.equal(page.state.save.state, start_run === started ? 'saved' : 'practice');
         assert.equal(page.areas.side.state.sheet.save, page.state.save.message);
+        assert.ok(page.areas.side.state.sheet.box.length <= 14, 'the header of the box is one line');
+        assert.equal(page.areas.side.get('handover_save', 'caption'), page.areas.side.state.sheet.save);
         page.click('again_button');
         page.wait(500);
         assert.equal(page.state.game.screen, 'playing');

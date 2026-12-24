@@ -69,7 +69,7 @@ const briefing = ({ mode, name, order, steps, parts, scoring, start }) => {
 
 const FACTS = input('facts', { fieldType: 'json' });
 const FIRST_SHEET = {
-    heading: '', result: { label: '', color: 'low', icon: '', about: '' }, is_best: false, calm: false, stars: { rating: 0, about: '' }, grade: '', caller: '', save: '', failed: false, boxed: false,
+    heading: '', result: { label: '', color: 'low', icon: '', about: '' }, is_best: false, calm: false, stars: { rating: 0, about: '' }, grade: '', caller: '', save: '', box: '', failed: false, boxed: false,
     look: { icon: 'circle-info-outline', status: 'info' }, lesson: '', facts: [], rows: [],
 };
 const sheet = (...address) => state('sheet', ...address);
@@ -112,8 +112,9 @@ const handover = ({ mode, name, order, handover: from }) => {
             ], { align: 'flex-start', css: { 'flex-wrap': 'nowrap', gap: '16px', 'min-height': '192px' } }),
             // One quiet line while all is well. The box is for news that needs the eye: not saved, or a practice run.
             paragraph('handover_saved', sheet('save'), type(14, 'min-height: 1.4em;'), { isHidden: sheet('boxed') }),
-            node('handover_save', 'Confirmation message', { header: sheet('save'), headerLevel: lit('3'), headerStyle: lit('header-tertiary'), icon: sheet('look', 'icon'),
-                iconStatus: sheet('look', 'status'), caption: words(''), moreInfo: lit(''), primaryActionLabel: lit(''), secondaryActionLabel: lit('') }, { isHidden: not(sheet('boxed')) }),
+            // The header of this part is one line and cuts a long text, so the sentence stands below it.
+            node('handover_save', 'Confirmation message', { header: sheet('box'), headerLevel: lit('3'), headerStyle: lit('header-tertiary'), icon: sheet('look', 'icon'),
+                iconStatus: sheet('look', 'status'), caption: sheet('save'), moreInfo: lit(''), primaryActionLabel: lit(''), secondaryActionLabel: lit('') }, { isHidden: not(sheet('boxed')) }),
             line('handover_actions', [
                 button('handover_save_again', 'Save again', { variant: 'secondary', isHidden: not(sheet('failed')) }, saveAgain.send()),
                 // Play again is the main button under the board. Here it is only in the menu.
