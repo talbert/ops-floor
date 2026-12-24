@@ -3840,7 +3840,7 @@ Record({
 
     api.setState('sheet', () => ({
         heading: END_HEADING[result.endReason], result: RESULT, is_best: isNewBest, calm, stars: { rating: grade, about: \`\${grade} of 5 stars: \${title}.\` },
-        grade: \`\${isNewGrade ? 'New grade: ' : ''}\${title}. \${toNext}\`, caller, save: save.message, failed: save.state === 'failed', boxed: practice || save.state === 'failed',
+        grade: \`\${isNewGrade ? 'New grade: ' : ''}\${title}. \${toNext}\`, caller, save: save.message, failed: save.state === 'failed' && !save.final, boxed: practice || save.state === 'failed',
         look: LOOK[save.state] || { icon: 'circle-info-outline', status: 'info' }, lesson: lesson(result), facts: items([...ranked, ...endFacts(result)]), rows,
     }));
     // The score rolls from 0 once for each run, and not again when the save changes the facts.
@@ -5757,7 +5757,7 @@ Record({
 
     api.setState('sheet', () => ({
         heading: END_HEADING[result.endReason], result: RESULT, is_best: isNewBest, calm, stars: { rating: grade, about: \`\${grade} of 5 stars: \${title}.\` },
-        grade: \`\${isNewGrade ? 'New grade: ' : ''}\${title}. \${toNext}\`, caller, save: save.message, failed: save.state === 'failed', boxed: practice || save.state === 'failed',
+        grade: \`\${isNewGrade ? 'New grade: ' : ''}\${title}. \${toNext}\`, caller, save: save.message, failed: save.state === 'failed' && !save.final, boxed: practice || save.state === 'failed',
         look: LOOK[save.state] || { icon: 'circle-info-outline', status: 'info' }, lesson: lesson(result), facts: items([...ranked, ...endFacts(result)]), rows,
     }));
     // The score rolls from 0 once for each run, and not again when the save changes the facts.

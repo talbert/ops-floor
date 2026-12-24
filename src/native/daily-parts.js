@@ -14,11 +14,11 @@ export const DAY = { timer: null, is_known: false, plan: '', mode: 'runbook', is
 export const dailyScript = (id) => scriptsOf('daily', { daily_show: id }, { includes: ['floor_text'] });
 export const readAgain = () => call('daily', DAILY, 'REFRESH');
 
-/** The answer, which comes when the page opens. The script reads it again when a new day begins, and `hears` when anybody saves a score. */
-export const dailyRead = (run, { hears = false } = {}) => [
+/** The answer, which comes when the page opens. The script reads it again when a new day begins, and `hears` when anybody saves a score. `also` are more targets for that moment. */
+export const dailyRead = (run, { hears = false, also = [] } = {}) => [
     resource('daily', DAILY, 'REST', {}, { eager: true, targets: { 'sn_uxf.DATA_FETCH_SUCCEEDED': [run('daily_show')] } }),
     ...(hears ? [resource('daily_watcher', WATCHER, 'CLIENT_STATE', { table: lit(SCORES), filterConditions: lit('score>=0'), subscribe: lit(true) },
-        { eager: true, targets: { 'sn_record_watcher.RECORD_WATCHER#MESSAGE_RECEIVED': [readAgain()] } })] : []),
+        { eager: true, targets: { 'sn_record_watcher.RECORD_WATCHER#MESSAGE_RECEIVED': [readAgain(), ...also] } })] : []),
 ];
 /** Keeps the day of the card for the question "End your ranked try?", because the card can change while the question is open. */
 export const keepDay = () => setState('ending', day('plan'));

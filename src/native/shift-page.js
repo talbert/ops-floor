@@ -177,11 +177,12 @@ export function shiftPage({ mode, name, order, spares }) {
         { css: { flex: '6 1 448px', 'min-width': '0' }, isHidden: not(seen('choice', 'open')) });
 
     // The end of the run. The main button stands here at all widths: in the place of the choices, close to the board, also when
-    // Handover stands far below or does not load. After a failed save it is Save again. Handover has Change mode.
-    const failed = equal(state('save', 'state'), lit('failed'));
+    // Handover stands far below or does not load. After a failed save it is Save again, but not after a refusal for good: then
+    // Save again could not help. Handover has Change mode.
+    const noSaveAgain = either(not(equal(state('save', 'state'), lit('failed'))), state('save', 'final'));
     const endPart = line('end_part', [
-        press('save_again_button', 'Save again', 'shift_save', { variant: 'primary', isHidden: not(failed) }),
-        press('again_button', 'Play again', 'shift_start', { props: { variant: when(failed, lit('secondary'), lit('primary')) } }),
+        press('save_again_button', 'Save again', 'shift_save', { variant: 'primary', isHidden: noSaveAgain }),
+        press('again_button', 'Play again', 'shift_start', { props: { variant: when(noSaveAgain, lit('primary'), lit('secondary')) } }),
         paragraph('save_line', concat(seen('total'), state('save', 'message')), type(16, 'font-weight: 700;')),
     ], { isHidden: not(is('over')) });
 
@@ -326,10 +327,12 @@ export function shiftPage({ mode, name, order, spares }) {
         collection: 'Ops Floor Shift', body, overlays: [pausedWindow], props: [input('mode', { mandatory: true }), input('pace'), input('plan'), input('go'), SCREEN],
         first: {
             game,
-            ticket: { round: 0, run_id: '', best: null, before: null, practice: false, ranked: false, noted: false },
-            save: { round: 0, state: 'none', attempt: 0, again: false, number: '', sys_id: '', rank: null, is_best: false, message: '' },
+            ticket: { round: 0, run_id: '', best: null, before: null, practice: false, ranked: false },
+            telling: { id: '', note: '', round: 0, run_id: '' }, // the note on the ranked try that the server does not have yet
+            save: { round: 0, state: 'none', attempt: 0, again: false, final: false, number: '', sys_id: '', rank: null, is_best: false, message: '' },
             settings: { muted: false, say_steps: false, skip_notice: false, lit: 'column', knows_runbook: false, knows_live_queue: false },
             settings_known: false, asking: false,
+            settings_early: {}, // what the player changed since the last read of the settings began
             go_used: '', // the last `go` of the address that started a run: a press on Play in the Lobby
         },
         resources: [

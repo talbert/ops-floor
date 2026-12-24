@@ -8363,6 +8363,37 @@ Record({
                         "type": "CLIENT_SCRIPT"
                     }
                 ]
+            },
+            {
+                "eventMappingId": "preferences_data_fetch_failed",
+                "isConfiguration": false,
+                "offRowStorageId": null,
+                "sourceEventApiName": "sn_uxf.DATA_FETCH_FAILED",
+                "sourceEventCorrelationId": null,
+                "sourceEventDefinition": {
+                    "apiName": "sn_uxf.DATA_FETCH_FAILED",
+                    "id": null,
+                    "type": "UXEVENT"
+                },
+                "sourceEventSysId": null,
+                "targets": [
+                    {
+                        "broker": null,
+                        "clientScript": {
+                            "payload": {
+                                "type": "JSON_LITERAL",
+                                "value": {}
+                            },
+                            "sysId": "6b936c7d6d1a546e9461ab2589c3530b"
+                        },
+                        "conditional": null,
+                        "declarativeAction": null,
+                        "event": null,
+                        "operation": null,
+                        "targetId": "preferences_data_fetch_failed_1",
+                        "type": "CLIENT_SCRIPT"
+                    }
+                ]
             }
         ],
         "readEvaluationMode": "EAGER"
@@ -8636,6 +8667,32 @@ Record({
                             }
                         },
                         "targetId": "daily_watcher_message_received_1",
+                        "type": "DATABROKER_OP"
+                    },
+                    {
+                        "broker": null,
+                        "clientScript": null,
+                        "conditional": {
+                            "type": "STATE_BINDING",
+                            "binding": {
+                                "address": [
+                                    "numbers",
+                                    "is_new"
+                                ]
+                            }
+                        },
+                        "declarativeAction": null,
+                        "event": null,
+                        "operation": {
+                            "dataBrokerId": "b6d2b624841c7268e2b1095a856cb4b9",
+                            "operationName": "REFRESH",
+                            "parentResourceId": "my_numbers",
+                            "payload": {
+                                "type": "JSON_LITERAL",
+                                "value": {}
+                            }
+                        },
+                        "targetId": "daily_watcher_message_received_2",
                         "type": "DATABROKER_OP"
                     }
                 ]
@@ -9568,6 +9625,30 @@ Record({
     },
     {
         "description": null,
+        "fieldType": "string",
+        "initialValue": {
+            "type": "JSON_LITERAL",
+            "value": "waiting"
+        },
+        "label": "settings_read",
+        "name": "settings_read",
+        "shape": "",
+        "valueType": "string"
+    },
+    {
+        "description": null,
+        "fieldType": "json",
+        "initialValue": {
+            "type": "JSON_LITERAL",
+            "value": {}
+        },
+        "label": "settings_early",
+        "name": "settings_early",
+        "shape": "",
+        "valueType": "json"
+    },
+    {
+        "description": null,
         "fieldType": "json",
         "initialValue": {
             "type": "JSON_LITERAL",
@@ -9814,6 +9895,8 @@ Record({
         if (!active || !api.state.was_away) return;
         const seen = api.state.seen + 1;
         api.setState('seen', () => seen);
+        // The changes until now are saved, and the board can have made newer ones. Before the first read they are not saved yet.
+        if (api.state.settings_read === 'here') api.setState('settings_early', () => ({}));
         ['daily', 'my_numbers', 'plan_cards', 'preferences', 'today_count', 'ready_count'].forEach((key) => { if (api.data[key]) api.data[key].refresh(); });
         load({ mode, pace, seen: String(seen) }); // the same address would not read again
         return;
@@ -9869,21 +9952,30 @@ Record({
         name: 'lobby_settings',
         required_translations: `[]`,
         script: `function handler({ api, event, helpers, imports }) {
-    // Keeps one changed setting on the page, and saves all of them with the user.
+    // Keeps one changed setting on the page, and saves all of them with the user. Before the saved ones are here, a save would
+    // lose them. Then the change waits in \`settings_early\`, and lobby_loaded saves it together with them.
     const { value, footerAction, selectedColor } = event.payload || {};
-    const next = { ...api.state.settings };
-    if (event.elementId === 'sound_toggle') next.muted = !value;
-    else if (event.elementId === 'steps_toggle') next.say_steps = Boolean(value);
-    else if (event.elementId === 'notice_box') next.skip_notice = value === true;
+    const change = {};
+    if (event.elementId === 'sound_toggle') change.muted = !value;
+    else if (event.elementId === 'steps_toggle') change.say_steps = Boolean(value);
+    else if (event.elementId === 'notice_box') change.skip_notice = value === true;
     else if (event.elementId === 'lit_color') {
         const action = footerAction && (footerAction.actionId || footerAction);
         const lit = selectedColor && selectedColor.id;
         if (action !== 'apply' || !['column', 'plain', 'blue', 'green'].includes(lit)) return;
-        next.lit = lit;
+        change.lit = lit;
         api.setState('lit_now', () => ({ type: 'id', value: lit }));
     }
+    const next = { ...api.state.settings, ...change };
     api.setState('settings', () => next);
-    api.data.save_settings.execute({ name: 'x_906694_opsfloor.settings', value: JSON.stringify(next) });
+    api.setState('settings_early', ({ currentValue: early }) => ({ ...early, ...change }));
+    const { settings_read: read } = api.state;
+    if (read === 'here') {
+        api.data.save_settings.execute({ name: 'x_906694_opsfloor.settings', value: JSON.stringify(next) });
+    } else if (read === 'failed') {
+        api.setState('settings_read', () => 'waiting');
+        api.data.preferences.refresh();
+    }
 }
 `,
         script_api_version: '2.0.0',
@@ -10016,21 +10108,37 @@ Record({
         name: 'lobby_loaded',
         required_translations: `[]`,
         script: `function handler({ api, event, helpers, imports }) {
-    // The saved settings of the player are here. Only values that the game knows are taken over.
-    const answer = api.data.preferences.result || {};
-    const found = (answer.preferences || []).find((one) => one && one.name === 'x_906694_opsfloor.settings');
-    let saved;
+    // The saved settings of the player are here. Only values that the game knows are taken over. What the player changed while
+    // they were on their way wins, and is saved together with them.
+    const NAME = 'x_906694_opsfloor.settings';
+    const { settings: old, settings_early: early, settings_read: before } = api.state;
+    const isChanged = Object.keys(early).length > 0;
+    const { preferences: rows } = api.data.preferences.result || {};
+    if (String(event.name).endsWith('FAILED') || !Array.isArray(rows)) {
+        // A save now would lose the old settings. So the change waits on the page, and the next one asks for them again.
+        if (before === 'here') return;
+        api.setState('settings_read', () => 'failed');
+        if (isChanged) api.emit('NOW_UXF_PAGE#ADD_NOTIFICATIONS', { items: [{ id: 'settings_notice', status: 'warning', icon: 'circle-info-outline',
+            content: 'Your setting is not saved yet, because your saved settings did not load. Change a setting to try again.', action: { type: 'dismiss' } }] });
+        return;
+    }
+    const found = rows.find((one) => one && one.name === NAME);
+    let saved = null;
     try {
         saved = JSON.parse((found && found.value) || 'null');
     } catch (e) {
-        return; // a value that somebody typed by hand
+        // a value that somebody typed by hand
     }
-    if (!saved || typeof saved !== 'object') return;
     // An old record says \`ink\`, also for a player who never chose. It reads as the first look.
-    const lit = ['column', 'plain', 'blue', 'green'].includes(saved.lit) ? saved.lit : 'column';
-    api.setState('settings', () => ({ muted: saved.muted === true, say_steps: saved.say_steps === true, skip_notice: saved.skip_notice === true, lit,
-        knows_runbook: saved.knows_runbook === true, knows_live_queue: saved.knows_live_queue === true }));
-    api.setState('lit_now', () => ({ type: 'id', value: lit }));
+    const base = !saved || typeof saved !== 'object' ? old : { muted: saved.muted === true, say_steps: saved.say_steps === true, skip_notice: saved.skip_notice === true,
+        lit: ['column', 'plain', 'blue', 'green'].includes(saved.lit) ? saved.lit : 'column',
+        knows_runbook: saved.knows_runbook === true, knows_live_queue: saved.knows_live_queue === true };
+    const next = { ...base, ...early };
+    api.setState('settings', () => next);
+    api.setState('lit_now', () => ({ type: 'id', value: next.lit }));
+    api.setState('settings_read', () => 'here');
+    api.setState('settings_early', () => ({}));
+    if (isChanged) api.data.save_settings.execute({ name: NAME, value: JSON.stringify(next) });
 }
 `,
         script_api_version: '2.0.0',
@@ -19332,6 +19440,37 @@ Record({
                         "type": "CLIENT_SCRIPT"
                     }
                 ]
+            },
+            {
+                "eventMappingId": "preferences_data_fetch_failed",
+                "isConfiguration": false,
+                "offRowStorageId": null,
+                "sourceEventApiName": "sn_uxf.DATA_FETCH_FAILED",
+                "sourceEventCorrelationId": null,
+                "sourceEventDefinition": {
+                    "apiName": "sn_uxf.DATA_FETCH_FAILED",
+                    "id": null,
+                    "type": "UXEVENT"
+                },
+                "sourceEventSysId": null,
+                "targets": [
+                    {
+                        "broker": null,
+                        "clientScript": {
+                            "payload": {
+                                "type": "JSON_LITERAL",
+                                "value": {}
+                            },
+                            "sysId": "a8d853a4f38acb082b2a4c74173ec452"
+                        },
+                        "conditional": null,
+                        "declarativeAction": null,
+                        "event": null,
+                        "operation": null,
+                        "targetId": "preferences_data_fetch_failed_1",
+                        "type": "CLIENT_SCRIPT"
+                    }
+                ]
             }
         ],
         "readEvaluationMode": "EAGER"
@@ -19605,6 +19744,32 @@ Record({
                             }
                         },
                         "targetId": "daily_watcher_message_received_1",
+                        "type": "DATABROKER_OP"
+                    },
+                    {
+                        "broker": null,
+                        "clientScript": null,
+                        "conditional": {
+                            "type": "STATE_BINDING",
+                            "binding": {
+                                "address": [
+                                    "numbers",
+                                    "is_new"
+                                ]
+                            }
+                        },
+                        "declarativeAction": null,
+                        "event": null,
+                        "operation": {
+                            "dataBrokerId": "b6d2b624841c7268e2b1095a856cb4b9",
+                            "operationName": "REFRESH",
+                            "parentResourceId": "my_numbers",
+                            "payload": {
+                                "type": "JSON_LITERAL",
+                                "value": {}
+                            }
+                        },
+                        "targetId": "daily_watcher_message_received_2",
                         "type": "DATABROKER_OP"
                     }
                 ]
@@ -20609,6 +20774,30 @@ Record({
     },
     {
         "description": null,
+        "fieldType": "string",
+        "initialValue": {
+            "type": "JSON_LITERAL",
+            "value": "waiting"
+        },
+        "label": "settings_read",
+        "name": "settings_read",
+        "shape": "",
+        "valueType": "string"
+    },
+    {
+        "description": null,
+        "fieldType": "json",
+        "initialValue": {
+            "type": "JSON_LITERAL",
+            "value": {}
+        },
+        "label": "settings_early",
+        "name": "settings_early",
+        "shape": "",
+        "valueType": "json"
+    },
+    {
+        "description": null,
         "fieldType": "json",
         "initialValue": {
             "type": "JSON_LITERAL",
@@ -20855,6 +21044,8 @@ Record({
         if (!active || !api.state.was_away) return;
         const seen = api.state.seen + 1;
         api.setState('seen', () => seen);
+        // The changes until now are saved, and the board can have made newer ones. Before the first read they are not saved yet.
+        if (api.state.settings_read === 'here') api.setState('settings_early', () => ({}));
         ['daily', 'my_numbers', 'plan_cards', 'preferences', 'today_count', 'ready_count'].forEach((key) => { if (api.data[key]) api.data[key].refresh(); });
         load({ mode, pace, seen: String(seen) }); // the same address would not read again
         return;
@@ -20910,21 +21101,30 @@ Record({
         name: 'lobby_settings',
         required_translations: `[]`,
         script: `function handler({ api, event, helpers, imports }) {
-    // Keeps one changed setting on the page, and saves all of them with the user.
+    // Keeps one changed setting on the page, and saves all of them with the user. Before the saved ones are here, a save would
+    // lose them. Then the change waits in \`settings_early\`, and lobby_loaded saves it together with them.
     const { value, footerAction, selectedColor } = event.payload || {};
-    const next = { ...api.state.settings };
-    if (event.elementId === 'sound_toggle') next.muted = !value;
-    else if (event.elementId === 'steps_toggle') next.say_steps = Boolean(value);
-    else if (event.elementId === 'notice_box') next.skip_notice = value === true;
+    const change = {};
+    if (event.elementId === 'sound_toggle') change.muted = !value;
+    else if (event.elementId === 'steps_toggle') change.say_steps = Boolean(value);
+    else if (event.elementId === 'notice_box') change.skip_notice = value === true;
     else if (event.elementId === 'lit_color') {
         const action = footerAction && (footerAction.actionId || footerAction);
         const lit = selectedColor && selectedColor.id;
         if (action !== 'apply' || !['column', 'plain', 'blue', 'green'].includes(lit)) return;
-        next.lit = lit;
+        change.lit = lit;
         api.setState('lit_now', () => ({ type: 'id', value: lit }));
     }
+    const next = { ...api.state.settings, ...change };
     api.setState('settings', () => next);
-    api.data.save_settings.execute({ name: 'x_906694_opsfloor.settings', value: JSON.stringify(next) });
+    api.setState('settings_early', ({ currentValue: early }) => ({ ...early, ...change }));
+    const { settings_read: read } = api.state;
+    if (read === 'here') {
+        api.data.save_settings.execute({ name: 'x_906694_opsfloor.settings', value: JSON.stringify(next) });
+    } else if (read === 'failed') {
+        api.setState('settings_read', () => 'waiting');
+        api.data.preferences.refresh();
+    }
 }
 `,
         script_api_version: '2.0.0',
@@ -21057,21 +21257,37 @@ Record({
         name: 'lobby_loaded',
         required_translations: `[]`,
         script: `function handler({ api, event, helpers, imports }) {
-    // The saved settings of the player are here. Only values that the game knows are taken over.
-    const answer = api.data.preferences.result || {};
-    const found = (answer.preferences || []).find((one) => one && one.name === 'x_906694_opsfloor.settings');
-    let saved;
+    // The saved settings of the player are here. Only values that the game knows are taken over. What the player changed while
+    // they were on their way wins, and is saved together with them.
+    const NAME = 'x_906694_opsfloor.settings';
+    const { settings: old, settings_early: early, settings_read: before } = api.state;
+    const isChanged = Object.keys(early).length > 0;
+    const { preferences: rows } = api.data.preferences.result || {};
+    if (String(event.name).endsWith('FAILED') || !Array.isArray(rows)) {
+        // A save now would lose the old settings. So the change waits on the page, and the next one asks for them again.
+        if (before === 'here') return;
+        api.setState('settings_read', () => 'failed');
+        if (isChanged) api.emit('NOW_UXF_PAGE#ADD_NOTIFICATIONS', { items: [{ id: 'settings_notice', status: 'warning', icon: 'circle-info-outline',
+            content: 'Your setting is not saved yet, because your saved settings did not load. Change a setting to try again.', action: { type: 'dismiss' } }] });
+        return;
+    }
+    const found = rows.find((one) => one && one.name === NAME);
+    let saved = null;
     try {
         saved = JSON.parse((found && found.value) || 'null');
     } catch (e) {
-        return; // a value that somebody typed by hand
+        // a value that somebody typed by hand
     }
-    if (!saved || typeof saved !== 'object') return;
     // An old record says \`ink\`, also for a player who never chose. It reads as the first look.
-    const lit = ['column', 'plain', 'blue', 'green'].includes(saved.lit) ? saved.lit : 'column';
-    api.setState('settings', () => ({ muted: saved.muted === true, say_steps: saved.say_steps === true, skip_notice: saved.skip_notice === true, lit,
-        knows_runbook: saved.knows_runbook === true, knows_live_queue: saved.knows_live_queue === true }));
-    api.setState('lit_now', () => ({ type: 'id', value: lit }));
+    const base = !saved || typeof saved !== 'object' ? old : { muted: saved.muted === true, say_steps: saved.say_steps === true, skip_notice: saved.skip_notice === true,
+        lit: ['column', 'plain', 'blue', 'green'].includes(saved.lit) ? saved.lit : 'column',
+        knows_runbook: saved.knows_runbook === true, knows_live_queue: saved.knows_live_queue === true };
+    const next = { ...base, ...early };
+    api.setState('settings', () => next);
+    api.setState('lit_now', () => ({ type: 'id', value: next.lit }));
+    api.setState('settings_read', () => 'here');
+    api.setState('settings_early', () => ({}));
+    if (isChanged) api.data.save_settings.execute({ name: NAME, value: JSON.stringify(next) });
 }
 `,
         script_api_version: '2.0.0',

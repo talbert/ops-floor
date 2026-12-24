@@ -20,7 +20,7 @@ const dayScript = dailyScript(own(29));
 const RACE = { text: own(59), hidden: own(57) };
 const raceScripts = [
     { name: RACE.text, label: 'race_text/text', type: 'transform', code: source('scripts/page-scores/race_text.js'), texts: [
-        'First place has {0} points. You have no score here yet.', 'First place is yours, with {0} points.', 'First place has {0} points. Your best is {1}. {2} to go.',
+        'First place has {0} points.', 'First place has {0} points. You have no score here yet.', 'First place is yours, with {0} points.', 'First place has {0} points. Your best is {1}. {2} to go.',
     ].map((message) => ({ message, comment: '' })) },
     { name: RACE.hidden, label: 'race_line/isHidden', type: 'transform', code: source('scripts/page-scores/race_hidden.js') },
 ];

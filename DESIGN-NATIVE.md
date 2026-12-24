@@ -357,11 +357,14 @@ After a save, Handover and the Lobby can show one small picture that moves once:
 |---|---|---|---|---|
 | Shift | `game` | JSON | the empty game of section 3, with `view.squares` of twelve idle squares and `view.tone` `[]` | only `floor_control` |
 | Shift | `ticket` | JSON | `{ "round": 0, "run_id": "", "best": null, "practice": false }` | `shift_run_issued`, `shift_practice` |
+| Shift | `telling` | JSON | an empty note | the last note on the ranked try, `opened` or `left`, until the server has it: `shift_run_issued`, `shift_leave`, `shift_saved`, `shift_noted` |
 | Shift | `save` | JSON | `{ "round": 0, "state": "none" }`; states `none`, `saving`, `saved`, `failed`, `practice` | the save scripts |
 | Shift | `go_used` | text | empty | the last `go` of the address that started a run |
 | Shift | `settings` | JSON | `{ "muted": false, "say_steps": false, "skip_notice": false, "lit": "column", "knows_runbook": false, "knows_live_queue": false }`, then the saved ones | `shift_loaded`, `shift_settings` |
+| Shift, Lobby | `settings_early` | JSON | empty | what the player changed since the last read of the settings began. `shift_loaded` and `lobby_loaded` merge it into the answer and save both together |
 | Lobby | `mode`, `pace` | text | `runbook`, `standard` | handlers |
-| Lobby | `settings` | JSON | as above | `lobby_settings` |
+| Lobby | `settings` | JSON | as above | `lobby_settings`, `lobby_loaded` |
+| Lobby | `settings_read` | text | `waiting`, then `here` or `failed` | `lobby_loaded`. Before `here` nothing is saved, or the old settings would be lost |
 | Lobby | `rules_open`, `plan_open` | true or false | false | handlers |
 | High scores | `filters` | JSON | mode and pace from the address | `scores_filter` |
 | High scores | `list_query` | text | the query for `filters` | `scores_query` |
@@ -410,8 +413,8 @@ The REST routes keep their addresses, requests, answers and status codes. They b
 - `round` goes in and comes back. An answer with another round is dropped.
 - The refusal `practice_plan` of `start_run` also has `seed`, the seed of the plan. So the practice run has the board of the plan, also when Start was quicker than `plan_row`.
 - The server refuses unknown fields, and it never reads a player from the input.
-- The page waits 10 seconds for an answer. After that a start becomes a practice run, and a save shows "The score was not saved." with **Save again**. Save again sends the same run id and the same numbers.
-- A new start deletes the player's older run rows of the same mode, and no others. So a paused run on the other board can still be saved. For the same reason, Play again during a save waits until the score is saved, and then starts by itself. If the save fails, nothing starts.
+- The page waits 10 seconds for an answer. After that a start becomes a practice run, and a save shows "The score was not saved." with **Save again**. Save again sends the same run id and the same numbers. After a refusal for good, which is each one but `save_failed`, there is no Save again: Play again is the main button.
+- A new start deletes the player's older run rows of the same mode, and no others. So a paused run on the other board can still be saved. For the same reason, Play again during a save waits until the score is saved, and then starts by itself. If the save fails, or the player has left the page by then, nothing starts.
 - `DATA_OP_FAILED` does not name its round. It counts only while a save is out, so it can never mark a new run.
 
 ### The shift of the day
@@ -642,7 +645,7 @@ At 390 px a square is about 90 px wide. Test with the longest name, "Service Des
 - Each square is a button with a full name: "DNS, major, 2 presses left".
 - One polite status line, at most one message each 1000 ms, the most important first. Losses are urgent. A line that must wait goes out with the next write of the board, so it needs no timer.
 - In Runbook each step is spoken as "1, DNS". The setting "Show each step in words" also shows it as text.
-- A Heading cannot take the focus: by its code it draws a plain heading with no Tab stop. So when the save has ended, the end of the run and the score with the save line are spoken, and one second later the focus goes to Play again, or to Save again after a failure. Both stand under the board, at all widths, and only one of them is the primary button. The second is there so that a last press on the board does not start a new run. For the same reason Play again does nothing in the first 0.6 seconds after the end.
+- A Heading cannot take the focus: by its code it draws a plain heading with no Tab stop. So when the save has ended, the end of the run and the score with the save line are spoken, and one second later the focus goes to Play again, or to Save again after a failure that can go better. A press on Save again hides that button, so the focus goes to Play again at once. Both stand under the board, at all widths, and only one of them is the primary button. The second is there so that a last press on the board does not start a new run. For the same reason Play again does nothing in the first 0.6 seconds after the end.
 - A button that goes away never keeps the focus. Leave run, Stay and a fault each put it on the next button.
 - `DESIGN.md` says it openly: with a screen reader, play Runbook at Relaxed pace. Live Queue needs quick sight and hands. The Access tab says so too.
 

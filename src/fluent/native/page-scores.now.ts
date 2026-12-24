@@ -12173,6 +12173,10 @@ Record({
         name: 'race_text/text',
         required_translations: `[
     {
+        "message": "First place has {0} points.",
+        "comment": ""
+    },
+    {
         "message": "First place has {0} points. You have no score here yet.",
         "comment": ""
     },
@@ -12195,6 +12199,8 @@ Record({
     const { modes } = answer.result || answer;
     const best = Number(modes && modes[mode] && modes[mode][pace] && modes[mode][pace].best) || 0;
     const points = (value) => value.toLocaleString('en-US');
+    // The own numbers can be late, or not come at all. Then nobody knows if there is an own score.
+    if (!modes) return helpers.translateSync('First place has {0} points.', points(first));
     if (!best) return helpers.translateSync('First place has {0} points. You have no score here yet.', points(first));
     if (best >= first) return helpers.translateSync('First place is yours, with {0} points.', points(best));
     return helpers.translateSync('First place has {0} points. Your best is {1}. {2} to go.', points(first), points(best), points(first - best));
