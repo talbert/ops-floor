@@ -1,0 +1,3179 @@
+<!DOCTYPE html>
+<!-- Made by scripts/build-web.mjs. Do not edit. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ops Floor</title>
+<meta name="description" content="A small browser game about IT service management: repeat the runbook, then clear the live queue.">
+<style>
+/* Look of the game. Values come from the personal design system tokens. */
+:root {
+  --paper: #FFFFFF;
+  --surface: #EDEDED;
+  --ink: #000000;
+  --ink-muted: #5C5C5C;
+  --rule: #000000;
+  --rule-faint: #B0B0B0;
+  --accent: #1D44B8;
+  --alarm: #B3261E;
+  color-scheme: light dark;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --paper: #111111;
+    --surface: #1E1E1E;
+    --ink: #EDEDED;
+    --ink-muted: #9A9A9A;
+    --rule: #EDEDED;
+    --rule-faint: #4A4A4A;
+    --accent: #7FA0FF;
+    --alarm: #FF6B5E;
+  }
+}
+
+/* The platform style sheet loads too, so everything here is set on purpose. */
+html,
+body {
+  margin: 0;
+  padding: 0;
+  background: var(--paper);
+}
+
+#opsfloor {
+  box-sizing: border-box;
+  padding: 4px;
+  background: var(--paper);
+  color: var(--ink);
+  font: 400 14px/20px "Source Sans 3", "Segoe UI", sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+
+#opsfloor *,
+#opsfloor *::before {
+  box-sizing: border-box;
+}
+
+#opsfloor [hidden] {
+  display: none !important;
+}
+
+#opsfloor h1,
+#opsfloor h2,
+#opsfloor p,
+#opsfloor dl,
+#opsfloor dd,
+#opsfloor fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  color: inherit;
+  font-family: inherit;
+}
+
+#opsfloor button {
+  margin: 0;
+  font: inherit;
+  color: var(--ink);
+  background: var(--paper);
+  border: 1px solid var(--rule);
+  border-radius: 0;
+  box-shadow: none;
+  cursor: pointer;
+}
+
+#opsfloor :focus-visible,
+#opsfloor .of-radio:focus-visible + .of-face {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+/* Window */
+.of-window {
+  display: block;
+  max-width: 960px;
+  margin: 0 auto;
+  border: 1px solid var(--rule);
+}
+
+.of-title {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  min-height: 32px;
+  padding: 4px 8px;
+  background: var(--ink);
+  color: var(--paper);
+}
+
+#opsfloor .of-name-plate {
+  font-size: 16px;
+  line-height: 24px;
+  font-weight: 700;
+}
+
+[data-screen="start"] .of-run-name {
+  display: none;
+}
+
+.of-stats {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 24px;
+  min-height: 36px;
+  padding: 4px 8px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--rule);
+}
+
+.of-stat {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+}
+
+.of-stat-name {
+  color: var(--ink-muted);
+}
+
+.of-marks {
+  display: inline-flex;
+  gap: 4px;
+}
+
+.of-mark {
+  width: 12px;
+  height: 12px;
+  border: 1px solid var(--rule);
+  background: var(--ink);
+}
+
+.of-mark[data-have="false"] {
+  border: 2px solid var(--alarm);
+  background: var(--paper);
+}
+
+.of-quiet {
+  visibility: hidden;
+  padding: 0 4px;
+  border: 1px solid var(--rule);
+  background: var(--paper);
+}
+
+.of-quiet[data-on="true"] {
+  visibility: visible;
+}
+
+.of-status-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  min-height: 40px;
+  padding: 4px 8px;
+  border-bottom: 1px solid var(--rule);
+}
+
+.of-status {
+  font-weight: 700;
+}
+
+.of-spoken {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.of-clock {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.of-clock-name {
+  color: var(--ink-muted);
+}
+
+/* Time bar: four blocks that go out one by one */
+.of-time {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  width: 58px;
+  height: 14px;
+  padding: 2px;
+  background: var(--paper);
+  color: var(--ink);
+}
+
+.of-block {
+  width: 12px;
+  height: 8px;
+  border: 1px solid var(--ink);
+}
+
+.of-block[data-on="true"] {
+  background: var(--ink);
+}
+
+.of-late {
+  display: none;
+  color: var(--accent);
+  font-size: 12px;
+  line-height: 12px;
+}
+
+.of-time[data-left="none"] {
+  visibility: hidden;
+}
+
+.of-time[data-left="1"] .of-block[data-on="true"] {
+  border-color: var(--accent);
+  background: var(--accent);
+}
+
+.of-time[data-left="1"] .of-block[data-on="false"] {
+  display: none;
+}
+
+.of-time[data-left="1"] .of-late {
+  display: inline;
+}
+
+/* Start */
+.of-start,
+.of-end {
+  display: grid;
+  gap: 16px;
+  justify-items: start;
+  padding: 16px;
+}
+
+.of-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-width: 0;
+}
+
+.of-legend {
+  float: none;
+  width: auto;
+  margin: 0 0 4px;
+  padding: 0;
+  border: 0;
+  color: var(--ink-muted);
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.of-option {
+  position: relative;
+  display: flex;
+  margin: 0;
+  cursor: pointer;
+}
+
+.of-radio {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.of-face {
+  display: grid;
+  align-content: start;
+  min-width: 128px;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid var(--rule);
+  background: var(--paper);
+  color: var(--ink);
+}
+
+.of-radio:checked + .of-face {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.of-text {
+  max-width: 68ch;
+  font-size: 16px;
+  line-height: 24px;
+}
+
+#opsfloor .of-button {
+  min-height: 44px;
+  padding: 4px 16px;
+}
+
+#opsfloor .of-primary {
+  background: var(--ink);
+  color: var(--paper);
+  font-weight: 700;
+}
+
+#opsfloor .of-status-row .of-button {
+  min-height: 32px;
+  white-space: nowrap;
+}
+
+/* Board */
+.of-board {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(64px, 1fr));
+  gap: 8px;
+  padding: 8px;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+#opsfloor .of-square {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  min-width: 0;
+  height: 128px;
+  padding: 8px;
+  overflow: visible;
+  touch-action: manipulation;
+}
+
+.of-head {
+  display: flex;
+  justify-content: space-between;
+  align-self: stretch;
+  height: 16px;
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.of-key {
+  color: var(--ink-muted);
+}
+
+.of-picture {
+  display: block;
+  width: 32px;
+  height: 32px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1;
+}
+
+.of-label {
+  font-size: 14px;
+  line-height: 16px;
+  white-space: nowrap;
+}
+
+.of-dots {
+  display: flex;
+  gap: 4px;
+  height: 8px;
+}
+
+.of-dot {
+  width: 8px;
+  height: 8px;
+  fill: currentColor;
+}
+
+.of-dot[data-on="false"] {
+  display: none;
+}
+
+/* Solid ink: a lit step, an incident, a major, the short flash of a closed ticket */
+#opsfloor .of-square[data-state="lit"],
+#opsfloor .of-square[data-state="flash"],
+#opsfloor .of-square[data-state="incident"],
+#opsfloor .of-square[data-state="major"] {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.of-square[data-state="lit"] .of-key,
+.of-square[data-state="flash"] .of-key,
+.of-square[data-state="incident"] .of-key,
+.of-square[data-state="major"] .of-key {
+  color: inherit;
+}
+
+/* Inner frames do not move the content */
+.of-square::before {
+  content: none;
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.of-square[data-state="major"]::before {
+  content: "";
+  inset: 2px;
+  border: 1px solid var(--paper);
+}
+
+/* A lit step has a shape too, so it does not depend on color */
+.of-square[data-state="lit"]::before {
+  content: "";
+  inset: 4px;
+  border: 2px solid var(--paper);
+}
+
+.of-square[data-state="problem"]::before,
+.of-square[data-state="right"]::before {
+  content: "";
+  inset: -1px;
+  border: 4px solid var(--ink);
+}
+
+#opsfloor .of-square[data-state="hold"] {
+  border-style: dashed;
+  background: repeating-linear-gradient(135deg, var(--paper) 0 8px, var(--rule-faint) 8px 16px);
+}
+
+.of-square[data-state="hold"] .of-word,
+.of-square[data-state="hold"] .of-key,
+.of-square[data-state="hold"] .of-label {
+  padding: 0 4px;
+  background: var(--paper);
+}
+
+.of-square[data-state="hold"] .of-picture {
+  background: var(--paper);
+}
+
+.of-square[data-state="wrong"] .of-word,
+.of-square[data-state="missed"] .of-word {
+  color: var(--alarm);
+}
+
+#opsfloor .of-square[data-state="wrong"],
+#opsfloor .of-square[data-state="missed"] {
+  border-color: var(--alarm);
+}
+
+/* Bottom bar */
+.of-bottom {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 8px;
+  border-top: 1px solid var(--rule);
+}
+
+.of-choice,
+.of-tools,
+.of-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.of-tools {
+  margin-left: auto;
+}
+
+/* The place stays free, so that the board does not move when the choice opens. */
+.of-choice[data-open="false"] {
+  visibility: hidden;
+}
+
+#opsfloor .of-two-lines {
+  display: grid;
+  text-align: left;
+}
+
+/* Paused and End */
+.of-paused {
+  display: grid;
+  gap: 16px;
+  align-content: center;
+  justify-items: center;
+  height: 416px;
+  padding: 16px;
+}
+
+#opsfloor .of-heading {
+  font-size: 28px;
+  line-height: 32px;
+  font-weight: 700;
+}
+
+#opsfloor .of-note {
+  color: var(--ink-muted);
+}
+
+.of-facts {
+  border: 1px solid var(--rule);
+}
+
+.of-fact {
+  display: grid;
+  grid-template-columns: 200px minmax(144px, auto);
+}
+
+.of-fact + .of-fact {
+  border-top: 1px solid var(--rule-faint);
+}
+
+.of-fact dt,
+#opsfloor .of-fact dd {
+  margin: 0;
+  padding: 4px 12px;
+  font-weight: 400;
+  text-align: right;
+}
+
+.of-fact dt {
+  background: var(--surface);
+  color: var(--ink-muted);
+}
+
+#opsfloor .of-fact:first-child dd {
+  font-size: 20px;
+  line-height: 20px;
+  font-weight: 700;
+}
+
+/* Windows contrast themes replace every ground color. Keep the ones that carry meaning. */
+@media (forced-colors: active) {
+  #opsfloor .of-square[data-state="lit"],
+  #opsfloor .of-square[data-state="incident"],
+  #opsfloor .of-square[data-state="major"],
+  .of-radio:checked + .of-face,
+  .of-block[data-on="true"],
+  .of-mark[data-have="true"] {
+    forced-color-adjust: none;
+    background: Highlight;
+    color: HighlightText;
+  }
+
+  .of-square[data-state="lit"]::before {
+    forced-color-adjust: none;
+    border-color: HighlightText;
+  }
+}
+
+@media (max-width: 719px) {
+  .of-stats {
+    gap: 4px 12px;
+  }
+
+  #opsfloor .of-square {
+    height: 96px;
+    padding: 4px;
+  }
+
+  .of-head {
+    height: 14px;
+    line-height: 14px;
+  }
+
+  .of-square:not([data-state="idle"], [data-state="lit"], [data-state="flash"]) .of-key {
+    display: none;
+  }
+
+  .of-square .of-word {
+    margin: 0 auto;
+  }
+
+  .of-picture {
+    width: 24px;
+    height: 24px;
+  }
+
+  .of-label {
+    font-size: 12px;
+    line-height: 14px;
+  }
+
+  .of-paused {
+    height: 320px;
+  }
+
+  .of-bottom {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .of-choice {
+    flex-wrap: nowrap;
+  }
+
+  .of-choice > .of-button {
+    flex: 1;
+  }
+
+  .of-fact {
+    grid-template-columns: 176px minmax(128px, auto);
+  }
+}
+
+.about { max-width: 960px; margin: 0 auto; padding: 16px 8px; color: var(--ink); font: 14px/20px "Source Sans 3", "Segoe UI", system-ui, sans-serif; }
+.about p { max-width: 68ch; margin: 0 0 8px; }
+</style>
+</head>
+<body>
+<div id="opsfloor"></div>
+<div class="about">
+<p><b>Keys.</b> Q W E R, A S D F and Z X C V match the squares. Or use the arrow keys and Space, a mouse, or touch. In Runbook, 1 closes the change and 2 adds a step. Esc pauses. M turns the sound on or off.</p>
+<p>Scores stay in this browser. With a screen reader, play Runbook in Relaxed pace: Live Queue needs quick sight and hands.</p>
+</div>
+<script>
+(() => {
+'use strict';
+const module1 = (() => {
+// The score service of the public pages. Nothing leaves the browser.
+// It answers the two calls of the score API from localStorage.
+const KEY = 'opsfloor.scores';
+const KEEP = 50; // scores for each list
+
+function load(storage) {
+  try {
+    const rows = JSON.parse(storage.getItem(KEY) || '[]');
+    return Array.isArray(rows) ? rows.filter((r) => r && Number.isSafeInteger(r.score)) : [];
+  } catch {
+    return [];
+  }
+}
+
+/** @param {{ storage: any, newId: () => string, newSeed: () => number }} tools */
+function createBrowserFetch({ storage, newId, newSeed }) {
+  /** @type {{ id: string, mode: string, pace: string } | null} */
+  let open = null;
+  /** Used when storage is blocked. @type {any[] | null} */
+  let memory = null;
+
+  const rows = () => memory || load(storage);
+  const same = (/** @type {any} */ a, /** @type {any} */ b) => a.mode === b.mode && a.pace === b.pace;
+  const listOf = (/** @type {any} */ run) => rows().filter((r) => same(r, run)).sort((a, b) => b.score - a.score);
+  const reply = (/** @type {number} */ status, /** @type {any} */ result) => ({
+    ok: status < 300, status, json: async () => ({ result }),
+  });
+
+  return async function browserFetch(/** @type {string} */ url, /** @type {any} */ options) {
+    const body = JSON.parse(options.body);
+    if (url.endsWith('/runs')) {
+      open = { id: newId(), mode: body.mode, pace: body.pace };
+      const list = listOf(open);
+      return reply(201, {
+        run_id: open.id, mode: open.mode, pace: open.pace, seed: newSeed(), best: list.length ? list[0].score : null,
+      });
+    }
+    const id = url.split('/').at(-2);
+    let row = rows().find((r) => r.id === id);
+    const duplicate = Boolean(row);
+    if (!row) {
+      if (!open || open.id !== id) {
+        return reply(404, { error: { code: 'run_not_found', message: 'This run was not found.' } });
+      }
+      row = { ...open, score: body.score };
+      const others = rows().filter((r) => !same(r, row));
+      const next = [...others, ...[...listOf(row), row].sort((a, b) => b.score - a.score).slice(0, KEEP)];
+      try {
+        storage.setItem(KEY, JSON.stringify(next));
+        memory = null;
+      } catch {
+        memory = next;
+      }
+    }
+    const list = listOf(row);
+    const best = list.length ? Math.max(list[0].score, row.score) : row.score;
+    return reply(duplicate ? 200 : 201, {
+      duplicate,
+      number: '',
+      score: row.score,
+      best,
+      is_best: row.score === best,
+      rank: 1 + list.filter((r) => r.score > row.score).length,
+    });
+  };
+}
+
+return { createBrowserFetch };
+})();
+const module0 = (() => {
+// Runs before the game and gives it the browser score service.
+const { createBrowserFetch } = module1;
+
+const random = () => crypto.getRandomValues(new Uint32Array(4));
+
+/** localStorage throws in some private windows. */
+function storage() {
+  try {
+    return window.localStorage;
+  } catch {
+    return { getItem: () => null, setItem: () => { throw new Error('No storage'); } };
+  }
+}
+
+/** @type {any} */ (window).opsFloorFetch = createBrowserFetch({
+  storage: storage(),
+  newId: () => Array.from(random(), (n) => n.toString(16).padStart(8, '0')).join(''),
+  newSeed: () => 1 + (random()[0] % 2147483646),
+});
+
+return {  };
+})();
+return module0;
+})();
+</script>
+<script>
+(() => {
+'use strict';
+const module3 = (() => {
+/**
+ * All numbers of sections 3 to 5 of DESIGN.md. Tune the game here.
+ * Times are in milliseconds at Standard pace. The engine passes them through
+ * paced(), except the values whose names start with "fixed".
+ */
+
+const ENGINE_VERSION = 1;
+const SQUARES = 12;
+const MODES = ['runbook', 'live_queue'];
+const PACE_FACTOR = { standard: 1, relaxed: 1.5 };
+
+const RUNBOOK = {
+  changes: 6,
+  maxFailed: 3,
+  firstLength: 3, // change 1; each later change starts one step longer
+  maxLength: 16, // a clean run of this length closes the change
+  leadMs: 800,
+  lit: { base: 600, perStep: 25, min: 280 },
+  gap: { base: 200, perStep: 5, min: 120 },
+  readyMs: 300,
+  press: { base: 3000, perStep: 100, min: 1500 },
+  revealMs: 1000,
+  backoutLeadMs: 1500,
+  backoutExtraMs: 1000,
+  fixedChoiceGuardMs: 400,
+  betweenChangesMs: 1200,
+  pointsPerStep: 10,
+  maxMultiplier: 5,
+  backoutShare: 0.5,
+};
+
+const LIVE = {
+  hours: 8,
+  hourMs: 15000,
+  maxBudget: 5,
+  incidentLimit: { base: 2200, perHour: 160 },
+  majorExtraMs: 600,
+  holdLimitMs: 1800,
+  problemLimitMs: 6000,
+  presses: { incident: 1, major: 3, problem: 5, hold: 0 },
+  cost: { incident: 1, major: 2, hold: 1 },
+  newKindByHour: ['incident', 'hold', 'major', 'problem', null, null, null, null],
+  firstTicketMs: 1000,
+  nextTicket: { base: 1100, perHour: 90 },
+  boardLimit: { base: 2, hoursPerExtra: 2, max: 6 },
+  // Percent of new tickets, by hour. The rest are holds.
+  mix: [
+    { incident: 100, major: 0 },
+    { incident: 85, major: 0 },
+    { incident: 75, major: 10 },
+    { incident: 75, major: 10 },
+    { incident: 75, major: 10 },
+    { incident: 65, major: 12 },
+    { incident: 65, major: 12 },
+    { incident: 65, major: 12 },
+  ],
+  problemFromHour: 4,
+  problemAtMs: 6000,
+  problemRetryMs: 100,
+  quietMs: 3000,
+  fixedSquareRestMs: 600,
+  fixedEmptyLockMs: 300,
+  fixedLatePressMs: 200,
+  points: {
+    incident: { base: 50, speed: 50 },
+    major: { base: 200, speed: 100 },
+    problem: { base: 250, speed: 0 },
+    cleanHour: 200,
+    shiftComplete: 1000,
+    perMarkLeft: 200,
+  },
+  // Highest first: the first row whose streak is reached wins.
+  multipliers: [
+    { streak: 25, value: 3 },
+    { streak: 10, value: 2 },
+    { streak: 0, value: 1 },
+  ],
+};
+
+/** A time at the given pace. */
+function paced(pace, ms) {
+  return Math.round(ms * PACE_FACTOR[pace]);
+}
+
+// ---- Runbook ----
+
+function shrinking(rule, length) {
+  return Math.max(rule.min, rule.base - rule.perStep * (length - RUNBOOK.firstLength));
+}
+
+function litMs(pace, length) {
+  return paced(pace, shrinking(RUNBOOK.lit, length));
+}
+
+function gapMs(pace, length) {
+  return paced(pace, shrinking(RUNBOOK.gap, length));
+}
+
+function pressMs(pace, length) {
+  return paced(pace, shrinking(RUNBOOK.press, length));
+}
+
+function backoutPressMs(pace, length) {
+  return paced(pace, shrinking(RUNBOOK.press, length) + RUNBOOK.backoutExtraMs);
+}
+
+/** The multiplier of the next clean run, after `cleanRuns` clean runs in this change. */
+function runMultiplier(cleanRuns) {
+  return Math.min(RUNBOOK.maxMultiplier, cleanRuns + 1);
+}
+
+function runPoints(length, cleanRuns) {
+  return RUNBOOK.pointsPerStep * length * runMultiplier(cleanRuns);
+}
+
+// ---- Live Queue ----
+
+function ticketLimitMs(pace, kind, hour) {
+  if (kind === 'hold') return paced(pace, LIVE.holdLimitMs);
+  if (kind === 'problem') return paced(pace, LIVE.problemLimitMs);
+  const incident = LIVE.incidentLimit.base - LIVE.incidentLimit.perHour * (hour - 1);
+  return paced(pace, kind === 'major' ? incident + LIVE.majorExtraMs : incident);
+}
+
+function nextTicketMs(pace, hour) {
+  return paced(pace, LIVE.nextTicket.base - LIVE.nextTicket.perHour * (hour - 1));
+}
+
+function boardLimit(hour) {
+  const { base, hoursPerExtra, max } = LIVE.boardLimit;
+  return Math.min(max, base + Math.ceil(hour / hoursPerExtra));
+}
+
+function streakMultiplier(streak) {
+  return LIVE.multipliers.find((row) => streak >= row.streak).value;
+}
+
+/** Points of a closing press before the streak multiplier. */
+function ticketPoints(kind, leftMs, limitMs) {
+  const { base, speed } = LIVE.points[kind];
+  return base + Math.floor((speed * leftMs) / limitMs);
+}
+
+return { ENGINE_VERSION, SQUARES, MODES, PACE_FACTOR, RUNBOOK, LIVE, paced, litMs, gapMs, pressMs, backoutPressMs, runMultiplier, runPoints, ticketLimitMs, nextTicketMs, boardLimit, streakMultiplier, ticketPoints };
+})();
+const module4 = (() => {
+/**
+ * mulberry32 as a pure step: the state goes in and the next state comes out.
+ * @param {number} state unsigned 32-bit integer; a run starts with its seed
+ * @returns {{ value: number, state: number }} value is from 0 up to, not including, 1
+ */
+function nextRandom(state) {
+  const next = (state + 0x6d2b79f5) >>> 0;
+  let x = next;
+  x = Math.imul(x ^ (x >>> 15), x | 1);
+  x ^= x + Math.imul(x ^ (x >>> 7), x | 61);
+  return { value: ((x ^ (x >>> 14)) >>> 0) / 4294967296, state: next };
+}
+
+/** Draws a whole number from 0 to length - 1 and moves `s.rng` on. `s` is the engine's own copy. */
+function drawIndex(s, length) {
+  const { value, state } = nextRandom(s.rng);
+  s.rng = state;
+  return Math.floor(value * length);
+}
+
+return { nextRandom, drawIndex };
+})();
+const module2 = (() => {
+/**
+ * Mode 1, Runbook. Functions here change the state they are given:
+ * index.js always hands them its own copy.
+ */
+const {
+  RUNBOOK, SQUARES, paced, litMs, gapMs, pressMs, backoutPressMs, runMultiplier, runPoints,
+} = module3;
+const { drawIndex } = module4;
+
+function create() {
+  return {
+    phase: 'lead',
+    dueAt: 0, // when the phase ends by itself; null while waiting for a choice
+    change: 0, // 0 until the first change starts, at time 0
+    failed: 0,
+    closed: 0,
+    kept: 0,
+    atRisk: 0,
+    cleanRuns: 0, // in this change
+    steps: [],
+    target: [], // what must be pressed now: the steps, or the back out
+    done: 0,
+    playIndex: 0,
+    lit: false,
+    backout: false,
+    wrong: null,
+    right: null,
+    choiceFrom: null,
+    bestLength: 0,
+    lostByAdding: 0,
+    backoutsSaved: 0,
+  };
+}
+
+function nextDueAt(s) {
+  return s.runbook.dueAt;
+}
+
+/** One random step, never the same square as the step before it. Always one draw. */
+function addStep(s) {
+  const { steps } = s.runbook;
+  if (steps.length === 0) {
+    steps.push(drawIndex(s, SQUARES));
+    return;
+  }
+  const pick = drawIndex(s, SQUARES - 1);
+  steps.push(pick >= steps[steps.length - 1] ? pick + 1 : pick);
+}
+
+function enter(r, phase, dueAt) {
+  r.phase = phase;
+  r.dueAt = dueAt;
+}
+
+function startLead(s, at) {
+  const r = s.runbook;
+  r.target = r.steps.slice();
+  r.done = 0;
+  r.playIndex = 0;
+  r.lit = false;
+  r.backout = false;
+  enter(r, 'lead', at + paced(s.pace, RUNBOOK.leadMs));
+}
+
+function startChange(s, at, emit) {
+  const r = s.runbook;
+  r.change += 1;
+  r.steps = [];
+  const length = RUNBOOK.firstLength + r.change - 1;
+  while (r.steps.length < length) addStep(s);
+  emit('change_started', at, { change: r.change, length });
+  startLead(s, at);
+}
+
+function lightStep(s, at, emit) {
+  const r = s.runbook;
+  const length = r.steps.length;
+  const ms = litMs(s.pace, length);
+  r.lit = true;
+  enter(r, 'playback', at + ms);
+  emit('step_lit', at, { square: r.steps[r.playIndex], index: r.playIndex, length, ms });
+}
+
+function pressLimit(s) {
+  const r = s.runbook;
+  return (r.backout ? backoutPressMs : pressMs)(s.pace, r.target.length);
+}
+
+function openInput(s, at, emit) {
+  const r = s.runbook;
+  enter(r, r.backout ? 'backout_input' : 'input', at + pressLimit(s));
+  emit('your_turn', at, { length: r.target.length, kind: r.backout ? 'backout' : 'forward' });
+}
+
+function endRun(s, at, endReason, emit) {
+  enter(s.runbook, 'ended', null);
+  s.endReason = endReason;
+  s.t = at;
+  emit('run_ended', at, { endReason, score: s.runbook.kept });
+}
+
+function afterChange(s, at, emit) {
+  const r = s.runbook;
+  r.atRisk = 0;
+  r.cleanRuns = 0;
+  r.wrong = null;
+  r.right = null;
+  if (r.failed >= RUNBOOK.maxFailed) endRun(s, at, 'three_failed', emit);
+  else if (r.change >= RUNBOOK.changes) endRun(s, at, 'all_changes_used', emit);
+  else enter(r, 'gap', at + paced(s.pace, RUNBOOK.betweenChangesMs));
+}
+
+function closeChange(s, at, auto, emit) {
+  const r = s.runbook;
+  const gained = r.atRisk;
+  r.kept += gained;
+  r.closed += 1;
+  emit('change_closed', at, { change: r.change, gained, kept: r.kept, auto });
+  afterChange(s, at, emit);
+}
+
+function failChange(s, at, saved, emit) {
+  const r = s.runbook;
+  const lost = r.atRisk - saved;
+  r.kept += saved;
+  r.failed += 1;
+  r.lostByAdding += lost;
+  r.backoutsSaved += saved;
+  emit('change_failed', at, { change: r.change, saved, lost, failed: r.failed });
+  afterChange(s, at, emit);
+}
+
+function miss(s, at, square, emit) {
+  const r = s.runbook;
+  r.wrong = square;
+  r.right = r.target[r.done];
+  enter(r, 'reveal', at + paced(s.pace, RUNBOOK.revealMs));
+  emit('press_wrong', at, {
+    square, correct: r.right, cause: square === null ? 'timeout' : 'wrong',
+  });
+}
+
+function endReveal(s, at, emit) {
+  const r = s.runbook;
+  // Points are only at risk after a clean run, so a shorter clean runbook exists.
+  if (r.backout || r.atRisk === 0) {
+    failChange(s, at, 0, emit);
+    return;
+  }
+  r.wrong = null;
+  r.right = null;
+  r.backout = true;
+  r.target = r.steps.slice(0, -1).reverse();
+  r.done = 0;
+  enter(r, 'backout_lead', at + paced(s.pace, RUNBOOK.backoutLeadMs));
+  emit('backout_started', at, { length: r.target.length, atRisk: r.atRisk });
+}
+
+/** Does the one thing that is due now. */
+function runDue(s, emit) {
+  const r = s.runbook;
+  const at = r.dueAt;
+  switch (r.phase) {
+    case 'lead':
+      if (r.change === 0) {
+        startChange(s, at, emit);
+      } else {
+        emit('playback_started', at, { length: r.steps.length });
+        lightStep(s, at, emit);
+      }
+      break;
+    case 'playback':
+      if (r.lit) {
+        r.lit = false;
+        r.dueAt = at + gapMs(s.pace, r.steps.length);
+        emit('step_unlit', at, { square: r.steps[r.playIndex], index: r.playIndex });
+        r.playIndex += 1;
+      } else if (r.playIndex < r.steps.length) {
+        lightStep(s, at, emit);
+      } else {
+        enter(r, 'ready', at + paced(s.pace, RUNBOOK.readyMs));
+      }
+      break;
+    case 'ready':
+    case 'backout_lead':
+      openInput(s, at, emit);
+      break;
+    case 'input':
+    case 'backout_input':
+      miss(s, at, null, emit);
+      break;
+    case 'reveal':
+      endReveal(s, at, emit);
+      break;
+    case 'gap':
+      startChange(s, at, emit);
+      break;
+    default:
+      throw new Error(`Nothing can be due in phase ${r.phase}`);
+  }
+}
+
+function acceptsPress(r) {
+  return r.phase === 'input' || r.phase === 'backout_input';
+}
+
+function press(s, square, at, emit) {
+  const r = s.runbook;
+  if (!acceptsPress(r)) return;
+  if (square !== r.target[r.done]) {
+    miss(s, at, square, emit);
+    return;
+  }
+  const length = r.target.length;
+  emit('press_ok', at, { square, index: r.done, length });
+  r.done += 1;
+  if (r.done < length) {
+    r.dueAt = at + pressLimit(s);
+    return;
+  }
+  if (r.backout) {
+    failChange(s, at, Math.floor(r.atRisk * RUNBOOK.backoutShare), emit);
+    return;
+  }
+  const points = runPoints(length, r.cleanRuns);
+  const multiplier = runMultiplier(r.cleanRuns);
+  r.atRisk += points;
+  r.cleanRuns += 1;
+  r.bestLength = Math.max(r.bestLength, length);
+  emit('run_clean', at, { length, points, atRisk: r.atRisk, multiplier });
+  if (length >= RUNBOOK.maxLength) {
+    closeChange(s, at, true, emit);
+    return;
+  }
+  enter(r, 'choice', null);
+  r.choiceFrom = at + RUNBOOK.fixedChoiceGuardMs;
+  emit('choice_open', at, {
+    atRisk: r.atRisk, nextLength: length + 1, nextPoints: runPoints(length + 1, r.cleanRuns),
+  });
+}
+
+function choose(s, choice, at, emit) {
+  const r = s.runbook;
+  if (r.phase !== 'choice' || at < r.choiceFrom) return;
+  if (choice === 'close') {
+    closeChange(s, at, false, emit);
+  } else if (choice === 'extend') {
+    addStep(s);
+    startLead(s, at);
+  }
+}
+
+function score(s) {
+  return s.runbook.kept;
+}
+
+function view(s, idleSquare, blocksLeft) {
+  const r = s.runbook;
+  const squares = Array.from({ length: SQUARES }, idleSquare);
+  if (r.phase === 'playback' && r.lit) squares[r.steps[r.playIndex]].state = 'lit';
+  if (r.phase === 'reveal') {
+    squares[r.right].state = 'right';
+    if (r.wrong !== null) squares[r.wrong].state = 'wrong';
+  }
+  const open = acceptsPress(r);
+  return {
+    phase: r.phase,
+    acceptsPress: open,
+    squares,
+    runbook: {
+      change: r.change,
+      changes: RUNBOOK.changes,
+      failed: r.failed,
+      maxFailed: RUNBOOK.maxFailed,
+      length: r.target.length,
+      done: r.done,
+      kept: r.kept,
+      atRisk: r.atRisk,
+      multiplier: runMultiplier(r.cleanRuns),
+      nextPoints: r.phase === 'choice' ? runPoints(r.steps.length + 1, r.cleanRuns) : null,
+      blocks: open ? blocksLeft(r.dueAt - s.t, pressLimit(s)) : null,
+    },
+    live: null,
+  };
+}
+
+function result(s) {
+  const r = s.runbook;
+  return {
+    bestLength: r.bestLength,
+    hoursFinished: 0,
+    budgetLeft: 0,
+    runbook: {
+      changesClosed: r.closed,
+      changesFailed: r.failed,
+      lostByAdding: r.lostByAdding,
+      backoutsSaved: r.backoutsSaved,
+    },
+    live: null,
+  };
+}
+
+return { create, nextDueAt, runDue, press, choose, score, view, result };
+})();
+const module5 = (() => {
+/**
+ * Mode 2, Live Queue. Functions here change the state they are given:
+ * index.js always hands them its own copy.
+ */
+const {
+  LIVE, SQUARES, paced, ticketLimitMs, nextTicketMs, boardLimit, streakMultiplier, ticketPoints,
+} = module3;
+const { drawIndex } = module4;
+
+const perSquare = (value) => Array.from({ length: SQUARES }, () => value);
+
+function create(pace) {
+  return {
+    phase: 'running',
+    hour: 0, // 0 until hour 1 starts, at time 0
+    hourEndsAt: 0,
+    hourHadLoss: false,
+    hoursFinished: 0,
+    budget: LIVE.maxBudget,
+    streak: 0,
+    score: 0,
+    tickets: [], // { id, square, kind, left, limitMs, closesAt }, in id order
+    nextId: 1,
+    nextTicketAt: paced(pace, LIVE.firstTicketMs),
+    problemAt: null,
+    quietUntil: null,
+    lockUntil: 0,
+    leftAt: perSquare(null), // when the last ticket left each square
+    incidentCount: perSquare(0), // since the start or the last fix on that square
+    budgetLost: perSquare(0),
+    closed: 0,
+    lapsed: 0,
+    holdsPressed: 0,
+    problemsFixed: 0,
+    problemsEscalated: 0,
+    bestStreak: 0,
+  };
+}
+
+/** The first due thing. Things due at the same time keep the order of this list. */
+function nextDue(q) {
+  if (q.phase === 'ended') return null;
+  let first = null;
+  const offer = (at, run) => {
+    if (at !== null && (first === null || at < first.at)) first = { at, run };
+  };
+  offer(q.quietUntil, endQuiet);
+  for (const ticket of q.tickets) offer(ticket.closesAt, (s, at, emit) => lapse(s, ticket, at, emit));
+  offer(q.hourEndsAt, endHour);
+  offer(q.problemAt, landProblem);
+  offer(q.nextTicketAt, landTicket);
+  return first;
+}
+
+function nextDueAt(s) {
+  const due = nextDue(s.live);
+  return due && due.at;
+}
+
+/** Does the one thing that is due first. */
+function runDue(s, emit) {
+  const due = nextDue(s.live);
+  due.run(s, due.at, emit);
+}
+
+function endRun(s, at, endReason, emit) {
+  s.live.phase = 'ended';
+  s.endReason = endReason;
+  s.t = at;
+  emit('run_ended', at, { endReason, score: s.live.score });
+}
+
+function endQuiet(s, at, emit) {
+  s.live.quietUntil = null;
+  emit('quiet_ended', at, {});
+}
+
+function startHour(s, at, emit) {
+  const q = s.live;
+  q.hour += 1;
+  q.hourEndsAt = at + paced(s.pace, LIVE.hourMs);
+  q.hourHadLoss = false;
+  q.problemAt = q.hour >= LIVE.problemFromHour ? at + paced(s.pace, LIVE.problemAtMs) : null;
+  emit('hour_started', at, { hour: q.hour, newKind: LIVE.newKindByHour[q.hour - 1] });
+}
+
+function endHour(s, at, emit) {
+  const q = s.live;
+  if (q.hour > 0) {
+    q.hoursFinished += 1;
+    if (!q.hourHadLoss) {
+      q.score += LIVE.points.cleanHour;
+      q.budget = Math.min(LIVE.maxBudget, q.budget + 1);
+      emit('hour_clean', at, { hour: q.hour, points: LIVE.points.cleanHour, budget: q.budget });
+    }
+    if (q.hour >= LIVE.hours) {
+      q.tickets = [];
+      q.score += LIVE.points.shiftComplete + LIVE.points.perMarkLeft * q.budget;
+      endRun(s, at, 'shift_complete', emit);
+      return;
+    }
+  }
+  startHour(s, at, emit);
+}
+
+function freeSquares(q, at) {
+  const free = [];
+  for (let square = 0; square < SQUARES; square += 1) {
+    const leftAt = q.leftAt[square];
+    const rested = leftAt === null || at - leftAt >= LIVE.fixedSquareRestMs;
+    if (rested && !q.tickets.some((ticket) => ticket.square === square)) free.push(square);
+  }
+  return free;
+}
+
+function openTicket(s, square, kind, at, emit, escalated = false) {
+  const q = s.live;
+  const limitMs = ticketLimitMs(s.pace, kind, q.hour);
+  const presses = LIVE.presses[kind];
+  const id = q.nextId;
+  q.nextId += 1;
+  q.tickets.push({ id, square, kind, left: presses, limitMs, closesAt: at + limitMs, escalated });
+  if (kind === 'incident') q.incidentCount[square] += 1;
+  emit('ticket_opened', at, { id, square, kind, presses, limitMs });
+}
+
+/** A landed ticket takes two draws, square then kind. A skipped try takes none. */
+function landTicket(s, at, emit) {
+  const q = s.live;
+  q.nextTicketAt = at + nextTicketMs(s.pace, q.hour);
+  if (q.tickets.length >= boardLimit(q.hour)) return;
+  const free = freeSquares(q, at);
+  if (free.length === 0) return;
+  const square = free[drawIndex(s, free.length)];
+  const percent = drawIndex(s, 100);
+  const mix = LIVE.mix[q.hour - 1];
+  let kind = 'hold';
+  if (percent < mix.incident) kind = 'incident';
+  else if (percent < mix.incident + mix.major) kind = 'major';
+  openTicket(s, square, kind, at, emit);
+}
+
+function landProblem(s, at, emit) {
+  const q = s.live;
+  const free = freeSquares(q, at);
+  if (free.length === 0) {
+    q.problemAt = at + paced(s.pace, LIVE.problemRetryMs);
+    return;
+  }
+  q.problemAt = null;
+  const square = free.reduce((best, next) => (
+    q.incidentCount[next] > q.incidentCount[best] ? next : best));
+  openTicket(s, square, 'problem', at, emit);
+}
+
+function removeTicket(q, ticket) {
+  q.tickets = q.tickets.filter((other) => other.id !== ticket.id);
+}
+
+function leave(q, ticket, at) {
+  removeTicket(q, ticket);
+  q.leftAt[ticket.square] = at;
+}
+
+/** Takes the marks. The caller sends its event, then calls endIfSpent. */
+function loseBudget(q, square, cost) {
+  q.budget = Math.max(0, q.budget - cost);
+  q.budgetLost[square] += cost;
+  q.streak = 0;
+  q.hourHadLoss = true;
+}
+
+function endIfSpent(s, at, emit) {
+  if (s.live.budget === 0) endRun(s, at, 'budget_spent', emit);
+}
+
+function lapse(s, ticket, at, emit) {
+  const q = s.live;
+  const { id, square, kind } = ticket;
+  if (kind === 'problem') {
+    // The square is never empty in between, so its rest time does not start.
+    removeTicket(q, ticket);
+    q.problemsEscalated += 1;
+    emit('problem_escalated', at, { id, square });
+    // Late work on a known cause earns nothing, so fixing the problem always pays more.
+    q.streak = 0;
+    openTicket(s, square, 'major', at, emit, true);
+    return;
+  }
+  leave(q, ticket, at);
+  if (kind === 'hold') {
+    emit('hold_cleared', at, { id, square });
+    return;
+  }
+  const cost = LIVE.cost[kind];
+  loseBudget(q, square, cost);
+  q.lapsed += 1;
+  emit('ticket_lapsed', at, { id, square, kind, cost, budget: q.budget });
+  endIfSpent(s, at, emit);
+}
+
+function pressHold(s, ticket, at, emit) {
+  const q = s.live;
+  const { id, square } = ticket;
+  leave(q, ticket, at);
+  loseBudget(q, square, LIVE.cost.hold);
+  q.holdsPressed += 1;
+  emit('hold_pressed', at, { id, square, cost: LIVE.cost.hold, budget: q.budget });
+  endIfSpent(s, at, emit);
+}
+
+function closeTicket(s, ticket, at, emit) {
+  const q = s.live;
+  const { id, square, kind } = ticket;
+  leave(q, ticket, at);
+  q.closed += 1;
+  q.streak += 1;
+  q.bestStreak = Math.max(q.bestStreak, q.streak);
+  const multiplier = streakMultiplier(q.streak);
+  const points = ticket.escalated
+    ? 0 : ticketPoints(kind, ticket.closesAt - at, ticket.limitMs) * multiplier;
+  q.score += points;
+  emit('ticket_closed', at, { id, square, kind, points, streak: q.streak, multiplier });
+  if (kind !== 'problem') return;
+  q.problemsFixed += 1;
+  q.incidentCount[square] = 0;
+  q.quietUntil = at + paced(s.pace, LIVE.quietMs);
+  q.nextTicketAt = Math.max(q.nextTicketAt, q.quietUntil);
+  emit('quiet_started', at, { untilMs: q.quietUntil });
+}
+
+function press(s, square, at, emit) {
+  const q = s.live;
+  if (at < q.lockUntil) return;
+  const ticket = q.tickets.find((item) => item.square === square);
+  if (!ticket) {
+    const leftAt = q.leftAt[square];
+    if (leftAt !== null && at - leftAt < LIVE.fixedLatePressMs) return;
+    q.lockUntil = at + LIVE.fixedEmptyLockMs;
+    emit('empty_pressed', at, { square, lockUntilMs: q.lockUntil });
+  } else if (ticket.kind === 'hold') {
+    pressHold(s, ticket, at, emit);
+  } else if (ticket.left > 1) {
+    ticket.left -= 1;
+    emit('ticket_hit', at, { id: ticket.id, square, kind: ticket.kind, left: ticket.left });
+  } else {
+    closeTicket(s, ticket, at, emit);
+  }
+}
+
+function choose() {
+  // Live Queue has no choices.
+}
+
+function score(s) {
+  return s.live.score;
+}
+
+function view(s, idleSquare, blocksLeft) {
+  const q = s.live;
+  const squares = Array.from({ length: SQUARES }, idleSquare);
+  for (const { square, kind, left, limitMs, closesAt } of q.tickets) {
+    squares[square] = {
+      state: kind,
+      pressesLeft: left,
+      pressesTotal: LIVE.presses[kind],
+      blocks: kind === 'hold' ? null : blocksLeft(closesAt - s.t, limitMs),
+    };
+  }
+  return {
+    phase: q.phase,
+    acceptsPress: q.phase === 'running' && s.t >= q.lockUntil,
+    squares,
+    runbook: null,
+    live: {
+      hour: q.hour,
+      hours: LIVE.hours,
+      budget: q.budget,
+      maxBudget: LIVE.maxBudget,
+      streak: q.streak,
+      multiplier: streakMultiplier(q.streak + 1),
+      quiet: q.phase === 'running' && q.quietUntil !== null,
+    },
+  };
+}
+
+function result(s) {
+  const q = s.live;
+  const mostLost = Math.max(...q.budgetLost);
+  return {
+    bestLength: 0,
+    hoursFinished: q.hoursFinished,
+    budgetLeft: q.budget,
+    runbook: null,
+    live: {
+      closed: q.closed,
+      lapsed: q.lapsed,
+      holdsPressed: q.holdsPressed,
+      problemsFixed: q.problemsFixed,
+      problemsEscalated: q.problemsEscalated,
+      bestStreak: q.bestStreak,
+      worstSquare: mostLost === 0 ? null : q.budgetLost.indexOf(mostLost),
+    },
+  };
+}
+
+return { create, nextDueAt, runDue, press, choose, score, view, result };
+})();
+const module1 = (() => {
+/**
+ * The game engine: pure and deterministic. Time and seed come in as arguments,
+ * the state is plain JSON data, and no function changes its input.
+ * This is the only engine file that other code imports.
+ */
+const { ENGINE_VERSION, MODES, PACE_FACTOR, SQUARES } = module3;
+const runbookMode = module2;
+const liveQueueMode = module5;
+
+
+
+const MAX_SEED = 2147483646;
+const RULES = { runbook: runbookMode, live_queue: liveQueueMode };
+
+/** @returns {object} the state at time 0. The events of time 0 come with the first call after it. */
+function createRun({ mode, pace, seed } = {}) {
+  if (!MODES.includes(mode)) throw new TypeError(`Unknown mode: ${mode}`);
+  if (!Object.keys(PACE_FACTOR).includes(pace)) throw new TypeError(`Unknown pace: ${pace}`);
+  if (!Number.isInteger(seed) || seed < 1 || seed > MAX_SEED) {
+    throw new TypeError(`The seed must be a whole number from 1 to ${MAX_SEED}`);
+  }
+  return {
+    mode,
+    pace,
+    seed,
+    rng: seed,
+    t: 0,
+    endReason: null,
+    runbook: mode === 'runbook' ? runbookMode.create() : null,
+    live: mode === 'live_queue' ? liveQueueMode.create(pace) : null,
+  };
+}
+
+/** A copy of plain JSON data. */
+function copy(value) {
+  if (Array.isArray(value)) return value.map(copy);
+  if (value === null || typeof value !== 'object') return value;
+  return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, copy(item)]));
+}
+
+/** Whole milliseconds, never before the last time seen. */
+function playTime(state, t) {
+  return Number.isFinite(t) ? Math.max(state.t, Math.floor(t)) : state.t;
+}
+
+/** Does everything due at or before `t`, then `act`, if the run is still on. */
+function step(state, t, act) {
+  if (state.endReason !== null) return { state, events: [] };
+  const rules = RULES[state.mode];
+  const to = playTime(state, t);
+  const isDue = (s) => {
+    const at = rules.nextDueAt(s);
+    return at !== null && at <= to;
+  };
+  if (!act && !isDue(state)) {
+    return { state: to === state.t ? state : { ...state, t: to }, events: [] };
+  }
+  const next = copy(state);
+  const events = [];
+  const emit = (type, at, fields) => events.push({ type, at, ...fields });
+  while (next.endReason === null && isDue(next)) rules.runDue(next, emit);
+  if (next.endReason === null) {
+    next.t = to;
+    if (act) act(rules, next, to, emit);
+  }
+  return { state: next, events };
+}
+
+function advance(state, t) {
+  return step(state, t, null);
+}
+
+function press(state, square, t) {
+  if (!Number.isInteger(square) || square < 0 || square >= SQUARES) return advance(state, t);
+  return step(state, t, (rules, next, at, emit) => rules.press(next, square, at, emit));
+}
+
+/** @param {'close' | 'extend'} choice */
+function choose(state, choice, t) {
+  return step(state, t, (rules, next, at, emit) => rules.choose(next, choice, at, emit));
+}
+
+const idleSquare = () => ({ state: 'idle', pressesLeft: 0, pressesTotal: 0, blocks: null });
+const blocksLeft = (left, limit) => Math.ceil((4 * left) / limit);
+
+/** What the screen shows at `t`. Reading it does not move the run on. */
+function view(state, t) {
+  const now = advance(state, t).state;
+  const rules = RULES[now.mode];
+  return {
+    mode: now.mode,
+    pace: now.pace,
+    t: now.t,
+    score: rules.score(now),
+    ...rules.view(now, idleSquare, blocksLeft),
+  };
+}
+
+/** @returns {object | null} null while the run is on */
+function result(state) {
+  if (state.endReason === null) return null;
+  const rules = RULES[state.mode];
+  return {
+    engineVersion: ENGINE_VERSION,
+    mode: state.mode,
+    pace: state.pace,
+    seed: state.seed,
+    score: rules.score(state),
+    endReason: state.endReason,
+    durationMs: state.t,
+    ...rules.result(state),
+  };
+}
+
+return { createRun, advance, press, choose, view, result, ENGINE_VERSION };
+})();
+const module8 = (() => {
+// The twelve squares (DESIGN.md section 2) as data.
+// `shapes` draw the pictogram on a 32 px grid, 1 px stroke, no fill.
+
+/**
+ * @typedef {{ code: string, name: string, key: string, keyLabel: string, tone: number,
+ *   shapes: Array<[string, Record<string, string | number>]> }} Square
+ */
+
+/** @type {ReadonlyArray<Square>} */
+const SQUARES = [
+  {
+    code: 'website', name: 'Website', key: 'KeyQ', keyLabel: 'Q', tone: 587.33,
+    shapes: [
+      ['rect', { x: 3.5, y: 5.5, width: 25, height: 21 }],
+      ['path', { d: 'M3.5 11.5H28.5M6 8.5H8M10 8.5H12M8 18.5H24' }],
+    ],
+  },
+  {
+    code: 'email', name: 'Email', key: 'KeyW', keyLabel: 'W', tone: 659.25,
+    shapes: [
+      ['rect', { x: 3.5, y: 7.5, width: 25, height: 17 }],
+      ['path', { d: 'M3.5 7.5L16 18.5L28.5 7.5' }],
+    ],
+  },
+  {
+    code: 'payroll', name: 'Payroll', key: 'KeyE', keyLabel: 'E', tone: 783.99,
+    shapes: [
+      ['rect', { x: 6.5, y: 3.5, width: 19, height: 25 }],
+      ['path', { d: 'M9 9.5H15M18 9.5H23M9 13.5H15M18 13.5H23M9 17.5H15M18 17.5H23M17 20.5H24M18 24.5H23' }],
+    ],
+  },
+  {
+    code: 'service_desk', name: 'Service Desk', key: 'KeyR', keyLabel: 'R', tone: 880,
+    shapes: [
+      ['path', { d: 'M6.5 17V14A9.5 9.5 0 0 1 25.5 14V17M25.5 23V24.5L22.5 27.5H18' }],
+      ['rect', { x: 4.5, y: 16.5, width: 5, height: 7 }],
+      ['rect', { x: 22.5, y: 16.5, width: 5, height: 7 }],
+      ['rect', { x: 14.5, y: 25.5, width: 4, height: 3 }],
+    ],
+  },
+  {
+    code: 'server', name: 'Web Server', key: 'KeyA', keyLabel: 'A', tone: 329.63,
+    shapes: [
+      ['rect', { x: 3.5, y: 6.5, width: 25, height: 19 }],
+      ['path', { d: 'M3.5 16.5H28.5M7 11.5H18M7 21.5H18M23 11.5H25M23 21.5H25' }],
+    ],
+  },
+  {
+    code: 'dns', name: 'DNS', key: 'KeyS', keyLabel: 'S', tone: 392,
+    shapes: [
+      ['path', { d: 'M16.5 3V6M16.5 12V15M16.5 21V29M12 28.5H21' }],
+      ['path', { d: 'M8.5 6.5H23.5L27.5 9.5L23.5 12.5H8.5Z' }],
+      ['path', { d: 'M23.5 15.5H8.5L4.5 18.5L8.5 21.5H23.5Z' }],
+    ],
+  },
+  {
+    code: 'database', name: 'Database', key: 'KeyD', keyLabel: 'D', tone: 440,
+    shapes: [
+      ['ellipse', { cx: 16, cy: 7.5, rx: 10.5, ry: 4 }],
+      ['path', { d: 'M5.5 7.5V24.5A10.5 4 0 0 0 26.5 24.5V7.5' }],
+      ['path', { d: 'M5.5 13.5A10.5 4 0 0 0 26.5 13.5M5.5 19A10.5 4 0 0 0 26.5 19' }],
+    ],
+  },
+  {
+    code: 'sign_in', name: 'Sign-in', key: 'KeyF', keyLabel: 'F', tone: 523.25,
+    shapes: [
+      ['circle', { cx: 9.5, cy: 16.5, r: 6 }],
+      ['circle', { cx: 8.5, cy: 16.5, r: 1.5 }],
+      ['path', { d: 'M15.5 16.5H28.5V21.5M23.5 16.5V20.5' }],
+    ],
+  },
+  {
+    code: 'power', name: 'Power', key: 'KeyZ', keyLabel: 'Z', tone: 196,
+    shapes: [
+      ['path', { d: 'M11.5 4V10.5M20.5 4V10.5' }],
+      ['path', { d: 'M7.5 10.5H24.5V15.5L20.5 20.5H11.5L7.5 15.5Z' }],
+      ['path', { d: 'M16.5 20.5V28.5' }],
+    ],
+  },
+  {
+    code: 'network', name: 'Network', key: 'KeyX', keyLabel: 'X', tone: 220,
+    shapes: [
+      ['rect', { x: 12.5, y: 4.5, width: 7, height: 7 }],
+      ['rect', { x: 3.5, y: 20.5, width: 7, height: 7 }],
+      ['rect', { x: 21.5, y: 20.5, width: 7, height: 7 }],
+      ['path', { d: 'M13.5 11.5L8.5 20.5M18.5 11.5L23.5 20.5M10.5 24.5H21.5' }],
+    ],
+  },
+  {
+    code: 'storage', name: 'Storage', key: 'KeyC', keyLabel: 'C', tone: 261.63,
+    shapes: [
+      ['rect', { x: 5.5, y: 4.5, width: 21, height: 23 }],
+      ['path', { d: 'M5.5 12.5H26.5M5.5 20.5H26.5M13 8.5H19M13 16.5H19M13 24.5H19' }],
+    ],
+  },
+  {
+    code: 'directory', name: 'Directory', key: 'KeyV', keyLabel: 'V', tone: 293.66,
+    shapes: [
+      ['path', { d: 'M16 8.5C12 5.5 7 5.5 3.5 6.5V25.5C7 24.5 12 24.5 16 27.5C20 24.5 25 24.5 28.5 25.5V6.5C25 5.5 20 5.5 16 8.5V27.5' }],
+      ['path', { d: 'M21.5 6V14.5L23.5 12.5L25.5 14.5V6' }],
+    ],
+  },
+];
+
+/** `event.code` to square number. */
+const KEY_TO_SQUARE = Object.fromEntries(SQUARES.map((s, i) => [s.key, i]));
+
+const COLUMNS = 4;
+
+return { SQUARES, KEY_TO_SQUARE, COLUMNS };
+})();
+const module7 = (() => {
+// All text the player can read, and the small rules that choose it.
+const { SQUARES } = module8;
+
+/** @param {number} n */
+function num(n) {
+  return Number(n).toLocaleString('en-US');
+}
+
+/** @param {number} n @param {string} one @param {string} [many] */
+function count(n, one, many = `${one}s`) {
+  return `${num(n)} ${n === 1 ? one : many}`;
+}
+
+/** @param {number} square */
+function squareName(square) {
+  return SQUARES[square].name;
+}
+
+const TEXT = {
+  title: 'Ops Floor',
+  choose: 'Choose a mode and a pace, then press Start.',
+  starting: 'Starting.',
+  practice: 'Practice run. The score will not be saved.',
+  practiceMark: 'practice',
+  modeLegend: 'Mode',
+  paceLegend: 'Pace',
+  modes: {
+    runbook: { name: 'Runbook', note: 'Memory. 6 changes.' },
+    live_queue: { name: 'Live Queue', note: 'Speed. 8 hours in 2 minutes.' },
+  },
+  paces: {
+    standard: { name: 'Standard', note: '' },
+    relaxed: { name: 'Relaxed', note: 'All times are half as long again.' },
+  },
+  rules: {
+    runbook: 'Watch the steps. Repeat them in order. Then close the change to keep your points, or add a step to earn more. A wrong press fails the change. Then back out to save half: leave out the newest step and press the others, last one first.',
+    live_queue: 'Press each ticket once for each dot, before its time runs out. Leave HOLD squares alone. You have 5 marks of error budget. At zero, the shift ends.',
+  },
+  start: 'Start',
+  board: 'Services',
+  pause: 'Pause',
+  soundOn: 'Sound: on',
+  soundOff: 'Sound: off',
+  time: 'Time',
+  late: 'LATE',
+  quiet: 'QUIET',
+  closeChange: 'Close the change (1)',
+  addStep: 'Add a step (2)',
+  paused: 'Paused.',
+  resume: 'Resume',
+  leave: 'Leave run',
+  leaveNote: 'The score is not saved.',
+  resuming: 'The clock starts in 3 seconds.',
+  saving: 'Saving the score.',
+  saved: 'Score saved.',
+  savedBest: 'Score saved. Your best so far.',
+  notSaved: 'The score was not saved.',
+  saveAgain: 'Save again',
+  playAgain: 'Play again',
+  changeMode: 'Change mode',
+  score: 'Score',
+  best: 'Your best',
+  rank: 'Rank',
+  noBest: 'No saved score yet',
+  rankLater: 'Shown when the score is saved',
+  engineFault: 'The game stopped because of a fault. Press Start to try again.',
+};
+
+/** The word on a square, by state or mark. */
+const STATE_WORD = {
+  idle: '',
+  lit: '',
+  flash: '',
+  right: 'THIS ONE',
+  wrong: 'WRONG',
+  missed: 'MISSED',
+  incident: 'INCIDENT',
+  major: 'MAJOR',
+  hold: 'HOLD',
+  problem: 'PROBLEM',
+};
+
+const STATE_LABEL = {
+  idle: 'idle',
+  flash: 'idle',
+  lit: 'lit',
+  right: 'this one',
+  wrong: 'wrong',
+  missed: 'missed',
+  incident: 'incident',
+  major: 'major',
+  hold: 'hold, do not press',
+  problem: 'problem',
+};
+
+/** The accessible name of a square. @param {number} square @param {string} state @param {number} left */
+function squareLabel(square, state, left) {
+  const base = `${squareName(square)}, ${STATE_LABEL[state]}`;
+  return left > 0 ? `${base}, ${count(left, 'press', 'presses')} left` : base;
+}
+
+/** @param {string} mode @param {string} pace */
+function runLabel(mode, pace) {
+  return `${TEXT.modes[mode].name}, ${TEXT.paces[pace].name}`;
+}
+
+/** Top bar of Runbook: [label, value]. @param {any} r View.runbook */
+function runbookStats(r) {
+  return [
+    ['Change', `${r.change} of ${r.changes}`],
+    ['Failed', `${r.failed} of ${r.maxFailed}`],
+    ['Steps', `${r.done} of ${r.length}`],
+    ['At risk', num(r.atRisk)],
+    ['Kept', num(r.kept)],
+    ['Next', `x${r.multiplier}`],
+  ];
+}
+
+/** Top bar of Live Queue. @param {any} l View.live @param {number} score */
+function liveStats(l, score) {
+  return [
+    ['Hour', `${l.hour} of ${l.hours}`],
+    ['Error budget', `${l.budget} of ${l.maxBudget}`],
+    ['Streak', num(l.streak)],
+    ['', `x${l.multiplier}`],
+    ['Score', num(score)],
+  ];
+}
+
+/** @param {number} atRisk */
+const keepNote = (atRisk) => `Keep ${num(atRisk)}.`;
+/** @param {number} points */
+const nextNote = (points) => `Next clean run: ${num(points)}.`;
+
+const NEW_KIND = {
+  hold: 'New: HOLD is planned maintenance. Do not press.',
+  major: 'New: a MAJOR needs 3 presses.',
+  problem: 'New: fix a PROBLEM to quiet the queue.',
+};
+
+/** The back out covers the last clean runbook, so the newest step is not in it. @param {number} length */
+const backoutHow = (length) => `Leave out the newest step. Press the other ${length}, last one first.`;
+
+/** What to do now, worked out from the view. For the moment after a pause. @param {any} view */
+function nowStatus(view) {
+  const r = view.runbook;
+  if (!r) return '';
+  switch (view.phase) {
+    case 'input':
+      return `Your turn. ${r.done} of ${count(r.length, 'step')} done.`;
+    case 'backout_lead':
+    case 'backout_input':
+      return `Back out. ${backoutHow(r.length)} ${r.done} done.`;
+    case 'choice':
+      return `Clean run. Close the change to keep ${num(r.atRisk)}, or add a step.`;
+    default:
+      return 'Watch the steps.';
+  }
+}
+
+/** Importance in the status line. A higher number wins. */
+const RANK = { rest: 1, hour: 2, ticket: 3, loss: 4, notice: 5 };
+
+/** @param {any} e @param {any[]} all @returns {{ text: string, rank: number } | null} */
+function statusForOne(e, all) {
+  const say = (/** @type {number} */ rank, /** @type {string} */ text) => ({ rank, text });
+  switch (e.type) {
+    case 'change_started':
+      return say(RANK.rest, `Change ${e.change} of 6.`);
+    case 'playback_started':
+      return say(RANK.rest, `Watch. ${count(e.length, 'step')}.`);
+    case 'your_turn':
+      return say(RANK.rest, e.kind === 'backout'
+        ? `Back out now. ${backoutHow(e.length)}`
+        : `Your turn. Repeat ${count(e.length, 'step')}.`);
+    case 'choice_open':
+      return say(RANK.rest, `Clean run. Close the change to keep ${num(e.atRisk)}, or add a step.`);
+    case 'press_wrong':
+      return say(RANK.loss, `${e.cause === 'timeout' ? 'Time ran out.' : 'Wrong.'} It was ${squareName(e.correct)}.`);
+    case 'backout_started':
+      return say(RANK.loss, `Back out to save ${num(Math.floor(e.atRisk / 2))}. ${backoutHow(e.length)}`);
+    case 'change_closed':
+      return say(RANK.rest, `Change closed. ${count(e.gained, 'point')} kept.`);
+    case 'change_failed':
+      if (e.saved > 0) return say(RANK.loss, `Back out done. ${count(e.saved, 'point')} saved. The change failed.`);
+      return say(RANK.loss, e.lost > 0 ? `Change failed. ${count(e.lost, 'point')} lost.` : 'Change failed.');
+    case 'hour_started': {
+      if (NEW_KIND[e.newKind]) return say(RANK.hour, NEW_KIND[e.newKind]);
+      const clean = all.find((x) => x.type === 'hour_clean' && x.hour === e.hour - 1);
+      return say(RANK.hour, clean
+        ? `Hour ${e.hour}. The last hour had no loss: ${num(clean.points)} points.`
+        : `Hour ${e.hour}.`);
+    }
+    case 'ticket_opened':
+      if (e.kind !== 'major' && e.kind !== 'problem') return null;
+      return say(RANK.ticket, `${STATE_WORD[e.kind]} on ${squareName(e.square)}. ${count(e.presses, 'press', 'presses')}.`);
+    case 'problem_escalated':
+      return say(RANK.ticket, `The PROBLEM on ${squareName(e.square)} became a MAJOR. It earns no points.`);
+    case 'quiet_started':
+      return say(RANK.ticket, 'Cause fixed. The queue is quiet.');
+    case 'ticket_lapsed':
+      if (!(e.cost > 0)) return null;
+      return say(RANK.loss, `Missed ${STATE_WORD[e.kind]} on ${squareName(e.square)}. Error budget: ${e.budget} of 5.`);
+    case 'hold_pressed':
+      return say(RANK.loss, `${squareName(e.square)} was on HOLD. Do not press HOLD. Error budget: ${e.budget} of 5.`);
+    case 'empty_pressed':
+      return say(RANK.rest, 'No ticket there. Input stops for a moment.');
+    default:
+      return null;
+  }
+}
+
+/**
+ * The one status message for a group of events: the most important, then the newest.
+ * @param {any[]} events
+ * @returns {{ text: string, rank: number } | null}
+ */
+function statusFor(events) {
+  /** @type {{ text: string, rank: number } | null} */
+  let best = null;
+  for (const event of events) {
+    const next = statusForOne(event, events);
+    if (!next) continue;
+    // An escalation is followed at once by a ticket_opened for the same square. Keep the reason.
+    const sameStory = event.type === 'ticket_opened'
+      && events.some((x) => x.type === 'problem_escalated' && x.square === event.square && x.at === event.at);
+    if (sameStory) continue;
+    if (!best || next.rank >= best.rank) best = next;
+  }
+  return best;
+}
+
+/** What the assertive region says for a lit step. @param {any} e */
+const stepText = (e) => `${e.index + 1}, ${squareName(e.square)}`;
+
+const END_HEADING = {
+  all_changes_used: 'All changes used. Shift handed over.',
+  three_failed: 'Three failed changes. The change board wants a word.',
+  shift_complete: 'Shift complete. Handover signed.',
+  budget_spent: 'Error budget spent. The next team takes over.',
+};
+
+/** Three facts for the End screen: [label, value]. @param {any} r Result */
+function endFacts(r) {
+  if (r.mode === 'runbook') {
+    return [
+      ['Changes closed', `${r.runbook.changesClosed} of 6`],
+      ['Longest clean runbook', r.bestLength > 0 ? count(r.bestLength, 'step') : 'None'],
+      ['Points lost by adding a step', num(r.runbook.lostByAdding)],
+    ];
+  }
+  return [
+    ['Hours finished', `${r.hoursFinished} of 8`],
+    ['Problems fixed', num(r.live.problemsFixed)],
+    ['Longest streak', num(r.live.bestStreak)],
+  ];
+}
+
+/** One lesson: the first line that fits. @param {any} r Result */
+function lesson(r) {
+  if (r.mode === 'runbook') {
+    const b = r.runbook;
+    if (b.lostByAdding > r.score) return `You lost ${count(b.lostByAdding, 'point')} by adding a step. Close sooner.`;
+    if (b.backoutsSaved > 0) return `A good back out saved ${count(b.backoutsSaved, 'point')}.`;
+    if (b.changesFailed === 0) return 'No failed changes. Try one more step next time.';
+    return 'Say the names in your head. It helps.';
+  }
+  const l = r.live;
+  if (l.problemsEscalated > 0) {
+    return l.problemsEscalated === 1
+      ? '1 problem became a major incident. Fix the cause first.'
+      : `${num(l.problemsEscalated)} problems became major incidents. Fix the cause first.`;
+  }
+  if (l.holdsPressed >= 2) return `You pressed planned maintenance ${num(l.holdsPressed)} times. Leave HOLD alone.`;
+  if (l.worstSquare === 5) return 'It was DNS.';
+  if (l.worstSquare != null) return `${squareName(l.worstSquare)} cost you the most budget.`;
+  return 'Clean shift. Nobody will notice. That is the job.';
+}
+
+const REASONS = {
+  network: 'No answer from the server. Check your connection.',
+  bad_answer: 'The server sent an answer the game does not know.',
+  http_401: 'Your sign-in may have ended.',
+  http_403: 'You do not have access. The game needs the player role.',
+  http_404: 'The score service was not found.',
+  http_429: 'The server is busy. Wait a moment.',
+};
+
+/** The reason for a failed call when the server gave none. @param {string} code */
+function apiReason(code) {
+  if (REASONS[code]) return REASONS[code];
+  const status = /^http_(\d+)$/.exec(code);
+  return status ? `The server answered with status ${status[1]}.` : 'Something went wrong.';
+}
+
+return { num, count, squareName, TEXT, STATE_WORD, squareLabel, runLabel, runbookStats, liveStats, keepNote, nextNote, nowStatus, RANK, statusFor, stepText, END_HEADING, endFacts, lesson, apiReason };
+})();
+const module6 = (() => {
+// The only file that uses the network.
+const { apiReason } = module7;
+
+const BASE = '/api/x_906694_opsfloor/game/runs';
+const TIMEOUT_MS = 10000;
+
+/**
+ * @typedef {{ ok: true, data: any } | { ok: false, code: string, message: string }} Answer
+ */
+
+/** @param {any} result The Result of the engine. */
+function toScoreBody(result) {
+  return {
+    score: result.score,
+    duration_ms: result.durationMs,
+    end_reason: result.endReason,
+    best_length: result.bestLength,
+    hours_finished: result.hoursFinished,
+    budget_left: result.budgetLeft,
+    engine_version: result.engineVersion,
+  };
+}
+
+/** @param {string} code @param {string} [message] @returns {Answer} */
+function failure(code, message) {
+  return { ok: false, code, message: message || apiReason(code) };
+}
+
+/**
+ * @param {{ fetch: typeof fetch, token: () => string | undefined }} parts
+ */
+function createApi({ fetch, token }) {
+  /** @param {string} url @param {object} body @returns {Promise<Answer>} */
+  async function post(url, body) {
+    const abort = new AbortController();
+    /** @type {any} */
+    let timer;
+    const late = new Promise((resolve) => {
+      timer = setTimeout(() => {
+        resolve(failure('network'));
+        abort.abort();
+      }, TIMEOUT_MS);
+    });
+    try {
+      return await Promise.race([send(url, body, abort.signal), late]);
+    } catch {
+      return failure('network');
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  /** @param {string} url @param {object} body @param {AbortSignal} signal */
+  async function send(url, body, signal) {
+    const response = await fetch(url, {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: {
+        'X-UserToken': token() || '',
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+      },
+      body: JSON.stringify(body),
+      signal,
+    });
+    let json = null;
+    try {
+      json = await response.json();
+    } catch {
+      // Not JSON, for example a sign-in page. Handled below.
+    }
+    const result = json && json.result;
+    if (response.ok && result && !result.error) return { ok: true, data: result };
+    const error = result && result.error;
+    if (error && typeof error.code === 'string') return failure(error.code, String(error.message || ''));
+    return failure(`http_${response.status}`);
+  }
+
+  return {
+    /** @param {{ mode: string, pace: string }} choice @returns {Promise<Answer>} */
+    async startRun({ mode, pace }) {
+      const answer = await post(BASE, { mode, pace });
+      if (!answer.ok) return answer;
+      const { run_id: runId, seed } = answer.data;
+      const usable = typeof runId === 'string' && runId !== ''
+        && Number.isInteger(seed) && seed >= 1 && seed <= 2147483646;
+      return usable ? answer : failure('bad_answer');
+    },
+    /** @param {string} runId @param {any} result @returns {Promise<Answer>} */
+    saveScore(runId, result) {
+      return post(`${BASE}/${encodeURIComponent(runId)}/score`, toScoreBody(result));
+    },
+  };
+}
+
+return { toScoreBody, createApi };
+})();
+const module9 = (() => {
+// Play time in whole milliseconds, without pauses.
+
+/** @param {() => number} now Time in ms on the same scale as `event.timeStamp`. */
+function createClock(now) {
+  let before = 0; // play time collected before the last start
+  let since = 0; // value of now() at the last start or resume
+  let running = false;
+
+  /** @param {number} stamp */
+  function at(stamp) {
+    if (!running) return Math.floor(before);
+    return Math.floor(before + Math.max(0, stamp - since));
+  }
+
+  return {
+    start() {
+      before = 0;
+      since = now();
+      running = true;
+    },
+    pause() {
+      if (!running) return;
+      before += Math.max(0, now() - since);
+      running = false;
+    },
+    resume() {
+      if (running) return;
+      since = now();
+      running = true;
+    },
+    time() {
+      return at(now());
+    },
+    /** Play time of an event stamp. Never later than the present. @param {number} stamp */
+    toPlayTime(stamp) {
+      return at(Math.min(stamp, now()));
+    },
+    running() {
+      return running;
+    },
+  };
+}
+
+return { createClock };
+})();
+const module10 = (() => {
+// Keyboard, pointer and screen reader input. DESIGN.md section 7.
+const { COLUMNS, KEY_TO_SQUARE, SQUARES } = module8;
+
+/** A click this long after a release can still belong to that press. */
+const CLICK_AFTER_RELEASE_MS = 500;
+
+const ARROWS = {
+  ArrowLeft: [-1, 0],
+  ArrowRight: [1, 0],
+  ArrowUp: [0, -1],
+  ArrowDown: [0, 1],
+};
+
+/** The next square for an arrow key. It stops at the edge. @param {number} from @param {string} code */
+function moveFocus(from, code) {
+  const [dx, dy] = ARROWS[code];
+  const x = (from % COLUMNS) + dx;
+  const y = Math.floor(from / COLUMNS) + dy;
+  if (x < 0 || x >= COLUMNS || y < 0 || y * COLUMNS >= SQUARES.length) return from;
+  return y * COLUMNS + x;
+}
+
+/** What a key does, or null. @param {string} code */
+function keyAction(code) {
+  if (code in KEY_TO_SQUARE) return { type: 'square', square: KEY_TO_SQUARE[code] };
+  if (code in ARROWS) return { type: 'move' };
+  if (code === 'Space' || code === 'Enter' || code === 'NumpadEnter') return { type: 'focused' };
+  if (code === 'Digit1' || code === 'Numpad1') return { type: 'choice', choice: 'close' };
+  if (code === 'Digit2' || code === 'Numpad2') return { type: 'choice', choice: 'extend' };
+  if (code === 'Escape' || code === 'KeyP') return { type: 'pause' };
+  if (code === 'KeyM') return { type: 'mute' };
+  return null;
+}
+
+/**
+ * @param {HTMLElement} root
+ * @param {{ onPress: (square: number, timeStamp: number) => void,
+ *   onChoice: (choice: 'close' | 'extend', timeStamp: number) => void,
+ *   onPause: () => void, onMute: () => void }} handlers
+ * @returns {() => void} detach
+ */
+function attachInput(root, { onPress, onChoice, onPause, onMute }) {
+  const doc = root.ownerDocument;
+  /** Presses whose click may still come, by square. `released` is null while held. */
+  const handled = new Map();
+
+  /** @param {any} target @returns {any} */
+  const squareOf = (target) => (target && target.closest ? target.closest('[data-square]') : null);
+  /** @param {any} el */
+  const numberOf = (el) => Number(el.getAttribute('data-square'));
+
+  /** The board, or null when it is not on the screen. */
+  function board() {
+    const el = root.querySelector('[data-board]');
+    return el && !el.closest('[hidden]') ? el : null;
+  }
+
+  /** @param {any} area @param {number} square */
+  function setTabStop(area, square) {
+    for (const el of area.querySelectorAll('[data-square]')) {
+      el.setAttribute('tabindex', numberOf(el) === square ? '0' : '-1');
+    }
+  }
+
+  /** @param {any} area */
+  function tabStop(area) {
+    const el = area.querySelector('[data-square][tabindex="0"]');
+    return el ? numberOf(el) : 0;
+  }
+
+  /** @param {KeyboardEvent} event */
+  function keydown(event) {
+    if (event.ctrlKey || event.altKey || event.metaKey) return;
+    const action = keyAction(event.code);
+    if (!action) return;
+
+    if (action.type === 'pause' || action.type === 'mute') {
+      event.preventDefault();
+      if (event.repeat) return;
+      if (action.type === 'pause') onPause();
+      else onMute();
+      return;
+    }
+
+    const area = board();
+    if (!area) return;
+    const focused = squareOf(event.target);
+
+    if (action.type === 'focused') {
+      // Space and Enter belong to other buttons when one of those has the focus.
+      if (!focused && event.target !== doc.body && event.target !== doc.documentElement) return;
+      event.preventDefault(); // also for a repeat, or the browser sends a click for it
+      if (event.repeat) return;
+      const square = focused ? numberOf(focused) : tabStop(area);
+      handled.set(square, { released: null, key: event.code });
+      onPress(square, event.timeStamp);
+      return;
+    }
+
+    event.preventDefault();
+    if (action.type === 'move') {
+      const next = moveFocus(focused ? numberOf(focused) : tabStop(area), event.code);
+      setTabStop(area, next);
+      area.querySelector(`[data-square="${next}"]`).focus();
+      return;
+    }
+    if (event.repeat) return;
+    if (action.type === 'square') onPress(action.square, event.timeStamp);
+    else if (action.type === 'choice') onChoice(action.choice, event.timeStamp);
+  }
+
+  /** @param {KeyboardEvent} event */
+  function keyup(event) {
+    for (const entry of handled.values()) {
+      if (entry.key === event.code && entry.released === null) entry.released = event.timeStamp;
+    }
+  }
+
+  /** @param {PointerEvent} event */
+  function pointerdown(event) {
+    if (event.button !== 0) return;
+    const el = squareOf(event.target);
+    if (!el || !board()) return;
+    const square = numberOf(el);
+    handled.set(square, { released: null, pointer: event.pointerId });
+    onPress(square, event.timeStamp);
+  }
+
+  /** @param {PointerEvent} event */
+  function pointerend(event) {
+    for (const entry of handled.values()) {
+      if (entry.pointer === event.pointerId && entry.released === null) entry.released = event.timeStamp;
+    }
+  }
+
+  /** @param {MouseEvent} event */
+  function click(event) {
+    const el = squareOf(event.target);
+    if (!el || !board()) return;
+    const square = numberOf(el);
+    const entry = handled.get(square);
+    handled.delete(square);
+    const belongs = entry
+      && (entry.released === null || event.timeStamp - entry.released <= CLICK_AFTER_RELEASE_MS);
+    if (!belongs) onPress(square, event.timeStamp); // a screen reader sends only a click
+  }
+
+  /** @param {FocusEvent} event */
+  function focusin(event) {
+    const el = squareOf(event.target);
+    const area = board();
+    if (el && area) setTabStop(area, numberOf(el));
+  }
+
+  /** A long touch must not open a menu over the board. @param {Event} event */
+  function contextmenu(event) {
+    if (squareOf(event.target)) event.preventDefault();
+  }
+
+  /** @type {Array<[any, string, any]>} */
+  const listeners = [
+    [doc, 'keydown', keydown],
+    [doc, 'keyup', keyup],
+    [root, 'pointerdown', pointerdown],
+    [doc, 'pointerup', pointerend],
+    [doc, 'pointercancel', pointerend],
+    [root, 'click', click],
+    [root, 'focusin', focusin],
+    [root, 'contextmenu', contextmenu],
+  ];
+  for (const [target, type, fn] of listeners) target.addEventListener(type, fn);
+  return () => {
+    for (const [target, type, fn] of listeners) target.removeEventListener(type, fn);
+  };
+}
+
+return { moveFocus, keyAction, attachInput };
+})();
+const module11 = (() => {
+// Web Audio only. Sound is never the only sign of anything.
+const { SQUARES } = module8;
+
+const MASTER = 0.15;
+const RISE = 0.005;
+const FALL = 0.06;
+
+/**
+ * The tones for an engine event: [Hz, ms, wave, start in ms, gain].
+ * @param {any} event
+ * @returns {Array<[number, number, OscillatorType, number, number]>}
+ */
+function tonesFor(event) {
+  const own = event.square == null ? 0 : SQUARES[event.square].tone;
+  switch (event.type) {
+    case 'step_lit':
+      return [[own, Math.min(250, event.ms), 'triangle', 0, 1]];
+    case 'press_ok':
+      return [[own, 250, 'triangle', 0, 1]];
+    case 'ticket_hit':
+      return [[own, 80, 'triangle', 0, 1]];
+    case 'run_clean':
+      return [[440, 90, 'sine', 0, 1], [660, 90, 'sine', 90, 1]];
+    case 'change_closed':
+      // An automatic close comes together with run_clean, which already sounds.
+      return event.auto ? [] : [[440, 90, 'sine', 0, 1], [660, 90, 'sine', 90, 1]];
+    case 'press_wrong':
+    case 'hold_pressed':
+      return [[110, 220, 'square', 0, 0.5]];
+    case 'ticket_lapsed':
+      return event.cost > 0 ? [[110, 220, 'square', 0, 0.5]] : [];
+    case 'ticket_closed':
+      if (event.kind === 'problem') {
+        return [[523, 120, 'sine', 0, 1], [392, 120, 'sine', 120, 1], [262, 120, 'sine', 240, 1]];
+      }
+      if (event.kind === 'major') return [[own, 70, 'triangle', 0, 1], [own, 70, 'triangle', 130, 1]];
+      return [[own, 80, 'triangle', 0, 1]];
+    case 'ticket_opened':
+      return event.kind === 'problem'
+        ? [[262, 100, 'triangle', 0, 1], [262, 100, 'triangle', 160, 1]]
+        : [];
+    case 'run_ended':
+      return [[392, 200, 'sine', 0, 1], [262, 200, 'sine', 200, 1]];
+    default:
+      return [];
+  }
+}
+
+function createSound() {
+  /** @type {AudioContext | null} */
+  let context = null;
+  /** @type {GainNode | null} */
+  let master = null;
+  let muted = false;
+
+  /** @param {number} hz @param {number} ms @param {OscillatorType} wave @param {number} delay @param {number} level */
+  function tone(hz, ms, wave, delay, level) {
+    if (!context || !master) return;
+    const start = context.currentTime + delay / 1000;
+    const end = start + ms / 1000;
+    const osc = context.createOscillator();
+    const gain = context.createGain();
+    osc.type = wave;
+    osc.frequency.value = hz;
+    gain.gain.setValueAtTime(0, start);
+    gain.gain.linearRampToValueAtTime(level, start + RISE);
+    gain.gain.setValueAtTime(level, Math.max(start + RISE, end - FALL));
+    gain.gain.linearRampToValueAtTime(0, end);
+    osc.connect(gain);
+    gain.connect(master);
+    osc.start(start);
+    osc.stop(end);
+  }
+
+  return {
+    /** Call this inside a click. The game goes on without sound if it fails. */
+    unlock() {
+      try {
+        if (!context) {
+          const Context = globalThis.AudioContext || /** @type {any} */ (globalThis).webkitAudioContext;
+          if (!Context) return;
+          context = new Context();
+          master = context.createGain();
+          master.gain.value = muted ? 0 : MASTER;
+          master.connect(context.destination);
+        }
+        if (context.state !== 'running') Promise.resolve(context.resume()).catch(() => {});
+      } catch {
+        context = null;
+        master = null;
+      }
+    },
+    /** @param {any} event */
+    handle(event) {
+      if (!context || muted) return;
+      try {
+        for (const [hz, ms, wave, delay, level] of tonesFor(event)) tone(hz, ms, wave, delay, level);
+      } catch {
+        // No sound for this event. Play goes on.
+      }
+    },
+    /** @param {boolean} value */
+    setMuted(value) {
+      muted = value;
+      if (master) master.gain.value = muted ? 0 : MASTER;
+    },
+    muted() {
+      return muted;
+    },
+  };
+}
+
+return { tonesFor, createSound };
+})();
+const module12 = (() => {
+// Draws the screens. It changes the page only where the model changed.
+const { SQUARES } = module8;
+const {
+  END_HEADING, STATE_WORD, TEXT, endFacts, keepNote, lesson, liveStats, nextNote, num,
+  runbookStats, runLabel, squareLabel,
+} = module7;
+
+const SVG = 'http://www.w3.org/2000/svg';
+const MAX_DOTS = 5;
+const MESSAGE_GAP_MS = 1000;
+
+/**
+ * Lets at most one message through per second. The most important waiting message wins, then the newest.
+ * @param {(text: string) => void} say
+ */
+function createStatusLine(say) {
+  let last = -Infinity;
+  /** @type {{ text: string, rank: number } | null} */
+  let waiting = null;
+  return {
+    /** @param {{ text: string, rank: number } | null} message @param {number} now */
+    offer(message, now) {
+      if (message && (!waiting || message.rank >= waiting.rank)) waiting = message;
+      this.tick(now);
+    },
+    /** @param {number} now */
+    tick(now) {
+      if (!waiting || now - last < MESSAGE_GAP_MS) return;
+      say(waiting.text);
+      waiting = null;
+      last = now;
+    },
+  };
+}
+
+/**
+ * @param {HTMLElement} root
+ * @param {Record<string, (...args: any[]) => void>} on
+ */
+function createView(root, on) {
+  const doc = root.ownerDocument;
+
+  /** @param {string} tag @param {string} [cls] @param {string} [text] @returns {any} */
+  function el(tag, cls, text) {
+    const node = doc.createElement(tag);
+    if (cls) node.className = cls;
+    if (text) node.textContent = text;
+    return node;
+  }
+
+  /** @param {any} node @param {string} text */
+  function setText(node, text) {
+    if (node.textContent !== text) node.textContent = text;
+  }
+
+  /** @param {string} label @param {(event: any) => void} act @param {string} [cls] */
+  function button(label, act, cls = 'of-button') {
+    const node = el('button', cls, label);
+    node.type = 'button';
+    node.addEventListener('click', act);
+    return node;
+  }
+
+  /** @param {string} tag @param {Record<string, string | number>} attributes */
+  function svg(tag, attributes) {
+    const node = doc.createElementNS(SVG, tag);
+    for (const [name, value] of Object.entries(attributes)) node.setAttribute(name, String(value));
+    return node;
+  }
+
+  function pictogram(shapes) {
+    const node = svg('svg', { class: 'of-picture', viewBox: '0 0 32 32', 'aria-hidden': 'true', focusable: 'false' });
+    for (const [tag, attributes] of shapes) node.append(svg(tag, attributes));
+    return node;
+  }
+
+  /** Four blocks that go out one by one. The last one comes with the word LATE. */
+  function timeBar() {
+    const node = el('span', 'of-time');
+    const blocks = [1, 2, 3, 4].map(() => el('i', 'of-block'));
+    node.append(...blocks, el('b', 'of-late', TEXT.late));
+    let shown;
+    return {
+      node,
+      /** @param {number | null} left */
+      set(left) {
+        if (left === shown) return;
+        shown = left;
+        node.setAttribute('data-left', left == null ? 'none' : String(left));
+        blocks.forEach((block, i) => block.setAttribute('data-on', String(left != null && i < left)));
+      },
+    };
+  }
+
+  /** A group of boxed choices, made of real radio buttons. */
+  function choiceGroup(name, legend, options, pick) {
+    const node = el('fieldset', 'of-options');
+    node.append(el('legend', 'of-legend', legend));
+    const inputs = new Map();
+    for (const [value, option] of Object.entries(options)) {
+      const label = el('label', 'of-option');
+      const input = el('input', 'of-radio');
+      input.type = 'radio';
+      input.name = name;
+      input.value = value;
+      input.addEventListener('change', () => pick(value));
+      const face = el('span', 'of-face');
+      face.append(el('b', '', option.name));
+      if (option.note) face.append(el('span', '', option.note));
+      label.append(input, face);
+      node.append(label);
+      inputs.set(value, input);
+    }
+    return { node, set: (/** @type {string} */ value) => { inputs.get(value).checked = true; } };
+  }
+
+  // The frame around every screen.
+  const frame = el('main', 'of-window');
+  const titleBar = el('header', 'of-title');
+  const runName = el('span', 'of-run-name');
+  titleBar.append(el('h1', 'of-name-plate', TEXT.title), runName);
+  const stats = el('div', 'of-stats');
+  const statusRow = el('div', 'of-status-row');
+  const status = el('p', 'of-status');
+  status.setAttribute('role', 'status');
+  status.setAttribute('aria-live', 'polite');
+  const steps = el('p', 'of-spoken');
+  steps.setAttribute('aria-live', 'assertive');
+  const clockLabel = el('span', 'of-clock');
+  const clockBar = timeBar();
+  clockLabel.append(el('span', 'of-clock-name', TEXT.time), clockBar.node);
+  const saveAgain = button(TEXT.saveAgain, () => on.onSaveAgain());
+  statusRow.append(status, clockLabel, saveAgain);
+
+  // Start.
+  const start = el('section', 'of-start');
+  const modes = choiceGroup('of-mode', TEXT.modeLegend, TEXT.modes, (v) => on.onMode(v));
+  const paces = choiceGroup('of-pace', TEXT.paceLegend, TEXT.paces, (v) => on.onPace(v));
+  const rules = el('p', 'of-text');
+  const startButton = button(TEXT.start, () => on.onStart(), 'of-button of-primary');
+  start.append(modes.node, paces.node, rules, startButton);
+
+  // Play.
+  const play = el('section', 'of-play');
+  const board = el('div', 'of-board');
+  board.setAttribute('data-board', '');
+  board.setAttribute('role', 'group');
+  board.setAttribute('aria-label', TEXT.board);
+  const squares = SQUARES.map((square, i) => {
+    const node = el('button', 'of-square');
+    node.type = 'button';
+    node.setAttribute('data-square', String(i));
+    node.setAttribute('tabindex', i === 0 ? '0' : '-1');
+    node.setAttribute('aria-keyshortcuts', square.keyLabel);
+    const head = el('span', 'of-head');
+    const word = el('b', 'of-word');
+    head.append(el('span', 'of-key', square.keyLabel), word);
+    const dots = el('span', 'of-dots');
+    const dotList = Array.from({ length: MAX_DOTS }, () => {
+      const dot = svg('svg', { class: 'of-dot', viewBox: '0 0 8 8', 'aria-hidden': 'true' });
+      dot.append(svg('circle', { cx: 4, cy: 4, r: 3.5 }));
+      return dot;
+    });
+    dots.append(...dotList);
+    const bar = timeBar();
+    node.append(head, pictogram(square.shapes), el('span', 'of-label', square.name), dots, bar.node);
+    board.append(node);
+    return { node, word, dotList, bar, shown: '' };
+  });
+  const pausePanel = el('div', 'of-paused');
+  const pauseTitle = el('h2', 'of-heading', TEXT.paused);
+  const countdown = el('p', 'of-heading');
+  const pauseButtons = el('div', 'of-buttons');
+  const resume = button(TEXT.resume, () => on.onResume(), 'of-button of-primary');
+  const leaveNote = el('p', 'of-note', TEXT.leaveNote);
+  leaveNote.id = 'of-leave-note';
+  const leave = button(TEXT.leave, () => on.onLeave());
+  leave.setAttribute('aria-describedby', leaveNote.id);
+  pauseButtons.append(resume, leave, leaveNote);
+  pausePanel.append(pauseTitle, countdown, pauseButtons);
+  const bottom = el('div', 'of-bottom');
+  const choice = el('div', 'of-choice');
+  const choiceButton = (which, label) => {
+    const node = button('', (event) => on.onChoice(which, event.timeStamp), 'of-button of-two-lines');
+    const note = el('span');
+    node.append(el('b', '', label), note);
+    choice.append(node);
+    return { node, note };
+  };
+  const close = choiceButton('close', TEXT.closeChange);
+  const extend = choiceButton('extend', TEXT.addStep);
+  const pause = button(TEXT.pause, () => on.onPause());
+  const mute = button(TEXT.soundOn, () => on.onMute());
+  const tools = el('div', 'of-tools');
+  tools.append(pause, mute);
+  bottom.append(choice, tools);
+  play.append(board, pausePanel, bottom);
+
+  // End.
+  const end = el('section', 'of-end');
+  const endHeading = el('h2', 'of-heading');
+  endHeading.setAttribute('tabindex', '-1');
+  const facts = el('dl', 'of-facts');
+  const lessonLine = el('p', 'of-text');
+  const endButtons = el('div', 'of-buttons');
+  const again = button(TEXT.playAgain, () => on.onPlayAgain(), 'of-button of-primary');
+  endButtons.append(again, button(TEXT.changeMode, () => on.onChangeMode()));
+  end.append(endHeading, facts, lessonLine, endButtons);
+
+  frame.append(titleBar, stats, statusRow, steps, start, play, end);
+  root.replaceChildren(frame);
+
+  let screen = '';
+  /** @param {'start' | 'play' | 'paused' | 'end'} next @returns {boolean} true when the screen changed */
+  function go(next) {
+    if (screen === next) return false;
+    screen = next;
+    frame.setAttribute('data-screen', next);
+    start.hidden = next !== 'start';
+    play.hidden = next !== 'play' && next !== 'paused';
+    end.hidden = next !== 'end';
+    board.hidden = next !== 'play';
+    pausePanel.hidden = next !== 'paused';
+    stats.hidden = play.hidden;
+    clockLabel.hidden = next !== 'play';
+    choice.hidden = next !== 'play';
+    pause.hidden = next !== 'play';
+    saveAgain.hidden = true;
+    return true;
+  }
+
+  /** @type {Map<string, any>} */
+  let statNodes = new Map();
+  let statsMode = '';
+
+  /** @param {any} view */
+  function drawStats(view) {
+    const items = view.live ? liveStats(view.live, view.score) : runbookStats(view.runbook);
+    if (statsMode !== view.mode) {
+      statsMode = view.mode;
+      statNodes = new Map();
+      stats.replaceChildren(...items.map(([label], i) => {
+        const node = el('span', 'of-stat');
+        const value = el('b');
+        if (label) node.append(el('span', 'of-stat-name', label));
+        const marks = [];
+        if (view.live && i === 1) {
+          const row = el('span', 'of-marks');
+          for (let m = 0; m < view.live.maxBudget; m += 1) marks.push(el('i', 'of-mark'));
+          row.append(...marks);
+          node.append(row);
+        }
+        node.append(value);
+        statNodes.set(String(i), { value, marks });
+        return node;
+      }));
+      if (view.live) {
+        const quiet = el('b', 'of-quiet', TEXT.quiet);
+        stats.append(quiet);
+        statNodes.set('quiet', quiet);
+      }
+    }
+    items.forEach(([, value], i) => {
+      const node = statNodes.get(String(i));
+      setText(node.value, value);
+      node.marks.forEach((/** @type {any} */ mark, /** @type {number} */ m) => {
+        const have = String(m < view.live.budget);
+        if (mark.getAttribute('data-have') !== have) mark.setAttribute('data-have', have);
+      });
+    });
+    if (view.live) {
+      const on = String(view.live.quiet);
+      const quiet = statNodes.get('quiet');
+      if (quiet.getAttribute('data-on') !== on) quiet.setAttribute('data-on', on);
+    }
+  }
+
+  /** @param {number} i @param {any} model @param {string | null} mark */
+  function drawSquare(i, model, mark) {
+    const square = squares[i];
+    // A ticket, or any state of the engine, wins over a mark of the view.
+    const state = model.state === 'idle' && mark ? mark : model.state;
+    const key = `${state}|${model.pressesLeft}|${model.blocks}`;
+    if (key === square.shown) return;
+    square.shown = key;
+    square.node.setAttribute('data-state', state);
+    square.node.setAttribute('aria-label', squareLabel(i, state, model.pressesLeft));
+    setText(square.word, STATE_WORD[state]);
+    square.dotList.forEach((dot, d) => dot.setAttribute('data-on', String(d < model.pressesLeft)));
+    square.bar.set(model.blocks);
+  }
+
+  function focusBoard() {
+    board.querySelector('[data-square][tabindex="0"]').focus();
+  }
+
+  return {
+    /** @param {{ mode: string, pace: string, busy: boolean }} m */
+    showStart(m) {
+      const first = screen === '';
+      const changed = go('start');
+      modes.set(m.mode);
+      paces.set(m.pace);
+      setText(rules, TEXT.rules[m.mode]);
+      setText(runName, '');
+      startButton.setAttribute('aria-disabled', String(m.busy));
+      if (changed && !first) startButton.focus();
+    },
+
+    /** @param {any} view @param {Array<string | null>} [marks] 'wrong' | 'missed' | 'flash' by square */
+    showPlay(view, marks = []) {
+      go('play');
+      drawStats(view);
+      view.squares.forEach((/** @type {any} */ model, /** @type {number} */ i) => drawSquare(i, model, marks[i] || null));
+      const r = view.runbook;
+      clockLabel.hidden = !r;
+      clockBar.set(r ? r.blocks : null);
+      const open = view.phase === 'choice';
+      // The choice buttons turn off now, so the focus must not stay on one.
+      if (!open && choice.contains(doc.activeElement)) focusBoard();
+      choice.hidden = !r;
+      if (choice.getAttribute('data-open') !== String(open)) choice.setAttribute('data-open', String(open));
+      close.node.disabled = !open;
+      extend.node.disabled = !open;
+      if (open) {
+        setText(close.note, keepNote(r.atRisk));
+        setText(extend.note, nextNote(r.nextPoints));
+      }
+    },
+
+    /** @param {{ countdown: number | null }} m */
+    showPaused(m) {
+      const changed = go('paused');
+      const counting = m.countdown != null;
+      pauseTitle.hidden = counting;
+      pauseButtons.hidden = counting;
+      countdown.hidden = !counting;
+      setText(countdown, counting ? String(m.countdown) : '');
+      // Do not take the focus back when the player went to another window.
+      if ((changed || !counting) && doc.hasFocus()) resume.focus();
+    },
+
+    /**
+     * @param {{ result: any, practice: boolean, best: number | null, rank: number | null, failed: boolean }} m
+     */
+    showEnd(m) {
+      const changed = go('end');
+      setText(endHeading, END_HEADING[m.result.endReason]);
+      const rows = [[TEXT.score, num(m.result.score)]];
+      if (!m.practice) {
+        rows.push([TEXT.best, m.best == null ? TEXT.noBest : num(m.best)]);
+        rows.push([TEXT.rank, m.rank == null ? TEXT.rankLater : num(m.rank)]);
+      }
+      rows.push(...endFacts(m.result));
+      facts.replaceChildren(...rows.map(([label, value]) => {
+        const row = el('div', 'of-fact');
+        row.append(el('dt', '', label), el('dd', '', value));
+        return row;
+      }));
+      setText(lessonLine, lesson(m.result));
+      // Move the focus before the button it may be on goes away.
+      if (changed || (!m.failed && doc.activeElement === saveAgain)) endHeading.focus();
+      saveAgain.hidden = !m.failed;
+    },
+
+    /** @param {string} text */
+    say(text) {
+      setText(status, text);
+    },
+    /** @param {string} text */
+    sayStep(text) {
+      steps.textContent = text;
+    },
+    /** @param {string} mode @param {string} pace @param {boolean} practice */
+    setRun(mode, pace, practice) {
+      setText(runName, runLabel(mode, pace) + (practice ? `, ${TEXT.practiceMark}` : ''));
+    },
+    /** @param {boolean} muted */
+    setMuted(muted) {
+      setText(mute, muted ? TEXT.soundOff : TEXT.soundOn);
+    },
+    focusBoard,
+  };
+}
+
+return { createStatusLine, createView };
+})();
+const module0 = (() => {
+
+const { advance, choose, createRun, press, result, view: viewOf } = module1;
+const { createApi } = module6;
+const { createClock } = module9;
+const { attachInput } = module10;
+const { createSound } = module11;
+const { RANK, TEXT, nowStatus, statusFor, stepText } = module7;
+const { createStatusLine, createView } = module12;
+
+const SETTINGS_KEY = 'opsfloor.settings';
+const MARK_MS = 400;
+const FLASH_MS = 120;
+const now = () => performance.now();
+
+function loadSettings() {
+  const settings = { muted: false, mode: 'runbook', pace: 'standard' };
+  try {
+    const saved = JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}');
+    if (saved.muted === true) settings.muted = true;
+    if (Object.hasOwn(TEXT.modes, saved.mode)) settings.mode = saved.mode;
+    if (Object.hasOwn(TEXT.paces, saved.pace)) settings.pace = saved.pace;
+  } catch {
+    // Storage is blocked or holds something else. Use the defaults.
+  }
+  return settings;
+}
+
+function saveSettings() {
+  try {
+    localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+  } catch {
+    // Storage is blocked. The settings last until the page closes.
+  }
+}
+
+function localSeed() {
+  return 1 + (crypto.getRandomValues(new Uint32Array(1))[0] % 2147483646);
+}
+
+const settings = loadSettings();
+const root = /** @type {HTMLElement} */ (document.getElementById('opsfloor'));
+const sound = createSound();
+const api = createApi({
+  // The public pages have no server. They set a stand-in that keeps scores in this browser.
+  fetch: (url, options) => (/** @type {any} */ (window).opsFloorFetch || window.fetch)(url, options),
+  token: () => /** @type {any} */ (window).g_ck,
+});
+const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+/** @type {'start' | 'starting' | 'playing' | 'paused' | 'end'} */
+let screen = 'start';
+/** The run on the screen, or null on the Start screen. @type {any} */
+let run = null;
+/** @type {any} */
+let countdownTimer = null;
+
+const view = createView(root, {
+  onMode(mode) {
+    if (screen !== 'start') return drawStart();
+    settings.mode = mode;
+    saveSettings();
+    drawStart();
+  },
+  onPace(pace) {
+    if (screen !== 'start') return drawStart();
+    settings.pace = pace;
+    saveSettings();
+    drawStart();
+  },
+  onStart: () => begin(),
+  onPlayAgain: () => begin(),
+  onChoice,
+  onPause,
+  onMute,
+  onResume: resume,
+  onLeave: toStart,
+  onChangeMode() {
+    if (screen === 'end') toStart();
+  },
+  onSaveAgain: save,
+});
+
+function drawStart() {
+  view.showStart({ mode: settings.mode, pace: settings.pace, busy: screen === 'starting' });
+}
+
+function toStart() {
+  run = null;
+  screen = 'start';
+  view.sayStep('');
+  view.say(TEXT.choose);
+  drawStart();
+}
+
+/** Called inside the click on Start or Play again, so that sound may begin. */
+async function begin() {
+  if (screen !== 'start' && screen !== 'end') return;
+  sound.unlock();
+  const again = screen === 'end';
+  screen = 'starting';
+  run = null;
+  view.say(TEXT.starting);
+  if (!again) drawStart();
+
+  const { mode, pace } = settings;
+  const answer = await api.startRun({ mode, pace });
+  guard(() => play(answer, mode, pace));
+}
+
+/** @param {any} answer @param {string} mode @param {string} pace */
+function play(answer, mode, pace) {
+  const seed = answer.ok ? answer.data.seed : localSeed();
+  run = {
+    id: answer.ok ? answer.data.run_id : null,
+    best: answer.ok && Number.isInteger(answer.data.best) ? answer.data.best : null,
+    rank: null,
+    state: createRun({ mode, pace, seed }),
+    clock: createClock(now),
+    status: createStatusLine(view.say),
+    marks: Array(12).fill(null),
+    result: null,
+    saving: false,
+  };
+  screen = 'playing';
+  view.say('');
+  view.sayStep('');
+  view.setRun(mode, pace, run.id === null);
+  if (run.id === null) run.status.offer({ text: TEXT.practice, rank: RANK.notice }, now());
+  run.clock.start();
+  view.showPlay(viewOf(run.state, 0));
+  if (document.hidden || !document.hasFocus()) {
+    onPause();
+  } else {
+    view.focusBoard();
+    requestAnimationFrame(frame);
+  }
+}
+
+/** One loop per run part: it stops when the run is paused or over. */
+function frame() {
+  if (screen !== 'playing') return;
+  guard(() => {
+    const t = run.clock.time();
+    apply(advance(run.state, t));
+    if (screen !== 'playing') return;
+    run.status.tick(now());
+    view.showPlay(viewOf(run.state, t), run.marks.map((/** @type {any} */ m) => (m && t < m.until ? m.state : null)));
+  });
+  requestAnimationFrame(frame);
+}
+
+/** A fault in the engine or view must not leave a frozen board. @param {() => void} work */
+function guard(work) {
+  try {
+    work();
+  } catch (error) {
+    console.error(error);
+    toStart();
+    view.say(TEXT.engineFault);
+  }
+}
+
+/** Takes the new state and shows its events. @param {{ state: any, events: any[] }} step */
+function apply({ state, events }) {
+  run.state = state;
+  if (events.length === 0) return;
+  for (const event of events) {
+    sound.handle(event);
+    if (event.type === 'step_lit') view.sayStep(stepText(event));
+    mark(event);
+  }
+  run.status.offer(statusFor(events), now());
+  run.result = result(state);
+  if (run.result) finish();
+}
+
+/** Short signs on a square that the engine does not hold. @param {any} event */
+function mark(event) {
+  const set = (/** @type {string} */ state, /** @type {number} */ ms) => {
+    run.marks[event.square] = { state, until: event.at + ms };
+  };
+  if (event.type === 'hold_pressed') set('wrong', MARK_MS);
+  else if (event.type === 'ticket_lapsed' && event.cost > 0) set('missed', MARK_MS);
+  else if ((event.type === 'ticket_closed' || event.type === 'press_ok') && !reducedMotion.matches) {
+    set('flash', FLASH_MS);
+  } else if (event.type === 'ticket_opened') run.marks[event.square] = null;
+}
+
+/** @param {number} square @param {number} timeStamp */
+function onPress(square, timeStamp) {
+  if (screen !== 'playing') return;
+  guard(() => apply(press(run.state, square, run.clock.toPlayTime(timeStamp))));
+}
+
+/** @param {'close' | 'extend'} choice @param {number} timeStamp */
+function onChoice(choice, timeStamp) {
+  if (screen !== 'playing') return;
+  guard(() => apply(choose(run.state, choice, run.clock.toPlayTime(timeStamp))));
+}
+
+function onMute() {
+  sound.setMuted(!sound.muted());
+  settings.muted = sound.muted();
+  saveSettings();
+  view.setMuted(settings.muted);
+}
+
+/** Esc and P: pause, or go on. */
+function onPause() {
+  if (screen === 'playing') stopClock();
+  else if (screen === 'paused' && countdownTimer === null) resume();
+  else if (screen === 'paused') stopClock();
+}
+
+function stopClock() {
+  clearTimeout(countdownTimer);
+  countdownTimer = null;
+  run.clock.pause();
+  screen = 'paused';
+  view.say(TEXT.paused);
+  view.showPaused({ countdown: null });
+}
+
+function resume() {
+  if (screen !== 'paused' || countdownTimer !== null) return;
+  view.say(TEXT.resuming);
+  /** @param {number} left */
+  const tick = (left) => {
+    if (left > 0) {
+      view.showPaused({ countdown: left });
+      countdownTimer = setTimeout(() => tick(left - 1), 1000);
+      return;
+    }
+    countdownTimer = null;
+    screen = 'playing';
+    run.clock.resume();
+    view.say(nowStatus(viewOf(run.state, run.clock.time())));
+    view.showPlay(viewOf(run.state, run.clock.time()));
+    view.focusBoard();
+    requestAnimationFrame(frame);
+  };
+  tick(3);
+}
+
+function loseFocus() {
+  if (screen === 'playing' || (screen === 'paused' && countdownTimer !== null)) stopClock();
+}
+
+function finish() {
+  run.clock.pause();
+  screen = 'end';
+  view.sayStep('');
+  if (run.id === null) {
+    view.say(TEXT.practice);
+    drawEnd(false);
+  } else {
+    save();
+  }
+}
+
+/** @param {boolean} failed */
+function drawEnd(failed) {
+  view.showEnd({ result: run.result, practice: run.id === null, best: run.best, rank: run.rank, failed });
+}
+
+/** Save again sends the same run id and body. The server keeps one row for each run. */
+async function save() {
+  const mine = run;
+  if (!mine || !mine.result || mine.saving) return;
+  mine.saving = true;
+  view.say(TEXT.saving);
+  drawEnd(false);
+  const answer = await api.saveScore(mine.id, mine.result);
+  mine.saving = false;
+  if (run !== mine) return; // the player went on
+  if (answer.ok) {
+    mine.best = answer.data.best;
+    mine.rank = answer.data.rank;
+    view.say(answer.data.is_best ? TEXT.savedBest : TEXT.saved);
+  } else {
+    view.say(`${TEXT.notSaved} ${answer.message}`);
+  }
+  drawEnd(!answer.ok);
+}
+
+attachInput(root, { onPress, onChoice, onPause, onMute });
+window.addEventListener('blur', loseFocus);
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) loseFocus();
+});
+sound.setMuted(settings.muted);
+view.setMuted(settings.muted);
+toStart();
+
+return {  };
+})();
+return module0;
+})();
+</script>
+</body>
+</html>

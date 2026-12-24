@@ -6,7 +6,6 @@ const SCORE_TABLE = 'x_906694_opsfloor_score'
 const RUN_ID = /^[0-9a-f]{32}$/
 const MAX_BODY_CHARS = 2000
 const MAX_SEED = 2147483646
-const OLD_RUN_MS = 24 * 60 * 60 * 1000
 
 const ERRORS: Record<string, { status: number; message: string }> = {
     invalid_body: { status: 400, message: 'The request is not valid.' },
@@ -41,7 +40,7 @@ export function startRun(request: any, response: any): void {
             sendError(response, 'save_failed')
             return
         }
-        deleteOldRuns(player)
+        deleteOtherRuns(player, runId)
 
         response.setStatus(201)
         response.setBody({
@@ -137,13 +136,12 @@ function nowMs(): number {
     return new GlideDateTime().getNumericValue()
 }
 
-function deleteOldRuns(player: string): void {
-    const cutoff = new GlideDateTime()
-    cutoff.setNumericValue(nowMs() - OLD_RUN_MS)
-    const old: any = new GlideRecord(RUN_TABLE as any)
-    old.addQuery('player', player)
-    old.addQuery('started_at', '<', cutoff.getValue())
-    old.deleteMultiple()
+/** One open run for each player. Saved runs answer from the score table, so nothing is lost. */
+function deleteOtherRuns(player: string, runId: string): void {
+    const others: any = new GlideRecord(RUN_TABLE as any)
+    others.addQuery('player', player)
+    others.addQuery('run_id', '!=', runId)
+    others.deleteMultiple()
 }
 
 /** False when the row was refused, for example by the unique index on run_id. */

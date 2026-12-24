@@ -150,7 +150,7 @@ Record({
                 "value": {
                     "code": null,
                     "comment": "",
-                    "message": "Watch the steps. Repeat them in order. Then close the change to keep your points, or add a step to earn more. A wrong press fails the change. Back it out, last step first, to save half. You have 6 changes. Three failed changes end the run."
+                    "message": "Watch the steps. Repeat them in order. Then close the change to keep your points, or add a step to earn more. A wrong press fails the change. Then back out to save half: leave out the newest step and press the others, last one first. You have 6 changes. Three failed changes end the run."
                 }
             }
         },
@@ -214,7 +214,7 @@ Record({
                 "value": {
                     "code": null,
                     "comment": "",
-                    "message": "Press each ticket once for each dot, before its time runs out. INCIDENT: 1 press. MAJOR: 3 presses. PROBLEM: 5 presses, and then the queue goes quiet for 3 seconds. HOLD is planned maintenance: do not press. You have 5 marks of error budget. An hour with no loss gives one back."
+                    "message": "Press each ticket once for each dot, before its time runs out. INCIDENT: 1 press. MAJOR: 3 presses. PROBLEM: 5 presses, and then the queue goes quiet for 3 seconds. A PROBLEM you leave becomes a MAJOR that earns no points. HOLD is planned maintenance: do not press. You have 5 marks of error budget. An hour with no loss gives one back."
                 }
             }
         },
@@ -278,7 +278,7 @@ Record({
                 "value": {
                     "code": null,
                     "comment": "",
-                    "message": "Q W E R, A S D F and Z X C V match the squares. Or use the arrow keys and Space. In Runbook, 1 closes the change and 2 adds a step. Esc pauses. M turns the sound on or off. Click Start first, so that the game gets your keys."
+                    "message": "Q W E R, A S D F and Z X C V match the squares. Or use the arrow keys and Space. In Runbook, 1 closes the change and 2 adds a step. Esc pauses. You may pause at any time, also to think. M turns the sound on or off. Click Start first, so that the game gets your keys."
                 }
             }
         },
@@ -610,11 +610,11 @@ Record({
         "comment": ""
     },
     {
-        "message": "Press each ticket once for each dot, before its time runs out. INCIDENT: 1 press. MAJOR: 3 presses. PROBLEM: 5 presses, and then the queue goes quiet for 3 seconds. HOLD is planned maintenance: do not press. You have 5 marks of error budget. An hour with no loss gives one back.",
+        "message": "Press each ticket once for each dot, before its time runs out. INCIDENT: 1 press. MAJOR: 3 presses. PROBLEM: 5 presses, and then the queue goes quiet for 3 seconds. A PROBLEM you leave becomes a MAJOR that earns no points. HOLD is planned maintenance: do not press. You have 5 marks of error budget. An hour with no loss gives one back.",
         "comment": ""
     },
     {
-        "message": "Q W E R, A S D F and Z X C V match the squares. Or use the arrow keys and Space. In Runbook, 1 closes the change and 2 adds a step. Esc pauses. M turns the sound on or off. Click Start first, so that the game gets your keys.",
+        "message": "Q W E R, A S D F and Z X C V match the squares. Or use the arrow keys and Space. In Runbook, 1 closes the change and 2 adds a step. Esc pauses. You may pause at any time, also to think. M turns the sound on or off. Click Start first, so that the game gets your keys.",
         "comment": ""
     },
     {
@@ -634,7 +634,7 @@ Record({
         "comment": ""
     },
     {
-        "message": "Watch the steps. Repeat them in order. Then close the change to keep your points, or add a step to earn more. A wrong press fails the change. Back it out, last step first, to save half. You have 6 changes. Three failed changes end the run.",
+        "message": "Watch the steps. Repeat them in order. Then close the change to keep your points, or add a step to earn more. A wrong press fails the change. Then back out to save half: leave out the newest step and press the others, last one first. You have 6 changes. Three failed changes end the run.",
         "comment": ""
     },
     {

@@ -33,7 +33,7 @@ export const TEXT = {
     relaxed: { name: 'Relaxed', note: 'All times are half as long again.' },
   },
   rules: {
-    runbook: 'Watch the steps. Repeat them in order. Then close the change to keep your points, or add a step to earn more. A wrong press fails the change. Back it out, last step first, to save half.',
+    runbook: 'Watch the steps. Repeat them in order. Then close the change to keep your points, or add a step to earn more. A wrong press fails the change. Then back out to save half: leave out the newest step and press the others, last one first.',
     live_queue: 'Press each ticket once for each dot, before its time runs out. Leave HOLD squares alone. You have 5 marks of error budget. At zero, the shift ends.',
   },
   start: 'Start',
@@ -138,6 +138,26 @@ const NEW_KIND = {
   problem: 'New: fix a PROBLEM to quiet the queue.',
 };
 
+/** The back out covers the last clean runbook, so the newest step is not in it. @param {number} length */
+const backoutHow = (length) => `Leave out the newest step. Press the other ${length}, last one first.`;
+
+/** What to do now, worked out from the view. For the moment after a pause. @param {any} view */
+export function nowStatus(view) {
+  const r = view.runbook;
+  if (!r) return '';
+  switch (view.phase) {
+    case 'input':
+      return `Your turn. ${r.done} of ${count(r.length, 'step')} done.`;
+    case 'backout_lead':
+    case 'backout_input':
+      return `Back out. ${backoutHow(r.length)} ${r.done} done.`;
+    case 'choice':
+      return `Clean run. Close the change to keep ${num(r.atRisk)}, or add a step.`;
+    default:
+      return 'Watch the steps.';
+  }
+}
+
 /** Importance in the status line. A higher number wins. */
 export const RANK = { rest: 1, hour: 2, ticket: 3, loss: 4, notice: 5 };
 
@@ -151,14 +171,14 @@ function statusForOne(e, all) {
       return say(RANK.rest, `Watch. ${count(e.length, 'step')}.`);
     case 'your_turn':
       return say(RANK.rest, e.kind === 'backout'
-        ? `Back out now. ${count(e.length, 'step')}, last step first.`
+        ? `Back out now. ${backoutHow(e.length)}`
         : `Your turn. Repeat ${count(e.length, 'step')}.`);
     case 'choice_open':
       return say(RANK.rest, `Clean run. Close the change to keep ${num(e.atRisk)}, or add a step.`);
     case 'press_wrong':
       return say(RANK.loss, `${e.cause === 'timeout' ? 'Time ran out.' : 'Wrong.'} It was ${squareName(e.correct)}.`);
     case 'backout_started':
-      return say(RANK.loss, `Back out ${count(e.length, 'step')}, last step first, to save ${num(Math.floor(e.atRisk / 2))}.`);
+      return say(RANK.loss, `Back out to save ${num(Math.floor(e.atRisk / 2))}. ${backoutHow(e.length)}`);
     case 'change_closed':
       return say(RANK.rest, `Change closed. ${count(e.gained, 'point')} kept.`);
     case 'change_failed':
@@ -175,7 +195,7 @@ function statusForOne(e, all) {
       if (e.kind !== 'major' && e.kind !== 'problem') return null;
       return say(RANK.ticket, `${STATE_WORD[e.kind]} on ${squareName(e.square)}. ${count(e.presses, 'press', 'presses')}.`);
     case 'problem_escalated':
-      return say(RANK.ticket, `The PROBLEM on ${squareName(e.square)} became a MAJOR.`);
+      return say(RANK.ticket, `The PROBLEM on ${squareName(e.square)} became a MAJOR. It earns no points.`);
     case 'quiet_started':
       return say(RANK.ticket, 'Cause fixed. The queue is quiet.');
     case 'ticket_lapsed':

@@ -43,15 +43,14 @@ test('start: refuses a bad body and writes nothing', () => {
     assert.equal(db.runs.length, 0)
 })
 
-test('start: deletes only the own run rows older than 24 hours', () => {
+test('start: leaves each player one open run, and other players keep theirs', () => {
     const hour = 3600000
     const row = (player, age) => ({ run_id: player + age, player, started_at: toText(db.now - age * hour) })
     db.runs.push(row('user-a', 25), row('user-a', 23), row('user-b', 25))
     start()
-    assert.deepEqual(
-        db.runs.slice(0, 2).map((r) => r.run_id),
-        ['user-a23', 'user-b25']
-    )
+    assert.equal(db.runs.length, 2)
+    assert.equal(db.runs[0].run_id, 'user-b25')
+    assert.equal(db.runs[1].player, 'user-a')
 })
 
 test('save: new row, then a repeat returns the stored row', () => {

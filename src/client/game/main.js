@@ -4,7 +4,7 @@ import { createApi } from './api.js';
 import { createClock } from './clock.js';
 import { attachInput } from './input.js';
 import { createSound } from './sound.js';
-import { RANK, TEXT, statusFor, stepText } from './text.js';
+import { RANK, TEXT, nowStatus, statusFor, stepText } from './text.js';
 import { createStatusLine, createView } from './view.js';
 
 const SETTINGS_KEY = 'opsfloor.settings';
@@ -41,7 +41,8 @@ const settings = loadSettings();
 const root = /** @type {HTMLElement} */ (document.getElementById('opsfloor'));
 const sound = createSound();
 const api = createApi({
-  fetch: (url, options) => window.fetch(url, options),
+  // The public pages have no server. They set a stand-in that keeps scores in this browser.
+  fetch: (url, options) => (/** @type {any} */ (window).opsFloorFetch || window.fetch)(url, options),
   token: () => /** @type {any} */ (window).g_ck,
 });
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -232,8 +233,8 @@ function resume() {
     }
     countdownTimer = null;
     screen = 'playing';
-    view.say('');
     run.clock.resume();
+    view.say(nowStatus(viewOf(run.state, run.clock.time())));
     view.showPlay(viewOf(run.state, run.clock.time()));
     view.focusBoard();
     requestAnimationFrame(frame);

@@ -241,6 +241,14 @@ declare global {
                         }
                     },
                     {
+                        table: 'sn_glider_source_artifact_m2m'
+                        id: '1c57c493c20d4be3bdacdccbd41e7b08'
+                        key: {
+                            application_file: 'f6724bb5ea9143069a0cf5d30a1b49fb'
+                            source_artifact: '286629db1ecd41e9abdb561ae6c6b03b'
+                        }
+                    },
+                    {
                         table: 'sys_number'
                         id: '1cc1280aab3c40d98fd156faa145feaa'
                         key: {
@@ -254,6 +262,13 @@ declare global {
                         key: {
                             name: 'x_906694_opsfloor_score'
                             element: 'best_length'
+                        }
+                    },
+                    {
+                        table: 'sn_glider_source_artifact'
+                        id: '286629db1ecd41e9abdb561ae6c6b03b'
+                        key: {
+                            name: 'x_906694_opsfloor_public.do - BYOUI Files'
                         }
                     },
                     {
@@ -309,6 +324,13 @@ declare global {
                         key: {
                             name: 'x_906694_opsfloor_run'
                             element: 'pace'
+                        }
+                    },
+                    {
+                        table: 'sys_ui_page'
+                        id: '3e8b6b0f0c5d4a7f9a1c62d7b84f5e21'
+                        key: {
+                            endpoint: 'x_906694_opsfloor_public.do'
                         }
                     },
                     {
@@ -612,6 +634,14 @@ declare global {
                         }
                     },
                     {
+                        table: 'sn_glider_source_artifact_m2m'
+                        id: '9a4c1ca728da46409198076ab5284c38'
+                        key: {
+                            application_file: 'db8749ea0f5c4d8e938708c0161dcec2'
+                            source_artifact: '286629db1ecd41e9abdb561ae6c6b03b'
+                        }
+                    },
+                    {
                         table: 'sys_dictionary'
                         id: '9b900ba712bf48ef8692e471ce7e8b9b'
                         key: {
@@ -758,6 +788,14 @@ declare global {
                         }
                     },
                     {
+                        table: 'sn_glider_source_artifact_m2m'
+                        id: 'c2687e9fa8b3468396fc29fe13aab73b'
+                        key: {
+                            application_file: '3e8b6b0f0c5d4a7f9a1c62d7b84f5e21'
+                            source_artifact: '286629db1ecd41e9abdb561ae6c6b03b'
+                        }
+                    },
+                    {
                         table: 'sys_choice'
                         id: 'c52042f1da7041cea9c921d14fb823e2'
                         key: {
@@ -838,6 +876,13 @@ declare global {
                                     name: 'x_906694_opsfloor.player'
                                 }
                             }
+                        }
+                    },
+                    {
+                        table: 'sys_ux_lib_asset'
+                        id: 'db8749ea0f5c4d8e938708c0161dcec2'
+                        key: {
+                            name: 'x_906694_opsfloor/public/main.js.map'
                         }
                     },
                     {
@@ -933,6 +978,13 @@ declare global {
                             name: 'x_906694_opsfloor_score'
                             element: 'NULL'
                             language: 'en'
+                        }
+                    },
+                    {
+                        table: 'sys_ux_lib_asset'
+                        id: 'f6724bb5ea9143069a0cf5d30a1b49fb'
+                        key: {
+                            name: 'x_906694_opsfloor/public/main'
                         }
                     },
                     {

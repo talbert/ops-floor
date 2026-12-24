@@ -113,13 +113,13 @@ function freeSquares(q, at) {
   return free;
 }
 
-function openTicket(s, square, kind, at, emit) {
+function openTicket(s, square, kind, at, emit, escalated = false) {
   const q = s.live;
   const limitMs = ticketLimitMs(s.pace, kind, q.hour);
   const presses = LIVE.presses[kind];
   const id = q.nextId;
   q.nextId += 1;
-  q.tickets.push({ id, square, kind, left: presses, limitMs, closesAt: at + limitMs });
+  q.tickets.push({ id, square, kind, left: presses, limitMs, closesAt: at + limitMs, escalated });
   if (kind === 'incident') q.incidentCount[square] += 1;
   emit('ticket_opened', at, { id, square, kind, presses, limitMs });
 }
@@ -182,7 +182,9 @@ function lapse(s, ticket, at, emit) {
     removeTicket(q, ticket);
     q.problemsEscalated += 1;
     emit('problem_escalated', at, { id, square });
-    openTicket(s, square, 'major', at, emit);
+    // Late work on a known cause earns nothing, so fixing the problem always pays more.
+    q.streak = 0;
+    openTicket(s, square, 'major', at, emit, true);
     return;
   }
   leave(q, ticket, at);
@@ -215,7 +217,8 @@ function closeTicket(s, ticket, at, emit) {
   q.streak += 1;
   q.bestStreak = Math.max(q.bestStreak, q.streak);
   const multiplier = streakMultiplier(q.streak);
-  const points = ticketPoints(kind, ticket.closesAt - at, ticket.limitMs) * multiplier;
+  const points = ticket.escalated
+    ? 0 : ticketPoints(kind, ticket.closesAt - at, ticket.limitMs) * multiplier;
   q.score += points;
   emit('ticket_closed', at, { id, square, kind, points, streak: q.streak, multiplier });
   if (kind !== 'problem') return;

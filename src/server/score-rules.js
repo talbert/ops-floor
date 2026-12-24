@@ -35,6 +35,12 @@ const RUNBOOK_LIMITS = {
     16: { score: 32750, seconds: 89 },
 }
 
+/** Just under the fastest perfect run in the engine: 38.4 s for six changes, 17.9 s for three failed ones. */
+const RUNBOOK_MIN_SECONDS = { all_changes_used: 36, three_failed: 16.5 }
+
+/** Just under the fastest way to lose all five marks in hour 1, which is 7.6 s. */
+const LIVE_QUEUE_MIN_SECONDS = 7
+
 const LIVE_QUEUE_MAX_SCORE = [2500, 7000, 17000, 26000, 35000, 46000, 55000, 72000, 72000]
 
 const NUMBER_FIELDS = ['score', 'duration_ms', 'best_length', 'hours_finished', 'budget_left', 'engine_version']
@@ -124,7 +130,8 @@ function checkRunbook(body, factor) {
     if (body.score > limit.score) {
         return fail('score')
     }
-    if (body.duration_ms < limit.seconds * 1000 * factor) {
+    const seconds = Math.max(limit.seconds, RUNBOOK_MIN_SECONDS[body.end_reason])
+    if (body.duration_ms < seconds * 1000 * factor) {
         return fail('duration')
     }
     return { ok: true }
@@ -158,7 +165,7 @@ function checkLiveQueue(body, factor) {
         if (body.budget_left !== 0) {
             return fail('budget_left')
         }
-        if (body.duration_ms < hours * hourMs || body.duration_ms > (hours + 1) * hourMs) {
+        if (body.duration_ms < Math.max(hours * hourMs, LIVE_QUEUE_MIN_SECONDS * 1000 * factor) || body.duration_ms > (hours + 1) * hourMs) {
             return fail('duration')
         }
     } else {

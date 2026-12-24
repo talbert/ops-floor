@@ -47,7 +47,14 @@ test('Runbook: a wrong press after an added step opens the back out', async () =
   assert.match(game.square(wrong).textContent, /WRONG/);
   assert.match(game.square(steps[0]).textContent, /THIS ONE/);
   game.run(3000);
-  assert.match(game.status(), /^Back out now\. 3 steps/);
+  const how = /Leave out the newest step\. Press the other 3, last one first\./;
+  assert.match(game.status(), how);
+  game.key('Escape');
+  assert.equal(game.status(), 'Paused.');
+  await game.click('Resume');
+  game.run(3100);
+  assert.equal(game.screen(), 'play');
+  assert.match(game.status(), how, 'the instruction comes back after a pause');
   for (const s of steps.slice(0, 3).reverse()) { game.key(KEYS[s]); game.run(50); }
   game.run(1000);
   assert.match(game.stats(), /Kept15/);

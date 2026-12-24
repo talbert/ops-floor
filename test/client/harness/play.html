@@ -427,6 +427,13 @@ body {
   border: 1px solid var(--paper);
 }
 
+/* A lit step has a shape too, so it does not depend on color */
+.of-square[data-state="lit"]::before {
+  content: "";
+  inset: 4px;
+  border: 2px solid var(--paper);
+}
+
 .of-square[data-state="problem"]::before,
 .of-square[data-state="right"]::before {
   content: "";
@@ -543,6 +550,25 @@ body {
   font-size: 20px;
   line-height: 20px;
   font-weight: 700;
+}
+
+/* Windows contrast themes replace every ground color. Keep the ones that carry meaning. */
+@media (forced-colors: active) {
+  #opsfloor .of-square[data-state="lit"],
+  #opsfloor .of-square[data-state="incident"],
+  #opsfloor .of-square[data-state="major"],
+  .of-radio:checked + .of-face,
+  .of-block[data-on="true"],
+  .of-mark[data-have="true"] {
+    forced-color-adjust: none;
+    background: Highlight;
+    color: HighlightText;
+  }
+
+  .of-square[data-state="lit"]::before {
+    forced-color-adjust: none;
+    border-color: HighlightText;
+  }
 }
 
 @media (max-width: 719px) {
@@ -1309,13 +1335,13 @@ function freeSquares(q, at) {
   return free;
 }
 
-function openTicket(s, square, kind, at, emit) {
+function openTicket(s, square, kind, at, emit, escalated = false) {
   const q = s.live;
   const limitMs = ticketLimitMs(s.pace, kind, q.hour);
   const presses = LIVE.presses[kind];
   const id = q.nextId;
   q.nextId += 1;
-  q.tickets.push({ id, square, kind, left: presses, limitMs, closesAt: at + limitMs });
+  q.tickets.push({ id, square, kind, left: presses, limitMs, closesAt: at + limitMs, escalated });
   if (kind === 'incident') q.incidentCount[square] += 1;
   emit('ticket_opened', at, { id, square, kind, presses, limitMs });
 }
@@ -1378,7 +1404,9 @@ function lapse(s, ticket, at, emit) {
     removeTicket(q, ticket);
     q.problemsEscalated += 1;
     emit('problem_escalated', at, { id, square });
-    openTicket(s, square, 'major', at, emit);
+    // Late work on a known cause earns nothing, so fixing the problem always pays more.
+    q.streak = 0;
+    openTicket(s, square, 'major', at, emit, true);
     return;
   }
   leave(q, ticket, at);
@@ -1411,7 +1439,8 @@ function closeTicket(s, ticket, at, emit) {
   q.streak += 1;
   q.bestStreak = Math.max(q.bestStreak, q.streak);
   const multiplier = streakMultiplier(q.streak);
-  const points = ticketPoints(kind, ticket.closesAt - at, ticket.limitMs) * multiplier;
+  const points = ticket.escalated
+    ? 0 : ticketPoints(kind, ticket.closesAt - at, ticket.limitMs) * multiplier;
   q.score += points;
   emit('ticket_closed', at, { id, square, kind, points, streak: q.streak, multiplier });
   if (kind !== 'problem') return;
@@ -1764,7 +1793,7 @@ const TEXT = {
     relaxed: { name: 'Relaxed', note: 'All times are half as long again.' },
   },
   rules: {
-    runbook: 'Watch the steps. Repeat them in order. Then close the change to keep your points, or add a step to earn more. A wrong press fails the change. Back it out, last step first, to save half.',
+    runbook: 'Watch the steps. Repeat them in order. Then close the change to keep your points, or add a step to earn more. A wrong press fails the change. Then back out to save half: leave out the newest step and press the others, last one first.',
     live_queue: 'Press each ticket once for each dot, before its time runs out. Leave HOLD squares alone. You have 5 marks of error budget. At zero, the shift ends.',
   },
   start: 'Start',
@@ -1869,6 +1898,26 @@ const NEW_KIND = {
   problem: 'New: fix a PROBLEM to quiet the queue.',
 };
 
+/** The back out covers the last clean runbook, so the newest step is not in it. @param {number} length */
+const backoutHow = (length) => `Leave out the newest step. Press the other ${length}, last one first.`;
+
+/** What to do now, worked out from the view. For the moment after a pause. @param {any} view */
+function nowStatus(view) {
+  const r = view.runbook;
+  if (!r) return '';
+  switch (view.phase) {
+    case 'input':
+      return `Your turn. ${r.done} of ${count(r.length, 'step')} done.`;
+    case 'backout_lead':
+    case 'backout_input':
+      return `Back out. ${backoutHow(r.length)} ${r.done} done.`;
+    case 'choice':
+      return `Clean run. Close the change to keep ${num(r.atRisk)}, or add a step.`;
+    default:
+      return 'Watch the steps.';
+  }
+}
+
 /** Importance in the status line. A higher number wins. */
 const RANK = { rest: 1, hour: 2, ticket: 3, loss: 4, notice: 5 };
 
@@ -1882,14 +1931,14 @@ function statusForOne(e, all) {
       return say(RANK.rest, `Watch. ${count(e.length, 'step')}.`);
     case 'your_turn':
       return say(RANK.rest, e.kind === 'backout'
-        ? `Back out now. ${count(e.length, 'step')}, last step first.`
+        ? `Back out now. ${backoutHow(e.length)}`
         : `Your turn. Repeat ${count(e.length, 'step')}.`);
     case 'choice_open':
       return say(RANK.rest, `Clean run. Close the change to keep ${num(e.atRisk)}, or add a step.`);
     case 'press_wrong':
       return say(RANK.loss, `${e.cause === 'timeout' ? 'Time ran out.' : 'Wrong.'} It was ${squareName(e.correct)}.`);
     case 'backout_started':
-      return say(RANK.loss, `Back out ${count(e.length, 'step')}, last step first, to save ${num(Math.floor(e.atRisk / 2))}.`);
+      return say(RANK.loss, `Back out to save ${num(Math.floor(e.atRisk / 2))}. ${backoutHow(e.length)}`);
     case 'change_closed':
       return say(RANK.rest, `Change closed. ${count(e.gained, 'point')} kept.`);
     case 'change_failed':
@@ -1906,7 +1955,7 @@ function statusForOne(e, all) {
       if (e.kind !== 'major' && e.kind !== 'problem') return null;
       return say(RANK.ticket, `${STATE_WORD[e.kind]} on ${squareName(e.square)}. ${count(e.presses, 'press', 'presses')}.`);
     case 'problem_escalated':
-      return say(RANK.ticket, `The PROBLEM on ${squareName(e.square)} became a MAJOR.`);
+      return say(RANK.ticket, `The PROBLEM on ${squareName(e.square)} became a MAJOR. It earns no points.`);
     case 'quiet_started':
       return say(RANK.ticket, 'Cause fixed. The queue is quiet.');
     case 'ticket_lapsed':
@@ -2004,7 +2053,7 @@ function apiReason(code) {
   return status ? `The server answered with status ${status[1]}.` : 'Something went wrong.';
 }
 
-return { num, count, squareName, TEXT, STATE_WORD, squareLabel, runLabel, runbookStats, liveStats, keepNote, nextNote, RANK, statusFor, stepText, END_HEADING, endFacts, lesson, apiReason };
+return { num, count, squareName, TEXT, STATE_WORD, squareLabel, runLabel, runbookStats, liveStats, keepNote, nextNote, nowStatus, RANK, statusFor, stepText, END_HEADING, endFacts, lesson, apiReason };
 })();
 const module6 = (() => {
 // The only file that uses the network.
@@ -2839,7 +2888,7 @@ const { createApi } = module6;
 const { createClock } = module9;
 const { attachInput } = module10;
 const { createSound } = module11;
-const { RANK, TEXT, statusFor, stepText } = module7;
+const { RANK, TEXT, nowStatus, statusFor, stepText } = module7;
 const { createStatusLine, createView } = module12;
 
 const SETTINGS_KEY = 'opsfloor.settings';
@@ -2876,7 +2925,8 @@ const settings = loadSettings();
 const root = /** @type {HTMLElement} */ (document.getElementById('opsfloor'));
 const sound = createSound();
 const api = createApi({
-  fetch: (url, options) => window.fetch(url, options),
+  // The public pages have no server. They set a stand-in that keeps scores in this browser.
+  fetch: (url, options) => (/** @type {any} */ (window).opsFloorFetch || window.fetch)(url, options),
   token: () => /** @type {any} */ (window).g_ck,
 });
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -3067,8 +3117,8 @@ function resume() {
     }
     countdownTimer = null;
     screen = 'playing';
-    view.say('');
     run.clock.resume();
+    view.say(nowStatus(viewOf(run.state, run.clock.time())));
     view.showPlay(viewOf(run.state, run.clock.time()));
     view.focusBoard();
     requestAnimationFrame(frame);

@@ -284,7 +284,7 @@ test('problem: with no free square it tries every 100 until the hour ends', () =
   }
 });
 
-test('a problem that runs out becomes a major on that square, at no cost', () => {
+test('a problem that runs out becomes a major that ends the streak and earns nothing', () => {
   for (const pace of PACES) {
     const f = factor(pace);
     const run = atHour(4, pace, { streak: 7 });
@@ -296,10 +296,42 @@ test('a problem that runs out becomes a major on that square, at no cost', () =>
       { type: 'problem_escalated', at, id, square: 9 },
       { type: 'ticket_opened', at, id: id + 1, square: 9, kind: 'major', presses: 3, limitMs: 2320 * f },
     ]);
-    assert.deepEqual([run.view().live.budget, run.view().live.streak], [5, 7]);
+    assert.deepEqual([run.view().live.budget, run.view().live.streak], [5, 0]);
     assert.equal(run.state.live.hourHadLoss, false);
     assert.equal(run.press(9, at)[0].left, 2); // it can be pressed at once
     assert.equal(run.next()[0].cost, 2);
+
+    const fixed = atHour(4, pace, {});
+    put(fixed, 9, 'problem', 6000 * f);
+    fixed.advance(fixed.state.t + 6000 * f);
+    const before = fixed.state.live.score;
+    let last;
+    for (let i = 0; i < 3; i += 1) last = fixed.press(9, fixed.state.t);
+    assert.deepEqual([last[0].type, last[0].points], ['ticket_closed', 0]);
+    assert.equal(fixed.state.live.score, before);
+  }
+});
+
+test('fixing problems beats leaving them, for quick and for slow players', () => {
+  const play = (seed, beat, seeMs, skip) => {
+    const run = start('live_queue', 'standard', seed);
+    for (let t = beat; !run.over(); t += beat) {
+      run.advance(t);
+      const target = run.state.live.tickets
+        .filter((k) => k.kind !== 'hold' && k.kind !== skip && k.closesAt - k.limitMs + seeMs <= t)
+        .sort((a, b) => a.closesAt - b.closesAt)[0];
+      if (target) run.press(target.square, t);
+    }
+    return run.result().score;
+  };
+  for (const [beat, seeMs] of [[180, 300], [270, 400], [350, 450]]) {
+    let fix = 0;
+    let leave = 0;
+    for (let seed = 1; seed <= 150; seed += 1) {
+      fix += play(seed, beat, seeMs);
+      leave += play(seed, beat, seeMs, 'problem');
+    }
+    assert.ok(fix > leave * 1.15, `${beat} ms: ${fix} against ${leave}`);
   }
 });
 

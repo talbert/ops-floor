@@ -12,6 +12,7 @@
         "test": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test \"test/**/*.test.mjs\"",
         "check-build": "node test/build/check-build.mjs",
         "local": "node test/client/harness/build.mjs",
+        "web": "node scripts/build-web.mjs",
         "types": "now-sdk dependencies"
     },
     "devDependencies": {

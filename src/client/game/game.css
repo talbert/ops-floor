@@ -419,6 +419,13 @@ body {
   border: 1px solid var(--paper);
 }
 
+/* A lit step has a shape too, so it does not depend on color */
+.of-square[data-state="lit"]::before {
+  content: "";
+  inset: 4px;
+  border: 2px solid var(--paper);
+}
+
 .of-square[data-state="problem"]::before,
 .of-square[data-state="right"]::before {
   content: "";
@@ -535,6 +542,25 @@ body {
   font-size: 20px;
   line-height: 20px;
   font-weight: 700;
+}
+
+/* Windows contrast themes replace every ground color. Keep the ones that carry meaning. */
+@media (forced-colors: active) {
+  #opsfloor .of-square[data-state="lit"],
+  #opsfloor .of-square[data-state="incident"],
+  #opsfloor .of-square[data-state="major"],
+  .of-radio:checked + .of-face,
+  .of-block[data-on="true"],
+  .of-mark[data-have="true"] {
+    forced-color-adjust: none;
+    background: Highlight;
+    color: HighlightText;
+  }
+
+  .of-square[data-state="lit"]::before {
+    forced-color-adjust: none;
+    border-color: HighlightText;
+  }
 }
 
 @media (max-width: 719px) {

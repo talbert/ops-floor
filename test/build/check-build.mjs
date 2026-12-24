@@ -20,8 +20,9 @@ function field(xml, name) {
 }
 
 const pages = ofTable('sys_ui_page')
-assert.equal(pages.length, 1, 'one UI Page')
-const page = pages[0].xml.slice(0, pages[0].xml.indexOf('</sys_ui_page>'))
+assert.equal(pages.length, 2, 'the game and its public page')
+const own = pages.find(({ xml }) => field(xml, 'endpoint') === 'x_906694_opsfloor_game.do')
+const page = own.xml.slice(0, own.xml.indexOf('</sys_ui_page>'))
 const endpoint = field(page, 'endpoint')
 const html = page.slice(page.indexOf('<html><![CDATA[') + 15, page.lastIndexOf(']]>'))
 assert.match(html, /<div id="opsfloor"><\/div>/, 'the page has the element of the game')

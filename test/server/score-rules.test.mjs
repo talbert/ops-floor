@@ -30,7 +30,7 @@ const complete = (factor, change = {}) => ({
 })
 const spent = (hours, factor, change = {}) => ({
     score: 0,
-    duration_ms: hours * 15000 * factor,
+    duration_ms: Math.max(hours * 15000, 7000) * factor,
     end_reason: 'budget_spent',
     best_length: 0,
     hours_finished: hours,
@@ -123,7 +123,7 @@ for (const [pace, factor] of PACES) {
 
     test(`${pace}: runbook score and time for every length`, () => {
         for (const [length, score, seconds] of RUNBOOK_TABLE) {
-            const shortest = seconds * 1000 * factor
+            const shortest = Math.max(seconds, 16.5) * 1000 * factor // 16.5 s: three failed changes
             const body = runbook({ best_length: length, score, duration_ms: shortest })
             passes('runbook', pace, body)
             fails('score', 'runbook', pace, { ...body, score: score + 1 })
@@ -137,7 +137,8 @@ for (const [pace, factor] of PACES) {
     })
 
     test(`${pace}: runbook end reasons and fields of the other mode`, () => {
-        passes('runbook', pace, runbook({ end_reason: 'all_changes_used' }))
+        passes('runbook', pace, runbook({ end_reason: 'all_changes_used', duration_ms: 36000 * factor }))
+        fails('duration', 'runbook', pace, runbook({ end_reason: 'all_changes_used', duration_ms: 36000 * factor - 1 }))
         fails('end_reason', 'runbook', pace, runbook({ end_reason: 'shift_complete' }))
         fails('end_reason', 'runbook', pace, runbook({ end_reason: 'budget_spent' }))
         fails('hours_finished', 'runbook', pace, runbook({ hours_finished: 1 }))
@@ -159,7 +160,7 @@ for (const [pace, factor] of PACES) {
 
     test(`${pace}: a spent error budget, for every hour`, () => {
         LIVE_QUEUE_TABLE.forEach((score, hours) => {
-            const from = hours * 15000 * factor
+            const from = Math.max(hours * 15000, 7000) * factor
             const to = (hours + 1) * 15000 * factor
             passes('live_queue', pace, spent(hours, factor, { score }))
             passes('live_queue', pace, spent(hours, factor, { duration_ms: to }))

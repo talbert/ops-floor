@@ -40,7 +40,7 @@ Four across, three down. `square` is always the number 0 to 11, row by row from 
 
 Rules shown to the player:
 
-> Watch the steps. Repeat them in order. Then close the change to keep your points, or add a step to earn more. A wrong press fails the change. Back it out, last step first, to save half.
+> Watch the steps. Repeat them in order. Then close the change to keep your points, or add a step to earn more. A wrong press fails the change. Then back out to save half: leave out the newest step and press the others, last one first.
 
 **A run is 6 changes. It ends when all 6 are used, or at the third failed change.** A failed change uses one of the 6.
 
@@ -88,7 +88,7 @@ Rules shown to the player:
 | `incident` | solid ink, word INCIDENT, 1 dot | 1 | `2200 - 160 * (h - 1)` | budget -1 | 1 |
 | `hold` (planned maintenance) | striped, dashed border, word HOLD, no dots | none | 1800 | it leaves, no cost | 2 |
 | `major` | solid ink, double frame, word MAJOR, 3 dots | 3 | incident limit + 600 | budget -2 | 3 |
-| `problem` | white, 4 px ink frame, word PROBLEM, 5 dots | 5 | 6000 | becomes a `major` on that square, no cost yet | 4 |
+| `problem` | white, 4 px ink frame, word PROBLEM, 5 dots | 5 | 6000 | becomes a `major` on that square, no cost yet. The streak goes to 0 and that `major` earns 0 points | 4 |
 
 A limit is fixed when the ticket opens, from the hour at that moment. Each press takes away one dot. The dots left stay as they are when the player goes elsewhere.
 
@@ -391,7 +391,7 @@ After a miss, `press_wrong` comes at once. `backout_started` or `change_failed` 
 **`index.html`** is read as strict XML and then by Jelly. Keep it to this. Put no other script, style or text in it, and close every tag.
 
 ```html
-<html class="-polaris">
+<html class="-polaris" lang="en">
   <head>
     <title>Ops Floor</title>
     <sdk:now-ux-globals></sdk:now-ux-globals>
@@ -446,7 +446,7 @@ Scripted REST, name "Ops Floor API", `serviceId: 'game'`, no version, JSON in an
 { "result": { "run_id": "32 hex characters", "mode": "runbook", "pace": "standard", "seed": 123456789, "best": 850 } }
 ```
 
-`best` is the player's best saved score for that mode and pace, or `null`. This call also deletes the player's own run rows older than 24 hours.
+`best` is the player's best saved score for that mode and pace, or `null`. This call also deletes the player's other run rows, so each player has one open run. A run in a second tab can then no longer be saved.
 
 **Save a score.** `POST /api/x_906694_opsfloor/game/runs/{run_id}/score`
 
@@ -507,6 +507,8 @@ export function checkResult({ mode, pace, elapsedMs, body })   // -> { ok: true 
 
 The Runbook row is exact. The Live Queue row is the best of 3000 perfect simulated shifts plus about 25 percent. If a number in sections 4 or 5 changes, work these out again.
 
+`duration_ms` also has a floor, times `p`: 36 s for `all_changes_used`, 16.5 s for `three_failed`, and 7 s for `budget_spent`. The fastest simulated runs took 38.4, 17.9 and 7.6 s.
+
 **Tests C must write:** each rule at its limit and one past it, for both paces; unknown field; wrong end reason for the mode.
 
 ## 16. CONTRACT: UI Page and experience (owner C)
@@ -540,11 +542,11 @@ Write path C (Fluent) of the UI Builder prompt, version 1.9. Start from its `flu
 
 > **Ops Floor.** Twelve services, one shift. For fun only: scores are worked out in your browser.
 >
-> **Runbook.** Watch the steps. Repeat them in order. Then close the change to keep your points, or add a step to earn more. A wrong press fails the change. Back it out, last step first, to save half. You have 6 changes. Three failed changes end the run.
+> **Runbook.** Watch the steps. Repeat them in order. Then close the change to keep your points, or add a step to earn more. A wrong press fails the change. Then back out to save half: leave out the newest step and press the others, last one first. You have 6 changes. Three failed changes end the run.
 >
-> **Live Queue.** Press each ticket once for each dot, before its time runs out. INCIDENT: 1 press. MAJOR: 3 presses. PROBLEM: 5 presses, and then the queue goes quiet for 3 seconds. HOLD is planned maintenance: do not press. You have 5 marks of error budget. An hour with no loss gives one back.
+> **Live Queue.** Press each ticket once for each dot, before its time runs out. INCIDENT: 1 press. MAJOR: 3 presses. PROBLEM: 5 presses, and then the queue goes quiet for 3 seconds. A PROBLEM you leave becomes a MAJOR that earns no points. HOLD is planned maintenance: do not press. You have 5 marks of error budget. An hour with no loss gives one back.
 >
-> **Keys.** Q W E R, A S D F and Z X C V match the squares. Or use the arrow keys and Space. In Runbook, 1 closes the change and 2 adds a step. Esc pauses. M turns the sound on or off. Click Start first, so that the game gets your keys.
+> **Keys.** Q W E R, A S D F and Z X C V match the squares. Or use the arrow keys and Space. In Runbook, 1 closes the change and 2 adds a step. Esc pauses. You may pause at any time, also to think. M turns the sound on or off. Click Start first, so that the game gets your keys.
 >
 > **Pace.** Relaxed makes all times half as long again. It has its own score lists.
 >
