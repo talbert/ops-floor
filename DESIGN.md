@@ -1,6 +1,6 @@
 # Ops Floor: design and build contract
 
-Version 1. This file is the only source for the three builders. If code and this file disagree, this file wins. If this file is silent, choose the smallest thing that works and list it in your report.
+Version 2 of the rules, called season 2: `engine_version` 2. Season 1 is version 1. This file is the only source for the three builders. If code and this file disagree, this file wins. If this file is silent, choose the smallest thing that works and list it in your report.
 
 **Title:** Ops Floor
 **Pitch:** Run a shift on a floor of twelve services: follow the runbook from memory, then clear the live queue before time runs out.
@@ -44,8 +44,8 @@ Rules shown to the player:
 
 **A run is 6 changes. It ends when all 6 are used, or at the third failed change.** A failed change uses one of the 6.
 
-1. Change `c` (1 to 6) starts with a new random runbook of `c + 2` steps: 3, 4, 5, 6, 7, 8. The same square never comes twice in a row.
-2. The steps play. Then the player repeats all of them. Each correct press restarts the press clock.
+1. Changes 1 to 6 start with a new random runbook of 3, 3, 4, 4, 5 and 5 steps. The same square never comes twice in a row.
+2. The steps play. Then the player repeats all of them. Each correct press restarts the press clock. After the first clean run of a change, the older steps play fast and only the newest one plays at the normal speed.
 3. A clean run adds points to **At risk**. The player then chooses, with no time limit:
    - **Close the change:** At risk moves to **Kept**.
    - **Add a step:** one random step goes on the end, and the whole runbook plays again.
@@ -58,22 +58,23 @@ Rules shown to the player:
 
 | What | Value |
 |---|---|
-| Before the first step plays | 800 |
-| A step is lit | `max(280, 600 - 25 * (n - 3))` |
-| Gap after every step, the last one too | `max(120, 200 - 5 * (n - 3))` |
-| From the last gap to "Your turn" | 300 |
+| Before the first step plays | 600 |
+| A step is lit | `max(280, 500 - 20 * (n - 3))` |
+| Gap after every step, the last one too | `max(120, 160 - 5 * (n - 3))` |
+| A step that the player has already repeated in this change | 240 lit, 100 gap |
+| From the last gap to "Your turn" | 200 |
 | Time for each press | `max(1500, 3000 - 100 * (n - 3))` |
 | The right square is shown after a miss | 1000 |
 | Back out card, before input opens | 1500 |
 | Time for each back out press | press time for the back out length `n - 1`, plus 1000 |
 | Choice ignores input at first | 400, **fixed** |
-| Pause after a closed or failed change | 1200 |
+| Pause after a closed or failed change | 1000 |
 
 Presses outside the input phases do nothing and cost nothing.
 
-**Points.** A clean run gives `10 * n * multiplier`. The multiplier is 1 for the first clean run of a change, then 2, 3, 4, and 5 from the fifth on. Change 1 gives 30, 80, 150, 240, 350: 850 in all. The final score is Kept only.
+**Points.** A clean run gives `10 * n * multiplier`. The multiplier goes by the length: 3 steps x1, 4 x2, 5 x3, 6 x4, 7 or more x5. So longer runbooks pay more, also when a change starts with more steps. From 3 steps on that is 30, 80, 150, 240, 350: 850 in all. In change 6 all points are double. The final score is Kept only.
 
-**Why the choice is real.** A simulated player who can hold about 8 steps scored best by stopping at 7 (1491) and lost most of it by never stopping (388). A usual run takes 2 to 5 minutes. A perfect one takes about 15.
+**Why the choice is real.** From `test/engine/bots.mjs`, a simulated player with a memory of 6 steps: always closing at once gives at most 670. Adding until 6 and then closing gives about 1800 on average, and one step more or less gives less. Never closing gives about 470. A usual run takes 1 to 3 minutes.
 
 ## 5. Mode 2: Live Queue (`live_queue`)
 
@@ -85,30 +86,43 @@ Rules shown to the player:
 
 | Kind | Look | Presses | Time limit in hour `h` (ms) | If it runs out | From hour |
 |---|---|---|---|---|---|
-| `incident` | solid ink, word INCIDENT, 1 dot | 1 | `2200 - 160 * (h - 1)` | budget -1 | 1 |
+| `incident` | solid ink, word INCIDENT, 1 dot | 1 | `2800 - 140 * (h - 1)` | budget -1 | 1 |
 | `hold` (planned maintenance) | striped, dashed border, word HOLD, no dots | none | 1800 | it leaves, no cost | 2 |
 | `major` | solid ink, double frame, word MAJOR, 3 dots | 3 | incident limit + 600 | budget -2 | 3 |
-| `problem` | white, 4 px ink frame, word PROBLEM, 5 dots | 5 | 6000 | becomes a `major` on that square, no cost yet. The streak goes to 0 and that `major` earns 0 points | 4 |
+| `problem` | white, 4 px ink frame, word PROBLEM, 5 dots | 5 | 6000 | becomes a `major` on that square, no cost yet. The streak falls one level and that `major` earns 0 points | 5 |
 
 A limit is fixed when the ticket opens, from the hour at that moment. Each press takes away one dot. The dots left stay as they are when the player goes elsewhere.
 
 **New tickets**
 
-- The first tries to land at 1000. After each try, the next is due `1100 - 90 * (h - 1)` later, with `h` the hour of the try that just happened.
-- A try is skipped when `min(6, 2 + ceil(h / 2))` or more tickets are on the board (all kinds count), or when no square is free. The next is still scheduled.
+- The first tries to land at 700. After each try, the next is due `800 - 55 * (h - 1)` later, with `h` the hour of the try that just happened.
+- A try is skipped when `min(6, 1 + ceil(h / 3))` or more tickets are on the board (all kinds count), or when no square is free. The next is still scheduled.
 - A square is free when it holds nothing and at least 600 (**fixed**) have passed since its last ticket left. All free squares are equally likely.
-- Mix of incident / major / hold in percent: hour 1: 100/0/0. Hour 2: 85/0/15. Hours 3 to 5: 75/10/15. Hours 6 to 8: 65/12/23.
+- Mix of incident / major / hold in percent: hour 1: 100/0/0. Hour 2: 85/0/15. Hours 3 to 5: 72/10/18. Hours 6 to 8: 63/12/25. A special hour can have its own.
+
+**Special hours**
+
+Hours 4, 6 and 7 each draw one special hour from the seed. None comes twice in a run.
+
+| `special` | Rule |
+|---|---|
+| `dns` | 40 of 100 new tickets try to land on DNS (square 5). A ticket closed on DNS in this hour pays three times |
+| `patch_night` | Mix 45/10/45. A HOLD that opens in this hour and is left alone pays 100, times the multiplier of the meter, also when it leaves after the hour |
+| `monday` | Mix 100/0/0. Each HOLD on the board goes away at the start of the hour. The time to the next ticket is x1.1 |
+| `vip` | Mix 50/35/15. The time to the next ticket is x1.35 |
+
+No new ticket lands in the first 1200 of a special hour and of hour 8, so the player can read the name of the hour.
 
 **Problems**
 
-- One problem per hour, in hours 4 to 8. It is due 6000 into the hour. It lands on the free square where the most `incident` tickets have landed since the start or since its last fix. In a tie, the lowest square number wins. If no square is free, try again every 100 until the hour ends. It ignores the limit on tickets on the board.
-- **Fixing it brings quiet:** the next new ticket comes no sooner than 3000 after the fix, and the incident count of that square goes back to 0. This is the lesson of the mode: fix the cause and the queue slows down.
+- One problem per hour, in hours 5 to 8. It is due 6000 into the hour. It lands on the free square where the most `incident` tickets have landed since the start or since its last fix. In a tie, the lowest square number wins. If no square is free, try again every 100 until the hour ends. It ignores the limit on tickets on the board.
+- **Fixing it brings quiet:** the next new ticket comes no sooner than 2000 after the fix, and the incident count of that square goes back to 0. This is the lesson of the mode: fix the cause and the queue slows down.
 
 **Error budget**
 
 - It starts at 5, which is the most it can be. It never shows below 0. At 0 the shift ends at once.
 - Pressing a HOLD: budget -1, and the item leaves.
-- Any loss sets the streak to 0.
+- A miss, a pressed HOLD or a lost PROBLEM costs one level of the multiplier: the streak falls to the start of the level below. From x5 to 45, from x4 to 25, from x3 to 10, from x2 or x1 to 0.
 - An hour with no loss gives 200 points and 1 mark back (never above 5).
 - Pressing an empty square: all input is ignored for 300 (**fixed**). No budget or streak is lost. Presses during the lock do nothing and do not make it longer.
 - A press within 200 (**fixed**) after a ticket left that square does nothing.
@@ -116,12 +130,33 @@ A limit is fixed when the ticket opens, from the hour at that moment. Each press
 **Points.** `share` = time left / time limit at the closing press.
 
 - Incident: `50 + floor(50 * share)`. Major: `200 + floor(100 * share)`. Problem: 250.
-- Closing a ticket adds 1 to the streak first. Then the points are multiplied: x1 up to a streak of 9, x2 from 10, x3 from 25.
-- Not multiplied: clean hour 200; shift complete 1000, plus 200 for each mark left. The clean hour of hour 8 is settled first.
+- Closing a ticket adds 1 to the streak first. Then the points are multiplied: x1 up to a streak of 9, x2 from 10, x3 from 25, x4 from 45, x5 from 75.
+- The meter shows the multiplier of the next ticket, so it changes at a streak of 9, 24, 44 and 74.
+- Tickets closed in hour 8 pay double. Hour 8 is never a special hour.
+- Not multiplied: clean hour 200; shift complete 5000, plus 1000 for each mark left. The clean hour of hour 8 is settled first.
 
 **At the end of hour 8** everything still on the board leaves with no cost.
 
-**Expected results, from a simulation of these numbers (not play tests):** a new player reaches about hour 5, a middling one about hour 7, a quick one completes about 7 shifts in 10. A perfect player gets about 47000. All numbers must sit in `config.js`, so they can be tuned after real play.
+**Expected results, from bots and not from people.** `node test/engine/bots.mjs 3000` prints these again. 600 runs for each row, Standard pace:
+
+| Reaction | Complete the shift | Middle score | Middle length | Reach hour 4 |
+|---|---|---|---|---|
+| 450 ms | 100 % | 87,400 | 120 s | 100 % |
+| 600 ms | 49 % | 57,100 | 120 s | 100 % |
+| 800 ms | 0 % | 23,900 | 95 s | 100 % |
+| 1100 ms | 0 % | 6,750 | 59 s | 96 % |
+
+In Relaxed the 800 ms bot completes 88 % and the 1100 ms bot 4 %. A perfect player gets about 114,000. All numbers must sit in `config.js`, so they can be tuned after real play.
+
+**Grades, in both modes.** `src/client/game/goals.js` has the points for each grade. They are for the player only and are not stored.
+
+| Grade | Runbook, both paces | Live Queue, Standard | Live Queue, Relaxed |
+|---|---|---|---|
+| Trainee | 0 | 0 | 0 |
+| Analyst | 150 | 3,000 | 12,000 |
+| Senior analyst | 700 | 10,000 | 30,000 |
+| Shift lead | 1,500 | 30,000 | 60,000 |
+| Major incident manager | 3,000 | 70,000 | 90,000 |
 
 ## 6. Screens and text
 
@@ -233,7 +268,7 @@ Scope `x_906694_opsfloor`. Two tables. Neither extends another table. Both have 
 | `budget_left` | integer | Live Queue: 0 to 5. Runbook: 0. |
 | `end_reason` | choice | the four values of section 6 |
 | `duration_ms` | integer | play time without pauses |
-| `engine_version` | integer | 1 |
+| `engine_version` | integer | The season: 1 for the first rules, 2 for these. Old rows stay as they are |
 
 **Why a repeated submit cannot make a second row.** A submit is one insert into `x_906694_opsfloor_score`. The unique index on `run_id` lets the first through and refuses every other, also when two arrive at the same moment. The server never relies on "look, then insert". It looks first only to give a quick answer. A trial build with SDK 4.14.2 wrote `unique="true"` for a column with `unique: true`. That the installed database has the index must be checked after the install.
 
@@ -265,6 +300,7 @@ src/client/game/engine/config.js           A   all numbers of sections 3 to 5
 src/client/game/engine/rng.js              A
 src/client/game/engine/runbook.js          A
 src/client/game/engine/live-queue.js       A
+src/client/game/goals.js                   A   grades and the next goal
 test/engine/*.test.mjs                     A
 src/client/game/index.html                 B
 src/client/game/main.js                    B   puts the parts together, holds the screen state
@@ -299,7 +335,7 @@ Pure and deterministic. No DOM, no timer, no `Date`, no `performance`, no `Math.
 
 ```js
 // src/client/game/engine/index.js
-export const ENGINE_VERSION = 1;
+export const ENGINE_VERSION = 2;
 export function createRun({ mode, pace, seed })   // -> state, at time 0
 export function advance(state, t)                 // -> { state, events }
 export function press(state, square, t)           // -> { state, events }
@@ -318,7 +354,7 @@ export function result(state)                     // -> Result, or null while th
 
 | type | Fields |
 |---|---|
-| `change_started` | `change, length` |
+| `change_started` | `change, length, last` (`last` is true in change 6) |
 | `playback_started` | `length` |
 | `step_lit` | `square, index, length, ms` (`index` from 0, `ms` = how long it is lit) |
 | `step_unlit` | `square, index` |
@@ -330,13 +366,13 @@ export function result(state)                     // -> Result, or null while th
 | `press_wrong` | `square` (null for a timeout), `correct, cause` (`wrong`, `timeout`) |
 | `backout_started` | `length, atRisk` |
 | `change_failed` | `change, saved, lost, failed` |
-| `hour_started` | `hour, newKind` (`incident` at hour 1, `hold` at 2, `major` at 3, `problem` at 4, else null) |
+| `hour_started` | `hour, special, last, newKind` (`special` is a name of section 5 or null; `last` is true in hour 8; `newKind` is `incident` at hour 1, `hold` at 2, `major` at 3, `problem` at 5, else null) |
 | `hour_clean` | `hour, points, budget` |
 | `ticket_opened` | `id, square, kind, presses, limitMs` |
 | `ticket_hit` | `id, square, kind, left` (not sent for the closing press) |
-| `ticket_closed` | `id, square, kind, points, streak, multiplier` |
+| `ticket_closed` | `id, square, kind, points, streak, multiplier` (`points` already holds the multiplier, the three times of DNS and the double of the last hour) |
 | `ticket_lapsed` | `id, square, kind, cost, budget` |
-| `hold_cleared` | `id, square` |
+| `hold_cleared` | `id, square, points` (0 outside patch night; on Monday it comes before `hour_started`) |
 | `hold_pressed` | `id, square, cost, budget` |
 | `problem_escalated` | `id, square` (a `ticket_opened` for the new major follows) |
 | `quiet_started` | `untilMs` |
@@ -363,8 +399,13 @@ After a miss, `press_wrong` comes at once. `backout_started` or `change_failed` 
   runbook: null | { change, changes: 6, failed, maxFailed: 3, length, done, kept, atRisk,
                     multiplier,  // for the next clean run
                     nextPoints,  // points for that run if a step is added; null outside 'choice'
+                    saves,       // what a good back out keeps now
+                    last,        // true in change 6
                     blocks },    // press clock, or null
-  live: null | { hour, hours: 8, budget, maxBudget: 5, streak, multiplier, quiet }
+  live: null | { hour, hours: 8, budget, maxBudget: 5, streak, multiplier,
+                 step: { from, next },  // the streaks at which the meter changes; next is null at x5
+                 special, hotSquare,    // the special hour or null; 5 in the DNS hour, else null
+                 last, quiet }
 }
 ```
 
@@ -374,7 +415,7 @@ After a miss, `press_wrong` comes at once. `backout_started` or `change_failed` 
 
 ```js
 {
-  engineVersion: 1, mode, pace, seed, score, endReason, durationMs,
+  engineVersion: 2, mode, pace, seed, score, endReason, durationMs,
   bestLength, hoursFinished, budgetLeft,      // 0 where the mode has none
   runbook: null | { changesClosed, changesFailed, lostByAdding, backoutsSaved },  // the last two are points
   live: null | { closed, lapsed, holdsPressed, problemsFixed, problemsEscalated, bestStreak,
@@ -446,13 +487,13 @@ Scripted REST, name "Ops Floor API", `serviceId: 'game'`, no version, JSON in an
 { "result": { "run_id": "32 hex characters", "mode": "runbook", "pace": "standard", "seed": 123456789, "best": 850 } }
 ```
 
-`best` is the player's best saved score for that mode and pace, or `null`. This call also deletes the player's other run rows of the same mode, so each player has one open run in each mode. A run of the same mode in a second tab can then no longer be saved.
+`best` is the player's best saved score of this season for that mode and pace, or `null`. This call also deletes the player's other run rows of the same mode, so each player has one open run in each mode. A run of the same mode in a second tab can then no longer be saved.
 
 **Save a score.** `POST /api/x_906694_opsfloor/game/runs/{run_id}/score`
 
 ```json
 { "score": 850, "duration_ms": 94000, "end_reason": "three_failed", "best_length": 7,
-  "hours_finished": 0, "budget_left": 0, "engine_version": 1 }
+  "hours_finished": 0, "budget_left": 0, "engine_version": 2 }
 ```
 
 `201` for a new row, `200` for a repeat:
@@ -461,7 +502,11 @@ Scripted REST, name "Ops Floor API", `serviceId: 'game'`, no version, JSON in an
 { "result": { "duplicate": false, "number": "OFS0001001", "score": 850, "best": 850, "is_best": true, "rank": 3 } }
 ```
 
-`rank` is 1 plus the count of rows with a higher score, same mode and pace. `is_best` is true when this score equals the player's best. A repeat returns the row that is stored, not the new numbers.
+`rank` is 1 plus the count of rows with a higher score, same mode, pace and `engine_version`. `is_best` is true when this score equals the player's best of the same `engine_version`. A repeat returns the row that is stored, not the new numbers.
+
+**Numbers of a player.** `shifts` counts the rows of every season. `best` and `latest` are of this season only.
+
+**The plan of a run.** The score row gets the reference to the plan only when the plan is `ready` or `played` at the save. Every player can read a score, and the row shows the name of its plan, so the score of a draft names no plan.
 
 **Errors** have one shape: `{ "result": { "error": { "code": "...", "message": "..." } } }`
 
@@ -489,13 +534,13 @@ export function checkResult({ mode, pace, elapsedMs, body })   // -> { ok: true 
 
 `elapsedMs` = server time now minus `started_at`. `p` = 1, or 1.5 for Relaxed. All values are 0 or more.
 
-- `duration_ms <= elapsedMs + 2000`. `engine_version` is 1.
+- `duration_ms <= elapsedMs + 2000`. `engine_version` is 2, so a page that was open before the change of season cannot save.
 - **Runbook:** `end_reason` is `all_changes_used` or `three_failed`. `hours_finished` and `budget_left` are 0. `best_length` is 0 or 3 to 16. `score` is at most the highest possible for that length. `duration_ms` is at least the shortest playback time for that length, times `p`.
 
 | best_length | 0 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| highest score | 0 | 30 | 150 | 450 | 1050 | 2100 | 3700 | 5860 | 8560 | 11750 | 15350 | 19250 | 23450 | 27950 | 32750 |
-| shortest time (s) | 0 | 3 | 7 | 12 | 17 | 23 | 30 | 36 | 43 | 50 | 58 | 66 | 73 | 81 | 89 |
+| highest score | 0 | 60 | 380 | 1430 | 3110 | 5560 | 8360 | 11510 | 15010 | 18860 | 23060 | 27610 | 32510 | 37760 | 43360 |
+| shortest time (s) | 0 | 2 | 5 | 8 | 11 | 14 | 18 | 22 | 26 | 31 | 36 | 41 | 47 | 53 | 59 |
 
 - **Live Queue:** `best_length` is 0. `score` is at most the value for the hours finished.
   - `shift_complete`: `hours_finished` 8, `budget_left` 1 to 5, `duration_ms` exactly `120000 * p`.
@@ -503,11 +548,11 @@ export function checkResult({ mode, pace, elapsedMs, body })   // -> { ok: true 
 
 | hours_finished | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 |
 |---|---|---|---|---|---|---|---|---|---|
-| highest score | 2500 | 7000 | 17000 | 26000 | 35000 | 46000 | 55000 | 72000 | 72000 |
+| highest score | 3500 | 10500 | 26000 | 53000 | 75000 | 92000 | 120000 | 160000 | 175000 |
 
-The Runbook row is exact. The Live Queue row is the best of 3000 perfect simulated shifts plus about 25 percent. If a number in sections 4 or 5 changes, work these out again.
+The Runbook row is exact. Its times leave out the fixed 400 ms of the choice, because Relaxed does not make them longer. The Live Queue row is the best of 3000 perfect simulated shifts, both paces, plus 17 to 30 percent. If a number in sections 4 or 5 changes, work these out again: `node test/engine/bots.mjs 3000` prints them, and offers bot, perfect, quickest and lazy runs to the checks. None may be refused.
 
-`duration_ms` also has a floor, times `p`: 36 s for `all_changes_used`, 16.5 s for `three_failed`, and 7 s for `budget_spent`. The fastest simulated runs took 38.4, 17.9 and 7.6 s.
+`duration_ms` also has a floor, times `p`: 26 s for `all_changes_used`, 13.5 s for `three_failed`, and 9 s for `budget_spent`. The fastest simulated runs took 27.3, 13.9 and 9.9 s.
 
 **Tests C must write:** each rule at its limit and one past it, for both paces; unknown field; wrong end reason for the mode.
 
