@@ -4,6 +4,10 @@ A browser game about IT service management, built from native ServiceNow UI Buil
 
 ![The lesson: the DNS square is lit and says THIS ONE](docs/lesson.png)
 
+[![Watch the attract video: 27 seconds, with sound](media/ops-floor-attract.png)](media/ops-floor-attract.mp4)
+
+The picture above opens the attract video (27 seconds, with sound). It uses the squares, rules and tones of the game on ServiceNow; the captions, the hand and PRESS START are made for the video. The [back of the box](media/BOX-TEXT.md) is here too.
+
 Twelve squares, two games:
 
 - **Runbook** tests your memory. Watch the squares light up, press them in the same order, then keep your points or add a step to win more.

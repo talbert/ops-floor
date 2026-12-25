@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Ops Floor: attract mode</title>
+<style>
+/* The dark theme of the platform. The game takes all its colors from these names, so the squares are drawn as a player in dark mode sees them. */
+:root {
+    --now-color_background--primary: 31, 31, 29; --now-color_text--primary: 233, 232, 229; --now-color_text--secondary: 178, 177, 174;
+    --now-color_alert--low-0: 37, 35, 31; --now-color_alert--low-2: 133, 127, 113;
+    --now-color_alert--positive-1: 15, 90, 63; --now-color_alert--positive-4: 140, 211, 185;
+    --now-color_alert--critical-1: 156, 25, 25; --now-color_alert--critical-4: 229, 188, 188;
+    --now-color_alert--info-1: 25, 75, 156; --now-color_alert--info-4: 181, 199, 227;
+    --now-color_alert--high-1: 123, 63, 20; --now-color_alert--moderate-1: 118, 28, 174;
+    /* The arcade type around the board: the four column colors of the light theme, on a dark room. */
+    --blue: #5eabdf; --green: #7eb165; --orange: #febe60; --violet: #ac98f6; --room: #0b0b0a; --chalk: #f6f4ee;
+}
+html, body { margin: 0; background: var(--room); }
+#stage { position: relative; width: 1920px; height: 1080px; overflow: hidden; background: var(--room); color: var(--chalk);
+    font-family: 'Source Sans 3', sans-serif; font-variant-numeric: tabular-nums; }
+#stage * { box-sizing: border-box; }
+.layer { position: absolute; inset: 0; }
+#world { perspective: 1500px; perspective-origin: 50% 24%; }
+/* The board at the size of the page of the game, enlarged as a whole. */
+#board { position: absolute; left: 0; top: 0; width: 1100px; transform-origin: 0 0; background: rgb(31, 31, 29); padding: 10px; }
+#grid { position: relative; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.card { padding: 4px 16px; min-width: 0; }
+#time { height: 14px; margin-bottom: 8px; }
+.over { position: absolute; inset: 0; z-index: 1; pointer-events: none; }
+#head { position: absolute; left: 0; top: 0; width: 1920px; height: 150px; }
+#mode { position: absolute; left: 80px; top: 20px; font-size: 76px; font-weight: 700; line-height: 1; white-space: nowrap; letter-spacing: .01em; }
+#sub { position: absolute; left: 82px; top: 99px; font-size: 26px; line-height: 1; white-space: nowrap; }
+#bannerplace { position: absolute; left: 80px; top: 40px; width: 330px; height: 44px; transform: scale(1.7); transform-origin: 0 0; }
+#lives { position: absolute; left: 690px; top: 40px; transform: scale(1.7); transform-origin: 0 0; }
+#combo { position: absolute; left: 985px; top: 40px; transform: scale(1.7); transform-origin: 0 0; }
+#steps, #score { position: absolute; text-align: right; line-height: 1; white-space: nowrap; }
+#steps { left: 985px; top: 26px; text-align: left; }
+#score { right: 80px; top: 22px; }
+.label { font-size: 26px; font-weight: 700; color: var(--label, var(--orange)); }
+.value { font-size: 84px; font-weight: 700; margin-top: -4px; }
+#score .value { transform-origin: 100% 60%; }
+#steps .value { font-size: 60px; margin-top: 8px; }
+#choice { position: absolute; left: 80px; top: 830px; width: 1054px; display: flex; gap: 8px; transform: scale(1.7); transform-origin: 0 0; }
+#choice .pick { flex: 1 1 0; background: rgb(31, 31, 29); }
+/* Goes over the whole picture between two parts, so that a cut is never a blink. */
+#panel { position: absolute; z-index: 5; left: 0; top: 0; width: 2160px; height: 1080px; background: var(--room); }
+#panel i { position: absolute; top: 0; width: 30px; height: 1080px; }
+#panel b { position: absolute; left: 120px; top: 390px; width: 1920px; text-align: center; font-size: 270px; line-height: 1; white-space: nowrap; }
+#caption { position: absolute; left: 0; width: 1920px; text-align: center; font-weight: 700; line-height: 1; white-space: nowrap; letter-spacing: .01em; }
+#hand { position: absolute; left: 0; top: 0; width: 88px; height: 104px; transform-origin: 26% 4%; }
+#title { position: absolute; left: 0; width: 1920px; text-align: center; font-weight: 700; font-size: 352px; line-height: 1; letter-spacing: -.005em; margin-left: -12px; white-space: nowrap; }
+#title span { display: inline-block; }
+#start, #where, #small { position: absolute; left: 0; width: 1920px; text-align: center; white-space: nowrap; line-height: 1; }
+#start { font-size: 120px; font-weight: 700; color: var(--orange); }
+#where { font-size: 68px; font-weight: 700; }
+#small { font-size: 30px; }
+#table { position: absolute; inset: 0; }
+#table h1 { position: absolute; left: 0; top: 44px; width: 1920px; margin: 0; text-align: center; font-size: 128px; line-height: 1; }
+#table h2 { position: absolute; left: 0; top: 176px; width: 1920px; margin: 0; text-align: center; font-size: 34px; line-height: 1; font-weight: 400; }
+.row { position: absolute; left: 220px; width: 1480px; height: 72px; font-size: 60px; font-weight: 700; line-height: 72px; white-space: nowrap; }
+.row b { position: absolute; top: 0; }
+.row .grade { font-size: 42px; font-weight: 400; }
+</style>
+</head>
+<body>
+<div id="stage">
+    <div id="world" class="layer"><div id="board"><div id="time"></div><div id="grid"></div></div></div>
+    <div id="table"></div>
+    <div id="head"><div id="mode"></div><div id="sub"></div><div id="bannerplace"></div><div id="lives"></div><div id="combo"></div>
+        <div id="steps"><div class="label">STEPS</div><div class="value"></div></div>
+        <div id="score"><div class="label"></div><div class="value"></div></div></div>
+    <div id="choice"><div class="pick card"></div><div class="pick card"></div></div>
+    <div id="panel"><i></i><i></i><i></i><i></i><b></b></div>
+    <div id="caption"></div>
+    <div id="title"></div><div id="start">PRESS START</div><div id="where">TWO GAMES. TWELVE SQUARES.</div>
+    <div id="small">A fan-made game. Not affiliated with ServiceNow.</div>
+    <svg id="hand" viewBox="0 0 22 26" shape-rendering="crispEdges"></svg>
+</div>
+<script src="take.js"></script>
+<script src="draw.js"></script>
+</body>
+</html>
