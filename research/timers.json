@@ -107,7 +107,7 @@
   },
   {
    "claim": "The recommended pattern holds in an offline check: planned gaps were met within about 2 ms, a restart and a right run worked, and old timers were dropped even when clearTimeout was turned off on purpose.",
-   "evidence": "Node run in the scratchpad (/private/tmp/claude-501/s/749238442465/scratchpad/timers/pattern.mjs and pattern2.mjs) with the runtime's own sandbox, timing and setState code cut from the PDI asset, the game's own engine files, and a simple stand-in for the ui-core queue. Plan 600/800/1400/1600/2200/2700 ms, real 601/801/1401/1600/2201/2699 ms. With clearTimeout disabled, 5 stale timers were rejected in total and the game state was still right. This is not a browser test.",
+   "evidence": "Node run in the scratchpad (timers/pattern.mjs and pattern2.mjs) with the runtime's own sandbox, timing and setState code cut from the PDI asset, the game's own engine files, and a simple stand-in for the ui-core queue. Plan 600/800/1400/1600/2200/2700 ms, real 601/801/1401/1600/2201/2699 ms. With clearTimeout disabled, 5 stale timers were rejected in total and the game state was still right. This is not a browser test.",
    "confidence": "likely"
   },
   {

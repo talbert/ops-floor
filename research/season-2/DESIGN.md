@@ -2,7 +2,7 @@
 
 Goal: the most fun and the most playable game that stock UI Builder parts can carry. No custom component, no frame, no raw page.
 
-Files named `plan/...` are in `/private/tmp/claude-501/s/749238442465/scratchpad/plan`. All other paths start at `/Users/talbert/Projects/itsm-floor-game`.
+Files named `plan/...` are in a work folder that is not in this repository. All other paths start at the root of this repository.
 
 Contents: 1 Order of the changes. 2 Probes. 3 Step 0. 4 Rules. 5 Shared interfaces. 6 Package A. 7 Package B. 8 Package C. 9 Integration. 10 Predicted scores. 11 Left out.
 
