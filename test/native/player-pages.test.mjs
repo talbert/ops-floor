@@ -10,7 +10,7 @@ import { ABOUT, records as guide } from '../../src/native/pages/page-guide.mjs';
 import { records as lobby } from '../../src/native/pages/page-lobby.mjs';
 import { records as scores } from '../../src/native/pages/page-scores.mjs';
 import { SEASON } from '../../src/native/player-parts.js';
-import { ACCESS, JOB, NEEDS, RULES } from '../../src/native/rules-text.js';
+import { ACCESS, JOB, NEEDS, ONE_CHANGE, RULES, TICKETS } from '../../src/native/rules-text.js';
 import { SCOPE, importsFor, rows as includeRows, strangeNames } from './page.mjs';
 
 const RECORDS = [...lobby, ...scores, ...guide, ...collections];
@@ -42,7 +42,7 @@ function open(name, { props = {}, server = {}, width = 1280 } = {}) {
     const state = Object.fromEntries(page.state_properties.map((s) => [s.name, structuredClone(s.initialValue.value)]));
     const nodes = nodesOf(page.composition);
     const later = [];
-    const seen = { shell: [], notices: [], loads: [], windows: [], calls: [], focus: [], titles: [], popovers: [], timers: 0 };
+    const seen = { shell: [], notices: [], loads: [], windows: [], calls: [], focus: [], titles: [], popovers: [], said: [], timers: 0 };
     const at = (from, address) => address.reduce((x, key) => x?.[key], from);
     const session = { user: { firstName: 'Player' } };
     const data = Object.fromEntries(page.data.map((d) => [d.elementId, {
@@ -104,6 +104,7 @@ function open(name, { props = {}, server = {}, width = 1280 } = {}) {
         if (bare === 'MACROPONENT_POPOVER_OPEN_REQUESTED') { seen.popovers.push(payload); return; }
         if (bare === 'NAV_ITEM_SELECTED') { seen.shell.push(payload); return; }
         if (bare === 'MODAL_SELECTED') { seen.windows.push(payload); return; }
+        if (bare === 'SEISMIC_ARIA_LIVE_REGION_UPDATE_REQUESTED') { seen.said.push(payload.message); return; }
         if (bare === 'NOW_UXF_PAGE#ADD_NOTIFICATIONS') { seen.notices.push(payload.items[0]); return; }
         const relay = /_RELAY_([0-9a-f]{32})$/.exec(bare);
         assert.ok(relay, `nobody hears ${name_}`);
@@ -159,7 +160,7 @@ function open(name, { props = {}, server = {}, width = 1280 } = {}) {
         answer(elementId, output, { event = 'DATA_FETCH_SUCCEEDED', payload = {} } = {}) {
             Object.assign(data[elementId], output);
             const mapping = page.data.find((d) => d.elementId === elementId).eventMappings.find((m) => m.sourceEventApiName.endsWith(event));
-            handle(mapping.targets, { name: event, payload });
+            if (mapping) handle(mapping.targets, { name: event, payload });
         },
         page: (event, payload) => handle(page.internal_event_mappings[event], { name: event, payload }),
         /** The shell gives an open page other properties. */
@@ -267,7 +268,6 @@ for (const name of ['Ops Floor Lobby', 'Ops Floor Lobby lead']) {
         assert.equal(page.seen.titles.at(-1), 'Play');
         assert.deepEqual(page.seen.loads.at(-1), { viewportElementId: 'top_area', route: 'top-three', fields: {}, params: { mode: 'runbook', pace: 'standard' } });
         assert.equal(page.read('runbook_card', 'selected'), true);
-        assert.deepEqual(['play_runbook', 'play_live_queue'].map((id) => page.read(id, 'label')), ['Play Runbook', 'Play Live Queue']);
         /** A press says when it was, and the floor starts only for a new press. */
         const press = (elementId) => {
             const before = Date.now();
@@ -277,12 +277,12 @@ for (const name of ['Ops Floor Lobby', 'Ops Floor Lobby lead']) {
             assert.ok(Number(go) >= before && Number(go) <= Date.now());
             return [page.seen.shell.at(-1).route, page.seen.shell.at(-1).fields.mode, params];
         };
-        assert.deepEqual(press('play_runbook'), ['shift', 'runbook', { pace: 'standard' }]);
+        assert.deepEqual(press('play_now'), ['shift', 'runbook', { pace: 'standard' }]);
         page.fire('pace_choice', { value: 'relaxed' });
         assert.equal(page.read('pace_choice', 'value'), 'relaxed');
         assert.deepEqual(page.seen.loads.at(-1).params, { mode: 'runbook', pace: 'relaxed' });
-        assert.deepEqual(press('play_live_queue'), ['shift', 'live_queue', { pace: 'relaxed' }], 'the card needs no press before');
         page.fire('live_queue_card', { value: true });
+        assert.deepEqual(press('play_now'), ['shift', 'live_queue', { pace: 'relaxed' }]);
         assert.equal(page.read('runbook_card', 'selected'), false);
         assert.deepEqual(page.seen.loads.at(-1).params, { mode: 'live_queue', pace: 'relaxed' });
         const before = page.seen.loads.length;
@@ -291,7 +291,7 @@ for (const name of ['Ops Floor Lobby', 'Ops Floor Lobby lead']) {
         assert.deepEqual([page.state.mode, page.state.pace], ['live_queue', 'relaxed']);
         assert.equal(page.seen.loads.length, before);
         const { nodes } = page;
-        for (const gone of ['mode_choice', 'chosen', 'go_button']) assert.ok(!nodes.some((n) => n.elementId === gone), gone);
+        for (const gone of ['mode_choice', 'chosen', 'go_button', 'play_runbook', 'play_live_queue']) assert.ok(!nodes.some((n) => n.elementId === gone), gone);
     });
 }
 
@@ -306,8 +306,12 @@ test('Lobby: each card tells the own best and its grade, for the pace of the cho
     assert.deepEqual(lines(), ['Your best 90. Trainee.', first[1]]);
 });
 
+/** The settings of a player who has finished a game. */
+const known = (page) => page.answer('preferences', { result: { preferences: [{ name: 'x_906694_opsfloor.settings', value: '{"knows_runbook":true}' }] } });
+
 test('Lobby: a new player gets the welcome, and a known one gets a number', () => {
     const page = open('Ops Floor Lobby');
+    page.answer('preferences', {}, { event: 'DATA_FETCH_FAILED' }); // then the number of shifts decides
     assert.equal(page.shows('welcome_part'), false);
     page.answer('my_numbers', { output: {} });
     assert.equal(page.shows('shift_badge'), false);
@@ -318,52 +322,118 @@ test('Lobby: a new player gets the welcome, and a known one gets a number', () =
     assert.equal(page.read('shift_badge', 'value'), 7);
 });
 
-test('Lobby: one loud button at a time: a normal game for a new player, the shift of the day for a known one, then the chosen game', () => {
-    const PLAY = ['play_first', 'play_daily', 'play_daily_quiet', 'play_runbook', 'play_live_queue'];
+test('Lobby: one button starts a game, and a new player sees the lesson only', () => {
+    const START = ['start_lesson', 'play_now'];
+    const GAMES = ['games_top', 'lobby_modes', 'lobby_choice'];
+    const REST = ['daily_fold', 'lobby_name', 'lobby_lists', 'lobby_more', 'services_part'];
+    const settings = (page) => page.answer('preferences', { result: { preferences: [] } });
     const answers = (page, shifts, mine) => {
         page.answer('daily', daily({ mine }));
         page.answer('my_numbers', { output: { result: { shifts, modes: {} } } });
     };
     for (const name of ['Ops Floor Lobby', 'Ops Floor Lobby lead']) {
         const page = open(name);
-        const loud = () => PLAY.filter((id) => page.shows(id) && page.shows({ play_first: 'welcome_part', play_daily: 'daily_part', play_daily_quiet: 'daily_quiet' }[id] ?? id) && page.read(id, 'variant') === 'primary');
-        page.answer('daily', daily());
-        assert.equal(page.shows('daily_part'), false, 'the big card waits, or it would show for a moment to a new player');
+        const rest = name.endsWith('lead') ? [...REST, 'today_part'] : REST;
+        const shown = (ids) => ids.filter((id) => page.shows(id));
+        const loud = () => START.filter((id) => page.shows({ start_lesson: 'welcome_part', play_now: 'lobby_choice' }[id]) && page.read(id, 'variant') === 'primary');
+        // Until both answers are here, no part shows, so nothing jumps.
+        assert.deepEqual([loud(), shown([...GAMES, ...rest])], [[], []]);
         answers(page, 0, { state: 'none' });
-        assert.deepEqual(loud(), ['play_first']);
-        assert.deepEqual([page.shows('daily_part'), page.shows('daily_quiet')], [false, true]);
-        assert.equal(page.read('play_daily_quiet', 'variant'), 'tertiary');
-        assert.match(page.read('daily_quiet_line', 'text'), /^Shift of the day: It Was DNS\. You get one ranked try a day/);
-        page.fire('play_first');
-        const { fields, params } = page.seen.shell.at(-1);
-        assert.deepEqual([fields, params.plan, /^\d{13}$/.test(params.go)], [{ mode: 'runbook' }, undefined, true]);
-        page.fire('play_daily_quiet');
-        assert.equal(page.seen.shell.at(-1).params.plan, 'daily-2026-12-17');
-
-        // After one shift.
-        answers(page, 1, { state: 'none' });
-        assert.deepEqual(loud(), ['play_daily']);
-        assert.deepEqual([page.shows('daily_part'), page.shows('daily_quiet'), page.shows('welcome_part'), page.shows('daily_once')], [true, false, false, true]);
-        assert.equal(page.read('daily_once', 'text'), 'This is your one ranked try of today, at the pace Standard.');
-        const all = page.nodes.map((n) => n.elementId);
-        assert.ok(all.indexOf('daily_part') < all.indexOf('play_runbook') && all.indexOf('play_runbook') < all.indexOf('daily_quiet'));
-
-        // The try is used: the chosen game is the loud one.
-        answers(page, 1, { state: 'saved', pace: 'standard', points: 1, place: 1, of: 1 });
-        assert.deepEqual(loud(), ['play_runbook']);
-        assert.equal(page.shows('daily_once'), false);
-        page.fire('live_queue_card', { value: true });
-        assert.deepEqual(loud(), ['play_live_queue']);
+        assert.deepEqual([loud(), shown([...GAMES, ...rest])], [[], []]);
+        settings(page);
+        assert.deepEqual([loud(), shown([...GAMES, ...rest])], [['start_lesson'], []]);
+        page.fire('start_lesson');
+        assert.equal(page.seen.shell.at(-1).route, 'how-to-play');
+        page.fire('skip_lesson');
+        page.tick();
+        assert.deepEqual([loud(), shown([...GAMES, ...rest]), page.seen.focus.at(-1)], [['play_now'], [...GAMES, ...rest], 'play_now']);
     }
-    // A new player who opened the ranked try sees the card with the way to end it.
     const page = open('Ops Floor Lobby');
-    answers(page, 0, { state: 'open', pace: 'standard', started: '9:14 AM' });
-    assert.deepEqual([page.shows('daily_part'), page.shows('ask_end_daily'), page.shows('daily_quiet')], [true, true, false]);
-    // No number of shifts: the page does not wait for ever.
+    known(page);
+    answers(page, 1, { state: 'none' });
+    assert.equal(page.shows('welcome_part'), false);
+    // The one Play starts the chosen game.
+    for (const [card, label, mode] of [['live_queue_card', 'Play Live Queue', 'live_queue'], ['runbook_card', 'Play Runbook', 'runbook']]) {
+        page.fire(card, { value: true });
+        assert.equal(page.read('play_now', 'label'), label);
+        page.fire('play_now');
+        const { route, fields, params } = page.seen.shell.at(-1);
+        assert.deepEqual([route, fields, params.pace, params.plan, /^\d{13}$/.test(params.go)], ['shift', { mode }, 'standard', undefined, true]);
+    }
+    page.fire('learn_again');
+    assert.equal(page.seen.shell.at(-1).route, 'how-to-play', 'the lesson stays one press away');
+    assert.deepEqual([page.read('daily_fold', 'collapsed'), page.read('play_daily', 'variant'), page.read('daily_once', 'text')],
+        [true, 'secondary', 'This is your one ranked try of today, at the pace Standard.']);
+    const all = page.nodes.map((n) => n.elementId);
+    for (const id of REST) assert.ok(all.indexOf('welcome_part') < all.indexOf('play_now') && all.indexOf('play_now') < all.indexOf(id), id);
+    // A new player who opened the ranked try sees the way to end it.
+    const tried = open('Ops Floor Lobby');
+    settings(tried);
+    answers(tried, 0, { state: 'open', pace: 'standard', started: '9:14 AM' });
+    assert.deepEqual([tried.shows('daily_fold'), tried.read('daily_fold', 'collapsed'), tried.shows('ask_end_daily')], [true, false, true]);
+    // No answer at all: the page does not wait for ever.
     const lost = open('Ops Floor Lobby');
-    lost.answer('daily', daily());
-    lost.answer('my_numbers', {}, { event: 'DATA_FETCH_FAILED' });
-    assert.deepEqual([lost.shows('daily_part'), lost.shows('welcome_part')], [true, false]);
+    lost.tick();
+    assert.deepEqual([lost.shows('lobby_choice'), lost.shows('welcome_part')], [true, false]);
+    // Both answers are faults: also the page with Play.
+    const broken = open('Ops Floor Lobby');
+    broken.answer('my_numbers', {}, { event: 'DATA_FETCH_FAILED' });
+    broken.answer('preferences', {}, { event: 'DATA_FETCH_FAILED' });
+    assert.deepEqual([broken.shows('lobby_choice'), broken.shows('welcome_part')], [true, false]);
+});
+
+test('Lobby: a finished lesson, or a finished game without a saved score, opens the games', () => {
+    const numbers = (page) => page.answer('my_numbers', { output: { result: { shifts: 0, modes: {} } } });
+    const taught = open('Ops Floor Lobby');
+    numbers(taught);
+    taught.answer('preferences', { result: { preferences: [] } });
+    assert.equal(taught.shows('welcome_part'), true);
+    taught.answer('lesson_read', { result: { preferences: [{ name: 'x_906694_opsfloor.lesson', value: 'done' }] } });
+    assert.deepEqual([taught.shows('welcome_part'), taught.shows('play_now')], [false, true]);
+    const played = open('Ops Floor Lobby');
+    numbers(played);
+    known(played);
+    assert.deepEqual([played.shows('welcome_part'), played.shows('play_now')], [false, true]);
+});
+
+test('Lobby: an answer after the page has shown the games does not take them away', () => {
+    const page = open('Ops Floor Lobby');
+    page.tick();
+    page.answer('my_numbers', { output: { result: { shifts: 0, modes: {} } } });
+    page.answer('preferences', { result: { preferences: [] } });
+    assert.deepEqual([page.shows('welcome_part'), page.shows('play_now')], [false, true]);
+    const quick = open('Ops Floor Lobby');
+    quick.answer('my_numbers', { output: { result: { shifts: 0, modes: {} } } });
+    quick.answer('preferences', { result: { preferences: [] } });
+    quick.tick();
+    assert.equal(quick.shows('welcome_part'), true);
+});
+
+test('Lobby: an open ranked try can go on, and its part stays open after the end', () => {
+    const page = open('Ops Floor Lobby');
+    known(page);
+    page.answer('my_numbers', { output: { result: { shifts: 3, modes: {} } } });
+    const mine = (value) => page.answer('daily', daily({ mine: value }));
+    mine({ state: 'open', pace: 'relaxed', started: '9:14 AM' });
+    assert.deepEqual([page.read('daily_fold', 'collapsed'), page.shows('go_on_daily'), page.read('go_on_daily', 'variant'), page.read('play_now', 'variant')], [false, true, 'primary', 'secondary']);
+    page.fire('go_on_daily');
+    const { route, fields, params } = page.seen.shell.at(-1);
+    assert.deepEqual([route, fields.mode, params], ['shift', page.state.daily.mode, { pace: 'relaxed', plan: page.state.daily.plan }], 'no `go`, so nothing starts anew');
+    mine({ state: 'ended' });
+    assert.deepEqual([page.read('daily_fold', 'collapsed'), page.shows('go_on_daily'), page.shows('play_daily')], [false, false, true]);
+});
+
+test('Lobby: saved shifts do not make a player who has never finished a game', () => {
+    const saved = (value) => ({ result: { preferences: [{ name: 'x_906694_opsfloor.settings', value: JSON.stringify(value) }] } });
+    const page = open('Ops Floor Lobby');
+    page.answer('my_numbers', { output: { result: { shifts: 22, modes: {} } } });
+    page.answer('preferences', saved({ knows_runbook: false, knows_live_queue: false }));
+    assert.equal(page.shows('welcome_part'), true);
+    page.answer('preferences', saved({ knows_runbook: false, knows_live_queue: true }));
+    assert.equal(page.shows('welcome_part'), false);
+    const lost = open('Ops Floor Lobby');
+    lost.answer('preferences', {}, { event: 'DATA_FETCH_FAILED' });
+    assert.equal(lost.shows('welcome_part'), false);
 });
 
 test('Lobby: settings are read, checked and saved', () => {
@@ -446,11 +516,12 @@ test('Lobby: the first saved shift ends the welcome, and later a score of anybod
         const scored = () => { page.seen.calls.length = 0; page.answer('daily_watcher', {}, { event: 'MESSAGE_RECEIVED' }); return page.seen.calls; };
         assert.deepEqual(scored(), [['daily', 'REFRESH']], 'the number is on its way already');
         page.answer('daily', daily());
+        page.answer('preferences', {}, { event: 'DATA_FETCH_FAILED' });
         numbers(0);
-        assert.deepEqual([page.shows('welcome_part'), page.shows('daily_quiet')], [true, true]);
+        assert.deepEqual([page.shows('welcome_part'), page.shows('daily_fold')], [true, false]);
         assert.deepEqual(scored(), [['daily', 'REFRESH'], ['my_numbers', 'REFRESH']]);
         numbers(1);
-        assert.deepEqual([page.shows('welcome_part'), page.shows('daily_quiet'), page.shows('daily_part'), page.read('shift_badge', 'value')], [false, false, true, 1]);
+        assert.deepEqual([page.shows('welcome_part'), page.shows('daily_fold'), page.read('shift_badge', 'value')], [false, true, 1]);
         assert.deepEqual(scored(), [['daily', 'REFRESH']]);
     }
 });
@@ -474,7 +545,7 @@ test('Lobby: a player who comes back sees what the shift has changed', () => {
         assert.deepEqual([page.seen.calls.length, page.seen.loads.length, page.read('latest_list', 'refreshRequested')], [0, 1, 0]);
         page.change({ screen: { isActive: false } });
         page.change({ screen: { isActive: true } });
-        assert.deepEqual(page.seen.calls.map(([key]) => key), ['daily', 'my_numbers', 'plan_cards', 'preferences', ...more]);
+        assert.deepEqual(page.seen.calls.map(([key]) => key), ['daily', 'my_numbers', 'plan_cards', 'preferences', 'lesson_read', ...more]);
         assert.deepEqual(page.seen.loads.at(-1).params, { mode: 'runbook', pace: 'standard', seen: '1' });
         assert.equal(page.read('latest_list', 'refreshRequested'), 1);
     }
@@ -495,7 +566,7 @@ test('Lobby: the plans come from our own broker, and the look-up steps in once',
     const [plan] = page.state.plans;
     assert.ok(ours.cards);
     assert.deepEqual([plan.title, plan.is_draft, plan.is_practice], ['OFP0001002', true, false]);
-    for (const [button, text] of [['play_plan', 'Play this plan'], ['why_practice', 'Why practice'], ['mark_ready', 'Mark ready'], ['delete_plan', 'Delete']]) {
+    for (const [button, text] of [['play_plan', 'Open this plan'], ['why_practice', 'Why practice'], ['mark_ready', 'Mark ready'], ['delete_plan', 'Delete']]) {
         assert.equal(page.read(button, 'configAria', plan).button['aria-label'], `${text}: OFP0001002`);
     }
     page.fire('week_chart', { type: 'x', payload: {} });
@@ -659,7 +730,7 @@ test('High scores: cards, pages, an empty list and a fault', () => {
     assert.equal(page.seen.shell.at(-1).params.pace, 'standard');
     page.fire('mode_filter', { value: ['all'] });
     page.fire('score_empty', { action: { id: 'play' } });
-    assert.deepEqual([page.seen.shell.at(-1).route, page.seen.shell.at(-1).params], ['floor', {}], 'both modes are no board');
+    assert.deepEqual([page.seen.shell.at(-1).route, page.seen.shell.at(-1).params], ['play', {}], 'both modes are no board');
     page.fire('clear_filters');
     page.fire('mode_filter', { value: ['runbook'] });
     page.answer('high_scores', {}, { event: 'DATA_FETCH_FAILED' });
@@ -881,6 +952,170 @@ test('How to play: each service has its words, and nothing needs itself', () => 
     }
 });
 
+/** Opens the lesson. `press` names a service, `lit` gives the services of the board that are not empty. */
+function lessonPage() {
+    const page = open('Ops Floor How to play');
+    const NAMES = page.state.lesson.squares.map((one) => one.text.split('\n')[0]);
+    return Object.assign(page, {
+        press: (name) => { page.fire('lesson_square', {}, { item: { square: NAMES.indexOf(name) } }); page.tick(); },
+        // A player who reads the words first. A press at once is for the words before.
+        slow: () => { page.state.lesson = { ...page.state.lesson, since: 0 }; },
+        go: () => { page.slow(); page.fire('lesson_go'); page.tick(); },
+        other: () => { page.slow(); page.fire('lesson_other'); page.tick(); },
+        title: () => page.read('lesson_heading', 'label'),
+        words: () => page.read('lesson_text', 'text'),
+        marked: () => page.state.lesson.squares.filter((one) => one.text.includes('\n')).map((one) => one.text.replace('\n', ' ')),
+        buttons: () => ['lesson_go', 'lesson_other'].map((id) => (page.shows(id) ? page.read(id, 'label') : '')),
+    });
+}
+
+test('How to play: the first words of the lesson are those of its script, and the board stands there at once', () => {
+    const page = lessonPage();
+    assert.equal(page.state.lesson.squares.length, 12);
+    const before = [page.title(), page.words(), page.buttons()];
+    assert.deepEqual(before[2], ['Show me', '']);
+    page.fire('lesson_mode', { value: ['live_queue'] });
+    page.tick();
+    assert.match(page.title(), /^Live Queue/);
+    page.fire('lesson_mode', { value: ['runbook'] });
+    page.tick();
+    assert.deepEqual([page.title(), page.words(), page.buttons()], before);
+});
+
+test('How to play: the lesson of Runbook, with a miss, with the longer change, and on to the game', () => {
+    const page = lessonPage();
+    page.press('DNS'); // before the start a press does nothing
+    assert.equal(page.state.lesson.at, 'start');
+    page.go();
+    assert.equal(page.title(), 'Your turn');
+    assert.deepEqual(page.seen.said.filter((one) => ['Network', 'DNS', 'Email', 'Power'].includes(one)), ['Network', 'DNS', 'Email']);
+    page.press('Network');
+    page.press('Power');
+    assert.equal(page.words(), 'Not that one. The next one is DNS. Here you can go on. In a real game, a wrong press fails the round.');
+    assert.deepEqual(page.marked(), ['DNS THIS ONE']);
+    page.press('DNS');
+    assert.deepEqual([page.words(), page.marked()], ['Right. 1 to go.', []]);
+    page.press('Email');
+    assert.deepEqual(page.buttons(), ['Keep 30', 'Try for 110']);
+    assert.equal(page.seen.focus.at(-1), 'lesson_go');
+    page.other();
+    for (const name of ['Network', 'DNS', 'Email', 'Power']) page.press(name);
+    assert.match(page.words(), /^You kept 110 points in place of 30\./);
+    assert.deepEqual(page.buttons(), ['Play Runbook', 'Learn Live Queue']);
+    assert.equal(page.shows('lesson_note'), false, 'the real game has a clock');
+    assert.equal(page.seen.shell.length, 0);
+    page.go();
+    const { route, fields, params } = page.seen.shell.at(-1);
+    assert.deepEqual([route, fields, params.pace, /^\d{13}$/.test(params.go)], ['shift', { mode: 'runbook' }, 'standard', true]);
+    page.other();
+    assert.match(page.title(), /^Live Queue/);
+    // The short way.
+    const short = lessonPage();
+    short.go();
+    for (const name of ['Network', 'DNS', 'Email']) short.press(name);
+    short.go();
+    assert.match(short.words(), /^You kept 30 points\. A real game has 6 rounds/);
+});
+
+test('How to play: the lesson of Live Queue has all four kinds of tickets, and HOLD stays alone', () => {
+    const page = lessonPage();
+    page.fire('lesson_mode', { value: ['live_queue'] });
+    page.tick();
+    page.go();
+    assert.deepEqual(page.marked(), ['Email INCIDENT']);
+    page.press('Power');
+    assert.deepEqual([page.words(), page.marked()], ['No ticket there. Press the INCIDENT.', ['Email INCIDENT']]);
+    page.press('Email');
+    assert.deepEqual(page.marked(), ['Payroll MAJOR']);
+    for (let i = 0; i < 3; i += 1) { assert.equal(page.state.lesson.left, 3 - i); page.press('Payroll'); }
+    assert.deepEqual(page.marked(), ['Website INCIDENT', 'Web Server HOLD']);
+    page.press('Web Server');
+    assert.match(page.words(), /^That was HOLD/);
+    page.press('Website');
+    assert.deepEqual(page.marked(), ['Database PROBLEM']);
+    for (let i = 0; i < 5; i += 1) page.press('Database');
+    assert.deepEqual(page.buttons(), ['Play Live Queue', 'Learn Runbook']);
+    page.go();
+    assert.deepEqual(page.seen.shell.at(-1).fields, { mode: 'live_queue' });
+});
+
+test('How to play: Start again ends the watching, and the lesson follows the settings of the player', () => {
+    const page = lessonPage();
+    page.fire('lesson_go');
+    assert.deepEqual(page.buttons(), ['', 'Start again']);
+    page.slow();
+    page.fire('lesson_other'); // the timers of the watching are still on their way
+    page.tick();
+    assert.deepEqual([page.state.lesson.at, page.buttons()], ['start', ['Show me', '']]);
+    page.answer('preferences', { result: { preferences: [{ name: 'x_906694_opsfloor.settings', value: '{"muted":true,"lit":"blue"}' }] } });
+    page.answer('motion', { result: { preferences: [] } });
+    assert.deepEqual(page.state.look, { muted: true, lit: 'blue', calm: false });
+    page.go();
+    assert.deepEqual(page.state.lesson.tone, [], 'no sound for a player who turned it off');
+    page.answer('preferences', { result: { preferences: [{ value: 'not json' }] } });
+    assert.equal(page.state.look.lit, 'column');
+});
+
+test('How to play: the second press of a double click does nothing', () => {
+    const page = lessonPage();
+    page.slow();
+    page.fire('lesson_go');
+    page.fire('lesson_other'); // Start again stands now where Show me was
+    page.tick();
+    assert.equal(page.state.lesson.at, 'turn');
+    for (const name of ['Network', 'DNS', 'Email']) page.press(name);
+    page.slow();
+    page.fire('lesson_go');
+    page.fire('lesson_go'); // Keep 30 is Play Runbook now
+    page.tick();
+    assert.deepEqual([page.state.lesson.at, page.seen.shell.length], ['over', 0]);
+    page.go();
+    assert.equal(page.seen.shell.at(-1).route, 'shift');
+});
+
+test('How to play: a finished lesson is saved, and starts from the front at the next visit, with the settings of now', () => {
+    const page = lessonPage();
+    page.go();
+    for (const name of ['Network', 'DNS', 'Email']) page.press(name);
+    const saves = () => page.seen.calls.filter(([key]) => key === 'save_lesson').map(([, value]) => value);
+    assert.deepEqual(saves(), []);
+    page.go();
+    assert.deepEqual(saves(), [{ name: 'x_906694_opsfloor.lesson', value: 'done' }]);
+    page.seen.calls.length = 0;
+    const visit = (isActive) => { page.change({ screen: { isActive } }); page.tick(); };
+    visit(true); // a press of the player on the page
+    assert.deepEqual([page.state.lesson.at, page.seen.calls], ['over', []]);
+    visit(false);
+    visit(true);
+    assert.deepEqual([page.state.lesson.at, page.buttons(), page.seen.calls.map(([key]) => key)], ['start', ['Show me', ''], ['preferences', 'motion']]);
+    // In the middle of the lesson the player goes on.
+    page.go();
+    visit(false);
+    visit(true);
+    assert.equal(page.state.lesson.at, 'turn');
+});
+
+test('How to play: a good press takes the words about a miss away', () => {
+    const page = lessonPage();
+    page.fire('lesson_mode', { value: ['live_queue'] });
+    page.tick();
+    page.go();
+    page.press('Email');
+    page.press('Power');
+    assert.match(page.words(), /^No ticket there/);
+    page.press('Payroll');
+    assert.equal(page.words(), 'The dots show how many presses are left.');
+});
+
+test('How to play: the numbers and the words of the lesson are those of the game', () => {
+    const code = readFileSync(new URL('../../src/native/scripts/page-guide/lesson.js', import.meta.url), 'utf8');
+    const presses = [...code.matchAll(/kind: '(\w+)', on: '\w+', presses: (\d)/g)].map(([, kind, n]) => [kind, n]);
+    assert.equal(presses.length, 4);
+    for (const [kind, n] of presses) assert.ok(TICKETS.find((t) => t.id === kind).presses.startsWith(`${n} press`), kind);
+    assert.match(ONE_CHANGE[1].text, /30 points/);
+    assert.match(ONE_CHANGE[2].text, /80 more/);
+});
+
 test('How to play: the sound check plays one tone after the other', () => {
     const page = open('Ops Floor How to play');
     assert.deepEqual(page.read('tone_player', 'sources'), []);
@@ -954,7 +1189,7 @@ for (const name of ['Ops Floor Lobby', 'Ops Floor Lobby lead']) {
         page.answer('daily', daily());
         page.answer('my_numbers', { output: { result: { shifts: 7, modes: {} } } });
         assert.equal(page.shows('daily_part'), true);
-        assert.deepEqual([page.read('daily_name', 'label'), page.read('play_daily', 'label')], ['It Was DNS', 'Play It Was DNS']);
+        assert.deepEqual([page.read('daily_name', 'label'), page.read('play_daily', 'label')], ['It Was DNS', 'Play the shift of the day']);
         assert.equal(page.read('daily_played', 'text'), 'Nobody has a score yet. You can be the first.');
         assert.equal(page.read('daily_next', 'text'), 'Next: The Temporary Fix, Live Queue. It opens at midnight, Denver time.');
         assert.deepEqual(['play_daily', 'ask_end_daily', 'daily_streak', 'daily_standard'].map((id) => page.shows(id)), [true, false, false, false]);

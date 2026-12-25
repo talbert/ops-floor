@@ -482,6 +482,8 @@ Record({
 
     function open() {
         const next = address();
+        const wasHere = isHere();
+        api.setState('was_here', () => wasHere);
         if (next.plan && !isDaily(next.plan)) api.data.plan_row.refresh();
         // On a hidden page the press on Play waits for back().
         if (isHere() && freshGo()) {
@@ -6809,7 +6811,7 @@ Record({
                         "params": null,
                         "passiveNavigation": null,
                         "redirect": null,
-                        "route": "floor",
+                        "route": "play",
                         "targetRoute": null,
                         "title": null
                     }
@@ -7480,6 +7482,18 @@ Record({
     },
     {
         "description": null,
+        "fieldType": "boolean",
+        "initialValue": {
+            "type": "JSON_LITERAL",
+            "value": true
+        },
+        "label": "was_here",
+        "name": "was_here",
+        "shape": "",
+        "valueType": "boolean"
+    },
+    {
+        "description": null,
         "fieldType": "string",
         "initialValue": {
             "type": "JSON_LITERAL",
@@ -7733,12 +7747,21 @@ Record({
         name: 'shift_active',
         required_translations: `[]`,
         script: `function handler({ api, event, helpers, imports }) {
-    // The player went to another page, so the run is paused. Back on this page, the window of the pause opens.
+    // The player went to another page, so the run is paused. Back on this page, the window of the pause opens. The shell sends
+    // \`screen\` for each press of the player too, with the same \`isActive\`. So only a change of it counts, or each press on a
+    // paused page would open one more window, and Leave run closes only one.
     const shift = imports['x_906694_opsfloor.floor_shift'](api, helpers);
     const { name, value } = event.payload || {};
     if (name !== 'screen' || !value) return;
-    if (value.isActive === false) shift.control.pause();
-    else if (value.isActive === true) shift.back();
+    if (value.isActive === false) {
+        api.setState('was_here', () => false);
+        shift.control.pause();
+    } else if (value.isActive === true) {
+        api.setState('was_here', ({ currentValue: before }) => {
+            if (before === false) helpers.timing.setTimeout(() => shift.back(), 0);
+            return true;
+        });
+    }
 }
 `,
         script_api_version: '2.0.0',
@@ -13367,7 +13390,7 @@ Record({
                         "params": null,
                         "passiveNavigation": null,
                         "redirect": null,
-                        "route": "floor",
+                        "route": "play",
                         "targetRoute": null,
                         "title": null
                     }
@@ -13942,6 +13965,18 @@ Record({
     },
     {
         "description": null,
+        "fieldType": "boolean",
+        "initialValue": {
+            "type": "JSON_LITERAL",
+            "value": true
+        },
+        "label": "was_here",
+        "name": "was_here",
+        "shape": "",
+        "valueType": "boolean"
+    },
+    {
+        "description": null,
         "fieldType": "string",
         "initialValue": {
             "type": "JSON_LITERAL",
@@ -14195,12 +14230,21 @@ Record({
         name: 'shift_active',
         required_translations: `[]`,
         script: `function handler({ api, event, helpers, imports }) {
-    // The player went to another page, so the run is paused. Back on this page, the window of the pause opens.
+    // The player went to another page, so the run is paused. Back on this page, the window of the pause opens. The shell sends
+    // \`screen\` for each press of the player too, with the same \`isActive\`. So only a change of it counts, or each press on a
+    // paused page would open one more window, and Leave run closes only one.
     const shift = imports['x_906694_opsfloor.floor_shift'](api, helpers);
     const { name, value } = event.payload || {};
     if (name !== 'screen' || !value) return;
-    if (value.isActive === false) shift.control.pause();
-    else if (value.isActive === true) shift.back();
+    if (value.isActive === false) {
+        api.setState('was_here', () => false);
+        shift.control.pause();
+    } else if (value.isActive === true) {
+        api.setState('was_here', ({ currentValue: before }) => {
+            if (before === false) helpers.timing.setTimeout(() => shift.back(), 0);
+            return true;
+        });
+    }
 }
 `,
         script_api_version: '2.0.0',
@@ -15081,7 +15125,7 @@ Record({
                                                             "params": null,
                                                             "passiveNavigation": null,
                                                             "redirect": null,
-                                                            "route": "floor",
+                                                            "route": "play",
                                                             "targetRoute": null,
                                                             "title": null
                                                         }

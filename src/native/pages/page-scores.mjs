@@ -123,7 +123,7 @@ const mine = tab('mine', 'My shifts', 'user-outline', [
 // ---- the shift of the day ----
 
 const daily = tab('today', 'Shift of the day', 'calendar-outline', [
-    dailyCard([line('daily_buttons', [button('daily_play', 'Go to the Lobby', { variant: 'secondary' }, go.send({ route: 'floor' }))])], FRAME),
+    dailyCard([line('daily_buttons', [button('daily_play', 'Go to the Lobby', { variant: 'secondary' }, go.send({ route: 'play' }))])], FRAME),
     dailyDays(run('scores_open'), FRAME),
 ]);
 
@@ -204,7 +204,7 @@ const made = page(NAME, {
     scripts: [...scripts.rows, ...dayScript.rows, ...raceScripts],
     body: [column('scores_root', [
         line('scores_top', [heading('scores_title', 'High scores', '1', { styles: { default: { flex: '1 1 auto' } } }),
-            button('play_button', 'Play a shift', { variant: 'primary' }, go.send({ route: 'floor' }))]),
+            button('play_button', 'Go to the Lobby', { variant: 'secondary' }, go.send({ route: 'play' }))]),
         // The search in the header of the platform refuses a player, so the page of the search has a field of its own here.
         line('find_line', [
             node('find_field', 'Input', { name: lit('find'), label: words('Find a shift or a plan'), placeholder: lit('OFS0001001, or the name of a plan'),

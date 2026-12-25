@@ -24,10 +24,10 @@ export function toolbar(state) {
     const icons = shell.chrome_toolbar.value;
     if (state === 'native') return icons;
     const now = { scores: 'scores-next', 'how-to-play': 'guide-next' };
-    const [play, ...others] = icons.map((i) => ({ ...i, routeInfo: { route: now[i.routeInfo.route] ?? i.routeInfo.route } }));
+    const [play, ...others] = icons.map((i) => ({ ...i, routeInfo: { ...i.routeInfo, route: now[i.routeInfo.route] ?? i.routeInfo.route } }));
     const name = (message) => ({ translatable: true, message });
     return [{ ...play, id: 'play', label: name('Play'), icon: 'home-outline', routeInfo: { route: 'play' }, order: 50 },
-        { ...play, label: name('Play (new)') }, ...others];
+        { ...play, label: name('Play (new)'), routeInfo: { route: 'floor' } }, ...others];
 }
 
 /** Changes fields of one Record() of a Fluent file. A value of null takes the field away. */
@@ -50,7 +50,7 @@ function edit(text, key, fields) {
 export function turn(files, state) {
     const native = state === 'native';
     const icons = toolbar(state);
-    let experience = edit(files[EXPERIENCE], installed.app_config, { landing_path: native ? 'floor' : 'play' });
+    let experience = edit(files[EXPERIENCE], installed.app_config, { landing_path: 'play' });
     experience = edit(experience, installed['property chrome_toolbar'], { value: icons,
         required_translations: icons.map((i) => ({ message: i.label.message, code: '', comment: '' })) });
     // The plus menu, the search and the bell are the same in both states.

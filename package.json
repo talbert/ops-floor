@@ -2,7 +2,7 @@
     "name": "ops-floor",
     "version": "1.0.0",
     "description": "Ops Floor: a browser game about IT service management",
-    "license": "UNLICENSED",
+    "license": "MIT",
     "private": true,
     "imports": {
         "#now:*": "./@types/servicenow/fluent/*/index.js"

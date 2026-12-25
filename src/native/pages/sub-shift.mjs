@@ -45,11 +45,12 @@ const other = (kind, text, optional) => page(`Ops Floor ${kind}`, {
 const RUNNING = input('running');
 const briefing = ({ mode, name, order, steps, parts, scoring, start }) => {
     const pageName = `Ops Floor Briefing ${name}`;
-    const ask = toParent(pageName, 'OPSFLOOR_BRIEFING#START_REQUESTED', spare('C_shift', start));
-    const links = relayed([ask]);
-    return [...ask.rows, ...page(pageName, {
-        collection: 'Ops Floor Briefing', props: [input('mode', { mandatory: true }), RUNNING], parent: SHIFT(name), dispatched: links.dispatched,
-        first: { step: '1' }, screen: { ...links.screen, order, screen_condition: `mode=${mode}` },
+    // The one Start button stands under the board. The Briefing had one too, until 2026-12-24. The row of its event stays, with no
+    // user, because an install deletes no row.
+    const kept = toParent(pageName, 'OPSFLOOR_BRIEFING#START_REQUESTED', spare('C_shift', start)).rows;
+    return [...kept, ...page(pageName, {
+        collection: 'Ops Floor Briefing', props: [input('mode', { mandatory: true }), RUNNING], parent: SHIFT(name),
+        first: { step: '1' }, screen: { order, screen_condition: `mode=${mode}` },
         body: [part('briefing_root', [
             heading('briefing_heading', `How to play ${name}`, '2'),
             // A press on a part makes its line bold. All lines stay, so nobody has to press.
@@ -60,7 +61,6 @@ const briefing = ({ mode, name, order, steps, parts, scoring, start }) => {
                 when(equal(state('step'), lit(String(i + 1))), lit(type(16, 'font-weight: 700;')), lit(type(16))))),
             paragraph('briefing_scoring', scoring),
             paragraph('briefing_keys', 'Use the mouse, or type the letter that you see on the square.', small),
-            button('briefing_start', 'Start the shift', { variant: 'secondary', isHidden: equal(prop('running'), lit('first')) }, ask.send()),
         ], { isHidden: equal(prop('running'), lit('yes')) })],
     })];
 };

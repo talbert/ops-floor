@@ -29,7 +29,7 @@ function handler({ api, event, helpers, imports }) {
             heading: { label: title, size: 'sm' },
             tagline: { label: `${MODES[mode]}, ${PACES[pace] || pace}`, icon: mode === 'runbook' ? 'change-outline' : 'headset-outline' },
             caption: { label: `${draft ? 'Your draft' : 'Ready'}${practice ? '. Practice only.' : ''}` },
-            aria: { play: said('Play this plan'), why: said('Why practice'), ready: said('Mark ready'), delete: said('Delete') },
+            aria: { play: said('Open this plan'), why: said('Why practice'), ready: said('Mark ready'), delete: said('Delete') },
         };
     });
     api.setState('plans', () => plans);

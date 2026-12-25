@@ -2093,6 +2093,10 @@ declare global {
                         table: 'par_dashboard_tab'
                         id: 'cf230203f66466f73de16042000409fe'
                     }
+                    cfdd93fef04fabf1f1ab14e4d6d442a5: {
+                        table: 'sys_ux_client_script'
+                        id: 'cfdd93fef04fabf1f1ab14e4d6d442a5'
+                    }
                     d04a205597df72f58548828feaf31f83: {
                         table: 'sys_ux_client_script'
                         id: 'd04a205597df72f58548828feaf31f83'

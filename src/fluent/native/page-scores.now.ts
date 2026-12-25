@@ -573,7 +573,7 @@ Record({
                                                             "params": null,
                                                             "passiveNavigation": null,
                                                             "redirect": null,
-                                                            "route": "floor",
+                                                            "route": "play",
                                                             "targetRoute": null,
                                                             "title": null
                                                         }
@@ -597,12 +597,12 @@ Record({
                                         "value": {
                                             "code": null,
                                             "comment": "",
-                                            "message": "Play a shift"
+                                            "message": "Go to the Lobby"
                                         }
                                     },
                                     "variant": {
                                         "type": "JSON_LITERAL",
-                                        "value": "primary"
+                                        "value": "secondary"
                                     }
                                 },
                                 "slot": null,
@@ -2304,7 +2304,7 @@ Record({
                                                                                 "script": {
                                                                                     "apiVersion": "1.0.0",
                                                                                     "controllerElementId": null,
-                                                                                    "inlineScript": "function evaluateEvent({ api, event }) {\\n    // Where Play leads from the list: the board of its filters, and one press starts the run as in the Lobby. With both modes\\n    // in the list there is no one board, so the Lobby opens. With both paces the run has the standard one.\\n    const { mode, pace } = api.state.filters;\\n    const to = { external: null, multiInstField: null, navigationOptions: null, passiveNavigation: null, redirect: null, targetRoute: null, title: null };\\n    if (mode === 'all') return { ...to, route: 'floor', fields: {}, params: {} };\\n    return { ...to, route: 'shift', fields: { mode }, params: { pace: pace === 'relaxed' ? 'relaxed' : 'standard', go: String(Date.now()) } };\\n}\\n",
+                                                                                    "inlineScript": "function evaluateEvent({ api, event }) {\\n    // Where Play leads from the list: the board of its filters, and one press starts the run as in the Lobby. With both modes\\n    // in the list there is no one board, so the Lobby opens. With both paces the run has the standard one.\\n    const { mode, pace } = api.state.filters;\\n    const to = { external: null, multiInstField: null, navigationOptions: null, passiveNavigation: null, redirect: null, targetRoute: null, title: null };\\n    if (mode === 'all') return { ...to, route: 'play', fields: {}, params: {} };\\n    return { ...to, route: 'shift', fields: { mode }, params: { pace: pace === 'relaxed' ? 'relaxed' : 'standard', go: String(Date.now()) } };\\n}\\n",
                                                                                     "scriptSysId": null,
                                                                                     "target": null
                                                                                 }
@@ -2761,7 +2761,7 @@ Record({
                                                                     "script": {
                                                                         "apiVersion": "1.0.0",
                                                                         "controllerElementId": null,
-                                                                        "inlineScript": "function evaluateEvent({ api, event }) {\\n    // Where Play leads from the list: the board of its filters, and one press starts the run as in the Lobby. With both modes\\n    // in the list there is no one board, so the Lobby opens. With both paces the run has the standard one.\\n    const { mode, pace } = api.state.filters;\\n    const to = { external: null, multiInstField: null, navigationOptions: null, passiveNavigation: null, redirect: null, targetRoute: null, title: null };\\n    if (mode === 'all') return { ...to, route: 'floor', fields: {}, params: {} };\\n    return { ...to, route: 'shift', fields: { mode }, params: { pace: pace === 'relaxed' ? 'relaxed' : 'standard', go: String(Date.now()) } };\\n}\\n",
+                                                                        "inlineScript": "function evaluateEvent({ api, event }) {\\n    // Where Play leads from the list: the board of its filters, and one press starts the run as in the Lobby. With both modes\\n    // in the list there is no one board, so the Lobby opens. With both paces the run has the standard one.\\n    const { mode, pace } = api.state.filters;\\n    const to = { external: null, multiInstField: null, navigationOptions: null, passiveNavigation: null, redirect: null, targetRoute: null, title: null };\\n    if (mode === 'all') return { ...to, route: 'play', fields: {}, params: {} };\\n    return { ...to, route: 'shift', fields: { mode }, params: { pace: pace === 'relaxed' ? 'relaxed' : 'standard', go: String(Date.now()) } };\\n}\\n",
                                                                         "scriptSysId": null,
                                                                         "target": null
                                                                     }
@@ -3763,7 +3763,7 @@ Record({
                                                                                                                         "params": null,
                                                                                                                         "passiveNavigation": null,
                                                                                                                         "redirect": null,
-                                                                                                                        "route": "floor",
+                                                                                                                        "route": "play",
                                                                                                                         "targetRoute": null,
                                                                                                                         "title": null
                                                                                                                     }
@@ -4784,7 +4784,7 @@ Record({
                                                                 "value": {
                                                                     "code": null,
                                                                     "comment": "",
-                                                                    "message": "Your first one is waiting in the Lobby."
+                                                                    "message": "Your first one is waiting in the Lobby, in the part Shift of the day."
                                                                 }
                                                             },
                                                             "css": {
@@ -11320,10 +11320,6 @@ Record({
         "comment": ""
     },
     {
-        "message": "Play a shift",
-        "comment": ""
-    },
-    {
         "message": "Play one shift first.",
         "comment": ""
     },
@@ -11428,7 +11424,7 @@ Record({
         "comment": ""
     },
     {
-        "message": "Your first one is waiting in the Lobby.",
+        "message": "Your first one is waiting in the Lobby, in the part Shift of the day.",
         "comment": ""
     }
 ]`,
@@ -11733,7 +11729,9 @@ Record({
                 "is_known": false,
                 "plan": "",
                 "mode": "runbook",
+                "open_pace": "standard",
                 "is_open": false,
+                "was_open": false,
                 "is_ranked": false,
                 "name": "",
                 "line": "",
@@ -12118,7 +12116,7 @@ Record({
 
     const own = {
         none: 'You have one ranked try, at the pace chosen in the Lobby. After it you can practice as often as you like.',
-        open: \`Your ranked try has been open since \${mine.started}, Denver time. Go on in its tab. If that tab is gone, end the try here, and practice opens.\`,
+        open: \`Your ranked try has been open since \${mine.started}, Denver time. In the Lobby you can go on with it, or end it. Then practice opens.\`,
         ended: 'Your ranked try of today is over. You can practice on this board as often as you like.',
         saved: \`You have \${points(mine.points)}: place \${mine.place} of \${mine.of}, \${PACES[mine.pace]}. Practice is open.\`,
     }[mine.state];
@@ -12138,9 +12136,9 @@ Record({
     }, 30000);
 
     const shown = {
-        timer, is_known: true, plan: day.plan, mode: day.mode, is_open: mine.state === 'open', is_ranked: mine.state === 'none', name: day.name, line: day.line,
+        timer, is_known: true, plan: day.plan, mode: day.mode, is_open: mine.state === 'open', open_pace: mine.pace || 'standard', is_ranked: mine.state === 'none', name: day.name, line: day.line,
         game: \`Today: \${MODES[day.mode]}. Everybody gets the same board.\`, own, streak,
-        button: mine.state === 'none' ? \`Play \${day.name}\` : 'Practice this board',
+        button: mine.state === 'none' ? 'Play the shift of the day' : 'Practice this board',
         standard: rows('standard'), relaxed: rows('relaxed'),
         // A try without a score is told to nobody, so these words are about scores only.
         played: names.length ? \`Played today: \${others}.\` : \`Nobody has a score yet.\${mine.state === 'ended' ? '' : ' You can be the first.'}\`,
@@ -12151,7 +12149,7 @@ Record({
     // Each answer brings a new timer and stops the one before it, so a page has one, also after many scores.
     api.setState('daily', ({ currentValue: old }) => {
         if (old.timer !== timer) helpers.timing.clearInterval(old.timer);
-        return shown;
+        return { ...shown, was_open: shown.is_open || (old.plan === shown.plan && old.was_open) };
     });
 
     // Only the Lobby has a picture: the calendar with the tick, while the ranked try of today is saved. It plays when it comes into

@@ -18,7 +18,7 @@ function handler({ api, event, helpers, imports }) {
 
     const own = {
         none: 'You have one ranked try, at the pace chosen in the Lobby. After it you can practice as often as you like.',
-        open: `Your ranked try has been open since ${mine.started}, Denver time. Go on in its tab. If that tab is gone, end the try here, and practice opens.`,
+        open: `Your ranked try has been open since ${mine.started}, Denver time. In the Lobby you can go on with it, or end it. Then practice opens.`,
         ended: 'Your ranked try of today is over. You can practice on this board as often as you like.',
         saved: `You have ${points(mine.points)}: place ${mine.place} of ${mine.of}, ${PACES[mine.pace]}. Practice is open.`,
     }[mine.state];
@@ -38,9 +38,9 @@ function handler({ api, event, helpers, imports }) {
     }, 30000);
 
     const shown = {
-        timer, is_known: true, plan: day.plan, mode: day.mode, is_open: mine.state === 'open', is_ranked: mine.state === 'none', name: day.name, line: day.line,
+        timer, is_known: true, plan: day.plan, mode: day.mode, is_open: mine.state === 'open', open_pace: mine.pace || 'standard', is_ranked: mine.state === 'none', name: day.name, line: day.line,
         game: `Today: ${MODES[day.mode]}. Everybody gets the same board.`, own, streak,
-        button: mine.state === 'none' ? `Play ${day.name}` : 'Practice this board',
+        button: mine.state === 'none' ? 'Play the shift of the day' : 'Practice this board',
         standard: rows('standard'), relaxed: rows('relaxed'),
         // A try without a score is told to nobody, so these words are about scores only.
         played: names.length ? `Played today: ${others}.` : `Nobody has a score yet.${mine.state === 'ended' ? '' : ' You can be the first.'}`,
@@ -51,7 +51,7 @@ function handler({ api, event, helpers, imports }) {
     // Each answer brings a new timer and stops the one before it, so a page has one, also after many scores.
     api.setState('daily', ({ currentValue: old }) => {
         if (old.timer !== timer) helpers.timing.clearInterval(old.timer);
-        return shown;
+        return { ...shown, was_open: shown.is_open || (old.plan === shown.plan && old.was_open) };
     });
 
     // Only the Lobby has a picture: the calendar with the tick, while the ranked try of today is saved. It plays when it comes into

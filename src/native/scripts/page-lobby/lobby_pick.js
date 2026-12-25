@@ -1,5 +1,11 @@
 function handler({ api, event, helpers, imports }) {
     // The player has chosen a mode (a card) or a pace. The three best scores and the lines with the own best follow.
+    if (event.elementId === 'skip_lesson') {
+        // A player who knows the game sees the page of all others until they leave it. The button is gone then, so Play takes the focus.
+        api.setState('skips', () => true);
+        helpers.timing.setTimeout(() => helpers.focus('play_now'), 100);
+        return;
+    }
     const { GRADES, gradeOf, num } = imports['x_906694_opsfloor.floor_text']();
     /** "Your best 2,391. Shift lead." for one pace, or what the mode is. */
     const taglineOf = (bests, mode, pace) => {

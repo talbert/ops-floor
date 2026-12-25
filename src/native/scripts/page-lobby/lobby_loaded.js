@@ -29,5 +29,7 @@ function handler({ api, event, helpers, imports }) {
     api.setState('settings', () => next);
     api.setState('lit_now', () => ({ type: 'id', value: next.lit }));
     api.setState('settings_read', () => 'here');
+    // The end of the first game of a mode sets its mark, also when the score was not saved.
+    api.setState('played', () => (next.knows_runbook || next.knows_live_queue ? 'yes' : 'no'));
     if (Object.keys(early).some((name) => base === old || early[name] !== base[name])) api.data.save_settings.execute({ name: NAME, value: JSON.stringify(next) });
 }

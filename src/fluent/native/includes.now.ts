@@ -2238,6 +2238,18 @@ Record({
         return next.every((item, i) => item === old[i]) ? old : next;
     }
 
+    /**
+     * The board of the lesson on How to play: the same squares, with no engine and no clock behind them. \`shown\` holds the squares
+     * that are not empty, by number: { state, left, total, id, mark }. A \`mark\` is the answer to a good press: { kind, words, id }.
+     */
+    function lesson(shown, { lit, calm }, old = []) {
+        return text.NAMES.map((name, i) => {
+            const { state = 'idle', left = 0, total = 0, id = 0, mark = null } = shown[i] || {};
+            const word = text.STATE_WORD[state];
+            return keep(old[i], { square: i, css: squareCss({ state, square: i, id, left, total, mark, lit, calm }), text: word ? \`\${name}\\n\${word}\` : name, name: text.squareLabel(i, state, left) });
+        });
+    }
+
     // ---- the parts around the squares ----
 
     const BANNER_MS = 1400;
@@ -2494,7 +2506,7 @@ Record({
         };
     }
 
-    return { READY, PRACTICE, BANNER_MS, draw };
+    return { READY, PRACTICE, BANNER_MS, draw, lesson };
 }
 `,
         script_api_version: '2.0.0',

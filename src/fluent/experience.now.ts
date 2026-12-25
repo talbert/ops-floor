@@ -11,7 +11,7 @@ Record({
         description: 'A browser game about IT service management',
         disable_auto_reflow: false,
         encode_query_string: false,
-        landing_path: 'floor',
+        landing_path: 'play',
         name: 'Ops Floor',
     },
 })
@@ -139,6 +139,16 @@ Record({
         "message": "Shift desk",
         "code": "",
         "comment": ""
+    },
+    {
+        "message": "Runbook",
+        "code": "",
+        "comment": ""
+    },
+    {
+        "message": "Live Queue",
+        "code": "",
+        "comment": ""
     }
 ]`,
         sys_domain: 'global',
@@ -154,7 +164,7 @@ Record({
         },
         "icon": "board-flexible-outline",
         "routeInfo": {
-            "route": "floor"
+            "route": "play"
         },
         "group": "top",
         "order": 100,
@@ -268,6 +278,48 @@ Record({
                 "x_906694_opsfloor.lead"
             ]
         },
+        "viewportInfo": {}
+    },
+    {
+        "id": "runbook",
+        "label": {
+            "translatable": true,
+            "message": "Runbook"
+        },
+        "icon": "change-outline",
+        "routeInfo": {
+            "route": "shift",
+            "fields": {
+                "mode": "runbook"
+            }
+        },
+        "group": "bottom",
+        "order": 300,
+        "show": false,
+        "badge": {},
+        "presence": {},
+        "availability": {},
+        "viewportInfo": {}
+    },
+    {
+        "id": "liveQueue",
+        "label": {
+            "translatable": true,
+            "message": "Live Queue"
+        },
+        "icon": "headset-outline",
+        "routeInfo": {
+            "route": "shift",
+            "fields": {
+                "mode": "live_queue"
+            }
+        },
+        "group": "bottom",
+        "order": 400,
+        "show": false,
+        "badge": {},
+        "presence": {},
+        "availability": {},
         "viewportInfo": {}
     }
 ]`,

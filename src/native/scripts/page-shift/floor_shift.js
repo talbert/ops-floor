@@ -152,6 +152,8 @@ function include({ imports }, api, helpers) {
 
     function open() {
         const next = address();
+        const wasHere = isHere();
+        api.setState('was_here', () => wasHere);
         if (next.plan && !isDaily(next.plan)) api.data.plan_row.refresh();
         // On a hidden page the press on Play waits for back().
         if (isHere() && freshGo()) {

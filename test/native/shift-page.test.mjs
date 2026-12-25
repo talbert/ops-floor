@@ -106,8 +106,10 @@ function open(route, fields = {}, params = {}, server = {}) {
             assert.deepEqual(rest, { bare: true, displayOptions: null, headerLabel: 'Paused', preserveState: false,
                 viewportElementId: null, viewportFields: null, viewportParams: null, viewportRoute: null });
             seen.windows.push(showModal);
-            if ((me.window === elementId) === showModal) return;
-            me.window = showModal ? elementId : null;
+            // As in the shell: a second request puts a second window over the first, and a close takes away one of them.
+            if (!showModal && !me.depth) return;
+            me.depth = Math.max(0, (me.depth ?? 0) + (showModal ? 1 : -1));
+            me.window = me.depth ? elementId : null;
             after(showModal ? 30 : 1000, () => me.fire(elementId, showModal ? 'CANVAS_MODAL#OPENED' : 'CANVAS_MODAL#CLOSED'));
         }
 
@@ -203,7 +205,7 @@ function open(route, fields = {}, params = {}, server = {}) {
                 me.fire(elementId, by[node(elementId).definition.id]);
             },
             /** Esc, or the X of the window. */
-            closeWindow() { const elementId = me.window; me.window = null; after(1000, () => me.fire(elementId, 'CANVAS_MODAL#CLOSED')); },
+            closeWindow() { const elementId = me.window; me.depth = Math.max(0, me.depth - 1); me.window = me.depth ? elementId : null; after(1000, () => me.fire(elementId, 'CANVAS_MODAL#CLOSED')); },
             /** Alt and a key. The platform sends an event with no element and nothing in it. */
             command(key) {
                 const { sys_id } = of('sys_ux_keyboard_shortcut').find((r) => JSON.parse(r.fields.shortcut).mac.key === key);
@@ -271,10 +273,9 @@ for (const mode of MODES) {
             assert.equal(page.shows(id), on, id);
         }
 
-        page.areas.side.click('briefing_start'); // the sub-page asks the board
+        page.click('start_button');
         const first = page.state.game.round;
         assert.equal(page.state.game.screen, 'starting');
-        assert.equal(page.areas.side.shows('briefing_start'), false);
         until(page, 'playing'); // after a short count
         assert.equal(page.state.game.run.seed, SEED);
         assert.equal(page.seen.focus.at(-1), 'key_pad');
@@ -531,7 +532,7 @@ test('no start on a hidden page: a press on Play in the Lobby waits until the pa
         }
     }
     const page = open('shift', { mode: 'runbook' }, { screen: { isActive: false } }, GOOD);
-    page.areas.side.click('briefing_start');
+    page.click('start_button');
     page.wait(1000);
     assert.equal(starts(page), 0);
 });
@@ -640,18 +641,23 @@ test('pause hides the board; stay, resume and leave work; another page pauses th
     page.wait(10);
     assert.equal(page.state.game.screen, 'paused');
     assert.equal(page.shows('paused_window'), false, 'no window over another page');
+    const asked = page.seen.windows.length;
+    // The shell sends `screen` more than once at a return, and again for each press of the player.
     page.change('screen', { isActive: true });
+    page.change('screen', { isActive: true, isUserInteracting: true });
     assert.equal(page.state.game.screen, 'paused');
     page.wait(200);
     assert.ok(page.shows('paused_window'));
     page.click('ask_leave_button');
+    page.change('screen', { isActive: true, isUserInteracting: false });
     page.wait(100);
     page.click('leave_button');
     page.wait(200);
+    assert.deepEqual([page.seen.windows.slice(asked), page.shows('paused_window')], [[true, false], false], 'one window, and Leave run closes it');
     assert.equal(page.state.game.screen, 'ready');
     assert.equal(page.state.asking, false);
     assert.equal(page.seen.dirty.at(-1), false);
-    assert.ok(page.areas.side.shows('briefing_start') && page.shows('start_button'));
+    assert.ok(page.areas.side.shows('briefing_root') && page.shows('start_button'));
     assert.equal(page.seen.focus.at(-1), 'start_button');
     assert.deepEqual(page.seen.missed, []);
 });
@@ -758,12 +764,15 @@ test('a setting that changes before the saved ones come is kept, and saved toget
     Object.assign(page.state, { settings: { muted: false, say_steps: false, skip_notice: false, lit: 'column', knows_runbook: false, knows_live_queue: false }, settings_known: false });
     page.click('sound_button');
     assert.deepEqual([page.state.settings.muted, sent()], [true, []]);
+    page.change('screen', { isActive: false });
     page.change('screen', { isActive: true });
     page.wait(200);
     assert.deepEqual([page.state.settings, sent()], [{ ...old, muted: true }, [{ ...old, muted: true }]]);
     // A change while a later read is out: the answer does not take it back.
     server.preferences = settingsOf({ ...old, muted: true, lit: 'blue' });
+    page.change('screen', { isActive: false });
     page.change('screen', { isActive: true });
+    page.wait(1);
     page.click('steps_button');
     page.wait(200);
     assert.deepEqual([page.state.settings, sent().at(-1)], [{ ...old, muted: true, lit: 'blue', say_steps: true }, { ...old, muted: true, lit: 'blue', say_steps: true }]);
@@ -856,7 +865,7 @@ test('a new plan in the address after a run: the next run has the board of that 
     page.wait(200);
     assert.equal(page.state.game.screen, 'ready');
     assert.match(page.get('line', 'text'), /^Practice run/);
-    assert.ok(page.areas.side.shows('briefing_start'));
+    assert.ok(page.areas.side.shows('briefing_root') && page.shows('start_button'));
     page.click('start_button');
     until(page, 'playing');
     assert.equal(page.state.game.run.seed, 77);
@@ -949,14 +958,14 @@ test('each mode and pace has its page, an unknown mode has its own page, and Cha
     const missing = open('shift', { mode: 'chess' });
     assert.equal(missing.name, 'Ops Floor Shift not found');
     missing.click('missing_lobby');
-    assert.equal(missing.seen.shell.at(-1).route, 'floor');
+    assert.equal(missing.seen.shell.at(-1).route, 'play');
 
     const page = open('shift', { mode: 'runbook' }, {}, GOOD);
     page.click('start_button');
     until(page, 'over');
     page.wait(500);
     page.areas.side.click('handover_change_mode');
-    assert.deepEqual(page.seen.shell.map((s) => s.route), ['floor']);
+    assert.deepEqual(page.seen.shell.map((s) => s.route), ['play']);
 });
 
 test('the rows keep the names of the contract, and the texts keep the writing rules', () => {
@@ -1203,13 +1212,13 @@ test('Play in the Lobby never drops an open run, nor a score that is not saved',
 
 // ---- beside the board ----
 
-test('Briefing: rules and a button before a run, rules in the first run, and nothing once the player knows them', () => {
+test('Briefing: rules before a run, rules in the first run, and nothing once the player knows them', () => {
     const page = open('shift', { mode: 'runbook' }, {}, GOOD);
     const { side } = page.areas;
-    assert.ok(side.shows('briefing_root') && side.shows('briefing_start'));
+    assert.ok(side.shows('briefing_root') && page.shows('start_button'));
     page.click('start_button');
     assert.equal(page.areas.side.props.running, 'first');
-    assert.ok(page.areas.side.shows('briefing_root') && !page.areas.side.shows('briefing_start'));
+    assert.ok(page.areas.side.shows('briefing_root'));
     until(page, 'over');
     page.wait(2000);
     assert.equal(page.state.settings.knows_runbook, true);

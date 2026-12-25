@@ -1,17 +1,16 @@
 // The Lobby: choose a mode and a pace, then go to the floor. Three variants stand on one route.
 import { SCREEN, collection, data, id, inside, item, page, row, session, spare } from '../kit.mjs';
 import {
-    DONE, EMBEDDED, FAILED, FRAME, ME, MODES, MODE_LINE, NARROW, PACES, PAGE, PLANS, READ, SCORES, SERVICES, UNREAD, WIDE, areaFor, button, change, choices,
+    DONE, EMBEDDED, FAILED, FRAME, ME, MODES, NARROW, PACES, MODE_STEPS, PAGE, PLANS, READ, SCORES, SERVICES, UNREAD, WIDE, areaFor, button, change, choices,
     column, concat, count, equal, fold, heading, line, lit, map, myNumbers, node, note, numbersAgain, on, pair, panel, paragraph, picture, planCards, preferences, repeat, rows,
     scriptsOf, slotted, smallList, state, strong, weekChart, when, windowsOf, window_, words, writer,
 } from '../player-parts.js';
 import { cheerPart } from '../cheer.js';
 import { DAY, dailyCard, dailyNote, dailyRead, dailyScript, day, keepDay } from '../daily-parts.js';
 import { RULES } from '../rules-text.js';
-import { either, motion, navigation, not, relayed } from '../shift-page.js';
+import { either, lessonRead, motion, navigation, not, relayed } from '../shift-page.js';
 
 const ROUTE = 'Ops Floor Lobby';
-const GUIDE = '/x/906694/ops-floor/guide-next';
 const OPEN_PLANS = `stateINready,draft^state=ready^ORowner${ME}^ORDERBYDESCsys_created_on`;
 const TODAY = 'sys_created_onONToday@javascript:gs.beginningOfToday()@javascript:gs.endOfToday()';
 /** The safe looks of a lit square: the names of LIT in floor-view.js. */
@@ -34,20 +33,22 @@ function lobby(name, { lead, from, daily, screen }) {
     const paceName = when(equal(state('pace'), lit('relaxed')), words(PACES.relaxed), words(PACES.standard));
     const chosen = concat(when(equal(state('mode'), lit('runbook')), words(MODES.runbook), words(MODES.live_queue)), lit(', '), paceName);
 
-    // One loud button on the page. A player with no saved shift gets a normal game, and the shift of the day waits in a quiet
-    // line. Later the shift of the day is the loud one until its one try is used, and then the chosen game.
-    const isNew = state('numbers', 'is_new');
+    // One loud button on the page, and it is the only one that starts a game. A player who has not finished a game gets the lesson
+    // and nothing else. All others choose a game, and one Play starts the chosen one. The shift of the day is folded under it.
+    const both = (one, other) => not(either(not(one), not(other)));
+    // `played` knows it best. With no settings, the number of saved shifts decides. A finished lesson, Skip and a late page end it.
+    const isFirst = either(equal(state('played'), lit('no')), both(equal(state('played'), lit('unknown')), state('numbers', 'is_new')));
+    const isNew = both(isFirst, not(either(data('lesson_read', 'result', 'preferences', 0, 'value'), either(state('skips'), state('is_late')))));
+    // Which of the two pages it is depends on two answers. Until then only the title stands there, or the page would jump.
+    const isReady = either(state('is_late'), both(state('numbers', 'is_settled'), not(equal(state('settings_read'), lit('waiting')))));
+    const isAway = either(isNew, not(isReady));
     const ranked = day('is_ranked');
-    const notQuiet = either(not(isNew), not(ranked));
-    const loud = (key) => when(either(isNew, ranked), lit('secondary'), when(equal(state('mode'), lit(key)), lit('primary'), lit('secondary')));
 
-    /** A card, and one press to play under it. The card alone only chooses the mode for the plans and for Top three. */
     const mode = (key, icon) => column(`${key}_part`, [node(`${key}_card`, 'Template card', {
         heading: lit({ label: MODES[key], level: 2 }), tagline: map({ label: state('taglines', key), icon: lit(icon) }), actions: lit([]), disableContentTruncation: lit(true),
-        content: lit([{ label: 'What you do', value: { type: 'string', value: MODE_LINE[key] } }]), contentItemMinWidth: lit('200px'),
+        content: lit(MODE_STEPS[key].map(([label, value]) => ({ label, value: { type: 'string', value } }))), contentItemMinWidth: lit('150px'),
         manageSelected: lit(true), selected: equal(state('mode'), lit(key)),
     }, { eventMappings: [on(`${key}_card`, 'sn_template_card.NOW_TEMPLATE_CARD_ASSIST#SELECTED_SET', run('lobby_pick'))] }),
-    line(`${key}_play`, [press(`play_${key}`, `Play ${MODES[key]}`, 'lobby_go', { props: { variant: loud(key), size: when(isNew, lit('md'), lit('lg')) } })]),
     ], { css: { flex: '1 1 320px', 'min-width': '0' }, gap: '8px' });
 
     const number = (elementId, label, value) => column(elementId, [note(`${elementId}_label`, label), strong(`${elementId}_value`, value)], { gap: '0' });
@@ -55,41 +56,42 @@ function lobby(name, { lead, from, daily, screen }) {
     const today = !lead ? [] : [panel('today_part', [heading('today_heading', 'Today on the floor', '2'), line('today_numbers', [
         number('today_shifts', 'Shifts saved today', counted('today_count')), number('today_plans', 'Plans ready to play', counted('ready_count')),
         button('desk_button', 'Open the Shift desk', { variant: 'secondary' }, go.send({ route: 'shift-desk' })),
-    ], { css: { gap: '24px' } })], {})];
+    ], { css: { gap: '24px' } })], {}, { isHidden: isAway })];
 
     /** One ranked try for each day. While it is open, the card has a button to end it in the place of Play. */
     const daily_ = dailyCard([
         line('daily_buttons', [
-            press('play_daily', '', 'lobby_go', { props: { label: day('button'), size: lit('lg'), variant: when(ranked, lit('primary'), lit('secondary')) }, isHidden: day('is_open') }),
+            press('go_on_daily', 'Go on with my ranked try', 'lobby_go', { props: { variant: when(isNew, lit('secondary'), lit('primary')) }, isHidden: not(day('is_open')) }),
+            press('play_daily', '', 'lobby_go', { props: { label: day('button'), variant: lit('secondary') }, isHidden: day('is_open') }),
             button('ask_end_daily', 'End my ranked try', { variant: 'secondary', isHidden: not(day('is_open')) }, keepDay(), windows.open('end_daily', 'End your ranked try?')),
         ]),
         strong('daily_once', concat(words('This is your one ranked try of today, at the pace '), paceName, lit('.')), { isHidden: not(ranked) }),
-    // It waits for the number of shifts, or it would show for a moment to a new player and then move the page.
-    ], FRAME, [cheerPart('daily_cheer', 96)], either(either(not(day('is_known')), not(state('numbers', 'is_settled'))), not(notQuiet)));
-    const dailyQuiet = line('daily_quiet', [
-        note('daily_quiet_line', concat(words('Shift of the day: '), day('name'), words('. You get one ranked try a day, so play a normal shift first.'))),
-        press('play_daily_quiet', 'Use my ranked try now', 'lobby_go', { variant: 'tertiary' }),
-    ], { isHidden: notQuiet });
+    ], {}, [cheerPart('daily_cheer', 96)]);
+    // It opens by itself for an open ranked try, because the ways to go on and to end it are inside. A new player needs them too. It
+    // stays open after the end, or the words about it and the practice would go away at that moment.
+    const dailyFold = fold('daily_fold', 'Shift of the day: one board for everybody, one ranked try a day', [daily_],
+        { isHidden: either(either(not(day('is_known')), not(isReady)), both(isNew, not(day('was_open')))) }, not(day('was_open')));
 
-    const welcome = node('welcome_part', 'Message', { alignment: lit('horizontal') }, { isHidden: not(isNew), ...slotted([
-        column('welcome_words', [heading('welcome_heading', 'Welcome to your first shift', '2'),
-            paragraph('welcome_text', 'You look after twelve services. Watch the squares light up, then press them in the same order. The game tells you the rest as you play.'),
-            line('welcome_actions', [press('play_first', 'Play your first shift', 'lobby_go', { variant: 'primary', props: { size: lit('lg') } })]),
-            note('welcome_note', 'This is a normal game of Runbook. You can play it as often as you like.')],
+    const welcome = node('welcome_part', 'Message', { alignment: lit('horizontal') }, { isHidden: not(both(isNew, isReady)), ...slotted([
+        column('welcome_words', [heading('welcome_heading', 'New here? Start with the lesson', '2'),
+            paragraph('welcome_text', 'Ops Floor is a game with twelve squares. You watch them, and you press the right ones. The lesson shows you how, in about a minute, with no clock and no score.'),
+            line('welcome_actions', [button('start_lesson', 'Start here', { variant: 'primary', props: { size: lit('lg') } }, go.send({ route: 'how-to-play' })),
+                press('skip_lesson', 'Skip the lesson', 'lobby_pick', { variant: 'tertiary' })]),
+            note('welcome_next', 'After it, you pick a game and a pace, or play the shift of the day.')],
         { slot: 'message', css: { padding: '8px' } })]) });
 
     /** Each card has the same buttons, so the spoken name of a button holds the name of its plan. */
     const said = (key) => ({ configAria: item('aria', key) });
-    const plans = panel('plans_part', [
-        line('plans_top', [heading('plans_heading', 'Shift plans', '2', { styles: { default: { flex: '1 1 auto' } } }),
+    const plans = fold('plans_part', 'Shift plans: games that somebody saved', [
+        line('plans_top', [
             // This button stays, so it takes the focus when the button of a plan goes away.
             press('plans_again', 'Read the plans again', 'lobby_plans', { variant: 'tertiary' })]),
-        note('plans_none', 'No plan is ready. You can save one below.', { isHidden: not(state('no_plans')) }),
+        note('plans_none', 'No plan is ready. To make one, open Save as a plan.', { isHidden: not(state('no_plans')) }),
         repeat('plan_rows', state('plans'), [node('plan_card', 'Card Base Container', { size: lit('sm'), interaction: lit('none'), hideShadow: lit(true) }, inside([
             node('plan_header', 'Card Base Header', { heading: item('heading'), tagline: item('tagline'), caption: item('caption'), dropdowns: lit([]), actions: lit([]) }),
             node('plan_divider', 'Card Base Divider'),
             line('plan_actions', [
-                press('play_plan', 'Play this plan', 'lobby_go', { variant: 'secondary', props: said('play') }),
+                press('play_plan', 'Open this plan', 'lobby_go', { variant: 'secondary', props: said('play') }),
                 button('why_practice', 'Why practice?', { variant: 'tertiary', props: said('why'), isHidden: not(item('is_practice')) }, windows.open('practice_window', 'A practice plan')),
                 press('mark_ready', 'Mark ready', 'lobby_plan', { variant: 'tertiary', props: said('ready'), isHidden: not(item('is_draft')) }),
                 press('delete_plan', 'Delete', 'lobby_plan', { variant: 'tertiary', props: said('delete'), isHidden: not(item('is_draft')) }, windows.open('delete_window', 'Delete this plan?')),
@@ -119,35 +121,42 @@ function lobby(name, { lead, from, daily, screen }) {
             heading('lobby_title', 'Ops Floor', '1', { styles: { default: { flex: '1 1 auto' } } }),
             node('lobby_rules', 'Button bare', { label: words('Show the rules'), iconStart: lit('book-open-outline') },
                 { eventMappings: [on('lobby_rules', 'sn_button.NOW_BUTTON_BARE#CLICKED', windows.open('rules_window', 'Rules'))] }),
-            node('lobby_guide', 'Text link', { label: words('How this works'), href: lit(GUIDE), opensWindow: lit(false), underlined: lit(true) }),
             node('lobby_scores', 'Button iconic', { icon: lit('list-outline'), tooltipContent: words('Open High scores'), configAria: lit({ button: { 'aria-label': 'Open High scores' } }) },
-                { eventMappings: [on('lobby_scores', 'sn_button.NOW_BUTTON_ICONIC#CLICKED', go.send({ route: 'scores-next' }))] }),
+                { eventMappings: [on('lobby_scores', 'sn_button.NOW_BUTTON_ICONIC#CLICKED', go.send({ route: 'scores' }))] }),
         ]),
-        ...today, welcome, daily_,
-        pair('lobby_modes', [mode('runbook', 'change-outline'), mode('live_queue', 'headset-outline')]),
+        welcome,
+        line('games_top', [
+            column('games_words', [heading('games_heading', 'Pick a game, then press Play', '2'),
+                paragraph('games_text', 'You look after twelve services, one on each square. Runbook tests your memory. Live Queue tests your speed.')], { css: { flex: '1 1 420px', 'min-width': '0' }, gap: '4px' }),
+            // For everybody who does not see the welcome: another person at the same computer, or a player who was away for long.
+            button('learn_again', 'Show me how to play', { variant: 'tertiary' }, go.send({ route: 'how-to-play' })),
+        ], { isHidden: isAway }),
+        pair('lobby_modes', [mode('runbook', 'change-outline'), mode('live_queue', 'headset-outline')], { isHidden: isAway }),
         line('lobby_choice', [
+            press('play_now', '', 'lobby_go', { props: { variant: when(day('is_open'), lit('secondary'), lit('primary')), size: lit('lg'), label: when(equal(state('mode'), lit('runbook')), words(`Play ${MODES.runbook}`), words(`Play ${MODES.live_queue}`)) } }),
             change('pace_choice', 'Radio buttons', 'sn_radio_buttons.NOW_RADIO_BUTTONS#VALUE_SET',
-                { name: lit('pace'), label: words('Pace of both games'), layout: lit('horizontal'), options: lit(choices(PACES)), value: state('pace') }, run('lobby_pick')),
-        ]),
-        dailyQuiet,
+                { name: lit('pace'), label: words('Pace'), layout: lit('horizontal'), options: lit(choices(PACES)), value: state('pace') }, run('lobby_pick')),
+        ], { css: { gap: '24px' }, isHidden: isAway }),
+        dailyFold,
         line('lobby_name', [
             note('name_line', concat(words('Your score will carry your name. You are signed in as '), session('user', 'fullName'), lit('.'))),
             node('shift_badge', 'Badge', { value: state('numbers', 'shifts'), status: lit('low'), variant: lit('secondary') }, { isHidden: not(state('numbers', 'is_known')) }),
             note('shift_badge_word', words('shifts saved'), { isHidden: not(state('numbers', 'is_known')) }),
-        ]),
+        ], { isHidden: isAway }),
         pair('lobby_lists', [
             column('latest_part', [smallList('latest_list', 'Your latest shifts', SCORES, 'number,mode,pace,score,sys_created_on',
                 { query: lit('ORDERBYDESCsys_created_on'), fixed: lit(`player${ME}`), targets: [run('lobby_open')], refresh: state('seen') })], { css: { ...FRAME, ...WIDE } }),
             panel('top_part', [areaFor('top_area', EMBEDDED), weekChart(run('lobby_open'))]),
-        ]),
-        pair('lobby_more', [plans, column('lobby_folds', [settings, save], { css: NARROW })]),
+        ], { isHidden: isAway }),
+        column('lobby_more', [plans, save, settings], { isHidden: isAway }),
+        ...today,
         column('services_part', [
             heading('services_heading', 'The twelve services you look after', '2'),
             // The name stands under the picture, so the picture needs no words of its own.
             repeat('lobby_services', lit(SERVICES), [column('service_card', [picture('service_picture', item('picture'), lit(''), 32), note('service_name', item('name'))],
                 { gap: '4px', css: { 'align-items': 'center', 'text-align': 'center' } })],
             { type: 'grid', layout: { 'grid-template-columns': 'repeat(auto-fit, minmax(88px, 1fr))', gap: '8px' } }),
-        ]),
+        ], { isHidden: isAway }),
     ], { css: PAGE, gap: '16px', props: { ariaRegionName: words('Lobby') } })];
 
     const rules = (key) => column(`rules_${key}`, [heading(`rules_${key}_heading`, MODES[key], '3'),
@@ -176,15 +185,15 @@ function lobby(name, { lead, from, daily, screen }) {
                 // `settings_read`: waiting, here or failed. `settings_early`: what the player changed since the last read began.
                 settings_read: 'waiting', settings_early: {},
                 numbers: { is_known: false, is_settled: false, is_new: false, shifts: 0 }, bests: {}, short_lines: SHORT, taglines: SHORT, plans: [], no_plans: false, plan_name: '', plan_note: '', plan_id: '', plan_gone: '',
-                seen: 0, was_away: false, plans_again: false, daily: DAY, ending: '', cheer: [],
+                played: 'unknown', skips: false, is_late: false, seen: 0, was_away: false, plans_again: false, daily: DAY, ending: '', cheer: [],
             },
             resources: [
-                myNumbers({ [READ]: [run('lobby_numbers')], [UNREAD]: [run('lobby_numbers')] }), preferences({ [READ]: [run('lobby_loaded')], [UNREAD]: [run('lobby_loaded')] }),
+                myNumbers({ [READ]: [run('lobby_numbers')], [UNREAD]: [run('lobby_numbers')] }), preferences({ [READ]: [run('lobby_loaded')], [UNREAD]: [run('lobby_loaded')] }), lessonRead({}),
                 // A draft in this answer always belongs to the player. The look-up steps in when our own broker gives no list.
                 planCards(OPEN_PLANS, state('mode'), state('pace'), { [READ]: [run('lobby_plans')], [UNREAD]: [run('lobby_plans')] }),
                 rows('ready_plans', PLANS, OPEN_PLANS, 'name,number,mode,pace,seed,state', { eager: false, targets: { [READ]: [run('lobby_plans')] } }),
                 // The first saved shift ends the welcome. Only a player with no shift needs the number again, so for all others a score costs one read.
-                ...dailyRead(dayScript.run, { hears: true, also: [numbersAgain({ conditional: isNew })] }), dailyNote(), motion({ [READ]: [dayScript.run('daily_show')] }),
+                ...dailyRead(dayScript.run, { hears: true, also: [numbersAgain({ conditional: state('numbers', 'is_new') })] }), dailyNote(), motion({ [READ]: [dayScript.run('daily_show')] }),
                 writer('save_settings', 'save_preference', { [FAILED]: [run('lobby_failed')] }),
                 ...['create_plan', 'update_plan', 'remove_plan'].map((key) => writer(key, key.split('_')[0],
                     { [DONE]: [run('lobby_done')], [FAILED]: [run('lobby_failed')] })),

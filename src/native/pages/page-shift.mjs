@@ -40,7 +40,7 @@ export const records = [
             line('missing_actions', [
                 button('missing_runbook', 'Play Runbook', { variant: 'primary' }, go.send(shiftOf('runbook', 'standard'))),
                 button('missing_live_queue', 'Play Live Queue', { variant: 'secondary' }, go.send(shiftOf('live_queue', 'standard'))),
-                button('missing_lobby', 'Go to the lobby', { variant: 'secondary' }, go.send({ route: 'floor' })),
+                button('missing_lobby', 'Go to the lobby', { variant: 'secondary' }, go.send({ route: 'play' })),
             ]),
         ], { css: { padding: '16px' } })],
         ...relayed([go]),

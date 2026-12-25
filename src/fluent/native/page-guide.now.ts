@@ -267,7 +267,7 @@ Record({
                                                             "params": null,
                                                             "passiveNavigation": null,
                                                             "redirect": null,
-                                                            "route": "floor",
+                                                            "route": "play",
                                                             "targetRoute": null,
                                                             "title": null
                                                         }
@@ -291,12 +291,12 @@ Record({
                                         "value": {
                                             "code": null,
                                             "comment": "",
-                                            "message": "Play a shift"
+                                            "message": "Go to the Lobby"
                                         }
                                     },
                                     "variant": {
                                         "type": "JSON_LITERAL",
-                                        "value": "primary"
+                                        "value": "secondary"
                                     }
                                 },
                                 "slot": null,
@@ -353,12 +353,943 @@ Record({
                             "value": {
                                 "code": null,
                                 "comment": "",
-                                "message": "Twelve services, one shift. You keep them running."
+                                "message": "Learn it by doing it. It takes about a minute."
                             }
                         },
                         "css": {
                             "type": "JSON_LITERAL",
                             "value": "p { margin: 0; font-size: 16px; line-height: 1.4; font-variant-numeric: tabular-nums;  }"
+                        }
+                    },
+                    "slot": null,
+                    "styles": null
+                },
+                {
+                    "definition": {
+                        "id": "d356d14b6e293a3020a244b63d278d8f",
+                        "type": "MACROPONENT"
+                    },
+                    "elementId": "lesson_part",
+                    "elementLabel": "Lesson part",
+                    "eventMappings": [],
+                    "isHidden": {
+                        "type": "JSON_LITERAL",
+                        "value": null
+                    },
+                    "preset": null,
+                    "propertyValues": {},
+                    "slot": null,
+                    "styles": {
+                        "default": {
+                            "border": "1px solid rgb(var(--now-color_text--primary, 0, 0, 0))",
+                            "padding": "16px",
+                            "max-width": "1040px"
+                        }
+                    },
+                    "overrides": {
+                        "composition": [
+                            {
+                                "definition": {
+                                    "id": "d356d14b6e293a3020a244b63d278d8f",
+                                    "type": "MACROPONENT"
+                                },
+                                "elementId": "lesson_top",
+                                "elementLabel": "Lesson top",
+                                "eventMappings": [],
+                                "isHidden": {
+                                    "type": "JSON_LITERAL",
+                                    "value": null
+                                },
+                                "preset": null,
+                                "propertyValues": {},
+                                "slot": null,
+                                "styles": null,
+                                "overrides": {
+                                    "composition": [
+                                        {
+                                            "definition": {
+                                                "id": "d356d14b6e293a3020a244b63d278d8f",
+                                                "type": "MACROPONENT"
+                                            },
+                                            "elementId": "lesson_words",
+                                            "elementLabel": "Lesson words",
+                                            "eventMappings": [],
+                                            "isHidden": {
+                                                "type": "JSON_LITERAL",
+                                                "value": null
+                                            },
+                                            "preset": null,
+                                            "propertyValues": {},
+                                            "slot": null,
+                                            "styles": {
+                                                "default": {
+                                                    "flex": "1 1 420px",
+                                                    "min-width": "0",
+                                                    "min-height": "96px"
+                                                }
+                                            },
+                                            "overrides": {
+                                                "composition": [
+                                                    {
+                                                        "definition": {
+                                                            "id": "1f6e0643eca7a637e36bd7833549ec9e",
+                                                            "type": "MACROPONENT"
+                                                        },
+                                                        "elementId": "lesson_heading",
+                                                        "elementLabel": "Lesson heading",
+                                                        "eventMappings": [],
+                                                        "isHidden": {
+                                                            "type": "JSON_LITERAL",
+                                                            "value": null
+                                                        },
+                                                        "preset": null,
+                                                        "propertyValues": {
+                                                            "label": {
+                                                                "type": "STATE_BINDING",
+                                                                "binding": {
+                                                                    "address": [
+                                                                        "lesson",
+                                                                        "title"
+                                                                    ]
+                                                                }
+                                                            },
+                                                            "level": {
+                                                                "type": "JSON_LITERAL",
+                                                                "value": "2"
+                                                            },
+                                                            "variant": {
+                                                                "type": "JSON_LITERAL",
+                                                                "value": "header-primary"
+                                                            },
+                                                            "hasNoMargin": {
+                                                                "type": "JSON_LITERAL",
+                                                                "value": true
+                                                            }
+                                                        },
+                                                        "slot": null,
+                                                        "styles": null
+                                                    },
+                                                    {
+                                                        "definition": {
+                                                            "id": "4335ba6dca80378f7ba7a67cd6667bec",
+                                                            "type": "MACROPONENT"
+                                                        },
+                                                        "elementId": "lesson_text",
+                                                        "elementLabel": "Lesson text",
+                                                        "eventMappings": [],
+                                                        "isHidden": {
+                                                            "type": "JSON_LITERAL",
+                                                            "value": null
+                                                        },
+                                                        "preset": null,
+                                                        "propertyValues": {
+                                                            "tag": {
+                                                                "type": "JSON_LITERAL",
+                                                                "value": "p"
+                                                            },
+                                                            "text": {
+                                                                "type": "STATE_BINDING",
+                                                                "binding": {
+                                                                    "address": [
+                                                                        "lesson",
+                                                                        "text"
+                                                                    ]
+                                                                }
+                                                            },
+                                                            "css": {
+                                                                "type": "JSON_LITERAL",
+                                                                "value": "p { margin: 0; font-size: 18px; line-height: 1.4; font-variant-numeric: tabular-nums;  }"
+                                                            }
+                                                        },
+                                                        "slot": null,
+                                                        "styles": null
+                                                    }
+                                                ],
+                                                "layout": {
+                                                    "default": {
+                                                        "children": null,
+                                                        "items": [
+                                                            {
+                                                                "element_id": "lesson_heading",
+                                                                "styles": {}
+                                                            },
+                                                            {
+                                                                "element_id": "lesson_text",
+                                                                "styles": {}
+                                                            }
+                                                        ],
+                                                        "root": null,
+                                                        "rules": null,
+                                                        "styles": {
+                                                            "flex-direction": "column",
+                                                            "gap": "8px"
+                                                        },
+                                                        "type": "flex"
+                                                    },
+                                                    "version": "3.1.0"
+                                                }
+                                            }
+                                        },
+                                        {
+                                            "definition": {
+                                                "id": "96172c21db304580697e8c9e76ac4c6f",
+                                                "type": "MACROPONENT"
+                                            },
+                                            "elementId": "lesson_mode",
+                                            "elementLabel": "Lesson mode",
+                                            "eventMappings": [
+                                                {
+                                                    "eventMappingId": "lesson_mode_selected_items_set",
+                                                    "isConfiguration": false,
+                                                    "offRowStorageId": null,
+                                                    "sourceEventApiName": "sn_grouped_button.NOW_GROUPED_BUTTON#SELECTED_ITEMS_SET",
+                                                    "sourceEventCorrelationId": null,
+                                                    "sourceEventDefinition": {
+                                                        "apiName": "sn_grouped_button.NOW_GROUPED_BUTTON#SELECTED_ITEMS_SET",
+                                                        "id": null,
+                                                        "type": "UXEVENT"
+                                                    },
+                                                    "sourceEventSysId": null,
+                                                    "targets": [
+                                                        {
+                                                            "broker": null,
+                                                            "clientScript": {
+                                                                "payload": {
+                                                                    "type": "JSON_LITERAL",
+                                                                    "value": {}
+                                                                },
+                                                                "sysId": "cfdd93fef04fabf1f1ab14e4d6d442a5"
+                                                            },
+                                                            "conditional": null,
+                                                            "declarativeAction": null,
+                                                            "event": null,
+                                                            "operation": null,
+                                                            "targetId": "lesson_mode_selected_items_set_1",
+                                                            "type": "CLIENT_SCRIPT"
+                                                        }
+                                                    ]
+                                                }
+                                            ],
+                                            "isHidden": {
+                                                "type": "JSON_LITERAL",
+                                                "value": null
+                                            },
+                                            "preset": null,
+                                            "propertyValues": {
+                                                "label": {
+                                                    "type": "TRANSLATION_LITERAL",
+                                                    "value": {
+                                                        "code": null,
+                                                        "comment": "",
+                                                        "message": "Learn"
+                                                    }
+                                                },
+                                                "items": {
+                                                    "type": "JSON_LITERAL",
+                                                    "value": [
+                                                        {
+                                                            "id": "runbook",
+                                                            "label": "Runbook"
+                                                        },
+                                                        {
+                                                            "id": "live_queue",
+                                                            "label": "Live Queue"
+                                                        }
+                                                    ]
+                                                },
+                                                "select": {
+                                                    "type": "JSON_LITERAL",
+                                                    "value": "single"
+                                                },
+                                                "selectedItems": {
+                                                    "type": "LIST_CONTAINER",
+                                                    "container": [
+                                                        {
+                                                            "type": "STATE_BINDING",
+                                                            "binding": {
+                                                                "address": [
+                                                                    "lesson",
+                                                                    "mode"
+                                                                ]
+                                                            }
+                                                        }
+                                                    ]
+                                                },
+                                                "variant": {
+                                                    "type": "JSON_LITERAL",
+                                                    "value": "secondary-selection"
+                                                }
+                                            },
+                                            "slot": null,
+                                            "styles": {
+                                                "default": {
+                                                    "flex": "0 1 auto",
+                                                    "width": "248px",
+                                                    "max-width": "100%"
+                                                }
+                                            }
+                                        }
+                                    ],
+                                    "layout": {
+                                        "default": {
+                                            "children": null,
+                                            "items": [
+                                                {
+                                                    "element_id": "lesson_words",
+                                                    "styles": {}
+                                                },
+                                                {
+                                                    "element_id": "lesson_mode",
+                                                    "styles": {}
+                                                }
+                                            ],
+                                            "root": null,
+                                            "rules": null,
+                                            "styles": {
+                                                "flex-direction": "row",
+                                                "flex-wrap": "wrap",
+                                                "align-items": "flex-start",
+                                                "gap": "16px"
+                                            },
+                                            "type": "flex"
+                                        },
+                                        "version": "3.1.0"
+                                    }
+                                }
+                            },
+                            {
+                                "definition": {
+                                    "id": "d356d14b6e293a3020a244b63d278d8f",
+                                    "type": "MACROPONENT"
+                                },
+                                "elementId": "lesson_actions",
+                                "elementLabel": "Lesson actions",
+                                "eventMappings": [],
+                                "isHidden": {
+                                    "type": "JSON_LITERAL",
+                                    "value": null
+                                },
+                                "preset": null,
+                                "propertyValues": {},
+                                "slot": null,
+                                "styles": {
+                                    "default": {
+                                        "min-height": "48px"
+                                    }
+                                },
+                                "overrides": {
+                                    "composition": [
+                                        {
+                                            "definition": {
+                                                "id": "d37ce8abca89d02905fed903c8e34d8e",
+                                                "type": "MACROPONENT"
+                                            },
+                                            "elementId": "lesson_go",
+                                            "elementLabel": "Lesson go",
+                                            "eventMappings": [
+                                                {
+                                                    "eventMappingId": "lesson_go_clicked",
+                                                    "isConfiguration": false,
+                                                    "offRowStorageId": null,
+                                                    "sourceEventApiName": "sn_button.NOW_BUTTON#CLICKED",
+                                                    "sourceEventCorrelationId": null,
+                                                    "sourceEventDefinition": {
+                                                        "apiName": "sn_button.NOW_BUTTON#CLICKED",
+                                                        "id": null,
+                                                        "type": "UXEVENT"
+                                                    },
+                                                    "sourceEventSysId": null,
+                                                    "targets": [
+                                                        {
+                                                            "broker": null,
+                                                            "clientScript": {
+                                                                "payload": {
+                                                                    "type": "JSON_LITERAL",
+                                                                    "value": {}
+                                                                },
+                                                                "sysId": "cfdd93fef04fabf1f1ab14e4d6d442a5"
+                                                            },
+                                                            "conditional": null,
+                                                            "declarativeAction": null,
+                                                            "event": null,
+                                                            "operation": null,
+                                                            "targetId": "lesson_go_clicked_1",
+                                                            "type": "CLIENT_SCRIPT"
+                                                        }
+                                                    ]
+                                                }
+                                            ],
+                                            "isHidden": {
+                                                "type": "UNARY",
+                                                "operation": {
+                                                    "operand": {
+                                                        "type": "STATE_BINDING",
+                                                        "binding": {
+                                                            "address": [
+                                                                "lesson",
+                                                                "go"
+                                                            ]
+                                                        }
+                                                    },
+                                                    "operator": "NOT"
+                                                }
+                                            },
+                                            "preset": null,
+                                            "propertyValues": {
+                                                "label": {
+                                                    "type": "STATE_BINDING",
+                                                    "binding": {
+                                                        "address": [
+                                                            "lesson",
+                                                            "go"
+                                                        ]
+                                                    }
+                                                },
+                                                "variant": {
+                                                    "type": "JSON_LITERAL",
+                                                    "value": "primary"
+                                                },
+                                                "size": {
+                                                    "type": "JSON_LITERAL",
+                                                    "value": "lg"
+                                                }
+                                            },
+                                            "slot": null,
+                                            "styles": null
+                                        },
+                                        {
+                                            "definition": {
+                                                "id": "d37ce8abca89d02905fed903c8e34d8e",
+                                                "type": "MACROPONENT"
+                                            },
+                                            "elementId": "lesson_other",
+                                            "elementLabel": "Lesson other",
+                                            "eventMappings": [
+                                                {
+                                                    "eventMappingId": "lesson_other_clicked",
+                                                    "isConfiguration": false,
+                                                    "offRowStorageId": null,
+                                                    "sourceEventApiName": "sn_button.NOW_BUTTON#CLICKED",
+                                                    "sourceEventCorrelationId": null,
+                                                    "sourceEventDefinition": {
+                                                        "apiName": "sn_button.NOW_BUTTON#CLICKED",
+                                                        "id": null,
+                                                        "type": "UXEVENT"
+                                                    },
+                                                    "sourceEventSysId": null,
+                                                    "targets": [
+                                                        {
+                                                            "broker": null,
+                                                            "clientScript": {
+                                                                "payload": {
+                                                                    "type": "JSON_LITERAL",
+                                                                    "value": {}
+                                                                },
+                                                                "sysId": "cfdd93fef04fabf1f1ab14e4d6d442a5"
+                                                            },
+                                                            "conditional": null,
+                                                            "declarativeAction": null,
+                                                            "event": null,
+                                                            "operation": null,
+                                                            "targetId": "lesson_other_clicked_1",
+                                                            "type": "CLIENT_SCRIPT"
+                                                        }
+                                                    ]
+                                                }
+                                            ],
+                                            "isHidden": {
+                                                "type": "UNARY",
+                                                "operation": {
+                                                    "operand": {
+                                                        "type": "STATE_BINDING",
+                                                        "binding": {
+                                                            "address": [
+                                                                "lesson",
+                                                                "other"
+                                                            ]
+                                                        }
+                                                    },
+                                                    "operator": "NOT"
+                                                }
+                                            },
+                                            "preset": null,
+                                            "propertyValues": {
+                                                "label": {
+                                                    "type": "STATE_BINDING",
+                                                    "binding": {
+                                                        "address": [
+                                                            "lesson",
+                                                            "other"
+                                                        ]
+                                                    }
+                                                },
+                                                "variant": {
+                                                    "type": "JSON_LITERAL",
+                                                    "value": "secondary"
+                                                },
+                                                "size": {
+                                                    "type": "CLIENT_TRANSFORM",
+                                                    "transform": {
+                                                        "operator": "IF",
+                                                        "operands": {
+                                                            "type": "LIST_CONTAINER",
+                                                            "container": [
+                                                                {
+                                                                    "type": "STATE_BINDING",
+                                                                    "binding": {
+                                                                        "address": [
+                                                                            "lesson",
+                                                                            "go"
+                                                                        ]
+                                                                    }
+                                                                },
+                                                                {
+                                                                    "type": "JSON_LITERAL",
+                                                                    "value": "lg"
+                                                                },
+                                                                {
+                                                                    "type": "JSON_LITERAL",
+                                                                    "value": "md"
+                                                                }
+                                                            ]
+                                                        }
+                                                    }
+                                                }
+                                            },
+                                            "slot": null,
+                                            "styles": null
+                                        },
+                                        {
+                                            "definition": {
+                                                "id": "4335ba6dca80378f7ba7a67cd6667bec",
+                                                "type": "MACROPONENT"
+                                            },
+                                            "elementId": "lesson_note",
+                                            "elementLabel": "Lesson note",
+                                            "eventMappings": [],
+                                            "isHidden": {
+                                                "type": "BINARY",
+                                                "operation": {
+                                                    "left": {
+                                                        "type": "STATE_BINDING",
+                                                        "binding": {
+                                                            "address": [
+                                                                "lesson",
+                                                                "at"
+                                                            ]
+                                                        }
+                                                    },
+                                                    "operator": "EQUAL",
+                                                    "right": {
+                                                        "type": "JSON_LITERAL",
+                                                        "value": "over"
+                                                    }
+                                                }
+                                            },
+                                            "preset": null,
+                                            "propertyValues": {
+                                                "tag": {
+                                                    "type": "JSON_LITERAL",
+                                                    "value": "p"
+                                                },
+                                                "text": {
+                                                    "type": "TRANSLATION_LITERAL",
+                                                    "value": {
+                                                        "code": null,
+                                                        "comment": "",
+                                                        "message": "This is only practice, with no clock. No score is saved."
+                                                    }
+                                                },
+                                                "css": {
+                                                    "type": "JSON_LITERAL",
+                                                    "value": "p { margin: 0; font-size: 14px; line-height: 1.4; font-variant-numeric: tabular-nums;  }"
+                                                }
+                                            },
+                                            "slot": null,
+                                            "styles": null
+                                        }
+                                    ],
+                                    "layout": {
+                                        "default": {
+                                            "children": null,
+                                            "items": [
+                                                {
+                                                    "element_id": "lesson_go",
+                                                    "styles": {}
+                                                },
+                                                {
+                                                    "element_id": "lesson_other",
+                                                    "styles": {}
+                                                },
+                                                {
+                                                    "element_id": "lesson_note",
+                                                    "styles": {}
+                                                }
+                                            ],
+                                            "root": null,
+                                            "rules": null,
+                                            "styles": {
+                                                "flex-direction": "row",
+                                                "flex-wrap": "wrap",
+                                                "align-items": "center",
+                                                "gap": "8px"
+                                            },
+                                            "type": "flex"
+                                        },
+                                        "version": "3.1.0"
+                                    }
+                                }
+                            },
+                            {
+                                "definition": {
+                                    "id": "REPEATER",
+                                    "type": "REPEATER"
+                                },
+                                "elementId": "lesson_board",
+                                "elementLabel": "Lesson board",
+                                "eventMappings": [],
+                                "isHidden": {
+                                    "type": "JSON_LITERAL",
+                                    "value": null
+                                },
+                                "preset": null,
+                                "propertyValues": {},
+                                "repeatWith": {
+                                    "type": "STATE_BINDING",
+                                    "binding": {
+                                        "address": [
+                                            "lesson",
+                                            "squares"
+                                        ]
+                                    }
+                                },
+                                "slot": null,
+                                "styles": null,
+                                "overrides": {
+                                    "composition": [
+                                        {
+                                            "definition": {
+                                                "id": "e772e788e32ce32b8daa2ac7b092d2c6",
+                                                "type": "MACROPONENT"
+                                            },
+                                            "elementId": "lesson_square",
+                                            "elementLabel": "Lesson square",
+                                            "eventMappings": [
+                                                {
+                                                    "eventMappingId": "lesson_square_clicked",
+                                                    "isConfiguration": false,
+                                                    "offRowStorageId": null,
+                                                    "sourceEventApiName": "sn_card.NOW_CARD#CLICKED",
+                                                    "sourceEventCorrelationId": null,
+                                                    "sourceEventDefinition": {
+                                                        "apiName": "sn_card.NOW_CARD#CLICKED",
+                                                        "id": null,
+                                                        "type": "UXEVENT"
+                                                    },
+                                                    "sourceEventSysId": null,
+                                                    "targets": [
+                                                        {
+                                                            "broker": null,
+                                                            "clientScript": {
+                                                                "payload": {
+                                                                    "type": "JSON_LITERAL",
+                                                                    "value": {}
+                                                                },
+                                                                "sysId": "cfdd93fef04fabf1f1ab14e4d6d442a5"
+                                                            },
+                                                            "conditional": null,
+                                                            "declarativeAction": null,
+                                                            "event": null,
+                                                            "operation": null,
+                                                            "targetId": "lesson_square_clicked_1",
+                                                            "type": "CLIENT_SCRIPT"
+                                                        }
+                                                    ]
+                                                }
+                                            ],
+                                            "isHidden": {
+                                                "type": "JSON_LITERAL",
+                                                "value": null
+                                            },
+                                            "preset": null,
+                                            "propertyValues": {
+                                                "size": {
+                                                    "type": "JSON_LITERAL",
+                                                    "value": "sm"
+                                                },
+                                                "interaction": {
+                                                    "type": "JSON_LITERAL",
+                                                    "value": "click"
+                                                },
+                                                "hideShadow": {
+                                                    "type": "JSON_LITERAL",
+                                                    "value": true
+                                                },
+                                                "configAria": {
+                                                    "type": "MAP_CONTAINER",
+                                                    "container": {
+                                                        "button": {
+                                                            "type": "MAP_CONTAINER",
+                                                            "container": {
+                                                                "aria-label": {
+                                                                    "type": "REPEATER_ITEM_BINDING",
+                                                                    "binding": {
+                                                                        "address": [
+                                                                            "name"
+                                                                        ],
+                                                                        "category": "value"
+                                                                    }
+                                                                }
+                                                            }
+                                                        }
+                                                    }
+                                                }
+                                            },
+                                            "slot": null,
+                                            "styles": null,
+                                            "overrides": {
+                                                "composition": [
+                                                    {
+                                                        "definition": {
+                                                            "id": "4335ba6dca80378f7ba7a67cd6667bec",
+                                                            "type": "MACROPONENT"
+                                                        },
+                                                        "elementId": "lesson_square_text",
+                                                        "elementLabel": "Lesson square text",
+                                                        "eventMappings": [],
+                                                        "isHidden": {
+                                                            "type": "JSON_LITERAL",
+                                                            "value": null
+                                                        },
+                                                        "preset": null,
+                                                        "propertyValues": {
+                                                            "tag": {
+                                                                "type": "JSON_LITERAL",
+                                                                "value": "p"
+                                                            },
+                                                            "text": {
+                                                                "type": "REPEATER_ITEM_BINDING",
+                                                                "binding": {
+                                                                    "address": [
+                                                                        "text"
+                                                                    ],
+                                                                    "category": "value"
+                                                                }
+                                                            },
+                                                            "css": {
+                                                                "type": "REPEATER_ITEM_BINDING",
+                                                                "binding": {
+                                                                    "address": [
+                                                                        "css"
+                                                                    ],
+                                                                    "category": "value"
+                                                                }
+                                                            }
+                                                        },
+                                                        "slot": null,
+                                                        "styles": null
+                                                    }
+                                                ],
+                                                "layout": {
+                                                    "default": {
+                                                        "children": null,
+                                                        "items": [
+                                                            {
+                                                                "element_id": "lesson_square_text",
+                                                                "styles": {}
+                                                            }
+                                                        ],
+                                                        "root": null,
+                                                        "rules": null,
+                                                        "styles": {
+                                                            "flex-direction": "column"
+                                                        },
+                                                        "type": "flex"
+                                                    },
+                                                    "version": "3.1.0"
+                                                }
+                                            }
+                                        }
+                                    ],
+                                    "layout": {
+                                        "default": {
+                                            "children": null,
+                                            "items": [
+                                                {
+                                                    "element_id": "lesson_square",
+                                                    "styles": {}
+                                                }
+                                            ],
+                                            "root": null,
+                                            "rules": null,
+                                            "styles": {
+                                                "grid-template-columns": "repeat(4, minmax(0, 1fr))",
+                                                "gap": "8px"
+                                            },
+                                            "type": "grid"
+                                        },
+                                        "version": "3.1.0"
+                                    }
+                                }
+                            },
+                            {
+                                "definition": {
+                                    "id": "d356d14b6e293a3020a244b63d278d8f",
+                                    "type": "MACROPONENT"
+                                },
+                                "elementId": "lesson_sound",
+                                "elementLabel": "Lesson sound",
+                                "eventMappings": [],
+                                "isHidden": {
+                                    "type": "JSON_LITERAL",
+                                    "value": null
+                                },
+                                "preset": null,
+                                "propertyValues": {},
+                                "slot": null,
+                                "styles": {
+                                    "default": {
+                                        "visibility": "hidden",
+                                        "overflow": "hidden",
+                                        "width": "1px",
+                                        "height": "1px"
+                                    }
+                                },
+                                "overrides": {
+                                    "composition": [
+                                        {
+                                            "definition": {
+                                                "id": "48058b886ca5dc3a5cb3f5de8bc2f40c",
+                                                "type": "MACROPONENT"
+                                            },
+                                            "elementId": "lesson_player",
+                                            "elementLabel": "Lesson player",
+                                            "eventMappings": [],
+                                            "isHidden": {
+                                                "type": "JSON_LITERAL",
+                                                "value": null
+                                            },
+                                            "preset": null,
+                                            "propertyValues": {
+                                                "sources": {
+                                                    "type": "STATE_BINDING",
+                                                    "binding": {
+                                                        "address": [
+                                                            "lesson",
+                                                            "tone"
+                                                        ]
+                                                    }
+                                                },
+                                                "muted": {
+                                                    "type": "STATE_BINDING",
+                                                    "binding": {
+                                                        "address": [
+                                                            "look",
+                                                            "muted"
+                                                        ]
+                                                    }
+                                                },
+                                                "autoplay": {
+                                                    "type": "JSON_LITERAL",
+                                                    "value": true
+                                                },
+                                                "loop": {
+                                                    "type": "JSON_LITERAL",
+                                                    "value": false
+                                                }
+                                            },
+                                            "slot": null,
+                                            "styles": null
+                                        }
+                                    ],
+                                    "layout": {
+                                        "default": {
+                                            "children": null,
+                                            "items": [
+                                                {
+                                                    "element_id": "lesson_player",
+                                                    "styles": {}
+                                                }
+                                            ],
+                                            "root": null,
+                                            "rules": null,
+                                            "styles": {
+                                                "flex-direction": "column",
+                                                "gap": "12px"
+                                            },
+                                            "type": "flex"
+                                        },
+                                        "version": "3.1.0"
+                                    }
+                                }
+                            }
+                        ],
+                        "layout": {
+                            "default": {
+                                "children": null,
+                                "items": [
+                                    {
+                                        "element_id": "lesson_top",
+                                        "styles": {}
+                                    },
+                                    {
+                                        "element_id": "lesson_actions",
+                                        "styles": {}
+                                    },
+                                    {
+                                        "element_id": "lesson_board",
+                                        "styles": {}
+                                    },
+                                    {
+                                        "element_id": "lesson_sound",
+                                        "styles": {}
+                                    }
+                                ],
+                                "root": null,
+                                "rules": null,
+                                "styles": {
+                                    "flex-direction": "column",
+                                    "gap": "12px"
+                                },
+                                "type": "flex"
+                            },
+                            "version": "3.1.0"
+                        }
+                    }
+                },
+                {
+                    "definition": {
+                        "id": "1f6e0643eca7a637e36bd7833549ec9e",
+                        "type": "MACROPONENT"
+                    },
+                    "elementId": "guide_rules",
+                    "elementLabel": "Guide rules",
+                    "eventMappings": [],
+                    "isHidden": {
+                        "type": "JSON_LITERAL",
+                        "value": null
+                    },
+                    "preset": null,
+                    "propertyValues": {
+                        "label": {
+                            "type": "TRANSLATION_LITERAL",
+                            "value": {
+                                "code": null,
+                                "comment": "",
+                                "message": "All the rules"
+                            }
+                        },
+                        "level": {
+                            "type": "JSON_LITERAL",
+                            "value": "2"
+                        },
+                        "variant": {
+                            "type": "JSON_LITERAL",
+                            "value": "header-secondary"
+                        },
+                        "hasNoMargin": {
+                            "type": "JSON_LITERAL",
+                            "value": true
                         }
                     },
                     "slot": null,
@@ -2122,7 +3053,7 @@ Record({
                                     "label": "Go to the Lobby",
                                     "type": "route",
                                     "value": {
-                                        "route": "floor",
+                                        "route": "play",
                                         "fields": {}
                                     },
                                     "opensWindow": false,
@@ -2137,7 +3068,7 @@ Record({
                                 {
                                     "label": "High scores",
                                     "value": {
-                                        "route": "scores-next",
+                                        "route": "scores",
                                         "fields": {}
                                     },
                                     "type": "route",
@@ -2170,6 +3101,14 @@ Record({
                             "styles": {}
                         },
                         {
+                            "element_id": "lesson_part",
+                            "styles": {}
+                        },
+                        {
+                            "element_id": "guide_rules",
+                            "styles": {}
+                        },
+                        {
                             "element_id": "guide_tabs",
                             "styles": {}
                         },
@@ -2199,7 +3138,132 @@ Record({
         }
     }
 ]`,
-        data: `[]`,
+        data: `[
+    {
+        "definition": {
+            "id": "83114bc453231010c495ddeeff7b12d9",
+            "type": "COMPOSITE"
+        },
+        "elementId": "preferences",
+        "elementLabel": "preferences",
+        "inputValues": {
+            "preferences": {
+                "type": "JSON_LITERAL",
+                "value": "x_906694_opsfloor.settings"
+            },
+            "includeRoles": {
+                "type": "JSON_LITERAL",
+                "value": false
+            }
+        },
+        "eventMappings": [
+            {
+                "eventMappingId": "preferences_data_fetch_succeeded",
+                "isConfiguration": false,
+                "offRowStorageId": null,
+                "sourceEventApiName": "sn_uxf.DATA_FETCH_SUCCEEDED",
+                "sourceEventCorrelationId": null,
+                "sourceEventDefinition": {
+                    "apiName": "sn_uxf.DATA_FETCH_SUCCEEDED",
+                    "id": null,
+                    "type": "UXEVENT"
+                },
+                "sourceEventSysId": null,
+                "targets": [
+                    {
+                        "broker": null,
+                        "clientScript": {
+                            "payload": {
+                                "type": "JSON_LITERAL",
+                                "value": {}
+                            },
+                            "sysId": "cfdd93fef04fabf1f1ab14e4d6d442a5"
+                        },
+                        "conditional": null,
+                        "declarativeAction": null,
+                        "event": null,
+                        "operation": null,
+                        "targetId": "preferences_data_fetch_succeeded_1",
+                        "type": "CLIENT_SCRIPT"
+                    }
+                ]
+            }
+        ],
+        "readEvaluationMode": "EAGER"
+    },
+    {
+        "definition": {
+            "id": "83114bc453231010c495ddeeff7b12d9",
+            "type": "COMPOSITE"
+        },
+        "elementId": "motion",
+        "elementLabel": "motion",
+        "inputValues": {
+            "preferences": {
+                "type": "JSON_LITERAL",
+                "value": "glide.polaris.animation_disabled"
+            },
+            "includeRoles": {
+                "type": "JSON_LITERAL",
+                "value": false
+            }
+        },
+        "eventMappings": [
+            {
+                "eventMappingId": "motion_data_fetch_succeeded",
+                "isConfiguration": false,
+                "offRowStorageId": null,
+                "sourceEventApiName": "sn_uxf.DATA_FETCH_SUCCEEDED",
+                "sourceEventCorrelationId": null,
+                "sourceEventDefinition": {
+                    "apiName": "sn_uxf.DATA_FETCH_SUCCEEDED",
+                    "id": null,
+                    "type": "UXEVENT"
+                },
+                "sourceEventSysId": null,
+                "targets": [
+                    {
+                        "broker": null,
+                        "clientScript": {
+                            "payload": {
+                                "type": "JSON_LITERAL",
+                                "value": {}
+                            },
+                            "sysId": "cfdd93fef04fabf1f1ab14e4d6d442a5"
+                        },
+                        "conditional": null,
+                        "declarativeAction": null,
+                        "event": null,
+                        "operation": null,
+                        "targetId": "motion_data_fetch_succeeded_1",
+                        "type": "CLIENT_SCRIPT"
+                    }
+                ]
+            }
+        ],
+        "readEvaluationMode": "EAGER"
+    },
+    {
+        "definition": {
+            "id": "0b84084c536910105a20ddeeff7b124b",
+            "type": "GRAPHQL"
+        },
+        "elementId": "save_lesson",
+        "elementLabel": "save_lesson",
+        "inputValues": {
+            "name": {
+                "type": "JSON_LITERAL",
+                "value": "x_906694_opsfloor.settings"
+            },
+            "value": {
+                "type": "JSON_LITERAL",
+                "value": ""
+            }
+        },
+        "eventMappings": [],
+        "readEvaluationMode": "EXPLICIT"
+    }
+]`,
         disable_auto_reflow: false,
         dispatched_events: '5164f9cf9103a16593543ecb3500036e',
         extends: '19be392623033300f4b4c50947bf65ba',
@@ -2243,6 +3307,22 @@ Record({
             "event": null,
             "operation": null,
             "targetId": "page_macroponent_property_changed_1",
+            "type": "CLIENT_SCRIPT"
+        },
+        {
+            "broker": null,
+            "clientScript": {
+                "payload": {
+                    "type": "JSON_LITERAL",
+                    "value": {}
+                },
+                "sysId": "cfdd93fef04fabf1f1ab14e4d6d442a5"
+            },
+            "conditional": null,
+            "declarativeAction": null,
+            "event": null,
+            "operation": null,
+            "targetId": "page_macroponent_property_changed_2",
             "type": "CLIENT_SCRIPT"
         }
     ]
@@ -2310,6 +3390,10 @@ Record({
 ]`,
         required_translations: `[
     {
+        "message": "All the rules",
+        "comment": ""
+    },
+    {
         "message": "Each service has its own tone. Press the button. Each press plays the next one.",
         "comment": ""
     },
@@ -2318,7 +3402,19 @@ Record({
         "comment": ""
     },
     {
+        "message": "Go to the Lobby",
+        "comment": ""
+    },
+    {
         "message": "How to play",
+        "comment": ""
+    },
+    {
+        "message": "Learn",
+        "comment": ""
+    },
+    {
+        "message": "Learn it by doing it. It takes about a minute.",
         "comment": ""
     },
     {
@@ -2334,10 +3430,6 @@ Record({
         "comment": ""
     },
     {
-        "message": "Play a shift",
-        "comment": ""
-    },
-    {
         "message": "Play a tone",
         "comment": ""
     },
@@ -2350,12 +3442,139 @@ Record({
         "comment": ""
     },
     {
-        "message": "Twelve services, one shift. You keep them running.",
+        "message": "This is only practice, with no clock. No score is saved.",
         "comment": ""
     }
 ]`,
         schema_version: '1.0.0',
         state_properties: `[
+    {
+        "description": null,
+        "fieldType": "boolean",
+        "initialValue": {
+            "type": "JSON_LITERAL",
+            "value": true
+        },
+        "label": "was_here",
+        "name": "was_here",
+        "shape": "",
+        "valueType": "boolean"
+    },
+    {
+        "description": null,
+        "fieldType": "json",
+        "initialValue": {
+            "type": "JSON_LITERAL",
+            "value": {
+                "turn": 0,
+                "since": 0,
+                "mode": "runbook",
+                "at": "start",
+                "count": 0,
+                "done": 0,
+                "left": 0,
+                "title": "Runbook: a memory game",
+                "text": "Some squares light up, one after the other. Then you press them in the same order.",
+                "go": "Show me",
+                "other": "",
+                "squares": [
+                    {
+                        "square": 0,
+                        "css": "p { position: relative; box-sizing: border-box; min-height: clamp(112px, 15vh, 124px); margin: 0; padding: 6px 8px; white-space: pre-line; background-color: color-mix(in srgb, rgb(var(--now-color_text--primary, 0, 0, 0)) 6%, rgb(var(--now-color_background--primary, 255, 255, 255))); box-shadow: 0 0 0 4px color-mix(in srgb, rgb(var(--now-color_text--primary, 0, 0, 0)) 6%, rgb(var(--now-color_background--primary, 255, 255, 255))); color: rgb(var(--now-color_text--primary, 0, 0, 0)); outline: 1px solid rgb(var(--now-color_text--primary, 0, 0, 0)); outline-offset: 3px; box-shadow: 0 0 0 4px color-mix(in srgb, rgb(var(--now-color_text--primary, 0, 0, 0)) 6%, rgb(var(--now-color_background--primary, 255, 255, 255))), 0 3px 0 4px rgb(var(--now-color_alert--low-2, 117, 117, 129)); outline-color: transparent; border-radius: 0; text-indent: 32px; font-size: clamp(16px, 2.4vw, 26px); font-weight: 700; line-height: 1.2; font-variant-numeric: tabular-nums; } div p::first-line { font-size: clamp(14px, 1.3vw, 15px); font-weight: 400; line-height: 24px; } div { position: relative; margin: 0 -.75rem; } @media (hover: hover) { div:hover p { outline-width: 2px; outline-offset: 2px; outline-color: rgb(var(--now-color_alert--low-2, 117, 117, 129)); } } div:active { translate: 0 1px; } div::before { content: 'Q'; position: absolute; z-index: 1; left: 8px; top: 6px; box-sizing: border-box; width: 24px; height: 24px; border: 1px solid rgb(var(--now-color_alert--low-2, 117, 117, 129)); background-color: rgb(var(--now-color_background--primary, 255, 255, 255)); color: rgb(var(--now-color_text--primary, 0, 0, 0)); font-size: 14px; font-weight: 700; line-height: 22px; text-align: center; } div p::before { content: ''; position: absolute; right: 8px; bottom: 6px; width: 44px; height: 44px; background-color: color-mix(in srgb, rgb(var(--now-color_alert--info-1, 94, 171, 223)) 45%, rgb(var(--now-color_text--primary, 0, 0, 0))); -webkit-mask: url(\\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke='black' stroke-width='1.5'%3E%3Crect x='3.5' y='5.5' width='25' height='21'/%3E%3Cpath d='M3.5 11.5H28.5M6 8.5H8M10 8.5H12M8 18.5H24'/%3E%3C/svg%3E\\") center / contain no-repeat; mask: url(\\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke='black' stroke-width='1.5'%3E%3Crect x='3.5' y='5.5' width='25' height='21'/%3E%3Cpath d='M3.5 11.5H28.5M6 8.5H8M10 8.5H12M8 18.5H24'/%3E%3C/svg%3E\\") center / contain no-repeat; } div p { animation: wake0 480ms ease-out 0ms; } @media (max-width: 760px) { div p { padding: 4px; text-indent: 0; font-size: clamp(11px, 3.2vw, 24px); } div p::first-line { font-size: clamp(11px, 2vw, 14px); font-weight: 400; line-height: 18px; } div::before { display: none; } div p::before { right: 4px; scale: .7; transform-origin: 100% 100%; } div p::after { left: 4px; font-size: 10px; } } @media (prefers-reduced-motion: reduce) { div { animation: none; } div p { animation: none; } } @media (forced-colors: active) { div p::before { forced-color-adjust: none; background-color: CanvasText; } } @keyframes wake0 { 0%, 30% { background-color: color-mix(in srgb, rgb(var(--now-color_alert--info-1, 94, 171, 223)) 55%, rgb(var(--now-color_background--primary, 255, 255, 255))); box-shadow: 0 0 0 4px color-mix(in srgb, rgb(var(--now-color_alert--info-1, 94, 171, 223)) 55%, rgb(var(--now-color_background--primary, 255, 255, 255))), 0 3px 0 4px rgb(var(--now-color_alert--low-2, 117, 117, 129)); } }",
+                        "text": "Website",
+                        "name": "Website, idle"
+                    },
+                    {
+                        "square": 1,
+                        "css": "p { position: relative; box-sizing: border-box; min-height: clamp(112px, 15vh, 124px); margin: 0; padding: 6px 8px; white-space: pre-line; background-color: color-mix(in srgb, rgb(var(--now-color_text--primary, 0, 0, 0)) 6%, rgb(var(--now-color_background--primary, 255, 255, 255))); box-shadow: 0 0 0 4px color-mix(in srgb, rgb(var(--now-color_text--primary, 0, 0, 0)) 6%, rgb(var(--now-color_background--primary, 255, 255, 255))); color: rgb(var(--now-color_text--primary, 0, 0, 0)); outline: 1px solid rgb(var(--now-color_text--primary, 0, 0, 0)); outline-offset: 3px; box-shadow: 0 0 0 4px color-mix(in srgb, rgb(var(--now-color_text--primary, 0, 0, 0)) 6%, rgb(var(--now-color_background--primary, 255, 255, 255))), 0 3px 0 4px rgb(var(--now-color_alert--low-2, 117, 117, 129)); outline-color: transparent; border-radius: 0; text-indent: 32px; font-size: clamp(16px, 2.4vw, 26px); font-weight: 700; line-height: 1.2; font-variant-numeric: tabular-nums; } div p::first-line { font-size: clamp(14px, 1.3vw, 15px); font-weight: 400; line-height: 24px; } div { position: relative; margin: 0 -.75rem; } @media (hover: hover) { div:hover p { outline-width: 2px; outline-offset: 2px; outline-color: rgb(var(--now-color_alert--low-2, 117, 117, 129)); } } div:active { translate: 0 1px; } div::before { content: 'W'; position: absolute; z-index: 1; left: 8px; top: 6px; box-sizing: border-box; width: 24px; height: 24px; border: 1px solid rgb(var(--now-color_alert--low-2, 117, 117, 129)); background-color: rgb(var(--now-color_background--primary, 255, 255, 255)); color: rgb(var(--now-color_text--primary, 0, 0, 0)); font-size: 14px; font-weight: 700; line-height: 22px; text-align: center; } div p::before { content: ''; position: absolute; right: 8px; bottom: 6px; width: 44px; height: 44px; background-color: color-mix(in srgb, rgb(var(--now-color_alert--positive-1, 126, 177, 101)) 45%, rgb(var(--now-color_text--primary, 0, 0, 0))); -webkit-mask: url(\\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke='black' stroke-width='1.5'%3E%3Crect x='3.5' y='7.5' width='25' height='17'/%3E%3Cpath d='M3.5 7.5L16 18.5L28.5 7.5'/%3E%3C/svg%3E\\") center / contain no-repeat; mask: url(\\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke='black' stroke-width='1.5'%3E%3Crect x='3.5' y='7.5' width='25' height='17'/%3E%3Cpath d='M3.5 7.5L16 18.5L28.5 7.5'/%3E%3C/svg%3E\\") center / contain no-repeat; } div p { animation: wake0 480ms ease-out 45ms; } @media (max-width: 760px) { div p { padding: 4px; text-indent: 0; font-size: clamp(11px, 3.2vw, 24px); } div p::first-line { font-size: clamp(11px, 2vw, 14px); font-weight: 400; line-height: 18px; } div::before { display: none; } div p::before { right: 4px; scale: .7; transform-origin: 100% 100%; } div p::after { left: 4px; font-size: 10px; } } @media (prefers-reduced-motion: reduce) { div { animation: none; } div p { animation: none; } } @media (forced-colors: active) { div p::before { forced-color-adjust: none; background-color: CanvasText; } } @keyframes wake0 { 0%, 30% { background-color: color-mix(in srgb, rgb(var(--now-color_alert--positive-1, 126, 177, 101)) 55%, rgb(var(--now-color_background--primary, 255, 255, 255))); box-shadow: 0 0 0 4px color-mix(in srgb, rgb(var(--now-color_alert--positive-1, 126, 177, 101)) 55%, rgb(var(--now-color_background--primary, 255, 255, 255))), 0 3px 0 4px rgb(var(--now-color_alert--low-2, 117, 117, 129)); } }",
+                        "text": "Email",
+                        "name": "Email, idle"
+                    },
+                    {
+                        "square": 2,
+                        "css": "p { position: relative; box-sizing: border-box; min-height: clamp(112px, 15vh, 124px); margin: 0; padding: 6px 8px; white-space: pre-line; background-color: color-mix(in srgb, rgb(var(--now-color_text--primary, 0, 0, 0)) 6%, rgb(var(--now-color_background--primary, 255, 255, 255))); box-shadow: 0 0 0 4px color-mix(in srgb, rgb(var(--now-color_text--primary, 0, 0, 0)) 6%, rgb(var(--now-color_background--primary, 255, 255, 255))); color: rgb(var(--now-color_text--primary, 0, 0, 0)); outline: 1px solid rgb(var(--now-color_text--primary, 0, 0, 0)); outline-offset: 3px; box-shadow: 0 0 0 4px color-mix(in srgb, rgb(var(--now-color_text--primary, 0, 0, 0)) 6%, rgb(var(--now-color_background--primary, 255, 255, 255))), 0 3px 0 4px rgb(var(--now-color_alert--low-2, 117, 117, 129)); outline-color: transparent; border-radius: 0; text-indent: 32px; font-size: clamp(16px, 2.4vw, 26px); font-weight: 700; line-height: 1.2; font-variant-numeric: tabular-nums; } div p::first-line { font-size: clamp(14px, 1.3vw, 15px); font-weight: 400; line-height: 24px; } div { position: relative; margin: 0 -.75rem; } @media (hover: hover) { div:hover p { outline-width: 2px; outline-offset: 2px; outline-color: rgb(var(--now-color_alert--low-2, 117, 117, 129)); } } div:active { translate: 0 1px; } div::before { content: 'E'; position: absolute; z-index: 1; left: 8px; top: 6px; box-sizing: border-box; width: 24px; height: 24px; border: 1px solid rgb(var(--now-color_alert--low-2, 117, 117, 129)); background-color: rgb(var(--now-color_background--primary, 255, 255, 255)); color: rgb(var(--now-color_text--primary, 0, 0, 0)); font-size: 14px; font-weight: 700; line-height: 22px; text-align: center; } div p::before { content: ''; position: absolute; right: 8px; bottom: 6px; width: 44px; height: 44px; background-color: color-mix(in srgb, rgb(var(--now-color_alert--high-1, 254, 190, 96)) 45%, rgb(var(--now-color_text--primary, 0, 0, 0))); -webkit-mask: url(\\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke='black' stroke-width='1.5'%3E%3Crect x='6.5' y='3.5' width='19' height='25'/%3E%3Cpath d='M9 9.5H15M18 9.5H23M9 13.5H15M18 13.5H23M9 17.5H15M18 17.5H23M17 20.5H24M18 24.5H23'/%3E%3C/svg%3E\\") center / contain no-repeat; mask: url(\\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke='black' stroke-width='1.5'%3E%3Crect x='6.5' y='3.5' width='19' height='25'/%3E%3Cpath d='M9 9.5H15M18 9.5H23M9 13.5H15M18 13.5H23M9 17.5H15M18 17.5H23M17 20.5H24M18 24.5H23'/%3E%3C/svg%3E\\") center / contain no-repeat; } div p { animation: wake0 480ms ease-out 90ms; } @media (max-width: 760px) { div p { padding: 4px; text-indent: 0; font-size: clamp(11px, 3.2vw, 24px); } div p::first-line { font-size: clamp(11px, 2vw, 14px); font-weight: 400; line-height: 18px; } div::before { display: none; } div p::before { right: 4px; scale: .7; transform-origin: 100% 100%; } div p::after { left: 4px; font-size: 10px; } } @media (prefers-reduced-motion: reduce) { div { animation: none; } div p { animation: none; } } @media (forced-colors: active) { div p::before { forced-color-adjust: none; background-color: CanvasText; } } @keyframes wake0 { 0%, 30% { background-color: color-mix(in srgb, rgb(var(--now-color_alert--high-1, 254, 190, 96)) 55%, rgb(var(--now-color_background--primary, 255, 255, 255))); box-shadow: 0 0 0 4px color-mix(in srgb, rgb(var(--now-color_alert--high-1, 254, 190, 96)) 55%, rgb(var(--now-color_background--primary, 255, 255, 255))), 0 3px 0 4px rgb(var(--now-color_alert--low-2, 117, 117, 129)); } }",
+                        "text": "Payroll",
+                        "name": "Payroll, idle"
+                    },
+                    {
+                        "square": 3,
+                        "css": "p { position: relative; box-sizing: border-box; min-height: clamp(112px, 15vh, 124px); margin: 0; padding: 6px 8px; white-space: pre-line; background-color: color-mix(in srgb, rgb(var(--now-color_text--primary, 0, 0, 0)) 6%, rgb(var(--now-color_background--primary, 255, 255, 255))); box-shadow: 0 0 0 4px color-mix(in srgb, rgb(var(--now-color_text--primary, 0, 0, 0)) 6%, rgb(var(--now-color_background--primary, 255, 255, 255))); color: rgb(var(--now-color_text--primary, 0, 0, 0)); outline: 1px solid rgb(var(--now-color_text--primary, 0, 0, 0)); outline-offset: 3px; box-shadow: 0 0 0 4px color-mix(in srgb, rgb(var(--now-color_text--primary, 0, 0, 0)) 6%, rgb(var(--now-color_background--primary, 255, 255, 255))), 0 3px 0 4px rgb(var(--now-color_alert--low-2, 117, 117, 129)); outline-color: transparent; border-radius: 0; text-indent: 32px; font-size: clamp(16px, 2.4vw, 26px); font-weight: 700; line-height: 1.2; font-variant-numeric: tabular-nums; } div p::first-line { font-size: clamp(14px, 1.3vw, 15px); font-weight: 400; line-height: 24px; } div { position: relative; margin: 0 -.75rem; } @media (hover: hover) { div:hover p { outline-width: 2px; outline-offset: 2px; outline-color: rgb(var(--now-color_alert--low-2, 117, 117, 129)); } } div:active { translate: 0 1px; } div::before { content: 'R'; position: absolute; z-index: 1; left: 8px; top: 6px; box-sizing: border-box; width: 24px; height: 24px; border: 1px solid rgb(var(--now-color_alert--low-2, 117, 117, 129)); background-color: rgb(var(--now-color_background--primary, 255, 255, 255)); color: rgb(var(--now-color_text--primary, 0, 0, 0)); font-size: 14px; font-weight: 700; line-height: 22px; text-align: center; } div p::before { content: ''; position: absolute; right: 8px; bottom: 6px; width: 44px; height: 44px; background-color: color-mix(in srgb, rgb(var(--now-color_alert--moderate-1, 172, 152, 246)) 45%, rgb(var(--now-color_text--primary, 0, 0, 0))); -webkit-mask: url(\\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke='black' stroke-width='1.5'%3E%3Cpath d='M6.5 17V14A9.5 9.5 0 0 1 25.5 14V17M25.5 23V24.5L22.5 27.5H18'/%3E%3Crect x='4.5' y='16.5' width='5' height='7'/%3E%3Crect x='22.5' y='16.5' width='5' height='7'/%3E%3Crect x='14.5' y='25.5' width='4' height='3'/%3E%3C/svg%3E\\") center / contain no-repeat; mask: url(\\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke='black' stroke-width='1.5'%3E%3Cpath d='M6.5 17V14A9.5 9.5 0 0 1 25.5 14V17M25.5 23V24.5L22.5 27.5H18'/%3E%3Crect x='4.5' y='16.5' width='5' height='7'/%3E%3Crect x='22.5' y='16.5' width='5' height='7'/%3E%3Crect x='14.5' y='25.5' width='4' height='3'/%3E%3C/svg%3E\\") center / contain no-repeat; } div p { animation: wake0 480ms ease-out 135ms; } @media (max-width: 760px) { div p { padding: 4px; text-indent: 0; font-size: clamp(11px, 3.2vw, 24px); } div p::first-line { font-size: clamp(11px, 2vw, 14px); font-weight: 400; line-height: 18px; } div::before { display: none; } div p::before { right: 4px; scale: .7; transform-origin: 100% 100%; } div p::after { left: 4px; font-size: 10px; } } @media (prefers-reduced-motion: reduce) { div { animation: none; } div p { animation: none; } } @media (forced-colors: active) { div p::before { forced-color-adjust: none; background-color: CanvasText; } } @keyframes wake0 { 0%, 30% { background-color: color-mix(in srgb, rgb(var(--now-color_alert--moderate-1, 172, 152, 246)) 55%, rgb(var(--now-color_background--primary, 255, 255, 255))); box-shadow: 0 0 0 4px color-mix(in srgb, rgb(var(--now-color_alert--moderate-1, 172, 152, 246)) 55%, rgb(var(--now-color_background--primary, 255, 255, 255))), 0 3px 0 4px rgb(var(--now-color_alert--low-2, 117, 117, 129)); } }",
+                        "text": "Service Desk",
+                        "name": "Service Desk, idle"
+                    },
+                    {
+                        "square": 4,
+                        "css": "p { position: relative; box-sizing: border-box; min-height: clamp(112px, 15vh, 124px); margin: 0; padding: 6px 8px; white-space: pre-line; background-color: color-mix(in srgb, rgb(var(--now-color_text--primary, 0, 0, 0)) 6%, rgb(var(--now-color_background--primary, 255, 255, 255))); box-shadow: 0 0 0 4px color-mix(in srgb, rgb(var(--now-color_text--primary, 0, 0, 0)) 6%, rgb(var(--now-color_background--primary, 255, 255, 255))); color: rgb(var(--now-color_text--primary, 0, 0, 0)); outline: 1px solid rgb(var(--now-color_text--primary, 0, 0, 0)); outline-offset: 3px; box-shadow: 0 0 0 4px color-mix(in srgb, rgb(var(--now-color_text--primary, 0, 0, 0)) 6%, rgb(var(--now-color_background--primary, 255, 255, 255))), 0 3px 0 4px rgb(var(--now-color_alert--low-2, 117, 117, 129)); outline-color: transparent; border-radius: 0; text-indent: 32px; font-size: clamp(16px, 2.4vw, 26px); font-weight: 700; line-height: 1.2; font-variant-numeric: tabular-nums; } div p::first-line { font-size: clamp(14px, 1.3vw, 15px); font-weight: 400; line-height: 24px; } div { position: relative; margin: 0 -.75rem; } @media (hover: hover) { div:hover p { outline-width: 2px; outline-offset: 2px; outline-color: rgb(var(--now-color_alert--low-2, 117, 117, 129)); } } div:active { translate: 0 1px; } div::before { content: 'A'; position: absolute; z-index: 1; left: 8px; top: 6px; box-sizing: border-box; width: 24px; height: 24px; border: 1px solid rgb(var(--now-color_alert--low-2, 117, 117, 129)); background-color: rgb(var(--now-color_background--primary, 255, 255, 255)); color: rgb(var(--now-color_text--primary, 0, 0, 0)); font-size: 14px; font-weight: 700; line-height: 22px; text-align: center; } div p::before { content: ''; position: absolute; right: 8px; bottom: 6px; width: 44px; height: 44px; background-color: color-mix(in srgb, rgb(var(--now-color_alert--info-1, 94, 171, 223)) 45%, rgb(var(--now-color_text--primary, 0, 0, 0))); -webkit-mask: url(\\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke='black' stroke-width='1.5'%3E%3Crect x='3.5' y='6.5' width='25' height='19'/%3E%3Cpath d='M3.5 16.5H28.5M7 11.5H18M7 21.5H18M23 11.5H25M23 21.5H25'/%3E%3C/svg%3E\\") center / contain no-repeat; mask: url(\\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke='black' stroke-width='1.5'%3E%3Crect x='3.5' y='6.5' width='25' height='19'/%3E%3Cpath d='M3.5 16.5H28.5M7 11.5H18M7 21.5H18M23 11.5H25M23 21.5H25'/%3E%3C/svg%3E\\") center / contain no-repeat; } div p { animation: wake0 480ms ease-out 180ms; } @media (max-width: 760px) { div p { padding: 4px; text-indent: 0; font-size: clamp(11px, 3.2vw, 24px); } div p::first-line { font-size: clamp(11px, 2vw, 14px); font-weight: 400; line-height: 18px; } div::before { display: none; } div p::before { right: 4px; scale: .7; transform-origin: 100% 100%; } div p::after { left: 4px; font-size: 10px; } } @media (prefers-reduced-motion: reduce) { div { animation: none; } div p { animation: none; } } @media (forced-colors: active) { div p::before { forced-color-adjust: none; background-color: CanvasText; } } @keyframes wake0 { 0%, 30% { background-color: color-mix(in srgb, rgb(var(--now-color_alert--info-1, 94, 171, 223)) 55%, rgb(var(--now-color_background--primary, 255, 255, 255))); box-shadow: 0 0 0 4px color-mix(in srgb, rgb(var(--now-color_alert--info-1, 94, 171, 223)) 55%, rgb(var(--now-color_background--primary, 255, 255, 255))), 0 3px 0 4px rgb(var(--now-color_alert--low-2, 117, 117, 129)); } }",
+                        "text": "Web Server",
+                        "name": "Web Server, idle"
+                    },
+                    {
+                        "square": 5,
+                        "css": "p { position: relative; box-sizing: border-box; min-height: clamp(112px, 15vh, 124px); margin: 0; padding: 6px 8px; white-space: pre-line; background-color: color-mix(in srgb, rgb(var(--now-color_text--primary, 0, 0, 0)) 6%, rgb(var(--now-color_background--primary, 255, 255, 255))); box-shadow: 0 0 0 4px color-mix(in srgb, rgb(var(--now-color_text--primary, 0, 0, 0)) 6%, rgb(var(--now-color_background--primary, 255, 255, 255))); color: rgb(var(--now-color_text--primary, 0, 0, 0)); outline: 1px solid rgb(var(--now-color_text--primary, 0, 0, 0)); outline-offset: 3px; box-shadow: 0 0 0 4px color-mix(in srgb, rgb(var(--now-color_text--primary, 0, 0, 0)) 6%, rgb(var(--now-color_background--primary, 255, 255, 255))), 0 3px 0 4px rgb(var(--now-color_alert--low-2, 117, 117, 129)); outline-color: transparent; border-radius: 0; text-indent: 32px; font-size: clamp(16px, 2.4vw, 26px); font-weight: 700; line-height: 1.2; font-variant-numeric: tabular-nums; } div p::first-line { font-size: clamp(14px, 1.3vw, 15px); font-weight: 400; line-height: 24px; } div { position: relative; margin: 0 -.75rem; } @media (hover: hover) { div:hover p { outline-width: 2px; outline-offset: 2px; outline-color: rgb(var(--now-color_alert--low-2, 117, 117, 129)); } } div:active { translate: 0 1px; } div::before { content: 'S'; position: absolute; z-index: 1; left: 8px; top: 6px; box-sizing: border-box; width: 24px; height: 24px; border: 1px solid rgb(var(--now-color_alert--low-2, 117, 117, 129)); background-color: rgb(var(--now-color_background--primary, 255, 255, 255)); color: rgb(var(--now-color_text--primary, 0, 0, 0)); font-size: 14px; font-weight: 700; line-height: 22px; text-align: center; } div p::before { content: ''; position: absolute; right: 8px; bottom: 6px; width: 44px; height: 44px; background-color: color-mix(in srgb, rgb(var(--now-color_alert--positive-1, 126, 177, 101)) 45%, rgb(var(--now-color_text--primary, 0, 0, 0))); -webkit-mask: url(\\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke='black' stroke-width='1.5'%3E%3Cpath d='M16.5 3V6M16.5 12V15M16.5 21V29M12 28.5H21'/%3E%3Cpath d='M8.5 6.5H23.5L27.5 9.5L23.5 12.5H8.5Z'/%3E%3Cpath d='M23.5 15.5H8.5L4.5 18.5L8.5 21.5H23.5Z'/%3E%3C/svg%3E\\") center / contain no-repeat; mask: url(\\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke='black' stroke-width='1.5'%3E%3Cpath d='M16.5 3V6M16.5 12V15M16.5 21V29M12 28.5H21'/%3E%3Cpath d='M8.5 6.5H23.5L27.5 9.5L23.5 12.5H8.5Z'/%3E%3Cpath d='M23.5 15.5H8.5L4.5 18.5L8.5 21.5H23.5Z'/%3E%3C/svg%3E\\") center / contain no-repeat; } div p { animation: wake0 480ms ease-out 225ms; } @media (max-width: 760px) { div p { padding: 4px; text-indent: 0; font-size: clamp(11px, 3.2vw, 24px); } div p::first-line { font-size: clamp(11px, 2vw, 14px); font-weight: 400; line-height: 18px; } div::before { display: none; } div p::before { right: 4px; scale: .7; transform-origin: 100% 100%; } div p::after { left: 4px; font-size: 10px; } } @media (prefers-reduced-motion: reduce) { div { animation: none; } div p { animation: none; } } @media (forced-colors: active) { div p::before { forced-color-adjust: none; background-color: CanvasText; } } @keyframes wake0 { 0%, 30% { background-color: color-mix(in srgb, rgb(var(--now-color_alert--positive-1, 126, 177, 101)) 55%, rgb(var(--now-color_background--primary, 255, 255, 255))); box-shadow: 0 0 0 4px color-mix(in srgb, rgb(var(--now-color_alert--positive-1, 126, 177, 101)) 55%, rgb(var(--now-color_background--primary, 255, 255, 255))), 0 3px 0 4px rgb(var(--now-color_alert--low-2, 117, 117, 129)); } }",
+                        "text": "DNS",
+                        "name": "DNS, idle"
+                    },
+                    {
+                        "square": 6,
+                        "css": "p { position: relative; box-sizing: border-box; min-height: clamp(112px, 15vh, 124px); margin: 0; padding: 6px 8px; white-space: pre-line; background-color: color-mix(in srgb, rgb(var(--now-color_text--primary, 0, 0, 0)) 6%, rgb(var(--now-color_background--primary, 255, 255, 255))); box-shadow: 0 0 0 4px color-mix(in srgb, rgb(var(--now-color_text--primary, 0, 0, 0)) 6%, rgb(var(--now-color_background--primary, 255, 255, 255))); color: rgb(var(--now-color_text--primary, 0, 0, 0)); outline: 1px solid rgb(var(--now-color_text--primary, 0, 0, 0)); outline-offset: 3px; box-shadow: 0 0 0 4px color-mix(in srgb, rgb(var(--now-color_text--primary, 0, 0, 0)) 6%, rgb(var(--now-color_background--primary, 255, 255, 255))), 0 3px 0 4px rgb(var(--now-color_alert--low-2, 117, 117, 129)); outline-color: transparent; border-radius: 0; text-indent: 32px; font-size: clamp(16px, 2.4vw, 26px); font-weight: 700; line-height: 1.2; font-variant-numeric: tabular-nums; } div p::first-line { font-size: clamp(14px, 1.3vw, 15px); font-weight: 400; line-height: 24px; } div { position: relative; margin: 0 -.75rem; } @media (hover: hover) { div:hover p { outline-width: 2px; outline-offset: 2px; outline-color: rgb(var(--now-color_alert--low-2, 117, 117, 129)); } } div:active { translate: 0 1px; } div::before { content: 'D'; position: absolute; z-index: 1; left: 8px; top: 6px; box-sizing: border-box; width: 24px; height: 24px; border: 1px solid rgb(var(--now-color_alert--low-2, 117, 117, 129)); background-color: rgb(var(--now-color_background--primary, 255, 255, 255)); color: rgb(var(--now-color_text--primary, 0, 0, 0)); font-size: 14px; font-weight: 700; line-height: 22px; text-align: center; } div p::before { content: ''; position: absolute; right: 8px; bottom: 6px; width: 44px; height: 44px; background-color: color-mix(in srgb, rgb(var(--now-color_alert--high-1, 254, 190, 96)) 45%, rgb(var(--now-color_text--primary, 0, 0, 0))); -webkit-mask: url(\\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke='black' stroke-width='1.5'%3E%3Cellipse cx='16' cy='7.5' rx='10.5' ry='4'/%3E%3Cpath d='M5.5 7.5V24.5A10.5 4 0 0 0 26.5 24.5V7.5'/%3E%3Cpath d='M5.5 13.5A10.5 4 0 0 0 26.5 13.5M5.5 19A10.5 4 0 0 0 26.5 19'/%3E%3C/svg%3E\\") center / contain no-repeat; mask: url(\\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke='black' stroke-width='1.5'%3E%3Cellipse cx='16' cy='7.5' rx='10.5' ry='4'/%3E%3Cpath d='M5.5 7.5V24.5A10.5 4 0 0 0 26.5 24.5V7.5'/%3E%3Cpath d='M5.5 13.5A10.5 4 0 0 0 26.5 13.5M5.5 19A10.5 4 0 0 0 26.5 19'/%3E%3C/svg%3E\\") center / contain no-repeat; } div p { animation: wake0 480ms ease-out 270ms; } @media (max-width: 760px) { div p { padding: 4px; text-indent: 0; font-size: clamp(11px, 3.2vw, 24px); } div p::first-line { font-size: clamp(11px, 2vw, 14px); font-weight: 400; line-height: 18px; } div::before { display: none; } div p::before { right: 4px; scale: .7; transform-origin: 100% 100%; } div p::after { left: 4px; font-size: 10px; } } @media (prefers-reduced-motion: reduce) { div { animation: none; } div p { animation: none; } } @media (forced-colors: active) { div p::before { forced-color-adjust: none; background-color: CanvasText; } } @keyframes wake0 { 0%, 30% { background-color: color-mix(in srgb, rgb(var(--now-color_alert--high-1, 254, 190, 96)) 55%, rgb(var(--now-color_background--primary, 255, 255, 255))); box-shadow: 0 0 0 4px color-mix(in srgb, rgb(var(--now-color_alert--high-1, 254, 190, 96)) 55%, rgb(var(--now-color_background--primary, 255, 255, 255))), 0 3px 0 4px rgb(var(--now-color_alert--low-2, 117, 117, 129)); } }",
+                        "text": "Database",
+                        "name": "Database, idle"
+                    },
+                    {
+                        "square": 7,
+                        "css": "p { position: relative; box-sizing: border-box; min-height: clamp(112px, 15vh, 124px); margin: 0; padding: 6px 8px; white-space: pre-line; background-color: color-mix(in srgb, rgb(var(--now-color_text--primary, 0, 0, 0)) 6%, rgb(var(--now-color_background--primary, 255, 255, 255))); box-shadow: 0 0 0 4px color-mix(in srgb, rgb(var(--now-color_text--primary, 0, 0, 0)) 6%, rgb(var(--now-color_background--primary, 255, 255, 255))); color: rgb(var(--now-color_text--primary, 0, 0, 0)); outline: 1px solid rgb(var(--now-color_text--primary, 0, 0, 0)); outline-offset: 3px; box-shadow: 0 0 0 4px color-mix(in srgb, rgb(var(--now-color_text--primary, 0, 0, 0)) 6%, rgb(var(--now-color_background--primary, 255, 255, 255))), 0 3px 0 4px rgb(var(--now-color_alert--low-2, 117, 117, 129)); outline-color: transparent; border-radius: 0; text-indent: 32px; font-size: clamp(16px, 2.4vw, 26px); font-weight: 700; line-height: 1.2; font-variant-numeric: tabular-nums; } div p::first-line { font-size: clamp(14px, 1.3vw, 15px); font-weight: 400; line-height: 24px; } div { position: relative; margin: 0 -.75rem; } @media (hover: hover) { div:hover p { outline-width: 2px; outline-offset: 2px; outline-color: rgb(var(--now-color_alert--low-2, 117, 117, 129)); } } div:active { translate: 0 1px; } div::before { content: 'F'; position: absolute; z-index: 1; left: 8px; top: 6px; box-sizing: border-box; width: 24px; height: 24px; border: 1px solid rgb(var(--now-color_alert--low-2, 117, 117, 129)); background-color: rgb(var(--now-color_background--primary, 255, 255, 255)); color: rgb(var(--now-color_text--primary, 0, 0, 0)); font-size: 14px; font-weight: 700; line-height: 22px; text-align: center; } div p::before { content: ''; position: absolute; right: 8px; bottom: 6px; width: 44px; height: 44px; background-color: color-mix(in srgb, rgb(var(--now-color_alert--moderate-1, 172, 152, 246)) 45%, rgb(var(--now-color_text--primary, 0, 0, 0))); -webkit-mask: url(\\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke='black' stroke-width='1.5'%3E%3Ccircle cx='9.5' cy='16.5' r='6'/%3E%3Ccircle cx='8.5' cy='16.5' r='1.5'/%3E%3Cpath d='M15.5 16.5H28.5V21.5M23.5 16.5V20.5'/%3E%3C/svg%3E\\") center / contain no-repeat; mask: url(\\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke='black' stroke-width='1.5'%3E%3Ccircle cx='9.5' cy='16.5' r='6'/%3E%3Ccircle cx='8.5' cy='16.5' r='1.5'/%3E%3Cpath d='M15.5 16.5H28.5V21.5M23.5 16.5V20.5'/%3E%3C/svg%3E\\") center / contain no-repeat; } div p { animation: wake0 480ms ease-out 315ms; } @media (max-width: 760px) { div p { padding: 4px; text-indent: 0; font-size: clamp(11px, 3.2vw, 24px); } div p::first-line { font-size: clamp(11px, 2vw, 14px); font-weight: 400; line-height: 18px; } div::before { display: none; } div p::before { right: 4px; scale: .7; transform-origin: 100% 100%; } div p::after { left: 4px; font-size: 10px; } } @media (prefers-reduced-motion: reduce) { div { animation: none; } div p { animation: none; } } @media (forced-colors: active) { div p::before { forced-color-adjust: none; background-color: CanvasText; } } @keyframes wake0 { 0%, 30% { background-color: color-mix(in srgb, rgb(var(--now-color_alert--moderate-1, 172, 152, 246)) 55%, rgb(var(--now-color_background--primary, 255, 255, 255))); box-shadow: 0 0 0 4px color-mix(in srgb, rgb(var(--now-color_alert--moderate-1, 172, 152, 246)) 55%, rgb(var(--now-color_background--primary, 255, 255, 255))), 0 3px 0 4px rgb(var(--now-color_alert--low-2, 117, 117, 129)); } }",
+                        "text": "Sign-in",
+                        "name": "Sign-in, idle"
+                    },
+                    {
+                        "square": 8,
+                        "css": "p { position: relative; box-sizing: border-box; min-height: clamp(112px, 15vh, 124px); margin: 0; padding: 6px 8px; white-space: pre-line; background-color: color-mix(in srgb, rgb(var(--now-color_text--primary, 0, 0, 0)) 6%, rgb(var(--now-color_background--primary, 255, 255, 255))); box-shadow: 0 0 0 4px color-mix(in srgb, rgb(var(--now-color_text--primary, 0, 0, 0)) 6%, rgb(var(--now-color_background--primary, 255, 255, 255))); color: rgb(var(--now-color_text--primary, 0, 0, 0)); outline: 1px solid rgb(var(--now-color_text--primary, 0, 0, 0)); outline-offset: 3px; box-shadow: 0 0 0 4px color-mix(in srgb, rgb(var(--now-color_text--primary, 0, 0, 0)) 6%, rgb(var(--now-color_background--primary, 255, 255, 255))), 0 3px 0 4px rgb(var(--now-color_alert--low-2, 117, 117, 129)); outline-color: transparent; border-radius: 0; text-indent: 32px; font-size: clamp(16px, 2.4vw, 26px); font-weight: 700; line-height: 1.2; font-variant-numeric: tabular-nums; } div p::first-line { font-size: clamp(14px, 1.3vw, 15px); font-weight: 400; line-height: 24px; } div { position: relative; margin: 0 -.75rem; } @media (hover: hover) { div:hover p { outline-width: 2px; outline-offset: 2px; outline-color: rgb(var(--now-color_alert--low-2, 117, 117, 129)); } } div:active { translate: 0 1px; } div::before { content: 'Z'; position: absolute; z-index: 1; left: 8px; top: 6px; box-sizing: border-box; width: 24px; height: 24px; border: 1px solid rgb(var(--now-color_alert--low-2, 117, 117, 129)); background-color: rgb(var(--now-color_background--primary, 255, 255, 255)); color: rgb(var(--now-color_text--primary, 0, 0, 0)); font-size: 14px; font-weight: 700; line-height: 22px; text-align: center; } div p::before { content: ''; position: absolute; right: 8px; bottom: 6px; width: 44px; height: 44px; background-color: color-mix(in srgb, rgb(var(--now-color_alert--info-1, 94, 171, 223)) 45%, rgb(var(--now-color_text--primary, 0, 0, 0))); -webkit-mask: url(\\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke='black' stroke-width='1.5'%3E%3Cpath d='M11.5 4V10.5M20.5 4V10.5'/%3E%3Cpath d='M7.5 10.5H24.5V15.5L20.5 20.5H11.5L7.5 15.5Z'/%3E%3Cpath d='M16.5 20.5V28.5'/%3E%3C/svg%3E\\") center / contain no-repeat; mask: url(\\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke='black' stroke-width='1.5'%3E%3Cpath d='M11.5 4V10.5M20.5 4V10.5'/%3E%3Cpath d='M7.5 10.5H24.5V15.5L20.5 20.5H11.5L7.5 15.5Z'/%3E%3Cpath d='M16.5 20.5V28.5'/%3E%3C/svg%3E\\") center / contain no-repeat; } div p { animation: wake0 480ms ease-out 360ms; } @media (max-width: 760px) { div p { padding: 4px; text-indent: 0; font-size: clamp(11px, 3.2vw, 24px); } div p::first-line { font-size: clamp(11px, 2vw, 14px); font-weight: 400; line-height: 18px; } div::before { display: none; } div p::before { right: 4px; scale: .7; transform-origin: 100% 100%; } div p::after { left: 4px; font-size: 10px; } } @media (prefers-reduced-motion: reduce) { div { animation: none; } div p { animation: none; } } @media (forced-colors: active) { div p::before { forced-color-adjust: none; background-color: CanvasText; } } @keyframes wake0 { 0%, 30% { background-color: color-mix(in srgb, rgb(var(--now-color_alert--info-1, 94, 171, 223)) 55%, rgb(var(--now-color_background--primary, 255, 255, 255))); box-shadow: 0 0 0 4px color-mix(in srgb, rgb(var(--now-color_alert--info-1, 94, 171, 223)) 55%, rgb(var(--now-color_background--primary, 255, 255, 255))), 0 3px 0 4px rgb(var(--now-color_alert--low-2, 117, 117, 129)); } }",
+                        "text": "Power",
+                        "name": "Power, idle"
+                    },
+                    {
+                        "square": 9,
+                        "css": "p { position: relative; box-sizing: border-box; min-height: clamp(112px, 15vh, 124px); margin: 0; padding: 6px 8px; white-space: pre-line; background-color: color-mix(in srgb, rgb(var(--now-color_text--primary, 0, 0, 0)) 6%, rgb(var(--now-color_background--primary, 255, 255, 255))); box-shadow: 0 0 0 4px color-mix(in srgb, rgb(var(--now-color_text--primary, 0, 0, 0)) 6%, rgb(var(--now-color_background--primary, 255, 255, 255))); color: rgb(var(--now-color_text--primary, 0, 0, 0)); outline: 1px solid rgb(var(--now-color_text--primary, 0, 0, 0)); outline-offset: 3px; box-shadow: 0 0 0 4px color-mix(in srgb, rgb(var(--now-color_text--primary, 0, 0, 0)) 6%, rgb(var(--now-color_background--primary, 255, 255, 255))), 0 3px 0 4px rgb(var(--now-color_alert--low-2, 117, 117, 129)); outline-color: transparent; border-radius: 0; text-indent: 32px; font-size: clamp(16px, 2.4vw, 26px); font-weight: 700; line-height: 1.2; font-variant-numeric: tabular-nums; } div p::first-line { font-size: clamp(14px, 1.3vw, 15px); font-weight: 400; line-height: 24px; } div { position: relative; margin: 0 -.75rem; } @media (hover: hover) { div:hover p { outline-width: 2px; outline-offset: 2px; outline-color: rgb(var(--now-color_alert--low-2, 117, 117, 129)); } } div:active { translate: 0 1px; } div::before { content: 'X'; position: absolute; z-index: 1; left: 8px; top: 6px; box-sizing: border-box; width: 24px; height: 24px; border: 1px solid rgb(var(--now-color_alert--low-2, 117, 117, 129)); background-color: rgb(var(--now-color_background--primary, 255, 255, 255)); color: rgb(var(--now-color_text--primary, 0, 0, 0)); font-size: 14px; font-weight: 700; line-height: 22px; text-align: center; } div p::before { content: ''; position: absolute; right: 8px; bottom: 6px; width: 44px; height: 44px; background-color: color-mix(in srgb, rgb(var(--now-color_alert--positive-1, 126, 177, 101)) 45%, rgb(var(--now-color_text--primary, 0, 0, 0))); -webkit-mask: url(\\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke='black' stroke-width='1.5'%3E%3Crect x='12.5' y='4.5' width='7' height='7'/%3E%3Crect x='3.5' y='20.5' width='7' height='7'/%3E%3Crect x='21.5' y='20.5' width='7' height='7'/%3E%3Cpath d='M13.5 11.5L8.5 20.5M18.5 11.5L23.5 20.5M10.5 24.5H21.5'/%3E%3C/svg%3E\\") center / contain no-repeat; mask: url(\\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke='black' stroke-width='1.5'%3E%3Crect x='12.5' y='4.5' width='7' height='7'/%3E%3Crect x='3.5' y='20.5' width='7' height='7'/%3E%3Crect x='21.5' y='20.5' width='7' height='7'/%3E%3Cpath d='M13.5 11.5L8.5 20.5M18.5 11.5L23.5 20.5M10.5 24.5H21.5'/%3E%3C/svg%3E\\") center / contain no-repeat; } div p { animation: wake0 480ms ease-out 405ms; } @media (max-width: 760px) { div p { padding: 4px; text-indent: 0; font-size: clamp(11px, 3.2vw, 24px); } div p::first-line { font-size: clamp(11px, 2vw, 14px); font-weight: 400; line-height: 18px; } div::before { display: none; } div p::before { right: 4px; scale: .7; transform-origin: 100% 100%; } div p::after { left: 4px; font-size: 10px; } } @media (prefers-reduced-motion: reduce) { div { animation: none; } div p { animation: none; } } @media (forced-colors: active) { div p::before { forced-color-adjust: none; background-color: CanvasText; } } @keyframes wake0 { 0%, 30% { background-color: color-mix(in srgb, rgb(var(--now-color_alert--positive-1, 126, 177, 101)) 55%, rgb(var(--now-color_background--primary, 255, 255, 255))); box-shadow: 0 0 0 4px color-mix(in srgb, rgb(var(--now-color_alert--positive-1, 126, 177, 101)) 55%, rgb(var(--now-color_background--primary, 255, 255, 255))), 0 3px 0 4px rgb(var(--now-color_alert--low-2, 117, 117, 129)); } }",
+                        "text": "Network",
+                        "name": "Network, idle"
+                    },
+                    {
+                        "square": 10,
+                        "css": "p { position: relative; box-sizing: border-box; min-height: clamp(112px, 15vh, 124px); margin: 0; padding: 6px 8px; white-space: pre-line; background-color: color-mix(in srgb, rgb(var(--now-color_text--primary, 0, 0, 0)) 6%, rgb(var(--now-color_background--primary, 255, 255, 255))); box-shadow: 0 0 0 4px color-mix(in srgb, rgb(var(--now-color_text--primary, 0, 0, 0)) 6%, rgb(var(--now-color_background--primary, 255, 255, 255))); color: rgb(var(--now-color_text--primary, 0, 0, 0)); outline: 1px solid rgb(var(--now-color_text--primary, 0, 0, 0)); outline-offset: 3px; box-shadow: 0 0 0 4px color-mix(in srgb, rgb(var(--now-color_text--primary, 0, 0, 0)) 6%, rgb(var(--now-color_background--primary, 255, 255, 255))), 0 3px 0 4px rgb(var(--now-color_alert--low-2, 117, 117, 129)); outline-color: transparent; border-radius: 0; text-indent: 32px; font-size: clamp(16px, 2.4vw, 26px); font-weight: 700; line-height: 1.2; font-variant-numeric: tabular-nums; } div p::first-line { font-size: clamp(14px, 1.3vw, 15px); font-weight: 400; line-height: 24px; } div { position: relative; margin: 0 -.75rem; } @media (hover: hover) { div:hover p { outline-width: 2px; outline-offset: 2px; outline-color: rgb(var(--now-color_alert--low-2, 117, 117, 129)); } } div:active { translate: 0 1px; } div::before { content: 'C'; position: absolute; z-index: 1; left: 8px; top: 6px; box-sizing: border-box; width: 24px; height: 24px; border: 1px solid rgb(var(--now-color_alert--low-2, 117, 117, 129)); background-color: rgb(var(--now-color_background--primary, 255, 255, 255)); color: rgb(var(--now-color_text--primary, 0, 0, 0)); font-size: 14px; font-weight: 700; line-height: 22px; text-align: center; } div p::before { content: ''; position: absolute; right: 8px; bottom: 6px; width: 44px; height: 44px; background-color: color-mix(in srgb, rgb(var(--now-color_alert--high-1, 254, 190, 96)) 45%, rgb(var(--now-color_text--primary, 0, 0, 0))); -webkit-mask: url(\\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke='black' stroke-width='1.5'%3E%3Crect x='5.5' y='4.5' width='21' height='23'/%3E%3Cpath d='M5.5 12.5H26.5M5.5 20.5H26.5M13 8.5H19M13 16.5H19M13 24.5H19'/%3E%3C/svg%3E\\") center / contain no-repeat; mask: url(\\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke='black' stroke-width='1.5'%3E%3Crect x='5.5' y='4.5' width='21' height='23'/%3E%3Cpath d='M5.5 12.5H26.5M5.5 20.5H26.5M13 8.5H19M13 16.5H19M13 24.5H19'/%3E%3C/svg%3E\\") center / contain no-repeat; } div p { animation: wake0 480ms ease-out 450ms; } @media (max-width: 760px) { div p { padding: 4px; text-indent: 0; font-size: clamp(11px, 3.2vw, 24px); } div p::first-line { font-size: clamp(11px, 2vw, 14px); font-weight: 400; line-height: 18px; } div::before { display: none; } div p::before { right: 4px; scale: .7; transform-origin: 100% 100%; } div p::after { left: 4px; font-size: 10px; } } @media (prefers-reduced-motion: reduce) { div { animation: none; } div p { animation: none; } } @media (forced-colors: active) { div p::before { forced-color-adjust: none; background-color: CanvasText; } } @keyframes wake0 { 0%, 30% { background-color: color-mix(in srgb, rgb(var(--now-color_alert--high-1, 254, 190, 96)) 55%, rgb(var(--now-color_background--primary, 255, 255, 255))); box-shadow: 0 0 0 4px color-mix(in srgb, rgb(var(--now-color_alert--high-1, 254, 190, 96)) 55%, rgb(var(--now-color_background--primary, 255, 255, 255))), 0 3px 0 4px rgb(var(--now-color_alert--low-2, 117, 117, 129)); } }",
+                        "text": "Storage",
+                        "name": "Storage, idle"
+                    },
+                    {
+                        "square": 11,
+                        "css": "p { position: relative; box-sizing: border-box; min-height: clamp(112px, 15vh, 124px); margin: 0; padding: 6px 8px; white-space: pre-line; background-color: color-mix(in srgb, rgb(var(--now-color_text--primary, 0, 0, 0)) 6%, rgb(var(--now-color_background--primary, 255, 255, 255))); box-shadow: 0 0 0 4px color-mix(in srgb, rgb(var(--now-color_text--primary, 0, 0, 0)) 6%, rgb(var(--now-color_background--primary, 255, 255, 255))); color: rgb(var(--now-color_text--primary, 0, 0, 0)); outline: 1px solid rgb(var(--now-color_text--primary, 0, 0, 0)); outline-offset: 3px; box-shadow: 0 0 0 4px color-mix(in srgb, rgb(var(--now-color_text--primary, 0, 0, 0)) 6%, rgb(var(--now-color_background--primary, 255, 255, 255))), 0 3px 0 4px rgb(var(--now-color_alert--low-2, 117, 117, 129)); outline-color: transparent; border-radius: 0; text-indent: 32px; font-size: clamp(16px, 2.4vw, 26px); font-weight: 700; line-height: 1.2; font-variant-numeric: tabular-nums; } div p::first-line { font-size: clamp(14px, 1.3vw, 15px); font-weight: 400; line-height: 24px; } div { position: relative; margin: 0 -.75rem; } @media (hover: hover) { div:hover p { outline-width: 2px; outline-offset: 2px; outline-color: rgb(var(--now-color_alert--low-2, 117, 117, 129)); } } div:active { translate: 0 1px; } div::before { content: 'V'; position: absolute; z-index: 1; left: 8px; top: 6px; box-sizing: border-box; width: 24px; height: 24px; border: 1px solid rgb(var(--now-color_alert--low-2, 117, 117, 129)); background-color: rgb(var(--now-color_background--primary, 255, 255, 255)); color: rgb(var(--now-color_text--primary, 0, 0, 0)); font-size: 14px; font-weight: 700; line-height: 22px; text-align: center; } div p::before { content: ''; position: absolute; right: 8px; bottom: 6px; width: 44px; height: 44px; background-color: color-mix(in srgb, rgb(var(--now-color_alert--moderate-1, 172, 152, 246)) 45%, rgb(var(--now-color_text--primary, 0, 0, 0))); -webkit-mask: url(\\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke='black' stroke-width='1.5'%3E%3Cpath d='M16 8.5C12 5.5 7 5.5 3.5 6.5V25.5C7 24.5 12 24.5 16 27.5C20 24.5 25 24.5 28.5 25.5V6.5C25 5.5 20 5.5 16 8.5V27.5'/%3E%3Cpath d='M21.5 6V14.5L23.5 12.5L25.5 14.5V6'/%3E%3C/svg%3E\\") center / contain no-repeat; mask: url(\\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke='black' stroke-width='1.5'%3E%3Cpath d='M16 8.5C12 5.5 7 5.5 3.5 6.5V25.5C7 24.5 12 24.5 16 27.5C20 24.5 25 24.5 28.5 25.5V6.5C25 5.5 20 5.5 16 8.5V27.5'/%3E%3Cpath d='M21.5 6V14.5L23.5 12.5L25.5 14.5V6'/%3E%3C/svg%3E\\") center / contain no-repeat; } div p { animation: wake0 480ms ease-out 495ms; } @media (max-width: 760px) { div p { padding: 4px; text-indent: 0; font-size: clamp(11px, 3.2vw, 24px); } div p::first-line { font-size: clamp(11px, 2vw, 14px); font-weight: 400; line-height: 18px; } div::before { display: none; } div p::before { right: 4px; scale: .7; transform-origin: 100% 100%; } div p::after { left: 4px; font-size: 10px; } } @media (prefers-reduced-motion: reduce) { div { animation: none; } div p { animation: none; } } @media (forced-colors: active) { div p::before { forced-color-adjust: none; background-color: CanvasText; } } @keyframes wake0 { 0%, 30% { background-color: color-mix(in srgb, rgb(var(--now-color_alert--moderate-1, 172, 152, 246)) 55%, rgb(var(--now-color_background--primary, 255, 255, 255))); box-shadow: 0 0 0 4px color-mix(in srgb, rgb(var(--now-color_alert--moderate-1, 172, 152, 246)) 55%, rgb(var(--now-color_background--primary, 255, 255, 255))), 0 3px 0 4px rgb(var(--now-color_alert--low-2, 117, 117, 129)); } }",
+                        "text": "Directory",
+                        "name": "Directory, idle"
+                    }
+                ],
+                "tone": []
+            }
+        },
+        "label": "lesson",
+        "name": "lesson",
+        "shape": "",
+        "valueType": "json"
+    },
+    {
+        "description": null,
+        "fieldType": "json",
+        "initialValue": {
+            "type": "JSON_LITERAL",
+            "value": {
+                "muted": false,
+                "lit": "column",
+                "calm": false
+            }
+        },
+        "label": "look",
+        "name": "look",
+        "shape": "",
+        "valueType": "json"
+    },
     {
         "description": null,
         "fieldType": "number",
@@ -2650,6 +3869,178 @@ Record({
     const { NAMES } = imports['x_906694_opsfloor.floor_text']();
     const name = NAMES[api.state.sound_square];
     if (name) api.setState('sound_note', () => \`The tone started: \${name}. If you hear nothing, check the sound of your computer.\`);
+}
+`,
+        script_api_version: '2.0.0',
+        target: 'macroponent',
+        type: 'default',
+    },
+})
+
+Record({
+    $id: Now.ID['cfdd93fef04fabf1f1ab14e4d6d442a5'],
+    table: 'sys_ux_client_script',
+    data: {
+        includes: '23c5afe68d85a1a81a1142d1914245a7,2b1b265e89bd9b9338551b485d15b4dc,beb4f5fd8e1da096317844db38240533,cc93fdeeea9d292bc4976336d2d70c92',
+        macroponent: 'd96fe9b157a9ef1d94a736319c6f66bc',
+        name: 'lesson',
+        required_translations: `[]`,
+        script: `function handler({ api, event, helpers, imports }) {
+    // The lesson on How to play: one change of Runbook, and four tickets of Live Queue. The player presses the squares of the real
+    // board, with no clock, no score and nothing saved. This one script hears every part of the lesson, and the answers of the reads.
+    const { lesson: board } = imports['x_906694_opsfloor.floor_view']();
+    const { CODES, NAMES } = imports['x_906694_opsfloor.floor_text']();
+    const { sourcesFor } = imports['x_906694_opsfloor.floor_sound']();
+
+    const STEPS = ['network', 'dns', 'email', 'power'].map((code) => CODES.indexOf(code));
+    const FIRST = 3; // the steps of the change. The fourth is the one that the player may add
+    const [WAIT_MS, LIT_MS, DARK_MS] = [700, 850, 300];
+    const TWICE_MS = 600; // the second press of a double click, or of a key that stays down, comes within this time
+    const TICKETS = [
+        { kind: 'incident', on: 'email', presses: 1, title: 'Press the INCIDENT', text: 'An incident needs one press.' },
+        { kind: 'major', on: 'payroll', presses: 3, title: 'Press the MAJOR three times', text: 'The dots show how many presses are left.' },
+        { kind: 'incident', on: 'website', presses: 1, hold: 'server', title: 'Leave HOLD alone', text: 'HOLD is planned maintenance. Press only the INCIDENT.' },
+        { kind: 'problem', on: 'database', presses: 5, title: 'Fix the PROBLEM', text: 'It needs five presses. It is the cause of other tickets, so fix it early.' },
+    ].map((one) => ({ ...one, square: CODES.indexOf(one.on), holdSquare: CODES.indexOf(one.hold) }));
+    const START = {
+        runbook: { title: 'Runbook: a memory game', text: 'Some squares light up, one after the other. Then you press them in the same order.' },
+        live_queue: { title: 'Live Queue: a speed game', text: 'Tickets land on the squares. You press them before their time runs out.' },
+    };
+
+    // ---- one step of the lesson ----
+
+    const later = (ms, fn) => helpers.timing.setTimeout(fn, ms);
+    const say = (message) => api.emit('SEISMIC_ARIA_LIVE_REGION_UPDATE_REQUESTED', { message, type: 'polite', replaceContent: false, triggers: '' });
+
+    /**
+     * \`make\` gets the lesson of now and gives { change, shown, sound, say, focus, wait }, or null to leave all as it is. \`shown\` are the
+     * squares that are not empty. \`wait\` is [ms, make] for the step that follows by itself. That one comes only while \`turn\` is
+     * still the turn of now, so a press on Start again ends it. api.state is old in a timer, so all is worked out in the update.
+     */
+    function step(make, turn) {
+        let isDone = false;
+        api.setState('lesson', ({ currentValue: old }) => {
+            const made = turn !== undefined && old.turn !== turn ? null : make(old);
+            if (!made) return old;
+            const { muted } = api.state.look;
+            const next = { ...old, ...made.change, since: made.change && made.change.at ? Date.now() : old.since, turn: old.turn + 1, squares: board(made.shown || {}, api.state.look, old.squares),
+                tone: (made.sound && !muted && sourcesFor([made.sound], old.tone)) || old.tone };
+            // The update can run more than once with the same value.
+            if (!isDone) {
+                isDone = true;
+                later(0, () => {
+                    const { title, text } = made.change || {};
+                    const words = made.say || [title, text].filter(Boolean).join('. ');
+                    if (words.trim()) say(words);
+                    // The Lobby then stops asking for the lesson.
+                    if (made.isEnd) api.data.save_lesson.execute({ name: 'x_906694_opsfloor.lesson', value: 'done' });
+                    if (made.focus) later(100, () => helpers.focus(made.focus));
+                    if (made.wait) later(made.wait[0], () => step(made.wait[1], next.turn));
+                });
+            }
+            return next;
+        });
+    }
+    const AGAIN = { go: '', other: 'Start again' };
+    const start = (mode) => ({ change: { mode, at: 'start', done: 0, left: 0, ...START[mode], go: 'Show me', other: '' } });
+    const good = (old, square, words) => ({ [square]: { mark: { kind: 'good', words, id: old.turn } } });
+    const over = (mode, first, shown, sound) => ({
+        change: { at: 'over', ...(mode === 'runbook'
+            ? { title: 'That is Runbook. You are ready', go: 'Play Runbook', other: 'Learn Live Queue',
+                text: \`\${first} A real game has 6 rounds, called changes. A wrong press fails a change, and the board tells you how to save half of the points. Three failed changes end the game. The bar over the board is your time for each press.\` }
+            : { title: 'That is Live Queue. You are ready', go: 'Play Live Queue', other: 'Learn Runbook',
+                text: 'In a real game each ticket has a bar of time. When a ticket runs out, you lose marks. You start with 5, and the board calls them your error budget. At zero the game ends. It takes 2 minutes.' }) },
+        shown, sound, focus: 'lesson_go', isEnd: true,
+    });
+
+    // ---- Runbook ----
+
+    const watch = (count) => ({ change: { at: 'watch', count, done: 0, ...AGAIN, title: 'Watch', text: 'Do not press yet. Remember the order.' }, focus: 'lesson_other', wait: [WAIT_MS, () => light(count, 0)] });
+    const light = (count, i) => ({ shown: { [STEPS[i]]: { state: 'lit', id: i + 1 } }, sound: { type: 'step_lit', square: STEPS[i], ms: 250 }, say: NAMES[STEPS[i]], wait: [LIT_MS, () => dark(count, i)] });
+    const dark = (count, i) => ({ wait: [DARK_MS, () => (i + 1 < count ? light(count, i + 1)
+        : { change: { at: 'turn', title: 'Your turn', text: \`Press the same \${count} squares, in the same order.\` } })] });
+
+    function repeat(old, square) {
+        const wanted = STEPS[old.done];
+        if (square !== wanted) {
+            return { change: { title: 'Look for THIS ONE', text: \`Not that one. The next one is \${NAMES[wanted]}. Here you can go on. In a real game, a wrong press fails the round.\` }, shown: { [wanted]: { state: 'right', id: old.turn } }, sound: { type: 'press_wrong', square } };
+        }
+        const done = old.done + 1;
+        const shown = good(old, square, 'Right');
+        if (done < old.count) return { change: { done, title: 'Your turn', text: \`Right. \${old.count - done} to go.\` }, shown, sound: { type: 'press_ok', square } };
+        const sound = { type: 'run_clean', length: done };
+        if (done > FIRST) return over('runbook', 'You kept 110 points in place of 30.', shown, sound);
+        return { change: { at: 'choose', done, title: 'Well done. Keep, or try for more?', go: 'Keep 30', other: 'Try for 110',
+            text: 'You have 30 points, but they are not safe yet. Keep them, and the round ends. Or add one more square and try for 110. If you then miss, you lose points.' }, shown, sound, focus: 'lesson_go' };
+    }
+
+    // ---- Live Queue ----
+
+    const tickets = ({ kind, square, holdSquare, presses }, left, id) => ({ [square]: { state: kind, left: presses > 1 ? left : 0, total: presses > 1 ? presses : 0, id },
+        ...(holdSquare >= 0 && { [holdSquare]: { state: 'hold', id } }) });
+    const ticket = (i) => ({ change: { at: 'ticket', done: i, left: TICKETS[i].presses, ...AGAIN, title: TICKETS[i].title, text: TICKETS[i].text }, shown: tickets(TICKETS[i], TICKETS[i].presses, i + 1) });
+
+    function answer(old, square) {
+        const one = TICKETS[old.done];
+        const name = one.kind.toUpperCase();
+        if (square !== one.square) {
+            const isHold = square === one.holdSquare;
+            return { change: { text: isHold ? \`That was HOLD. In a real game it costs a mark. Press the \${name}.\` : \`No ticket there. Press the \${name}.\` },
+                shown: tickets(one, old.left, old.done + 1), sound: isHold ? { type: 'hold_pressed', square } : null };
+        }
+        if (old.left > 1) return { change: { left: old.left - 1, text: one.text }, say: ' ', shown: tickets(one, old.left - 1, old.done + 1), sound: { type: 'ticket_hit', square } };
+        const sound = { type: 'ticket_closed', square, kind: one.kind, streak: 1 };
+        const shown = good(old, square, 'Closed');
+        if (old.done + 1 === TICKETS.length) return over('live_queue', '', shown, sound);
+        return { change: { at: 'wait', left: 0 }, shown, sound, wait: [LIT_MS, () => ticket(old.done + 1)] };
+    }
+
+    // ---- who called ----
+
+    const { at, mode: played, since } = api.state.lesson;
+    if (['lesson_go', 'lesson_other'].includes(event.elementId) && Date.now() - since < TWICE_MS) {
+        // The words of the two buttons have just changed, so this press was for the old ones. A key that stays down goes on waiting.
+        api.setState('lesson', ({ currentValue: old }) => ({ ...old, since: Date.now() }));
+    } else if (event.elementId === 'lesson_mode') {
+        const picked = event.payload.value && event.payload.value[0];
+        step(({ mode, at: now }) => {
+            const next = START[picked] ? picked : mode;
+            return next !== mode || now === 'over' ? start(next) : null; // the same game once more, after its end
+        });
+    } else if (event.elementId === 'lesson_go') {
+        if (at === 'over') api.emit('NAV_ITEM_SELECTED', { route: 'shift', fields: { mode: played }, params: { pace: 'standard', go: String(Date.now()) } });
+        else step((old) => (old.at === 'choose' ? over('runbook', 'You kept 30 points.') : old.at !== 'start' ? null : old.mode === 'runbook' ? watch(FIRST) : { ...ticket(0), focus: 'lesson_other' }));
+    } else if (event.elementId === 'lesson_other') {
+        step((old) => (old.at === 'choose' ? watch(STEPS.length)
+            : { ...start(old.at !== 'over' ? old.mode : old.mode === 'runbook' ? 'live_queue' : 'runbook'), focus: 'lesson_go' }));
+    } else if (event.elementId === 'lesson_square') {
+        const { square } = event.context.item.value;
+        step((old) => (old.at === 'turn' ? repeat(old, square) : old.at === 'ticket' ? answer(old, square) : null));
+    } else if (event.payload && event.payload.name) {
+        // Another part of the page has changed. Only a return to the page counts: the settings can be new, and a finished lesson
+        // starts from the front. The shell sends \`screen\` for each press too, so only a change of \`isActive\` is a return.
+        const { name, value } = event.payload;
+        if (name !== 'screen' || !value || typeof value.isActive !== 'boolean') return;
+        api.setState('was_here', ({ currentValue: before }) => {
+            if (value.isActive && !before) later(0, () => {
+                api.data.preferences.refresh();
+                api.data.motion.refresh();
+                step((old) => (old.at === 'over' ? start(old.mode) : null));
+            });
+            return value.isActive;
+        });
+    } else {
+        // The settings of the player are here: the sound, the look of a lit square and less motion. The lesson does not wait for them.
+        const read = (key) => (((api.data[key] || {}).result || {}).preferences || []).find((one) => one && one.value) || {};
+        let saved = null;
+        try {
+            saved = JSON.parse(read('preferences').value || 'null');
+        } catch (e) {
+            // a value that somebody typed by hand
+        }
+        const { muted, lit } = saved || {};
+        api.setState('look', () => ({ muted: muted === true, lit: ['plain', 'blue', 'green'].includes(lit) ? lit : 'column', calm: String(read('motion').value) === 'true' }));
+    }
 }
 `,
         script_api_version: '2.0.0',

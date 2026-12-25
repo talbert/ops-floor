@@ -41,6 +41,8 @@ export const SAVE_PREFERENCE = '0b84084c536910105a20ddeeff7b124b';
 const readPreference = (elementId, name) => (targets) => resource(elementId, READ_PREFERENCES, 'COMPOSITE',
     { preferences: lit(name), includeRoles: lit(false) }, { eager: true, targets });
 export const preferences = readPreference('preferences', PREFERENCE);
+/** A mark of its own for a finished lesson, so that no page writes it over with its copy of the settings. */
+export const lessonRead = readPreference('lesson_read', `${SCOPE}.lesson`);
 /** "No motion" of the platform, for a player who asked for it there. The browser setting needs no read: the css asks for it. */
 export const motion = readPreference('motion', 'glide.polaris.animation_disabled');
 /** A stock writer uses only what the script sends with EXECUTE. */
@@ -76,7 +78,7 @@ export function relay(pageName, event, key) {
         send: (values = {}) => send(apiName, made.sys_id, lit(Object.fromEntries(Object.keys(event.keys).map((k) => [k, values[k] ?? null])))),
     };
 }
-/** Opens another page of the game: go.send({ route: 'floor' }). */
+/** Opens another page of the game: go.send({ route: 'play' }). */
 export const navigation = (pageName, key = `NAV_ITEM_SELECTED_RELAY, on ${pageName}`) => relay(pageName, NAVIGATE, key);
 /** Shift events that only the boards use, so they are not in ids.json: name to id. */
 export const SHIFT_EVENTS = { 'OPSFLOOR_SHIFT#WINDOW': spare('C_shift', 18), 'OPSFLOOR_SHIFT#SETTING': spare('C_shift', 28), 'OPSFLOOR_SHIFT#CHOICE': spare('C_shift', 37) };
@@ -333,6 +335,7 @@ export function shiftPage({ mode, name, order, spares }) {
             settings: { muted: false, say_steps: false, skip_notice: false, lit: 'column', knows_runbook: false, knows_live_queue: false },
             settings_known: false, asking: false,
             settings_early: {}, // what the player changed since the last read of the settings began
+            was_here: true, // false while the player is on another page
             go_used: '', // the last `go` of the address that is dealt with, by a start or by words: a press on Play in the Lobby
         },
         resources: [
@@ -359,7 +362,7 @@ export function shiftPage({ mode, name, order, spares }) {
             [heard('OPSFLOOR_SHIFT#WINDOW')]: [loadRules, moveWindow],
             ...Object.fromEntries(Object.keys(NOTICES).map((event) => [`sn_uxf_page.${event}`, [script('shift_notice')]])),
             ...Object.fromEntries(Object.entries(HANDLED).map(([event, scripts]) => [heard(event), scripts.map(script)])),
-            [heard('OPSFLOOR_HANDOVER#CHANGE_MODE_REQUESTED')]: [go.send({ route: 'floor' })],
+            [heard('OPSFLOOR_HANDOVER#CHANGE_MODE_REQUESTED')]: [go.send({ route: 'play' })],
         },
         shortcuts: Object.fromEntries(mine.map((c) => [spare('C_shift', c.shortcut),
             c.choice ? send(heard('OPSFLOOR_SHIFT#CHOICE'), eventId('OPSFLOOR_SHIFT#CHOICE'), lit({ choice: c.choice })) : script(c.script)])),

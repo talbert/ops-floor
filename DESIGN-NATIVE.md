@@ -73,7 +73,7 @@ The prompt and the SDK spell the drill-down route in two ways, so two routes poi
 - "Ops Floor guide", type tabs: Runbook 100, Live Queue 200, Keys 300, Pace 400, Access 500, What is true 600, and Next season 700, which is inactive.
 - "Ops Floor help", type viewport: Rules, Keys. A viewport inside the Paused window and one in the Rules tab of a score sheet show Rules, with the mode as a parameter.
 
-**Side icons:** Play, High scores, Logbook, Debrief, Ops review at the top; How to play and Shift desk at the bottom. The icon of Shift desk is hidden (`show` is false), because the shell drew it for players too, also with a role in `availability`. Leads have a button in their Lobby and a link in the All menu. The entry stays: the tab of the page takes its word and icon from it. That is seven entries, the limit. The plus menu offers New Runbook shift, New Live Queue shift and New shift plan. Every icon has a word.
+**Side icons:** Play, High scores, Logbook, Debrief, Ops review at the top; How to play and Shift desk at the bottom. The icon of Shift desk is hidden (`show` is false), because the shell drew it for players too, also with a role in `availability`. Leads have a button in their Lobby and a link in the All menu. The entry stays: the tab of the page takes its word and icon from it. That is seven entries, the limit for icons. Two more entries have no icon, one for each mode: the shell opens a page of this list in the first tab, and each other page in a new tab. So a game opens in the tab of the Lobby, and the tabs do not pile up. The plus menu offers New Runbook shift, New Live Queue shift and New shift plan. Every icon has a word.
 
 **The Wallboard.** A second registry and app configuration, path `ops-floor-wallboard`, on the Portal App Shell with an empty `parent_app`. Pages: `wall` (landing: top three of both modes, shifts this week, latest shift), `not-found` and `no-access`. Links lead to the scores and the guide of the game. Role player, route ACL `x.906694.ops-floor-wallboard.*`. It has no way to play.
 
@@ -302,7 +302,7 @@ The order on Handover is fixed: score, grade, save, next action, lesson. The fol
 
 One job for each page, one primary button, and filters in one place.
 
-**Lobby** (`floor`). Two Template cards, one for each mode, with the rules in one line and the own best with its grade. Under each card a large button, **Play Runbook** and **Play Live Queue**: one press opens the board and starts the run. **Only one button is primary.** A new player, with no saved shift, sees **Play your first shift**, a normal game of Runbook, and the shift of the day is a quiet line under the cards. A known player sees the shift of the day first, with the words "This is your one ranked try of today" under its button. When that try is used, the button of the chosen mode is the primary one. Radio buttons for the pace of both games. Under it: your five latest shifts (List - Simple), top three (embedded page), ready plans (Template cards, fed by our composite broker `plan_cards`), the saved chart "Shifts this week". A folded "Settings" part: Toggle for sound, Toggle "Show each step in words", Checkbox "Skip the practice notice next time", Color selector with four safe looks for a lit square. A folded "Save as a plan" part: name (Input), note (Textarea), Save. A Message shows when the player has no scores. A line says whose name the score will carry. The lead variant puts today's numbers and a link to Shift desk on top. The numbers, the plans and the lists are read again when the player comes back to the tab.
+**Lobby** (`floor`). A new player (no finished game and no finished lesson) sees one block only: **Start here** opens the lesson on How to play, and a quiet **Skip the lesson** shows the page of all others. That page has two Template cards, one for each mode, with three short steps and the own best with its grade. The player chooses a card, and **one Play button** under the cards starts the chosen game. **It is the only loud button**: until 2026-12-24 each card had its own, and the owner asked why there were so many. Radio buttons for the pace stand beside it. The shift of the day is in a folded part under it, which opens by itself while a ranked try is open. Until the number of shifts and the settings are here, only the title shows. Under it: your five latest shifts (List - Simple), top three (embedded page), ready plans (Template cards, fed by our composite broker `plan_cards`), the saved chart "Shifts this week". A folded "Settings" part: Toggle for sound, Toggle "Show each step in words", Checkbox "Skip the practice notice next time", Color selector with four safe looks for a lit square. A folded "Save as a plan" part: name (Input), note (Textarea), Save. A line says whose name the score will carry. The lead variant has today's numbers and a button to the Shift desk near the end. The numbers, the plans and the lists are read again when the player comes back to the tab.
 
 **High scores** (`scores`). A line above the cards says how far the first place is: "First place has 1,491 points. Your best is 1,240. 251 to go." It shows only on page one of a list with a mode, a pace and no other filter, because only then the top card is the first place. **Play this board** beside it starts that board. Tabs:
 
@@ -329,7 +329,7 @@ All filters write one state value, `filters`. One script, `scores_query`, turns 
 
 **Search results** (`search`). Finds shifts and shift plans. A press opens the record page. Players come here from the field on High scores, which opens `search/<id of the search view>/params/search-term/<word>`. The search in the header is not for players: the platform shows its results on a page of its own and refuses a user with only the player role. The header opens our page only when the instance is set to use the page of the workspace. We do not change that setting, because it is for the whole instance.
 
-**How to play** (`how-to-play`). Tabs from the guide collection. Pictures of the services, a key map as a 4 by 3 grid, a Carousel through one change, a service guide as a tree and as a map, a Checklist, questions and answers, word help in popovers, a sound check, and "Was this rule clear?". The answer No opens a worked example, with the part Collapse. Below 640 px the map of the services is not there, because its words would be too small, and the text beside it does not name it.
+**How to play** (`how-to-play`). First **the lesson**: the real twelve squares, one sentence at a time, no clock and no score. The player does one change of Runbook, or one ticket of each kind of Live Queue, and a wrong press shows the right square. At the end one button starts the real game. Under it, with the heading "All the rules": tabs from the guide collection. Pictures of the services, a key map as a 4 by 3 grid, a Carousel through one change, a service guide as a tree and as a map, a Checklist, questions and answers, word help in popovers, a sound check, and "Was this rule clear?". The answer No opens a worked example, with the part Collapse. Below 640 px the map of the services is not there, because its words would be too small, and the text beside it does not name it.
 
 **Theme check** (`theme-check`). Our copy of the stock preview page.
 
@@ -466,7 +466,7 @@ Rich pages use look-ups, Aggregation, the EVAM resource for cards, Record Watche
 | `OPSFLOOR_SHIFT#PAUSED` | `round` | `floor_control` | the Shift page: opens `paused_window`, sets the page title |
 | `OPSFLOOR_SHIFT#RUN_OVER` | `round` | `floor_control` | the Shift page: `shift_run_over` |
 | `OPSFLOOR_SHIFT#FAULT` | `round` | `floor_control` | the Shift page: one safe message, back to `ready` |
-| `OPSFLOOR_BRIEFING#START_REQUESTED` | | Briefing | the Shift page: `shift_start` |
+| `OPSFLOOR_BRIEFING#START_REQUESTED` | | the Shift page, for a press on Play in the Lobby | the Shift page: `shift_start` |
 | `OPSFLOOR_HANDOVER#PLAY_AGAIN_REQUESTED` | | Handover | the Shift page: `shift_start` |
 | `OPSFLOOR_HANDOVER#SAVE_AGAIN_REQUESTED` | | Handover | the Shift page: `shift_save` |
 | `OPSFLOOR_HANDOVER#CHANGE_MODE_REQUESTED` | | Handover | the Shift page: go to `floor` |
@@ -885,7 +885,7 @@ pause()   resume()   leave({ pace, plan })
 3. First playable version: Lobby with two buttons, Shift, save. On it, the second run of P3 and P4. Then P8, P7, P11, and a person listens to the sound.
 4. D, E, F and G add their pages, each after its probe.
 5. Play test on the instance with the framed game next to it: both modes, both pace settings, mouse, touch, key pad, Tab and Enter, a screen reader, dark mode, 390 px, a slow computer, leave and return, no network, two saves at once, a player with only the player role, a lead, and a person with neither.
-6. **The switch**, one change by H: `npm run switch -- native`, then build and install. The command (`scripts/switch.mjs`) changes five installed rows and no other row: `landing_path` to `floor`; the side icons to the seven of section 2; and the route rows `play`, `scores` and `how-to-play`, which then open the page collections of the Lobby, the new High scores and the new How to play. Old links work. `scores-next` and `guide-next` stay as second addresses. The page with the frame and its UI Page stay in the package but have no route any more. The REST routes stay for the old page, for the REST broker and as the fallback of P8. `test/native/switch.test.mjs` checks both directions.
+6. **The switch**, one change by H: `npm run switch -- native`, then build and install. The command (`scripts/switch.mjs`) changes four installed rows and no other row: the side icons to those of section 2; and the route rows `play`, `scores` and `how-to-play`, which then open the page collections of the Lobby, the new High scores and the new How to play. Old links work. `scores-next` and `guide-next` stay as second addresses. The page with the frame and its UI Page stay in the package but have no route any more. The REST routes stay for the old page, for the REST broker and as the fallback of P8. `test/native/switch.test.mjs` checks both directions.
 7. If anything goes wrong, `npm run switch -- framed` points the same rows back. So the framed page is deleted one release after the switch, not with it.
 
 ## 20. Risks
@@ -974,7 +974,7 @@ How to read it:
 | F-EXP-010 | App shell: UXR Base Experience Shell | used | Shell | It is the app shell value of the game's two page collections. | P12 |
 | F-EXP-011 | App shell: Workspace App Shell | used | Shell | Side icons, and tabs for score sheets and plans. |  |
 | F-EXP-012 | App shell cannot change later | rejected |  | A limit, not a feature. |  |
-| F-EXP-013 | Landing path | used | Shell | Opens the Lobby, at floor. |  |
+| F-EXP-013 | Landing path | used | Shell | Opens the Lobby, at play. |  |
 | F-EXP-014 | Landing path with no matching page | rejected |  | A failure case, not a feature. |  |
 | F-EXP-015 | Roles | used | Shell | Only people with the player role can open the game. |  |
 | F-EXP-016 | Name of the route ACL | used | Shell | One name guards every page of the game. |  |
@@ -1047,7 +1047,7 @@ How to read it:
 | F-PAGE-014 | Empty page at run time | rejected |  | A failure text of the platform that players should never see. |  |
 | F-PAGE-015 | Page settings: General | used | All pages | Name, path and parameters of each page. |  |
 | F-PAGE-016 | Delete a page | rejected |  | The builder's delete leaves orphan rows. The SDK removes them properly. |  |
-| F-PAGE-017 | Landing page name | used | All pages | The route of the Lobby and landing_path are both floor. |  |
+| F-PAGE-017 | Landing page name | used | All pages | The landing_path is play. The Lobby stands at floor too. |  |
 | F-PAGE-018 | Record page must use the path record | used | Record | The path record/{table}/{sysId} shows one score or plan. |  |
 | F-PAGE-019 | Simple list page must use the path simple-list | used | Simple list | A click on a chart opens the shifts behind that bar. | P15 |
 | F-PAGE-020 | Platform Analytics pages | used | Ops review | The dashboard of scores and problems. | P15 |
@@ -1405,7 +1405,7 @@ How to read it:
 | F-EDT-198 | Heading | used | All pages | Page and panel titles. |  |
 | F-EDT-199 | Stylized text | used | All pages | Score, clock and feedback text. |  |
 | F-EDT-200 | Rich text | rejected |  | It takes raw HTML, which the game must not have. Stylized text does the job. |  |
-| F-EDT-201 | Text link | used | Lobby | "How this works", a link to the guide. | P22 |
+| F-EDT-201 | Text link | used | Wallboard, Shift desk | Links to the game and to lists of records. | P22 |
 | F-EDT-202 | Label value | used | How to play | Each key with its job. | P22 |
 | F-EDT-203 | Highlighted value | used | Handover, How to play | How far the shift came, or PRACTICE, and the kinds of tickets. | P22 |
 | F-EDT-204 | Document display | rejected |  | It shows an HTML document, which the game must not use. |  |
@@ -1698,7 +1698,7 @@ How to read it:
 | F-EDT-359 | Add event tracking | rejected |  | The saved scores give all numbers that the game needs. Counting more of what a person does has no use for the player. |  |
 | F-EDT-360 | User preference updated | rejected |  | The builder did not offer it. A preference data resource can save settings. |  |
 | F-EDT-361 | Call a handled event of the page | used | Shift | The clock include says "run over" and "paused" to the page. |  |
-| F-EDT-362 | Dispatch a page event to the parent | used | Briefing | Briefing tells the board that Start was pressed. |  |
+| F-EDT-362 | Dispatch a page event to the parent | used | Handover | Handover tells the board that Play again or another button was pressed. |  |
 | F-EDT-363 | Controller operation | used | Record | Loads the score sheet again. | P14 |
 | F-EDT-364 | Apply PAR filters | rejected |  | The charts take their filter from the state of the page, so one choice changes them all. |  |
 | F-EDT-476 | Open, Update, Minimize, Close and Dirty modeless dialog | used | Debrief | Opens the lesson in the small window. The buttons of the window itself shrink and close it. | P10 |

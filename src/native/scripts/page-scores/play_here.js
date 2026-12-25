@@ -3,6 +3,6 @@ function evaluateEvent({ api, event }) {
     // in the list there is no one board, so the Lobby opens. With both paces the run has the standard one.
     const { mode, pace } = api.state.filters;
     const to = { external: null, multiInstField: null, navigationOptions: null, passiveNavigation: null, redirect: null, targetRoute: null, title: null };
-    if (mode === 'all') return { ...to, route: 'floor', fields: {}, params: {} };
+    if (mode === 'all') return { ...to, route: 'play', fields: {}, params: {} };
     return { ...to, route: 'shift', fields: { mode }, params: { pace: pace === 'relaxed' ? 'relaxed' : 'standard', go: String(Date.now()) } };
 }

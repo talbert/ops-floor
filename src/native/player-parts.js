@@ -15,10 +15,10 @@ export const ME = 'DYNAMIC90d1921e5f510100a9ad2572f2b477fe'; // the filter "is (
 export const MODES = { runbook: TEXT.modes.runbook.name, live_queue: TEXT.modes.live_queue.name };
 export const PACES = { standard: TEXT.paces.standard.name, relaxed: TEXT.paces.relaxed.name };
 export const choices = (names) => Object.entries(names).map(([id, label]) => ({ id, label }));
-/** What a mode is, in one line. */
-export const MODE_LINE = {
-    runbook: 'Watch the steps. Repeat them in order. Then close the change, or add a step to earn more.',
-    live_queue: 'Press each ticket before its bar of time runs out. Leave HOLD alone.',
+/** What a player does in a mode, in three steps: [name, words]. */
+export const MODE_STEPS = {
+    runbook: [['First', 'Watch the squares light up.'], ['Then', 'Press them in the same order.'], ['After that', 'Keep your points, or add a step to win more.']],
+    live_queue: [['First', 'Tickets land on the squares.'], ['Then', 'Press each one before its bar of time runs out.'], ['But', 'Never press HOLD.']],
 };
 
 // ---- data ----
@@ -82,7 +82,7 @@ export const window_ = (elementId, children, { size = 'lg', closed = [] } = {}) 
 /** Children that go into named slots of their parent have no layout of their own. */
 export const slotted = (children) => ({ overrides: { composition: children } });
 /** A part that the player can fold. */
-export const fold = (elementId, label, children, more) => node(elementId, 'Stylized Container', { label: words(label), canCollapse: lit(true), collapsed: lit(true),
+export const fold = (elementId, label, children, more, collapsed = lit(true)) => node(elementId, 'Stylized Container', { label: words(label), canCollapse: lit(true), collapsed,
     border: lit(true), ariaRegionName: words(label), expandButtonTooltipContent: words(`Show: ${label}`), collapseButtonTooltipContent: words(`Hide: ${label}`) },
 { ...more, ...inside([column(`${elementId}_content`, children, { css: { padding: '16px' } })]) });
 export const note = (elementId, value, more) => paragraph(elementId, value, type(14), more);

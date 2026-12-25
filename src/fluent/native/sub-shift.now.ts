@@ -580,84 +580,6 @@ Record({
                     },
                     "slot": null,
                     "styles": null
-                },
-                {
-                    "definition": {
-                        "id": "d37ce8abca89d02905fed903c8e34d8e",
-                        "type": "MACROPONENT"
-                    },
-                    "elementId": "briefing_start",
-                    "elementLabel": "Briefing start",
-                    "eventMappings": [
-                        {
-                            "eventMappingId": "briefing_start_clicked",
-                            "isConfiguration": false,
-                            "offRowStorageId": null,
-                            "sourceEventApiName": "sn_button.NOW_BUTTON#CLICKED",
-                            "sourceEventCorrelationId": null,
-                            "sourceEventDefinition": {
-                                "apiName": "sn_button.NOW_BUTTON#CLICKED",
-                                "id": null,
-                                "type": "UXEVENT"
-                            },
-                            "sourceEventSysId": null,
-                            "targets": [
-                                {
-                                    "broker": null,
-                                    "clientScript": null,
-                                    "conditional": null,
-                                    "declarativeAction": null,
-                                    "event": {
-                                        "apiName": "x_906694_opsfloor.OPSFLOOR_BRIEFING#START_REQUESTED_RELAY_97e2b0def3dd1450c844faeb793f8bc0",
-                                        "sysId": "d9f8fcb9ebe75f545be1f609638cbfa1",
-                                        "payload": {
-                                            "type": "JSON_LITERAL",
-                                            "value": {}
-                                        }
-                                    },
-                                    "operation": null,
-                                    "targetId": "briefing_start_clicked_1",
-                                    "type": "EVENT"
-                                }
-                            ]
-                        }
-                    ],
-                    "isHidden": {
-                        "type": "BINARY",
-                        "operation": {
-                            "left": {
-                                "type": "CONTEXT_BINDING",
-                                "binding": {
-                                    "address": [
-                                        "running"
-                                    ],
-                                    "category": "props"
-                                }
-                            },
-                            "operator": "EQUAL",
-                            "right": {
-                                "type": "JSON_LITERAL",
-                                "value": "first"
-                            }
-                        }
-                    },
-                    "preset": null,
-                    "propertyValues": {
-                        "label": {
-                            "type": "TRANSLATION_LITERAL",
-                            "value": {
-                                "code": null,
-                                "comment": "",
-                                "message": "Start the shift"
-                            }
-                        },
-                        "variant": {
-                            "type": "JSON_LITERAL",
-                            "value": "secondary"
-                        }
-                    },
-                    "slot": null,
-                    "styles": null
                 }
             ],
             "layout": {
@@ -695,10 +617,6 @@ Record({
                         {
                             "element_id": "briefing_keys",
                             "styles": {}
-                        },
-                        {
-                            "element_id": "briefing_start",
-                            "styles": {}
                         }
                     ],
                     "root": null,
@@ -716,7 +634,6 @@ Record({
 ]`,
         data: `[]`,
         disable_auto_reflow: false,
-        dispatched_events: 'd9f8fcb9ebe75f545be1f609638cbfa1',
         extends: '19be392623033300f4b4c50947bf65ba',
         form_factors: `{
     "custom_ff_1": {
@@ -808,10 +725,6 @@ Record({
         "comment": ""
     },
     {
-        "message": "Start the shift",
-        "comment": ""
-    },
-    {
         "message": "Use the mouse, or type the letter that you see on the square.",
         "comment": ""
     },
@@ -847,40 +760,7 @@ Record({
         app_config: '80c58fa5df5447f1b3cba28068862cd7',
         disable_auto_reflow: true,
         disable_interoperable: false,
-        event_mappings: `[
-    {
-        "eventMappingId": "screen_start_requested_relay_97e2b0def3dd1450c844faeb793f8bc0",
-        "isConfiguration": false,
-        "offRowStorageId": null,
-        "sourceEventApiName": "x_906694_opsfloor.OPSFLOOR_BRIEFING#START_REQUESTED_RELAY_97e2b0def3dd1450c844faeb793f8bc0",
-        "sourceEventCorrelationId": null,
-        "sourceEventDefinition": {
-            "apiName": "x_906694_opsfloor.OPSFLOOR_BRIEFING#START_REQUESTED_RELAY_97e2b0def3dd1450c844faeb793f8bc0",
-            "id": "d9f8fcb9ebe75f545be1f609638cbfa1",
-            "type": "UXEVENT"
-        },
-        "sourceEventSysId": "d9f8fcb9ebe75f545be1f609638cbfa1",
-        "targets": [
-            {
-                "broker": null,
-                "clientScript": null,
-                "conditional": null,
-                "declarativeAction": null,
-                "event": {
-                    "apiName": "x_906694_opsfloor.OPSFLOOR_BRIEFING#START_REQUESTED",
-                    "sysId": "f5cc0f604296c6652af573f03284cb4c",
-                    "payload": {
-                        "type": "MAP_CONTAINER",
-                        "container": {}
-                    }
-                },
-                "operation": null,
-                "targetId": "screen_start_requested_relay_97e2b0def3dd1450c844faeb793f8bc0_1",
-                "type": "EVENT"
-            }
-        ]
-    }
-]`,
+        event_mappings: `[]`,
         macroponent: '97e2b0def3dd1450c844faeb793f8bc0',
         macroponent_config: `{
     "bare": {
@@ -1456,84 +1336,6 @@ Record({
                     },
                     "slot": null,
                     "styles": null
-                },
-                {
-                    "definition": {
-                        "id": "d37ce8abca89d02905fed903c8e34d8e",
-                        "type": "MACROPONENT"
-                    },
-                    "elementId": "briefing_start",
-                    "elementLabel": "Briefing start",
-                    "eventMappings": [
-                        {
-                            "eventMappingId": "briefing_start_clicked",
-                            "isConfiguration": false,
-                            "offRowStorageId": null,
-                            "sourceEventApiName": "sn_button.NOW_BUTTON#CLICKED",
-                            "sourceEventCorrelationId": null,
-                            "sourceEventDefinition": {
-                                "apiName": "sn_button.NOW_BUTTON#CLICKED",
-                                "id": null,
-                                "type": "UXEVENT"
-                            },
-                            "sourceEventSysId": null,
-                            "targets": [
-                                {
-                                    "broker": null,
-                                    "clientScript": null,
-                                    "conditional": null,
-                                    "declarativeAction": null,
-                                    "event": {
-                                        "apiName": "x_906694_opsfloor.OPSFLOOR_BRIEFING#START_REQUESTED_RELAY_3f8545a89576de2df5d49879e4c57a54",
-                                        "sysId": "6318d261e89f6f2e69ddd87acfd4425d",
-                                        "payload": {
-                                            "type": "JSON_LITERAL",
-                                            "value": {}
-                                        }
-                                    },
-                                    "operation": null,
-                                    "targetId": "briefing_start_clicked_1",
-                                    "type": "EVENT"
-                                }
-                            ]
-                        }
-                    ],
-                    "isHidden": {
-                        "type": "BINARY",
-                        "operation": {
-                            "left": {
-                                "type": "CONTEXT_BINDING",
-                                "binding": {
-                                    "address": [
-                                        "running"
-                                    ],
-                                    "category": "props"
-                                }
-                            },
-                            "operator": "EQUAL",
-                            "right": {
-                                "type": "JSON_LITERAL",
-                                "value": "first"
-                            }
-                        }
-                    },
-                    "preset": null,
-                    "propertyValues": {
-                        "label": {
-                            "type": "TRANSLATION_LITERAL",
-                            "value": {
-                                "code": null,
-                                "comment": "",
-                                "message": "Start the shift"
-                            }
-                        },
-                        "variant": {
-                            "type": "JSON_LITERAL",
-                            "value": "secondary"
-                        }
-                    },
-                    "slot": null,
-                    "styles": null
                 }
             ],
             "layout": {
@@ -1571,10 +1373,6 @@ Record({
                         {
                             "element_id": "briefing_keys",
                             "styles": {}
-                        },
-                        {
-                            "element_id": "briefing_start",
-                            "styles": {}
                         }
                     ],
                     "root": null,
@@ -1592,7 +1390,6 @@ Record({
 ]`,
         data: `[]`,
         disable_auto_reflow: false,
-        dispatched_events: '6318d261e89f6f2e69ddd87acfd4425d',
         extends: '19be392623033300f4b4c50947bf65ba',
         form_factors: `{
     "custom_ff_1": {
@@ -1688,10 +1485,6 @@ Record({
         "comment": ""
     },
     {
-        "message": "Start the shift",
-        "comment": ""
-    },
-    {
         "message": "Use the mouse, or type the letter that you see on the square.",
         "comment": ""
     }
@@ -1723,40 +1516,7 @@ Record({
         app_config: '80c58fa5df5447f1b3cba28068862cd7',
         disable_auto_reflow: true,
         disable_interoperable: false,
-        event_mappings: `[
-    {
-        "eventMappingId": "screen_start_requested_relay_3f8545a89576de2df5d49879e4c57a54",
-        "isConfiguration": false,
-        "offRowStorageId": null,
-        "sourceEventApiName": "x_906694_opsfloor.OPSFLOOR_BRIEFING#START_REQUESTED_RELAY_3f8545a89576de2df5d49879e4c57a54",
-        "sourceEventCorrelationId": null,
-        "sourceEventDefinition": {
-            "apiName": "x_906694_opsfloor.OPSFLOOR_BRIEFING#START_REQUESTED_RELAY_3f8545a89576de2df5d49879e4c57a54",
-            "id": "6318d261e89f6f2e69ddd87acfd4425d",
-            "type": "UXEVENT"
-        },
-        "sourceEventSysId": "6318d261e89f6f2e69ddd87acfd4425d",
-        "targets": [
-            {
-                "broker": null,
-                "clientScript": null,
-                "conditional": null,
-                "declarativeAction": null,
-                "event": {
-                    "apiName": "x_906694_opsfloor.OPSFLOOR_BRIEFING#START_REQUESTED",
-                    "sysId": "f5cc0f604296c6652af573f03284cb4c",
-                    "payload": {
-                        "type": "MAP_CONTAINER",
-                        "container": {}
-                    }
-                },
-                "operation": null,
-                "targetId": "screen_start_requested_relay_3f8545a89576de2df5d49879e4c57a54_1",
-                "type": "EVENT"
-            }
-        ]
-    }
-]`,
+        event_mappings: `[]`,
         macroponent: '3f8545a89576de2df5d49879e4c57a54',
         macroponent_config: `{
     "bare": {

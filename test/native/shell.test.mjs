@@ -37,15 +37,16 @@ test('every property holds the text that its type asks for', () => {
     assert.ok(Object.values(JSON.parse(byName.alert_auto_dismiss_config.value).alertTypes).every((a) => typeof a.enabled === 'boolean'));
 });
 
-test('the new toolbar has seven entries, each with a word and a known route, and no icon that refuses the player', () => {
+test('the new toolbar has nine entries, two of them for the tab of a game, each with a word and a known route, and no icon that refuses the player', () => {
     const { chrome_toolbar: bar, chrome_tab: tab, chrome_header: head } = JSON.parse(read('src/native/assets/shell-properties.json'));
-    assert.equal(bar.value.length, 7);
-    const routes = new Set([...Object.keys(ids.records.sys_ux_app_route), 'scores', 'how-to-play']);
+    assert.equal(bar.value.length, 9);
+    const routes = new Set([...Object.keys(ids.records.sys_ux_app_route), 'play', 'scores', 'how-to-play']);
     for (const icon of bar.value) assert.ok(icon.label.message && icon.icon && routes.has(icon.routeInfo.route), icon.id);
     for (const entry of tab.value.newTabMenu) assert.ok(routes.has(entry.routeInfo.route), entry.label.message);
     // The Shift desk is for leads. The shell drew its icon for everybody, also with a role in `availability`, so the icon is away.
     // The entry stays, because the tab of the page takes its word and its icon from it. Leads have a button in their Lobby.
-    assert.deepEqual(bar.value.filter((i) => i.show === false).map((i) => [i.id, i.availability.roles]), [['shiftDesk', [`${SCOPE}.lead`]]]);
+    // The shell opens a page of the toolbar in the first tab, and each other page in a new one. So the two games stand here too, with no icon.
+    assert.deepEqual(bar.value.filter((i) => i.show === false).map((i) => [i.id, i.availability.roles]), [['shiftDesk', [`${SCOPE}.lead`]], ['runbook', undefined], ['liveQueue', undefined]]);
     assert.deepEqual(bar.value.filter((i) => i.availability.roles).map((i) => i.id), ['shiftDesk']);
     assert.ok(head.value.privatePage.searchEnabled && head.value.privatePage.notificationsEnabled);
 });

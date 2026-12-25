@@ -10,17 +10,29 @@ function handler({ api, event, helpers, imports }) {
         const active = Boolean(screen && screen.isActive);
         api.setState('was_away', () => !active);
         if (!active || !api.state.was_away) return;
+        api.setState('is_late', () => false);
         const seen = api.state.seen + 1;
         api.setState('seen', () => seen);
         // The changes until now are saved, and the board can have made newer ones. Before the first read they are not saved yet.
         if (api.state.settings_read === 'here') api.setState('settings_early', () => ({}));
-        ['daily', 'my_numbers', 'plan_cards', 'preferences', 'today_count', 'ready_count'].forEach((key) => { if (api.data[key]) api.data[key].refresh(); });
+        ['daily', 'my_numbers', 'plan_cards', 'preferences', 'lesson_read', 'today_count', 'ready_count'].forEach((key) => { if (api.data[key]) api.data[key].refresh(); });
         load({ mode, pace, seen: String(seen) }); // the same address would not read again
         return;
     }
     helpers.screen.updateStatus({ title: 'Play' });
     helpers.timing.setTimeout(() => helpers.screen.updateStatus({ title: 'Play' }), 100);
     load({ mode, pace });
-    // The shift of the day waits for the number of shifts, but not for ever.
-    helpers.timing.setTimeout(() => api.setState('numbers', ({ currentValue: old }) => (old.is_settled ? old : { ...old, is_settled: true })), 3000);
+    // The page waits for the number of shifts and for the settings, but not for ever.
+    // A page that is late shows the games, and an answer after that does not take them away again.
+    const late = () => api.setState('is_late', () => true);
+    helpers.timing.setTimeout(() => {
+        api.setState('numbers', ({ currentValue: now }) => {
+            if (!now.is_settled) helpers.timing.setTimeout(late, 0);
+            return now;
+        });
+        api.setState('settings_read', ({ currentValue: now }) => {
+            if (now === 'waiting') helpers.timing.setTimeout(late, 0);
+            return now;
+        });
+    }, 3000);
 }

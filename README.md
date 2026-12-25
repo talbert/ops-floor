@@ -1,6 +1,19 @@
 # Ops Floor
 
-A browser game about IT service management, for a ServiceNow instance. Follow the runbook from memory, or clear the live queue before time runs out. For fun only.
+A browser game about IT service management, built from native ServiceNow UI Builder pages. For fun only.
+
+![The lesson: the DNS square is lit and says THIS ONE](docs/lesson.png)
+
+Twelve squares, two games:
+
+- **Runbook** tests your memory. Watch the squares light up, press them in the same order, then keep your points or add a step to win more.
+- **Live Queue** tests your speed. Tickets land on the squares. Press each one before its bar of time runs out, and never press HOLD.
+
+**Try it with no instance:** download [docs/index.html](docs/index.html) and open it in a browser. That is the first version of the game page, with the same rules, in one file.
+
+**Put it on an instance:** see [Install](#install). The scope holds the company code of the author's developer instance, so on another instance you must first change the scope to your own.
+
+Free under the [MIT License](LICENSE). The fonts keep [their own license](src/native/assets/fonts/LICENSE.md). The Theme check page follows the layout of a ServiceNow stock page. Read [Use at your own risk](DISCLAIMER.md) before you install anything. This is a personal project, and it is not affiliated with ServiceNow.
 
 `DESIGN.md` is the contract: rules, numbers, screens, data and checks.
 
@@ -114,7 +127,7 @@ The Wallboard has its own address, `/x/906694/ops-floor-wallboard/wall`.
 Do these ten after each install, as a user with only the player role. The last one needs a lead. They take about 15 minutes. The long list below is for a release.
 
 1. Every page of the side icons opens, and none stays white. Open How to play once more in a window of 600 px: the map of the services is not there, and the page still draws.
-2. Lobby: press the Play button of the shift of the day. It carries the name of the day.
+2. Lobby: open the part "Shift of the day" and press "Play the shift of the day".
 3. Finish or lose the run. Handover says that the score is saved, and gives your place of the day. One small picture may move, once.
 4. Go back to the Lobby. The card shows your result, and the button now says that it is practice.
 5. High scores, tab "Shift of the day": your try stands there with today's date.
@@ -128,11 +141,11 @@ Do these ten after each install, as a user with only the player role. The last o
 
 Use a user with only the player role, then a lead. Each line says what to press and what must happen.
 
-1. **Lobby.** Only one button is loud: "Play your first shift" for a player with no saved shift, the shift of the day for a known player, and the chosen game after the ranked try. Turn sound off and choose another look for a lit square. Press "Play Runbook". The run starts by itself after a short count. It has no sound and shows the new look, and the button says "Sound: off". Wait until 15 seconds after the press and reload the page: the board waits, and nothing starts. "Shifts this week" shows a number, and not a message about permission. It also stands on Stats.
+1. **Lobby.** A new player sees "Start here", which opens the lesson, and "Skip the lesson". All others choose a card, and one Play button starts that game in the same tab. Turn sound off and choose another look for a lit square. Press "Play Runbook". The run starts by itself after a short count. It has no sound and shows the new look, and the button says "Sound: off". Wait until 15 seconds after the press and reload the page: the board waits, and nothing starts. "Shifts this week" shows a number, and not a message about permission. It also stands on Stats.
 2. **Start.** On the waiting board, press "Start the shift". A wait sign with "Stop waiting" stands in the place of the board until the run starts.
 3. **Pause.** The window says Paused and shows the rules of this mode. Resume counts down. Leave run asks first, in the same window.
 4. **End of a run.** Handover shows the score, one to five stars with a grade and the points to the next one, and if the score is saved. A new best has the stamp NEW BEST. Then come Change mode, a lesson and a caller. The main button, Play again, stands under the board at all widths: it has the focus after a second, and it starts with no count. The message "Score saved" has a link that opens the score sheet. Open "More about this shift": the Timeline has one bar for each hour or change. The arrow beside Change mode holds Play again.
-5. **Back to the Lobby tab.** The latest shifts and the best three have the new score, with no reload.
+5. **Back to the Lobby** with the side icon Play. It is the same tab. The latest shifts and the best three have the new score, with no reload.
 6. **High scores.** Mode, Pace and Show as stand in one row, with no cut names. On Stats, scores show no decimals, and each mode has its own score charts. Press a bar. The list opens with the filters of that bar.
 7. **Debrief.** Open a shift from the Logbook, go back, and open another. Debrief shows the second one. Tick two and press Compare. New ticks do not change the shown pair before the next press.
 8. **Logbook.** Latest shifts stand in groups by end reason. The best-score lists have no check boxes. Sort a list of plans by Mode: it sorts, and no message says that a part of the query was ignored. My shifts loads more rows as you scroll.
@@ -151,7 +164,7 @@ npm run switch -- framed
 npm run switch -- native
 ```
 
-It changes five installed rows and no other row: the first page, the side icons, and the page behind the addresses `play`, `scores` and `how-to-play`. Old links keep working. It adds and deletes nothing. Build and install after it. The framed page and its UI Page stay in the package for one more release, so that the way back stays open.
+It changes four installed rows and no other row: the side icons, and the page behind the addresses `play`, `scores` and `how-to-play`. Old links keep working. It adds and deletes nothing. Build and install after it. The framed page and its UI Page stay in the package for one more release, so that the way back stays open.
 
 ## Play without an instance
 

@@ -8,7 +8,7 @@ const DAILY = '7538e761a56c1f13a067f6a1193368b8';
 const WATCHER = 'bba46ec077223010f5025df90f5a9920';
 export const day = (...path) => state('daily', ...path);
 /** The first value of the state `daily`. */
-export const DAY = { timer: null, is_known: false, plan: '', mode: 'runbook', is_open: false, is_ranked: false, name: '', line: '', game: '', own: '', streak: '', button: '', standard: [],
+export const DAY = { timer: null, is_known: false, plan: '', mode: 'runbook', open_pace: 'standard', is_open: false, was_open: false, is_ranked: false, name: '', line: '', game: '', own: '', streak: '', button: '', standard: [],
     relaxed: [], played: '', next: '', days: [] };
 /** The script of a page. Each page needs a row of its own for it. */
 export const dailyScript = (id) => scriptsOf('daily', { daily_show: id }, { includes: ['floor_text'] });
@@ -49,7 +49,7 @@ export const dailyCard = (buttons, frame, pictures = [], isHidden = not(day('is_
 /** The own days, newest first. `open` is the target that opens a score sheet. */
 export const dailyDays = (open, frame) => column('days_part', [
     heading('days_heading', 'My shifts of the day', '2'),
-    note('days_none', 'Your first one is waiting in the Lobby.', { isHidden: not(not(day('days', 0))) }),
+    note('days_none', 'Your first one is waiting in the Lobby, in the part Shift of the day.', { isHidden: not(not(day('days', 0))) }),
     repeat('days_rows', day('days'), [line('days_row', [
         column('days_words', [strong('days_what', item('what')), note('days_how', item('how'))], { css: { flex: '1 1 200px', 'min-width': '0' }, gap: '0' }),
         paragraph('days_points', item('points')),
