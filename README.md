@@ -9,7 +9,7 @@ Twelve squares, two games:
 - **Runbook** tests your memory. Watch the squares light up, press them in the same order, then keep your points or add a step to win more.
 - **Live Queue** tests your speed. Tickets land on the squares. Press each one before its bar of time runs out, and never press HOLD.
 
-**Try it with no instance:** download [docs/index.html](docs/index.html) and open it in a browser. That is the first version of the game page, with the same rules, in one file.
+**Play it now, with no instance:** <https://talbert.github.io/ops-floor/>. That is the first version of the game page, with the same rules, in one file. Your scores stay in your browser.
 
 **Put it on an instance:** see [Install](#install). The scope holds the company code of the author's developer instance, so on another instance you must first change the scope to your own.
 

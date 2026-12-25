@@ -7,7 +7,7 @@ import { bundle } from '../test/client/harness/bundle.mjs';
 const at = (path) => fileURLToPath(new URL(path, import.meta.url));
 const inScript = (code) => code.replaceAll('</script', '<\\/script');
 
-const html = `<!DOCTYPE html>
+export const html = `<!DOCTYPE html>
 <!-- Made by scripts/build-web.mjs. Do not edit. -->
 <html lang="en">
 <head>
@@ -36,7 +36,9 @@ ${inScript(bundle(at('../src/client/game/main.js')))};
 </body>
 </html>
 `;
-mkdirSync(at('../docs'), { recursive: true });
-writeFileSync(at('../docs/index.html'), html);
-writeFileSync(at('../docs/.nojekyll'), '');
-console.log(`docs/index.html written, ${html.length} characters`);
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  mkdirSync(at('../docs'), { recursive: true });
+  writeFileSync(at('../docs/index.html'), html);
+  writeFileSync(at('../docs/.nojekyll'), '');
+  console.log(`docs/index.html written, ${html.length} characters`);
+}
