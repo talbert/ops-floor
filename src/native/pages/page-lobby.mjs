@@ -111,7 +111,7 @@ function lobby(name, { lead, from, daily, screen }) {
     const planField = (elementId, component, event, props) => change(elementId, component, event, props, run('lobby_plan'));
     const save = fold('save_plan_part', 'Save as a plan', [
         paragraph('plan_what', concat(words('A plan keeps a mode and a pace under a name. This one is for: '), chosen)),
-        planField('plan_name', 'Input', 'sn_input.NOW_INPUT#VALUE_SET', { name: lit('name'), label: words('Name of the plan'), value: state('plan_name'), maxlength: lit(100), required: lit(true) }),
+        planField('plan_name', 'Input', 'sn_input.NOW_INPUT#VALUE_SET', { name: lit('name'), label: words('Name of the plan'), value: state('plan_name'), maxlength: lit(100), required: lit(true), manageInvalid: lit(true), invalid: lit(false) }),
         planField('plan_note', 'Textarea', 'sn_textarea.NOW_TEXTAREA#VALUE_SET', { name: lit('note'), label: words('Note for the next team'), value: state('plan_note'), rows: lit(3), maxlength: lit(1000), optional: lit(true) }),
         line('plan_buttons', [press('save_plan', 'Save the plan', 'lobby_plan', { variant: 'secondary' })]),
     ]);
